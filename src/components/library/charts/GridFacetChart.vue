@@ -20,7 +20,7 @@
           v-for="entry in legendEntries"
           :key="entry.label"
           type="button"
-          class="legend-chip"
+          class="legend-chip touch-target"
           :aria-pressed="!hiddenSeries.has(entry.label)"
           @click="toggleSeries(entry.label)"
         >
@@ -42,9 +42,9 @@
         </select>
       </label>
       <span v-if="expandable && expandedFacet" class="flex flex-none items-center gap-1 text-xs" role="group" :aria-label="expandedName" data-expanded-bar>
-        <button type="button" class="gf-link" :aria-label="i18n.chart.facetPrev" data-export-ignore data-facet-prev @click="stepExpanded(-1)">‹</button>
-        <button type="button" class="gf-link" :aria-label="i18n.chart.facetNext" data-export-ignore data-facet-next @click="stepExpanded(1)">›</button>
-        <button ref="backRef" type="button" class="gf-link" data-export-ignore data-facet-back @click="setExpanded(null)">{{ i18n.chart.facetBack }}</button>
+        <button type="button" class="gf-link touch-target" :aria-label="i18n.chart.facetPrev" data-export-ignore data-facet-prev @click="stepExpanded(-1)">‹</button>
+        <button type="button" class="gf-link touch-target" :aria-label="i18n.chart.facetNext" data-export-ignore data-facet-next @click="stepExpanded(1)">›</button>
+        <button ref="backRef" type="button" class="gf-link touch-target" data-export-ignore data-facet-back @click="setExpanded(null)">{{ i18n.chart.facetBack }}</button>
       </span>
     </div>
     <p v-if="expandable" class="sr-only" aria-live="polite">{{ liveText }}</p>
@@ -101,7 +101,7 @@
             <button
               v-if="expandable && !expandedFacet"
               type="button"
-              class="cell-expand"
+              class="cell-expand touch-target"
               :aria-label="i18n.chart.facetExpand(cellName(facetData))"
               :data-expand="facetData.id"
               data-export-ignore
@@ -185,7 +185,7 @@
       data-export-ignore
       v-if="showResetButton && hasAnyZoom()"
       type="button"
-      class="reset-button"
+      class="reset-button touch-target-sm"
       :style="{ top: `${titleBarHeight + 6}px` }"
       @click="handleResetZoom"
     >

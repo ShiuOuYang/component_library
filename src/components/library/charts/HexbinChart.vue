@@ -9,8 +9,8 @@
       <span v-if="props.radiusAdjustable" class="inline-flex items-center gap-1.5" data-export-ignore>
         {{ t.size }}
         <span class="inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.size">
-          <button type="button" class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle disabled:opacity-40 aria-disabled:opacity-40" v-disabled="r <= RADIUS_MIN" :aria-label="t.smaller" data-radius-down @click="stepRadius(-1)">−</button>
-          <button type="button" class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle disabled:opacity-40 aria-disabled:opacity-40" v-disabled="r >= RADIUS_MAX" :aria-label="t.larger" data-radius-up @click="stepRadius(1)">+</button>
+          <button type="button" class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle disabled:opacity-40 aria-disabled:opacity-40 pointer-coarse:py-1.5 pointer-coarse:min-w-control-xs" v-disabled="r <= RADIUS_MIN" :aria-label="t.smaller" data-radius-down @click="stepRadius(-1)">−</button>
+          <button type="button" class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle disabled:opacity-40 aria-disabled:opacity-40 pointer-coarse:py-1.5 pointer-coarse:min-w-control-xs" v-disabled="r >= RADIUS_MAX" :aria-label="t.larger" data-radius-up @click="stepRadius(1)">+</button>
         </span>
       </span>
       <span v-if="props.coreSwitchable" class="inline-flex items-center gap-1.5">
@@ -20,7 +20,7 @@
             v-for="c in coreOptions"
             :key="c.label"
             type="button"
-            class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle pointer-coarse:py-1.5"
             :aria-pressed="coreLevel === c.value"
             :data-core="c.value ?? 'none'"
             @click="setCore(c.value)"
@@ -192,7 +192,7 @@
     </div>
     <p v-if="brushText" class="text-xs tabular-nums text-content-primary" data-brush-text>
       {{ brushText }}
-      <button type="button" class="hx-link" data-export-ignore data-clear-brush @click="setBrush(null)">{{ t.clearBrush }}</button>
+      <button type="button" class="hx-link touch-target" data-export-ignore data-clear-brush @click="setBrush(null)">{{ t.clearBrush }}</button>
     </p>
     <p v-else-if="props.brushable && hasData" class="text-xs text-content-tertiary" data-export-ignore data-brush-hint>{{ t.brushHint }}</p>
 
@@ -201,7 +201,7 @@
       <span data-selected-text>{{ t.selected(selectedEvent.count) }}</span>
       <button
         type="button"
-        class="rounded border border-stroke-default px-1.5 py-0.5 text-content-primary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded border border-stroke-default px-1.5 py-0.5 text-content-primary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-clear-selection
         @click="select(null)"
       >{{ t.clear }}</button>

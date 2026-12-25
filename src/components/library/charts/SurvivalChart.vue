@@ -1,13 +1,13 @@
 <template>
   <div class="survival-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <!-- 圖例：點一組強調 -->
       <button
         v-for="gv in groupViews"
         :key="gv.group.key"
         type="button"
-        class="inline-flex items-center gap-1 rounded px-1 tabular-nums hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="inline-flex items-center gap-1 rounded px-1 tabular-nums hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         :class="gv.selected ? 'font-semibold text-content-primary' : ''"
         :style="{ opacity: gv.dim ? 0.5 : 1 }"
         :aria-pressed="gv.selected"
@@ -23,7 +23,7 @@
           v-for="v in lifeOptions"
           :key="v"
           type="button"
-          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle pointer-coarse:py-1.5"
           :aria-pressed="life === v"
           :title="t.lifeLevelTitle(`${levelPct(v)}%`)"
           :data-life="v"
@@ -163,11 +163,11 @@
     </div>
 
     <!-- 探針的讀數：寫在下面，點了之後圖不會往下跳 -->
-    <p v-if="probe !== null" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-probe-text>
+    <p v-if="probe !== null" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-probe-text>
       {{ probeText }}
       <button
         type="button"
-        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-clear-probe
         @click="setProbe(null)"
       >{{ t.clear }}</button>

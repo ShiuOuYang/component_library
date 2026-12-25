@@ -143,7 +143,7 @@
               :data-selected="selRow === r || undefined"
             >
               <th scope="row" class="px-2 py-1 text-left font-medium text-content-primary" :class="{ 'bg-accent-subtle': selRow === r }">
-                <button type="button" class="aa-link aa-row-pick" :aria-pressed="selRow === r" :data-pick="r.appraiser" @click="toggleSelectedName(r.appraiser)">{{ r.appraiser }}</button>
+                <button type="button" class="aa-link aa-row-pick touch-target" :aria-pressed="selRow === r" :data-pick="r.appraiser" @click="toggleSelectedName(r.appraiser)">{{ r.appraiser }}</button>
               </th>
               <td class="whitespace-nowrap px-2 py-1 tabular-nums text-content-primary" data-within>{{ rateText(r.within) }}</td>
               <td class="whitespace-nowrap px-2 py-1 text-right tabular-nums" data-within-kappa><KappaCell :k="r.withinKappa" /></td>
@@ -192,9 +192,9 @@
       </div>
 
       <!-- 放在表格下方：點表格裡的名字時，那一列不會往下掉 -->
-      <p v-if="selRow" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+      <p v-if="selRow" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
         {{ t.selectedAppraiser(selRow.appraiser) }}
-        <button type="button" class="aa-link" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+        <button type="button" class="aa-link touch-target" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
       </p>
 
       <!-- 零件明細 -->

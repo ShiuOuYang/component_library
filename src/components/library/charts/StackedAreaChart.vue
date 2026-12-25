@@ -1,13 +1,13 @@
 <template>
   <div class="stacked-area-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <!-- 圖例：點一下顯示 / 隱藏系列 -->
       <button
         v-for="s in legend"
         :key="s.key"
         type="button"
-        class="inline-flex items-center gap-1 rounded px-1 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="inline-flex items-center gap-1 rounded px-1 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         :class="s.visible ? 'text-content-primary' : 'text-content-tertiary line-through'"
         :aria-pressed="s.visible"
         :aria-label="t.toggle(s.label)"
@@ -21,7 +21,7 @@
           v-for="m in modeOptions"
           :key="m.value"
           type="button"
-          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle pointer-coarse:py-1.5"
           :aria-pressed="modeLocal === m.value"
           :data-mode="m.value"
           @click="setMode(m.value)"
@@ -133,10 +133,10 @@
       </slot>
     </div>
     <!-- 選一段期間與其他期比較 -->
-    <div v-if="props.rangeSelectable && n > 1" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary" data-range>
+    <div v-if="props.rangeSelectable && n > 1" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2" data-range>
       <template v-if="spanSummary">
         <span class="tabular-nums text-content-primary" data-range-text>{{ spanText }}</span>
-        <button type="button" class="sa-link" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+        <button type="button" class="sa-link touch-target" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
         <ul class="flex basis-full flex-wrap gap-1.5">
           <li v-for="it in spanItems" :key="it.key" class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-range-item="it.key">
             <span class="inline-block h-2 w-2 rounded-sm" :style="{ background: colorOf(it.key) }" aria-hidden="true" />{{ it.text }}
@@ -146,26 +146,26 @@
       </template>
       <span v-else data-export-ignore data-range-hint>{{ t.rangeHint }}</span>
     </div>
-    <p v-if="selLayer" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+    <p v-if="selLayer" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
       {{ selectedText }}
       <button
         type="button"
-        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>
       <button
         v-if="props.rebaseable && modeLocal !== 'stream' && stack.keys.length > 1 && stack.keys[0] !== selLayer.key"
         type="button"
-        class="sa-link"
+        class="sa-link touch-target"
         data-export-ignore
         data-to-base
         @click="setBase(selLayer.key)"
       >{{ t.toBase }}</button>
     </p>
-    <p v-if="props.rebaseable && baseShown" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-base-text>
+    <p v-if="props.rebaseable && baseShown" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-base-text>
       {{ t.baseText(baseShown) }}
-      <button type="button" class="sa-link" data-export-ignore data-reset-base @click="setBase(null)">{{ t.resetBase }}</button>
+      <button type="button" class="sa-link touch-target" data-export-ignore data-reset-base @click="setBase(null)">{{ t.resetBase }}</button>
     </p>
 
     <ChartHiddenTable>

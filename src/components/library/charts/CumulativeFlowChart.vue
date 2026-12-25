@@ -106,7 +106,7 @@
     </div>
 
     <!-- 區間摘要：拖曳（或 Shift + ←→）選取一段期間 -->
-    <div v-if="rangeSummary" class="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs" data-range-summary>
+    <div v-if="rangeSummary" class="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs pointer-coarse:gap-y-2" data-range-summary>
       <span class="font-semibold text-content-primary" data-range-dates>{{ t.rangeTitle(rangeSummary.from, rangeSummary.to, fmt(rangeSummary.days)) }}</span>
       <span class="text-content-secondary">{{ t.arrived }} <strong class="tabular-nums text-content-primary" data-range-arrived>{{ qty(rangeSummary.arrived) }}</strong></span>
       <span class="text-content-secondary">{{ t.completed }} <strong class="tabular-nums text-content-primary" data-range-completed>{{ qty(rangeSummary.completed) }}</strong></span>
@@ -114,12 +114,12 @@
       <span class="text-content-secondary">{{ t.avgWip }} <strong class="tabular-nums text-content-primary">{{ qty(rangeSummary.avgWip) }}</strong></span>
       <span class="text-content-secondary">{{ t.throughput }} <strong class="tabular-nums text-content-primary" data-range-throughput>{{ rangeSummary.throughput === null ? '—' : t.perDay(fmt(rangeSummary.throughput), unitText) }}</strong></span>
       <span class="text-content-secondary">{{ t.bottleneck }} <strong :style="{ color: rangeSummary.bottleneck ? chartTheme.danger : chartTheme.text }" data-range-bottleneck>{{ rangeSummary.bottleneck ? t.bottleneckDetail(rangeSummary.bottleneck.stage, fmt(rangeSummary.bottleneck.from), fmt(rangeSummary.bottleneck.to)) : t.noBottleneck }}</strong></span>
-      <button type="button" class="cfd-link ml-auto" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clear }}</button>
+      <button type="button" class="cfd-link ml-auto touch-target" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clear }}</button>
     </div>
 
-    <ul v-if="points.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary" data-legend>
+    <ul v-if="points.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2" data-legend>
       <li v-for="k in order" :key="stageKeys[k]" class="inline-flex items-center gap-1" :data-stage="props.stages[k]" @mouseenter="hoverStage = k" @mouseleave="hoverStage = null">
-        <button type="button" class="cfd-legend inline-flex items-center gap-1 rounded px-1" :class="pinned === stageKeys[k] ? 'bg-accent-subtle text-accent-on-subtle' : ''" :aria-pressed="pinned === stageKeys[k]" :data-pin-stage="props.stages[k]" @click="pinned = pinned === stageKeys[k] ? null : stageKeys[k]">
+        <button type="button" class="cfd-legend inline-flex items-center gap-1 rounded px-1 touch-target" :class="pinned === stageKeys[k] ? 'bg-accent-subtle text-accent-on-subtle' : ''" :aria-pressed="pinned === stageKeys[k]" :data-pin-stage="props.stages[k]" @click="pinned = pinned === stageKeys[k] ? null : stageKeys[k]">
           <span class="inline-block size-2.5 rounded-sm" :style="{ background: colorOf(k) }" aria-hidden="true"></span>{{ props.stages[k] }}
         </button>
         <span v-if="summary.bottleneck?.stage === props.stages[k]" class="rounded bg-danger-subtle px-1 text-danger-on-subtle" data-bottleneck-tag>{{ t.legendBottleneck }}</span>

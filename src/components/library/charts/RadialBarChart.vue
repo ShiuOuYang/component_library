@@ -6,12 +6,12 @@
         <span aria-hidden="true">{{ goodCount === summary.withTarget ? '✓' : '◎' }}</span>{{ goodText }}
       </span>
       <span v-if="paceValue !== null && summary.withTarget" class="tabular-nums" data-pace>{{ t.paceNow(pct(paceValue)) }}</span>
-      <span v-if="props.filterable && statusChips.length" role="group" :aria-label="t.filterLabel" class="inline-flex flex-wrap gap-1" data-status-filter>
+      <span v-if="props.filterable && statusChips.length" role="group" :aria-label="t.filterLabel" class="inline-flex flex-wrap gap-1 pointer-coarse:gap-y-2" data-status-filter>
         <button
           v-for="c in statusChips"
           :key="c.status"
           type="button"
-          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle touch-target"
           :aria-pressed="filterActive === c.status"
           :data-status-chip="c.status"
           @click="setStatusFilter(filterActive === c.status ? null : c.status)"
@@ -117,11 +117,11 @@
     </div>
 
     <!-- 名稱沒放在圈上（整圈或起點不在 12 點鐘）時改用圖例 -->
-    <ul v-if="items.length && !showLabels" class="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs" data-legend>
+    <ul v-if="items.length && !showLabels" class="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs pointer-coarse:gap-y-2" data-legend>
       <li v-for="r in rings" :key="keys[r.item.index]">
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded px-1 py-0.5 text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="inline-flex items-center gap-1 rounded px-1 py-0.5 text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
           :class="{ 'font-semibold text-content-primary': r.strong }"
           :style="{ opacity: r.dim ? 0.5 : 1 }"
           :aria-pressed="r.selected"
@@ -138,11 +138,11 @@
       </li>
     </ul>
 
-    <div v-if="props.detail && items.length" class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-content-secondary" data-detail-panel>
+    <div v-if="props.detail && items.length" class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2" data-detail-panel>
       <template v-if="selectedItem">
         <span class="font-medium text-content-primary" data-detail-name>{{ selectedItem.name }}</span>
         <span v-for="(line, i) in detailLines" :key="i" class="tabular-nums" data-detail-line>{{ line }}</span>
-        <button type="button" class="rb-link" data-export-ignore data-clear-selected @click="setSelected(null)">{{ t.clearSelected }}</button>
+        <button type="button" class="rb-link touch-target" data-export-ignore data-clear-selected @click="setSelected(null)">{{ t.clearSelected }}</button>
       </template>
       <span v-else class="text-content-tertiary" data-export-ignore data-detail-hint>{{ t.detailHint }}</span>
     </div>

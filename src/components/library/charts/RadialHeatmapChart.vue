@@ -8,7 +8,7 @@
           v-for="a in aggOptions"
           :key="a.value"
           type="button"
-          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle pointer-coarse:py-1.5"
           :aria-pressed="result.aggregate === a.value"
           :data-aggregate="a.value"
           @click="setAggregate(a.value)"
@@ -28,17 +28,17 @@
       </select>
       <template v-if="spanSummary">
         <span class="tabular-nums text-content-primary" data-span-text>{{ spanText }}</span>
-        <button type="button" class="rh-link" data-export-ignore data-clear-span @click="setSpan(null)">{{ t.clearSpan }}</button>
+        <button type="button" class="rh-link touch-target" data-export-ignore data-clear-span @click="setSpan(null)">{{ t.clearSpan }}</button>
       </template>
     </div>
     <!-- 圈（內到外）：點一下強調整圈 -->
-    <div v-if="result.rings.length > 1" class="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs text-content-secondary">
+    <div v-if="result.rings.length > 1" class="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2">
       <span class="mr-1 text-content-tertiary">{{ t.ringsHint }}</span>
       <button
         v-for="(r, ri) in result.rings"
         :key="r"
         type="button"
-        class="rounded px-1.5 py-0.5 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded px-1.5 py-0.5 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         :class="focus?.kind === 'ring' && focus.index === ri ? 'bg-surface-secondary font-semibold text-content-primary' : ''"
         :aria-pressed="focus?.kind === 'ring' && focus.index === ri"
         :data-ring="r"
@@ -119,22 +119,22 @@
         </div>
       </slot>
     </div>
-    <p v-if="focusText" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-focus-text>
+    <p v-if="focusText" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-focus-text>
       {{ focusText }}
-      <button type="button" class="rh-link" data-export-ignore data-clear-focus @click="clearFocus">{{ t.clear }}</button>
+      <button type="button" class="rh-link touch-target" data-export-ignore data-clear-focus @click="clearFocus">{{ t.clear }}</button>
     </p>
-    <p v-if="selectedCell" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+    <p v-if="selectedCell" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
       {{ selectedText }}
-      <button type="button" class="rh-link" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+      <button type="button" class="rh-link touch-target" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
     </p>
 
     <!-- 色階圖例：點一級只看該級 -->
-    <div v-if="props.showLegend && result.cells.length" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-legend>
+    <div v-if="props.showLegend && result.cells.length" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-legend>
       <button
         v-for="lv in legend"
         :key="lv.i"
         type="button"
-        class="inline-flex items-center gap-1 rounded px-1 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="inline-flex items-center gap-1 rounded px-1 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         :class="levelFocus === lv.i ? 'font-semibold text-content-primary' : ''"
         :aria-pressed="levelFocus === lv.i"
         :data-legend-level="lv.i"

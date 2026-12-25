@@ -138,12 +138,12 @@
       </div>
       <p class="sr-only" aria-live="polite">{{ liveText }}</p>
 
-      <div v-if="props.series.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs text-content-secondary" role="group" :aria-label="i18n.chart.legendToggle" data-legend>
+      <div v-if="props.series.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2" role="group" :aria-label="i18n.chart.legendToggle" data-legend>
         <button
           v-for="(s, si) in props.series"
           :key="s.name"
           type="button"
-          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
+          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus touch-target"
           :class="isHidden(si) ? 'line-through opacity-60' : ''"
           :aria-pressed="!isHidden(si)"
           :title="isHidden(si) ? i18n.chart.show(s.name) : i18n.chart.hide(s.name)"

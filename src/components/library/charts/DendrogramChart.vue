@@ -1,11 +1,11 @@
 <template>
   <div ref="containerRef" class="dendrogram-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="cut !== null && root" class="inline-flex items-center gap-1 tabular-nums" data-cluster-count>
         <button
           type="button"
-          class="dg-step rounded border border-stroke-default px-1.5 leading-4 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-40 aria-disabled:opacity-40"
+          class="dg-step rounded border border-stroke-default px-1.5 leading-4 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-40 aria-disabled:opacity-40 touch-target pointer-coarse:min-w-control-xs"
           :aria-label="t.fewer"
           v-disabled="clusterList.length <= 1"
           data-export-ignore
@@ -16,7 +16,7 @@
         <span class="text-center font-semibold text-content-primary" :style="{ minWidth: `${Math.ceil(estimateTextWidth(t.clusters(leaves.length), 12))}px` }">{{ t.clusters(clusterList.length) }}</span>
         <button
           type="button"
-          class="dg-step rounded border border-stroke-default px-1.5 leading-4 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-40 aria-disabled:opacity-40"
+          class="dg-step rounded border border-stroke-default px-1.5 leading-4 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-40 aria-disabled:opacity-40 touch-target pointer-coarse:min-w-control-xs"
           :aria-label="t.more"
           v-disabled="clusterList.length >= leaves.length"
           data-export-ignore
@@ -34,7 +34,7 @@
             v-for="o in g.options"
             :key="o.value"
             type="button"
-            class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle pointer-coarse:py-1.5"
             :aria-pressed="g.value === o.value"
             :data-method="o.value"
             @click="o.pick()"
@@ -164,7 +164,7 @@
     </div>
     <p v-if="qualityText" class="flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-content-secondary" data-quality>
       <span>{{ qualityText }}</span>
-      <button v-if="suggestion" type="button" class="dg-link" data-suggest @click="setClusters(suggestion.k)">{{ t.suggest(suggestion.k, suggestion.score.toFixed(2)) }}</button>
+      <button v-if="suggestion" type="button" class="dg-link touch-target" data-suggest @click="setClusters(suggestion.k)">{{ t.suggest(suggestion.k, suggestion.score.toFixed(2)) }}</button>
       <span v-if="misfitText" class="text-content-primary" data-misfit>{{ misfitText }}</span>
     </p>
     <ul v-if="profileViews.length" class="flex flex-wrap gap-1.5 text-xs" data-profiles>
@@ -172,11 +172,11 @@
         <span class="inline-block h-2 w-2 shrink-0 rounded-full" :style="{ background: colorOf(p.cluster) }" aria-hidden="true" />{{ p.text }}
       </li>
     </ul>
-    <p v-if="selLeaf" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+    <p v-if="selLeaf" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
       {{ t.selected(labelText(selLeaf.key), selLeaf.cluster, clusterSize(selLeaf.cluster)) }}
       <button
         type="button"
-        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>

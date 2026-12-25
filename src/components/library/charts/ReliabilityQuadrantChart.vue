@@ -149,12 +149,12 @@
       </div>
     </div>
 
-    <ul v-if="plotted.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary" data-legend>
+    <ul v-if="plotted.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2" data-legend>
       <li v-for="q in QUADRANTS" :key="q">
         <!-- 點一下只看這個象限 -->
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5"
+          class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 touch-target"
           :class="quadLocal === q ? 'border-stroke-focus bg-surface-secondary text-content-primary' : 'border-transparent hover:bg-surface-secondary'"
           :aria-pressed="quadLocal === q"
           :data-quadrant-filter="q"
@@ -166,13 +166,13 @@
       </li>
       <li class="text-content-tertiary">{{ t.sizeHint }}</li>
     </ul>
-    <div v-if="quadLocal && plotted.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary" data-quadrant-list>
+    <div v-if="quadLocal && plotted.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2" data-quadrant-list>
       <span class="font-semibold text-content-primary" data-quadrant-title>{{ t.quadrantList(t.quadrants[quadLocal], members.length) }}</span>
       <button
         v-for="s in members"
         :key="s.equipment"
         type="button"
-        class="rq-link tabular-nums"
+        class="rq-link tabular-nums touch-target"
         :class="selectedEq === s.equipment ? 'font-semibold' : ''"
         :aria-pressed="selectedEq === s.equipment"
         :data-list-eq="s.equipment"
@@ -180,7 +180,7 @@
       >
         {{ t.memberItem(s.equipment, hours(s.downtime)) }}
       </button>
-      <button type="button" class="rq-link" data-export-ignore data-clear-quadrant @click="setQuadrant(null)">{{ t.clearFilter }}</button>
+      <button type="button" class="rq-link touch-target" data-export-ignore data-clear-quadrant @click="setQuadrant(null)">{{ t.clearFilter }}</button>
     </div>
     <p v-if="noFailure.length && plotted.length" class="text-xs text-content-secondary" data-no-failure>{{ t.noFailureList(noFailure.map((s) => s.equipment).join(t.listSep)) }}</p>
     <p v-if="selectedEq && props.periods.length && trailPoints.length < 2" class="text-xs text-content-tertiary" data-no-trail>{{ t.noTrail }}</p>

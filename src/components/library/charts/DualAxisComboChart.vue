@@ -91,7 +91,7 @@
       data-export-ignore
       v-if="resetBtnShow && showResetButton && (brushEnabled || enableWheelZoom || enableAxisDrag)"
       type="button"
-      class="absolute z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+      class="absolute z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
       :style="resetPosition"
       @click="handleResetZoom"
     >
@@ -118,7 +118,7 @@
       :style="{ left: `${plotMargin.left + 4}px`, top: `${plotMargin.top + 4}px`, maxWidth: `${Math.max(120, chartWidth - 8)}px` }"
     >
       <span>{{ i18n.chart.hiddenSeriesCount(hiddenLayerCount) }}</span>
-      <button type="button" class="dac-link" data-export-ignore data-show-all-layers @click="showAllLayers">{{ i18n.chart.showAllSeries }}</button>
+      <button type="button" class="dac-link touch-target" data-export-ignore data-show-all-layers @click="showAllLayers">{{ i18n.chart.showAllSeries }}</button>
     </div>
     <span class="sr-only" aria-live="polite" data-layer-announce>{{ layerLive }}</span>
 

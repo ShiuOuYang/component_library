@@ -1,20 +1,20 @@
 <template>
   <div class="marginal-scatter-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="rText" data-r>{{ rText }}</span>
       <span v-if="outText" :style="{ color: outPoints.length ? chartTheme.danger : undefined }" data-out-text>{{ outText }}</span>
       <span v-if="outPoints.length" class="-ml-2 inline-flex">
-        <button type="button" class="ms-link" :aria-label="t.prevOut" :title="t.prevOut" data-export-ignore data-prev-out @click="jumpOut(-1)">‹</button>
-        <button type="button" class="ms-link" :aria-label="t.nextOut" :title="t.nextOut" data-export-ignore data-next-out @click="jumpOut(1)">›</button>
+        <button type="button" class="ms-link touch-target pointer-coarse:min-w-control-xs" :aria-label="t.prevOut" :title="t.prevOut" data-export-ignore data-prev-out @click="jumpOut(-1)">‹</button>
+        <button type="button" class="ms-link touch-target pointer-coarse:min-w-control-xs" :aria-label="t.nextOut" :title="t.nextOut" data-export-ignore data-next-out @click="jumpOut(1)">›</button>
       </span>
     </div>
-    <div v-if="groupKeys.length > 1" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary">
+    <div v-if="groupKeys.length > 1" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2">
       <button
         v-for="(g, gi) in groupKeys"
         :key="g"
         type="button"
-        class="inline-flex items-center gap-1 rounded px-1 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="inline-flex items-center gap-1 rounded px-1 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         :class="activeGroup === g ? 'font-semibold text-content-primary' : ''"
         :style="{ opacity: activeGroup !== null && activeGroup !== g ? 0.5 : 1 }"
         :aria-pressed="activeGroup === g"
@@ -154,14 +154,14 @@
         </div>
       </slot>
     </div>
-    <p v-if="brushText" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-brush-text>
+    <p v-if="brushText" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-brush-text>
       {{ brushText }}
-      <button type="button" class="ms-link" data-export-ignore data-clear-brush @click="setBrush(null)">{{ t.clear }}</button>
+      <button type="button" class="ms-link touch-target" data-export-ignore data-clear-brush @click="setBrush(null)">{{ t.clear }}</button>
     </p>
     <p v-if="compareText" class="text-xs tabular-nums text-content-primary" data-compare-text>{{ compareText }}</p>
-    <p v-if="selectedPoint" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+    <p v-if="selectedPoint" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
       {{ t.selected(selectedPoint.label, withUnitX(fmtX(selectedPoint.x)), withUnitY(fmtY(selectedPoint.y))) }}
-      <button type="button" class="ms-link" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+      <button type="button" class="ms-link touch-target" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
     </p>
 
     <ChartHiddenTable>

@@ -123,14 +123,14 @@
       <div v-if="query.trim()" class="flex flex-col gap-1.5 text-xs" data-match-panel>
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-content-secondary" data-match-count>{{ matches.length ? t.matchCount(matches.length) : t.noMatch(query.trim()) }}</span>
-          <button type="button" class="cp-link" data-export-ignore data-clear-search @click="setQuery('')">{{ t.clearSearch }}</button>
+          <button type="button" class="cp-link touch-target" data-export-ignore data-clear-search @click="setQuery('')">{{ t.clearSearch }}</button>
         </div>
-        <div v-if="matches.length" class="flex flex-wrap gap-1.5">
+        <div v-if="matches.length" class="flex flex-wrap gap-1.5 pointer-coarse:gap-y-2">
           <button
             v-for="m in matches.slice(0, MAX_MATCHES)"
             :key="m.id"
             type="button"
-            class="flex max-w-full items-center gap-1 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-secondary"
+            class="flex max-w-full items-center gap-1 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-secondary touch-target"
             :aria-label="t.matchLabel(m.path.join(' › '), valueText(m.value), pct(m.rootShare))"
             :data-match-row="m.id"
             @click="goToMatch(m)"

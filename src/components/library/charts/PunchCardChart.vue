@@ -11,7 +11,7 @@
             v-for="o in sizeOptions"
             :key="o.value"
             type="button"
-            class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle pointer-coarse:py-1.5"
             :aria-pressed="sizeByLocal === o.value"
             :data-size="o.value"
             @click="setSizeBy(o.value)"
@@ -166,15 +166,15 @@
     <p v-if="props.rangeSelectable && grid.total" class="flex min-h-5 flex-wrap items-center gap-x-2 text-xs text-content-secondary">
       <template v-if="block">
         <span class="tabular-nums text-content-primary" data-range-info>{{ blockText }}</span>
-        <button type="button" class="pc-link" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+        <button type="button" class="pc-link touch-target" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
       </template>
       <span v-else data-export-ignore data-range-hint>{{ t.rangeHint }}</span>
     </p>
-    <p v-if="selCell" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+    <p v-if="selCell" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
       {{ t.selected(selCell.row, colText(selCell.col)) }}
       <button
         type="button"
-        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>

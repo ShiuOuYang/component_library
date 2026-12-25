@@ -104,7 +104,7 @@
     <!-- 選取的項目合計。沒有標題時放左上角：右上角是累積線接近 100% 的地方，會蓋到百分比 -->
     <div v-if="selectionText" class="ep-selection" :style="{ top: `${heading.boxTop}px`, [title ? 'right' : 'left']: '8px' }" data-selection-summary>
       <span class="truncate tabular-nums">{{ selectionText }}</span>
-      <button type="button" class="ep-link" data-clear-selection data-export-ignore @click="onClearClick">{{ i18n.pareto.clearSelection }}</button>
+      <button type="button" class="ep-link touch-target" data-clear-selection data-export-ignore @click="onClearClick">{{ i18n.pareto.clearSelection }}</button>
     </div>
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
   </div>

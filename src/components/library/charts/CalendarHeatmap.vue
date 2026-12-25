@@ -95,22 +95,22 @@
     </div>
 
     <!-- 已選區間的摘要 -->
-    <div v-if="selSummary" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-content-secondary" data-range-summary>
+    <div v-if="selSummary" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-range-summary>
       <span class="font-medium text-content-primary" data-range-dates>{{ rangeLabel(selSummary) }}</span>
       <span>{{ t.summaryDays(selSummary.days, selSummary.dataDays) }}</span>
       <span v-if="selSummary.dataDays" data-range-total>{{ t.summaryTotal(fmtValue(selSummary.total)) }}</span>
       <span v-if="selSummary.mean !== null" data-range-mean>{{ t.summaryMean(fmtValue(selSummary.mean)) }}</span>
       <span v-if="selSummary.max && selSummary.dataDays > 1" data-range-max>{{ t.summaryMax(shortDate(selSummary.max.date), fmtValue(selSummary.max.value)) }}</span>
-      <button type="button" class="ch-link" data-export-ignore data-clear-range @click="setSelected(null)">{{ t.clear }}</button>
+      <button type="button" class="ch-link touch-target" data-export-ignore data-clear-range @click="setSelected(null)">{{ t.clear }}</button>
     </div>
     <!-- 圖例：少 → 多，每一格滑過顯示範圍 -->
-    <div v-if="props.showLegend" class="flex flex-wrap items-center gap-1 text-xs text-content-secondary" role="group" :aria-label="i18n.calendarHeatmap.legend">
+    <div v-if="props.showLegend" class="flex flex-wrap items-center gap-1 text-xs text-content-secondary pointer-coarse:gap-2.5" role="group" :aria-label="i18n.calendarHeatmap.legend">
       <span class="mr-0.5">{{ i18n.calendarHeatmap.less }}</span>
       <button
         v-for="(color, i) in palette"
         :key="i"
         type="button"
-        class="ch-swatch inline-flex rounded-sm"
+        class="ch-swatch inline-flex rounded-sm touch-target"
         :style="{ opacity: levelFilter !== null && levelFilter !== i ? 0.35 : 1 }"
         :aria-pressed="levelFilter === i"
         :title="t.filterLevel(rangeText(i))"

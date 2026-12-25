@@ -19,7 +19,7 @@ export const LEGEND_ROW = 20
 export const LEGEND_SYMBOL = 20
 const LEGEND_GAP = 16
 /** 圖例色塊的高度：最後一列只算到色塊底 */
-const LEGEND_BOX = 15
+export const LEGEND_BOX = 15
 
 export interface PlacedLegendItem extends LegendItem {
   /** 相對那一列左緣 */

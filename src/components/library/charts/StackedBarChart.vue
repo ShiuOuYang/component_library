@@ -7,7 +7,7 @@
           v-for="m in modeOptions"
           :key="m.value"
           type="button"
-          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle pointer-coarse:py-1.5"
           :aria-pressed="modeLocal === m.value"
           :data-mode="m.value"
           @click="setMode(m.value)"
@@ -30,7 +30,7 @@
       </template>
       <template v-if="comparison">
         <span class="font-medium tabular-nums text-content-primary" data-compare-total>{{ compareTitle }}</span>
-        <button v-if="props.comparable" type="button" class="sb-link" data-export-ignore data-clear-compare @click="setCompare(null)">{{ t.clearCompare }}</button>
+        <button v-if="props.comparable" type="button" class="sb-link touch-target" data-export-ignore data-clear-compare @click="setCompare(null)">{{ t.clearCompare }}</button>
         <ul class="flex basis-full flex-wrap gap-1.5">
           <li v-for="d in comparison.items" :key="d.series" class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary" :data-compare-item="d.series">
             <span class="inline-block h-2 w-2 rounded-sm" :style="{ background: colorOf(d.seriesIndex) }" aria-hidden="true" />{{ d.label }}
@@ -41,11 +41,11 @@
     </div>
 
     <!-- 圖例：點擊隱藏 / 顯示系列，滑過強調該系列 -->
-    <ul v-if="allSeries.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs" :aria-label="t.legend" data-legend>
+    <ul v-if="allSeries.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs pointer-coarse:gap-y-2" :aria-label="t.legend" data-legend>
       <li v-for="s in legend" :key="s.key">
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
           :class="s.hidden ? 'text-content-tertiary line-through' : 'text-content-secondary'"
           :aria-pressed="!s.hidden"
           :data-series="s.key"
@@ -166,26 +166,26 @@
         </div>
       </slot>
     </div>
-    <p v-if="selSeg" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+    <p v-if="selSeg" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
       {{ t.selected(catText(selSeg.category), selSeg.label) }}
       <button
         type="button"
-        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>
       <button
         v-if="props.rebaseable && modeLocal !== 'grouped' && visibleSeries.length > 1 && visibleSeries[0].key !== selSeg.series"
         type="button"
-        class="sb-link"
+        class="sb-link touch-target"
         data-export-ignore
         data-to-base
         @click="setBase(selSeg.series)"
       >{{ t.toBase }}</button>
     </p>
-    <p v-if="props.rebaseable && baseShown" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-base-text>
+    <p v-if="props.rebaseable && baseShown" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-base-text>
       {{ t.baseText(baseShown) }}
-      <button type="button" class="sb-link" data-export-ignore data-reset-base @click="setBase(null)">{{ t.resetBase }}</button>
+      <button type="button" class="sb-link touch-target" data-export-ignore data-reset-base @click="setBase(null)">{{ t.resetBase }}</button>
     </p>
 
     <ChartHiddenTable>

@@ -5,24 +5,24 @@
     <div
       v-if="selectable || zoomable"
       ref="toolbarRef"
-      class="cc-toolbar flex flex-wrap content-start items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary"
+      class="cc-toolbar flex flex-wrap content-start items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2"
       :style="{ minHeight: `${toolbarMinH}px` }"
       data-cc-toolbar
     >
       <span v-if="violationIndices.length" class="inline-flex items-center gap-1" data-violation-nav>
-        <button type="button" class="cc-nav" :aria-label="i18n.controlChart.prevViolation" data-export-ignore data-prev-violation @click="jumpViolation(-1)">‹</button>
+        <button type="button" class="cc-nav touch-target" :aria-label="i18n.controlChart.prevViolation" data-export-ignore data-prev-violation @click="jumpViolation(-1)">‹</button>
         <span>{{ i18n.controlChart.violationCount(violationIndices.length) }}</span>
-        <button type="button" class="cc-nav" :aria-label="i18n.controlChart.nextViolation" data-export-ignore data-next-violation @click="jumpViolation(1)">›</button>
+        <button type="button" class="cc-nav touch-target" :aria-label="i18n.controlChart.nextViolation" data-export-ignore data-next-violation @click="jumpViolation(1)">›</button>
       </span>
       <span v-else-if="samples.length" class="text-content-tertiary">{{ i18n.controlChart.noViolation }}</span>
       <span v-if="zoomRange" class="inline-flex items-center gap-1" data-zoom-text>
         {{ i18n.controlChart.showing(zoomRange[0] + 1, zoomRange[1] + 1, samples.length) }}
-        <button type="button" class="cc-link" data-export-ignore data-reset-zoom @click="setRange(null)">{{ i18n.controlChart.resetZoom }}</button>
+        <button type="button" class="cc-link touch-target" data-export-ignore data-reset-zoom @click="setRange(null)">{{ i18n.controlChart.resetZoom }}</button>
       </span>
       <!-- 窄的畫面固定放在第二列；選取後取代操作說明 -->
       <span v-if="selectedPoint" class="inline-flex items-center gap-1" :class="{ 'basis-full': compact }" data-selected-text>
         {{ selectedText }}
-        <button type="button" class="cc-link" data-export-ignore data-clear-selection @click="setSelected(null)">{{ i18n.controlChart.clear }}</button>
+        <button type="button" class="cc-link touch-target" data-export-ignore data-clear-selection @click="setSelected(null)">{{ i18n.controlChart.clear }}</button>
       </span>
       <span v-else-if="zoomable && !zoomRange && samples.length > 2" class="text-content-tertiary" :class="{ 'basis-full': compact && selectable }" data-export-ignore>{{ i18n.controlChart.zoomHint }}</span>
     </div>
@@ -1202,6 +1202,13 @@ defineExpose({ getAnalysis, containerRef })
   border-radius: 4px;
   line-height: 16px;
   color: rgb(var(--t-content-primary));
+}
+
+/* 手指沒有滑鼠準：左右兩顆都真的寬 24px，不會按到旁邊那顆 */
+@media (pointer: coarse) {
+  .cc-nav {
+    min-width: 24px;
+  }
 }
 
 .cc-nav:hover {

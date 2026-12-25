@@ -99,7 +99,7 @@
           <span data-range-count>{{ i18n.capability.rangeCount(rangeStats.n, (rangeStats.share * 100).toFixed(1)) }}</span>
           <span v-if="rangeStats.n" data-range-mean>{{ i18n.capability.rangeMean(fmt(rangeStats.mean)) }}</span>
           <span v-if="rangeStats.outOfSpec" class="ch-range-out" data-range-out>{{ i18n.capability.rangeOut(rangeStats.outOfSpec) }}</span>
-          <button type="button" class="ch-link" data-export-ignore data-clear-range @click="clearRange">{{ i18n.capability.clearRange }}</button>
+          <button type="button" class="ch-link touch-target" data-export-ignore data-clear-range @click="clearRange">{{ i18n.capability.clearRange }}</button>
         </div>
         <p v-else-if="statsAt === 'bottom' && rangeSelectable && values.length" class="ch-range is-hint" :class="{ 'is-tall': statsFlow }" data-export-ignore data-range-hint>{{ i18n.capability.rangeHint }}</p>
       </div>

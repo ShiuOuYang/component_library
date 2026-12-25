@@ -1,6 +1,6 @@
 <template>
   <div class="event-drop-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <!-- 類型圖例：點一下隱藏或顯示 -->
       <template v-if="types.length > 1 || (types.length === 1 && types[0] !== '')">
@@ -8,7 +8,7 @@
           v-for="tp in typeViews"
           :key="tp.key"
           type="button"
-          class="inline-flex items-center gap-1 rounded px-1 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="inline-flex items-center gap-1 rounded px-1 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
           :style="{ opacity: tp.hidden ? 0.45 : 1 }"
           :aria-pressed="!tp.hidden"
           :data-legend="tp.key"
@@ -25,7 +25,7 @@
             v-for="o in sortOptions"
             :key="o.value"
             type="button"
-            class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle pointer-coarse:py-1.5"
             :aria-pressed="sortState === o.value"
             :data-sort="o.value"
             @click="setSort(o.value)"
@@ -33,11 +33,11 @@
         </span>
       </span>
     </div>
-    <p v-if="bursts.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-content-secondary" data-burst-text>
+    <p v-if="bursts.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-burst-text>
       <span><span class="mr-1.5 inline-block h-2.5 w-4 rounded-sm border" :style="{ borderColor: chartPalette.warning, background: `color-mix(in srgb, ${chartPalette.warning} 25%, transparent)` }" aria-hidden="true" />{{ burstText }}</span>
       <span class="inline-flex items-center">
-        <button type="button" class="edc-link" :aria-label="t.burstPrev" data-export-ignore data-prev-burst @click="jumpBurst(-1)">‹</button>
-        <button type="button" class="edc-link" :aria-label="t.burstNext" data-export-ignore data-next-burst @click="jumpBurst(1)">›</button>
+        <button type="button" class="edc-link touch-target pointer-coarse:min-w-control-xs" :aria-label="t.burstPrev" data-export-ignore data-prev-burst @click="jumpBurst(-1)">‹</button>
+        <button type="button" class="edc-link touch-target pointer-coarse:min-w-control-xs" :aria-label="t.burstNext" data-export-ignore data-next-burst @click="jumpBurst(1)">›</button>
       </span>
     </p>
 
@@ -210,10 +210,10 @@
       </slot>
     </div>
     <!-- 這段範圍的統計：拖出範圍、隱藏類型後會變長變短，寫在下面，圖不會跟著上下移動 -->
-    <p v-if="items.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
+    <p v-if="items.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2">
       <span v-if="rangeView" class="inline-flex items-center gap-1 text-content-primary" data-range-text>
         {{ rangeText(rangeView[0], rangeView[1]) }}
-        <button type="button" class="edc-link" data-export-ignore data-reset-range @click="setRange(null)">{{ t.showAll }}</button>
+        <button type="button" class="edc-link touch-target" data-export-ignore data-reset-range @click="setRange(null)">{{ t.showAll }}</button>
       </span>
       <span v-if="burstIndex >= 0" class="text-content-primary" data-burst-at>{{ t.burstAt(burstIndex + 1, bursts.length) }}</span>
       <span data-count-text>{{ t.inRange(visible.length) }}</span>
@@ -225,11 +225,11 @@
     <!-- 選到的事件：寫在下面，點了之後圖不會往下跳 -->
     <p v-if="selectedItem" class="flex items-center gap-1 text-xs tabular-nums text-content-primary" data-selected-text>
       {{ t.selected(itemTitle(selectedItem)) }}
-      <button type="button" class="edc-link" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
+      <button type="button" class="edc-link touch-target" data-export-ignore data-clear-selection @click="setSelected(null)">{{ t.clear }}</button>
     </p>
     <p v-if="relatedText" class="text-xs tabular-nums text-content-primary" data-related-text>
       {{ relatedText }}
-      <button type="button" class="edc-link" data-export-ignore data-zoom-related @click="zoomRelated">{{ t.relatedZoom }}</button>
+      <button type="button" class="edc-link touch-target" data-export-ignore data-zoom-related @click="zoomRelated">{{ t.relatedZoom }}</button>
     </p>
 
     <ChartHiddenTable>

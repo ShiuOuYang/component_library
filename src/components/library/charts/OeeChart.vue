@@ -122,27 +122,27 @@
       <div v-if="activeLoss && sim" class="oee-sim flex flex-col gap-2 rounded-lg border border-stroke-light bg-surface-secondary px-3 py-2 text-xs" data-sim-panel>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="font-semibold text-content-primary" data-sim-title>{{ t.simTitle(t.losses[activeLoss], num(sim.base.losses[activeLoss]), unitText) }}</span>
-          <button type="button" class="oee-link" data-export-ignore data-sim-close @click="activeLoss = null">{{ t.simClose }}</button>
+          <button type="button" class="oee-link touch-target" data-export-ignore data-sim-close @click="activeLoss = null">{{ t.simClose }}</button>
         </div>
-        <div class="flex flex-wrap gap-1.5" role="group" :aria-label="t.simTitle(t.losses[activeLoss], num(sim.base.losses[activeLoss]), unitText)">
+        <div class="flex flex-wrap gap-1.5 pointer-coarse:gap-y-2" role="group" :aria-label="t.simTitle(t.losses[activeLoss], num(sim.base.losses[activeLoss]), unitText)">
           <button
             v-for="r in CUTS"
             :key="r"
             type="button"
-            class="rounded-md border border-stroke-light bg-surface-primary px-2 py-0.5 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:font-semibold aria-pressed:text-accent-on-subtle"
+            class="rounded-md border border-stroke-light bg-surface-primary px-2 py-0.5 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:font-semibold aria-pressed:text-accent-on-subtle touch-target"
             :aria-pressed="Math.abs(cutOf(activeLoss) - r) < 1e-9"
             :aria-label="t.simCutLabel(t.losses[activeLoss], pct(r))"
             :data-sim-cut="r"
             @click="simulate(activeLoss, r)"
           >{{ t.simCut(pct(r)) }}</button>
-          <button type="button" class="rounded-md border border-stroke-light bg-surface-primary px-2 py-0.5 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:font-semibold aria-pressed:text-accent-on-subtle" :aria-pressed="cutOf(activeLoss) === 0" data-export-ignore data-sim-reset @click="simulate(activeLoss, 0)">{{ t.simReset }}</button>
+          <button type="button" class="rounded-md border border-stroke-light bg-surface-primary px-2 py-0.5 text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:font-semibold aria-pressed:text-accent-on-subtle touch-target" :aria-pressed="cutOf(activeLoss) === 0" data-export-ignore data-sim-reset @click="simulate(activeLoss, 0)">{{ t.simReset }}</button>
         </div>
       </div>
       <!-- 改善模擬的結果 -->
-      <div v-if="sim && hasImprovements" class="oee-sim-result flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" data-sim-result>
+      <div v-if="sim && hasImprovements" class="oee-sim-result flex flex-wrap items-center gap-x-3 gap-y-1 text-xs pointer-coarse:gap-y-2" data-sim-result>
         <span class="font-semibold tabular-nums text-content-primary">{{ t.simResult(pct(sim.base.oee), pct(sim.simulated.oee), t.simPoints(signedPoints(sim.deltaOee))) }}</span>
         <span class="tabular-nums text-content-secondary">{{ t.simRecovered(num(sim.recovered), unitText) }}</span>
-        <button type="button" class="oee-link" data-export-ignore data-sim-clear @click="clearImprovements">{{ t.simClear }}</button>
+        <button type="button" class="oee-link touch-target" data-export-ignore data-sim-clear @click="clearImprovements">{{ t.simClear }}</button>
       </div>
       <p v-else-if="props.simulatable && !activeLoss" class="text-xs text-content-tertiary" data-export-ignore data-sim-hint>{{ t.simHint }}</p>
       <span class="sr-only" aria-live="polite" data-sim-announce>{{ simLive }}</span>
@@ -171,7 +171,7 @@
         <li v-for="row in compareRows" :key="row.item.id">
           <button
             type="button"
-            class="grid w-full grid-cols-[minmax(5rem,9rem)_minmax(0,1fr)_3.5rem] items-center gap-2 rounded-md px-2 py-1 text-left text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            class="grid w-full grid-cols-[minmax(5rem,9rem)_minmax(0,1fr)_3.5rem] items-center gap-2 rounded-md px-2 py-1 text-left text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
             :class="row.item.id === current?.id ? 'bg-accent-subtle' : 'hover:bg-surface-secondary'"
             :aria-pressed="row.item.id === current?.id"
             :aria-label="t.compareRow(row.item.name, pct(row.r.oee), pct(row.r.availability), pct(row.r.performance), pct(row.r.quality))"

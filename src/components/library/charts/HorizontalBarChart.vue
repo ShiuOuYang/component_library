@@ -77,7 +77,7 @@
     <div v-if="othersOpen && items.length" class="hbc-expand" data-others-open>
       <button
         type="button"
-        class="rounded px-1 py-0.5 text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded px-1 py-0.5 text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-collapse-others
         @click="setOthersOpen(false)"
       >

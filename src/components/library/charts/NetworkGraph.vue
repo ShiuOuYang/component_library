@@ -3,12 +3,12 @@
     <div class="flex flex-wrap items-center gap-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <!-- 群組圖例：點一下隱藏 / 顯示 -->
-      <div v-if="graph.groups.length > 1" class="flex flex-wrap gap-1" role="group" :aria-label="i18n.network.legend">
+      <div v-if="graph.groups.length > 1" class="flex flex-wrap gap-1 pointer-coarse:gap-y-2" role="group" :aria-label="i18n.network.legend">
         <button
           v-for="g in graph.groups"
           :key="g"
           type="button"
-          class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
           :class="hiddenGroups.has(g) ? 'border-stroke-light text-content-tertiary line-through' : 'border-stroke-default text-content-secondary'"
           :aria-pressed="!hiddenGroups.has(g)"
           @click="toggleGroup(g)"
@@ -167,15 +167,15 @@
 
     <!-- 搜尋結果：點一筆選取並移到畫面中央 -->
     <div v-if="query.trim()" class="flex flex-col gap-1 text-xs" data-match-panel>
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pointer-coarse:gap-y-2">
         <span class="font-medium text-content-primary" data-match-count>{{ matches.length ? i18n.network.matchCount(matches.length) : i18n.network.noMatch(query.trim()) }}</span>
-        <button type="button" class="ng-link" data-export-ignore data-clear-search @click="setQuery('')">{{ i18n.network.clearSearch }}</button>
+        <button type="button" class="ng-link touch-target" data-export-ignore data-clear-search @click="setQuery('')">{{ i18n.network.clearSearch }}</button>
       </div>
-      <ul v-if="matches.length" class="flex flex-wrap gap-1">
+      <ul v-if="matches.length" class="flex flex-wrap gap-1 pointer-coarse:gap-y-2">
         <li v-for="m in matches.slice(0, MAX_MATCHES)" :key="m.id">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle touch-target"
             :aria-pressed="selectedId === m.id"
             :aria-label="i18n.network.matchLabel(m.label, matchDetail(m))"
             :data-match-row="m.id"

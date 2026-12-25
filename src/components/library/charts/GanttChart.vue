@@ -3,12 +3,12 @@
     <!-- 標題與圖例（HTML：圖例要能用鍵盤切換） -->
     <div v-if="title || legendVisible" class="flex flex-none flex-col items-center gap-1 pb-2">
       <p v-if="title" class="text-sm font-semibold text-content-primary">{{ title }}</p>
-      <div v-if="legendVisible" class="flex flex-wrap justify-center gap-x-4 gap-y-1" role="group" :aria-label="i18n.chart.statusLegend">
+      <div v-if="legendVisible" class="flex flex-wrap justify-center gap-x-4 gap-y-1 pointer-coarse:gap-y-2" role="group" :aria-label="i18n.chart.statusLegend">
         <button
           v-for="item in legendItems"
           :key="item.value"
           type="button"
-          class="inline-flex items-center gap-1.5 rounded px-1 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="inline-flex items-center gap-1.5 rounded px-1 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
           :aria-pressed="!item.hidden"
           :title="item.hidden ? i18n.chart.show(item.label) : i18n.chart.hide(item.label)"
           @click="toggleStatus(item.value)"
@@ -22,11 +22,11 @@
     </div>
 
     <!-- 排程檢查：關鍵路徑、逾期、同列重疊 -->
-    <div v-if="checksVisible" class="flex flex-none flex-wrap items-center gap-1.5 pb-2 text-xs" role="group" :aria-label="i18n.gantt.checks" data-checks>
+    <div v-if="checksVisible" class="flex flex-none flex-wrap items-center gap-1.5 pb-2 text-xs pointer-coarse:gap-y-2" role="group" :aria-label="i18n.gantt.checks" data-checks>
       <button
         v-if="criticalPath.length"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+        class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle touch-target"
         :aria-pressed="criticalFocus"
         :title="i18n.gantt.criticalOnly"
         data-critical-toggle
@@ -42,8 +42,8 @@
       >
         <span :class="c.count ? 'text-danger' : ''">{{ c.text }}</span>
         <template v-if="c.count">
-          <button type="button" class="gt-link" :aria-label="c.prev" data-export-ignore data-check-prev @click="jumpCheck(c.kind, -1)">‹</button>
-          <button type="button" class="gt-link" :aria-label="c.next" data-export-ignore data-check-next @click="jumpCheck(c.kind, 1)">›</button>
+          <button type="button" class="gt-link touch-target pointer-coarse:min-w-control-xs" :aria-label="c.prev" data-export-ignore data-check-prev @click="jumpCheck(c.kind, -1)">‹</button>
+          <button type="button" class="gt-link touch-target pointer-coarse:min-w-control-xs" :aria-label="c.next" data-export-ignore data-check-next @click="jumpCheck(c.kind, 1)">›</button>
         </template>
       </span>
       <span class="text-content-primary" aria-live="polite" data-check-text>{{ jumpText }}</span>
@@ -298,7 +298,7 @@
       data-export-ignore
       v-if="isZoomed && showResetButton"
       type="button"
-      class="absolute right-2 top-2 z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+      class="absolute right-2 top-2 z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
       @click="resetZoom"
     >
       {{ i18n.chart.resetZoom }}

@@ -28,7 +28,7 @@
               <button
                 type="button"
                 tabindex="-1"
-                class="mx-auto block max-h-32 overflow-hidden text-ellipsis whitespace-nowrap rounded py-1 hover:bg-surface-tertiary"
+                class="mx-auto block max-h-32 overflow-hidden text-ellipsis whitespace-nowrap rounded py-1 hover:bg-surface-tertiary pointer-coarse:px-1"
                 :class="{ 'font-semibold text-accent': c.key === focusKey }"
                 style="writing-mode: vertical-rl"
                 :title="i18n.correlation.focusOn(c.label)"
@@ -49,7 +49,7 @@
               <button
                 type="button"
                 tabindex="-1"
-                class="rounded px-1 hover:bg-surface-tertiary"
+                class="rounded px-1 hover:bg-surface-tertiary touch-target"
                 :class="{ 'font-semibold text-accent': rowF.key === focusKey }"
                 :title="i18n.correlation.focusOn(rowF.label)"
                 :aria-pressed="rowF.key === focusKey"
@@ -95,14 +95,14 @@
     <div v-if="rankingVisible" class="flex flex-col gap-1.5 text-xs" data-ranking>
       <div class="flex flex-wrap items-center gap-x-2">
         <span class="font-medium text-content-primary" aria-live="polite" data-ranking-title>{{ focusName ? i18n.correlation.pairsOf(focusName) : i18n.correlation.topPairs }}</span>
-        <button v-if="focusName" type="button" class="cm-link" data-export-ignore data-clear-focus @click="setFocusField(null)">{{ i18n.correlation.clearFocus }}</button>
+        <button v-if="focusName" type="button" class="cm-link touch-target" data-export-ignore data-clear-focus @click="setFocusField(null)">{{ i18n.correlation.clearFocus }}</button>
       </div>
       <p v-if="!ranking.length" class="text-content-tertiary" data-ranking-empty>{{ i18n.correlation.noPairs(props.alpha) }}</p>
-      <ol v-else class="flex flex-wrap gap-1.5">
+      <ol v-else class="flex flex-wrap gap-1.5 pointer-coarse:gap-y-2">
         <li v-for="q in ranking" :key="`${props.fields[q.i].key}|${props.fields[q.j].key}`">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle touch-target"
             :aria-pressed="isPair(q)"
             :data-pair="`${props.fields[q.i].key}|${props.fields[q.j].key}`"
             @click="selectPair(q)"
@@ -121,7 +121,7 @@
         <span class="text-xs font-medium text-content-primary">{{ i18n.correlation.pair(pair.x.label, pair.y.label) }}</span>
         <button
           type="button"
-          class="rounded px-1.5 py-0.5 text-xs text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="rounded px-1.5 py-0.5 text-xs text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
           data-export-ignore
           @click="pairKeys = null"
         >{{ i18n.correlation.closePair }}</button>

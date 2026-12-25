@@ -30,7 +30,7 @@
       </template>
       <template v-if="comparison">
         <span class="tabular-nums text-content-primary" data-compare-text>{{ compareText }}</span>
-        <button v-if="props.comparable" type="button" class="cp-link" data-export-ignore data-clear-compare @click="setCompare(null)">{{ t.clearCompare }}</button>
+        <button v-if="props.comparable" type="button" class="cp-link touch-target" data-export-ignore data-clear-compare @click="setCompare(null)">{{ t.clearCompare }}</button>
       </template>
     </div>
 
@@ -156,11 +156,11 @@
         </div>
       </slot>
     </div>
-    <p v-if="selPanel" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+    <p v-if="selPanel" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
       {{ t.selected(cycText(selPanel.key)) }}
       <button
         type="button"
-        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>

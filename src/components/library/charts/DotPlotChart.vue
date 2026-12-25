@@ -3,11 +3,11 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <!-- 圖例：點擊隱藏 / 顯示系列，滑過強調該系列。排在統計文字前面，文字改變換行時圖例不會移位 -->
-      <ul v-if="allSeries.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs" :aria-label="t.legend" data-legend>
+      <ul v-if="allSeries.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs pointer-coarse:gap-y-2" :aria-label="t.legend" data-legend>
         <li v-for="s in legend" :key="s.key">
           <button
             type="button"
-            class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
             :class="s.hidden ? 'text-content-tertiary line-through' : 'text-content-secondary'"
             :aria-pressed="!s.hidden"
             :data-series="s.key"
@@ -39,7 +39,7 @@
         </select>
       </template>
       <span v-if="diffSummaryText" class="tabular-nums text-content-primary" data-diff-summary>{{ diffSummaryText }}</span>
-      <button v-if="pair && props.comparable" type="button" class="dp-link" data-export-ignore data-clear-compare @click="setCompare(null)">{{ t.clearCompare }}</button>
+      <button v-if="pair && props.comparable" type="button" class="dp-link touch-target" data-export-ignore data-clear-compare @click="setCompare(null)">{{ t.clearCompare }}</button>
     </div>
 
 
@@ -173,11 +173,11 @@
         </div>
       </slot>
     </div>
-    <p v-if="selRow" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+    <p v-if="selRow" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
       {{ t.selected(catText(selRow.key)) }}
       <button
         type="button"
-        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>

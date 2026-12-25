@@ -127,12 +127,12 @@
     </div>
 
     <!-- 圖例：bin 模式列出各 bin 與顆數；數值模式畫色階 -->
-    <div v-if="props.showLegend && dies.length && !isValueMode" class="flex flex-wrap gap-1" role="group" :aria-label="i18n.waferMap.legend">
+    <div v-if="props.showLegend && dies.length && !isValueMode" class="flex flex-wrap gap-1 pointer-coarse:gap-y-2" role="group" :aria-label="i18n.waferMap.legend">
       <button
         v-for="b in legendBins"
         :key="b.value"
         type="button"
-        class="wafer-legend-item inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs text-content-secondary hover:bg-surface-tertiary"
+        class="wafer-legend-item inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs text-content-secondary hover:bg-surface-tertiary touch-target"
         :class="hiddenSet.has(b.value) ? 'opacity-45 line-through' : ''"
         :aria-pressed="!hiddenSet.has(b.value)"
         @click="toggleBin(b.value)"
@@ -150,11 +150,11 @@
     </div>
 
     <!-- 框選區域的統計 -->
-    <div v-if="props.regionSelect && dies.length" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs" data-region-panel>
+    <div v-if="props.regionSelect && dies.length" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs pointer-coarse:gap-y-2" data-region-panel>
       <template v-if="regionLocal">
         <span class="font-medium text-content-primary" data-region-label>{{ i18n.waferMap.regionLabel(regionLocal.x0, regionLocal.x1, regionLocal.y0, regionLocal.y1) }}</span>
         <span class="tabular-nums text-content-secondary" data-region-stats>{{ regionText }}</span>
-        <button type="button" class="wm-link" data-export-ignore data-clear-region @click="setRegion(null)">{{ i18n.waferMap.clearRegion }}</button>
+        <button type="button" class="wm-link touch-target" data-export-ignore data-clear-region @click="setRegion(null)">{{ i18n.waferMap.clearRegion }}</button>
       </template>
       <span v-else class="text-content-tertiary" data-export-ignore data-region-hint>{{ i18n.waferMap.regionHint }}</span>
     </div>

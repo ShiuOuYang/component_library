@@ -16,7 +16,7 @@
           v-for="o in sortOptions"
           :key="o.value"
           type="button"
-          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle pointer-coarse:py-1.5"
           :aria-pressed="sortLocal === o.value"
           :data-sort-by="o.value"
           @click="setSort(o.value)"
@@ -132,11 +132,11 @@
         </div>
       </slot>
     </div>
-    <p v-if="selBar" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+    <p v-if="selBar" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
       {{ t.selected(catText(selBar.key)) }}
       <button
         type="button"
-        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>
@@ -146,11 +146,11 @@
     <div v-if="props.showExcess && hasRef && bars.length" class="flex flex-col gap-1 text-xs text-content-secondary" data-excess>
       <template v-if="excess.length">
         <p class="font-medium text-content-primary">{{ t.excessTitle(refText, areaName) }}</p>
-        <ul class="flex flex-wrap gap-1.5">
+        <ul class="flex flex-wrap gap-1.5 pointer-coarse:gap-y-2">
           <li v-for="e in excess" :key="e.bar.key">
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+              class="inline-flex items-center gap-1.5 rounded-full border border-stroke-light px-2 py-0.5 tabular-nums text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle touch-target"
               :aria-pressed="improvedSet.has(e.bar.key)"
               :data-excess-item="e.bar.key"
               @click="toggleImproved(e.bar.key)"
@@ -161,7 +161,7 @@
         </ul>
         <p v-if="improvement" class="flex flex-wrap items-center gap-x-2 text-content-primary">
           <span class="tabular-nums" data-improved>{{ improvedSummary }}</span>
-          <button type="button" class="vw-link" data-export-ignore data-clear-improved @click="setImproved([])">{{ t.clearImproved }}</button>
+          <button type="button" class="vw-link touch-target" data-export-ignore data-clear-improved @click="setImproved([])">{{ t.clearImproved }}</button>
         </p>
         <p v-else data-export-ignore data-improved-hint>{{ t.improvedHint }}</p>
       </template>

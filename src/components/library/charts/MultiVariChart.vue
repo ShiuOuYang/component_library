@@ -1,11 +1,11 @@
 <template>
   <div class="multi-vari-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary pointer-coarse:gap-y-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="data.dominant" data-dominant>
         {{ t.dominant(nameOf(data.dominant), fmtPct(data.sources.find((s) => s.source === data.dominant)!.pct)) }}
       </span>
-      <button v-if="widest" type="button" class="mv-link tabular-nums" data-widest @click="pickWidest">
+      <button v-if="widest" type="button" class="mv-link tabular-nums touch-target" data-widest @click="pickWidest">
         {{ t.widest(posLabel(widest), fmt(widest.cell.max - widest.cell.min)) }}
       </button>
     </div>
@@ -35,7 +35,7 @@
         v-for="(lv, k) in data.innerLevels"
         :key="lv"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5"
+        class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 touch-target"
         :class="pinnedInner === lv ? 'border-stroke-focus bg-surface-secondary text-content-primary' : 'border-stroke-light text-content-secondary hover:bg-surface-secondary'"
         :aria-pressed="pinnedInner === lv"
         :data-inner="lv"
@@ -184,7 +184,7 @@
     <!-- 選取比較 -->
     <div
       v-if="selPositions.length"
-      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-stroke-light px-3 py-2 text-xs text-content-secondary"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-stroke-light px-3 py-2 text-xs text-content-secondary pointer-coarse:gap-y-2"
       data-compare
     >
       <template v-if="comparison">
@@ -202,7 +202,7 @@
         </span>
       </template>
       <span v-else data-export-ignore data-compare-hint>{{ t.pickAnother(posLabel(selPositions[0])) }}</span>
-      <button type="button" class="mv-link" data-export-ignore data-clear-selection @click="clearSelection">{{ t.clear }}</button>
+      <button type="button" class="mv-link touch-target" data-export-ignore data-clear-selection @click="clearSelection">{{ t.clear }}</button>
     </div>
 
     <ChartHiddenTable>

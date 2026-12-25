@@ -4,13 +4,13 @@
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span>{{ props.mode === 'exclusive' ? i18n.upset.modeExclusive : i18n.upset.modeInclusive }}</span>
     </div>
-    <div v-if="props.filterable && setList.length" class="flex flex-wrap items-center gap-1.5 text-xs" role="group" :aria-label="i18n.upset.filter" :data-export-ignore="filterActive ? undefined : ''" data-set-filter-bar>
+    <div v-if="props.filterable && setList.length" class="flex flex-wrap items-center gap-1.5 text-xs pointer-coarse:gap-y-2" role="group" :aria-label="i18n.upset.filter" :data-export-ignore="filterActive ? undefined : ''" data-set-filter-bar>
       <span class="text-content-secondary">{{ i18n.upset.filter }}</span>
       <button
         v-for="s in setList"
         :key="`f${s.name}`"
         type="button"
-        class="relative rounded-full border px-3 py-0.5 transition-colors"
+        class="relative rounded-full border px-3 py-0.5 transition-colors touch-target"
         :class="
           filterState(s.name) === 'include'
             ? 'border-accent bg-accent-subtle text-accent-on-subtle font-medium'
@@ -126,9 +126,9 @@
     </div>
     <!-- 篩選結果放在圖下方：點圖上的集合名稱時，圖不會往下掉 -->
     <p v-if="filterActive || filtered.hidden" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-content-secondary">
-      <span v-if="filterActive" class="inline-flex flex-wrap items-center gap-1">
+      <span v-if="filterActive" class="inline-flex flex-wrap items-center gap-1 pointer-coarse:gap-y-2">
         <span data-filter-summary>{{ filterSummaryText }}</span>
-        <button type="button" class="up-link" data-export-ignore data-clear-filter @click="setSetFilter({})">{{ i18n.upset.clearFilter }}</button>
+        <button type="button" class="up-link touch-target" data-export-ignore data-clear-filter @click="setSetFilter({})">{{ i18n.upset.clearFilter }}</button>
       </span>
       <span v-if="filtered.hidden" data-hidden>{{ i18n.upset.hidden(filtered.hidden) }}</span>
     </p>

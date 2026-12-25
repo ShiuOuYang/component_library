@@ -1,7 +1,7 @@
 <template>
   <div class="time-series-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
-    <div v-if="hasData && (smoothChoices.length || limitLines.length)" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-content-secondary">
+    <div v-if="hasData && (smoothChoices.length || limitLines.length)" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-content-secondary pointer-coarse:gap-y-2">
       <span v-if="smoothChoices.length" class="inline-flex items-center gap-1.5">
         {{ t.smooth }}
         <span class="inline-flex overflow-hidden rounded-md border border-stroke-light" role="group" :aria-label="t.smooth" data-smooth-switch>
@@ -9,7 +9,7 @@
             v-for="o in smoothChoices"
             :key="o"
             type="button"
-            class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+            class="border-l border-stroke-light px-2 py-0.5 text-content-secondary first:border-l-0 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle pointer-coarse:py-1.5"
             :aria-pressed="smoothState === o"
             :data-smooth-option="o"
             @click="setSmooth(o)"
@@ -19,8 +19,8 @@
       <span v-if="limitLines.length" class="inline-flex items-center gap-1 tabular-nums" data-breaches>
         <span :class="breaches.length ? 'text-danger' : ''">{{ t.outText(breaches.length) }}</span>
         <template v-if="breaches.length">
-          <button type="button" class="ts-link" :aria-label="t.prevOut" data-export-ignore data-prev-out @click="jumpOut(-1)">‹</button>
-          <button type="button" class="ts-link" :aria-label="t.nextOut" data-export-ignore data-next-out @click="jumpOut(1)">›</button>
+          <button type="button" class="ts-link touch-target pointer-coarse:min-w-control-xs" :aria-label="t.prevOut" data-export-ignore data-prev-out @click="jumpOut(-1)">‹</button>
+          <button type="button" class="ts-link touch-target pointer-coarse:min-w-control-xs" :aria-label="t.nextOut" data-export-ignore data-next-out @click="jumpOut(1)">›</button>
         </template>
       </span>
     </div>
@@ -30,7 +30,7 @@
       <button
         v-if="zoomed"
         type="button"
-        class="absolute right-2 top-0 z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="absolute right-2 top-0 z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
         data-export-ignore
         data-zoom-reset
         @click="resetZoom()"
@@ -269,11 +269,11 @@
       </template>
     </div>
     <!-- 選一段的彙總 -->
-    <div v-if="hasData && props.rangeSelectable" class="flex flex-wrap items-center gap-1.5 text-xs text-content-secondary" data-range>
+    <div v-if="hasData && props.rangeSelectable" class="flex flex-wrap items-center gap-1.5 text-xs text-content-secondary pointer-coarse:gap-y-2" data-range>
       <template v-if="rangeView">
         <span class="font-medium tabular-nums text-content-primary" data-range-text>{{ rangeView.text }}</span>
-        <button v-if="rangeView.zoomable" type="button" class="ts-link" data-export-ignore data-zoom-range @click="zoomToRange">{{ t.zoomRange }}</button>
-        <button type="button" class="ts-link" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
+        <button v-if="rangeView.zoomable" type="button" class="ts-link touch-target" data-export-ignore data-zoom-range @click="zoomToRange">{{ t.zoomRange }}</button>
+        <button type="button" class="ts-link touch-target" data-export-ignore data-clear-range @click="setRange(null)">{{ t.clearRange }}</button>
         <span v-for="r in rangeView.rows" :key="r.series" class="inline-flex items-center gap-1.5 rounded-xl border border-stroke-light px-2 py-0.5 tabular-nums" :data-range-series="r.series">
           <span class="inline-block size-2 shrink-0 rounded-full" :style="{ background: r.color }" aria-hidden="true"></span>{{ r.text }}
         </span>
@@ -283,12 +283,12 @@
     <p class="sr-only" aria-live="polite">{{ liveText }}</p>
 
     <!-- 圖例：點了顯示 / 隱藏，滑過突顯 -->
-    <div v-if="hasData && props.series.length > 1" class="flex flex-wrap justify-center gap-1 text-xs text-content-secondary" role="group" :aria-label="i18n.chart.legendToggle" data-legend>
+    <div v-if="hasData && props.series.length > 1" class="flex flex-wrap justify-center gap-1 text-xs text-content-secondary pointer-coarse:gap-y-2" role="group" :aria-label="i18n.chart.legendToggle" data-legend>
       <button
         v-for="(s, si) in props.series"
         :key="s.name"
         type="button"
-        class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
+        class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus touch-target"
         :class="isHidden(si) ? 'line-through opacity-60' : ''"
         :aria-pressed="!isHidden(si)"
         :title="isHidden(si) ? i18n.chart.show(s.name) : i18n.chart.hide(s.name)"

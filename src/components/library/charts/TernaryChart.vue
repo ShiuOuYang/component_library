@@ -3,11 +3,11 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-secondary">
       <h3 v-if="props.title" class="mr-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <!-- 圖例：點擊隱藏 / 顯示群組，滑過強調該群組。排在統計文字前面，文字改變換行時圖例不會移位 -->
-      <ul v-if="allGroups.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs" :aria-label="t.legend" data-legend>
+      <ul v-if="allGroups.length > 1" class="flex flex-wrap gap-x-1 gap-y-1 text-xs pointer-coarse:gap-y-2" :aria-label="t.legend" data-legend>
         <li v-for="g in legend" :key="g.key">
           <button
             type="button"
-            class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
             :class="g.hidden ? 'text-content-tertiary line-through' : 'text-content-secondary'"
             :aria-pressed="!g.hidden"
             :data-group="g.key"
@@ -37,7 +37,7 @@
     </div>
     <p v-if="zoneText" class="text-xs tabular-nums text-content-primary" data-zone-text>
       {{ zoneText }}
-      <button type="button" class="tc-link" data-export-ignore data-clear-zone @click="setZone(null)">{{ t.clearZone }}</button>
+      <button type="button" class="tc-link touch-target" data-export-ignore data-clear-zone @click="setZone(null)">{{ t.clearZone }}</button>
     </p>
     <p v-if="targetText" class="flex items-center gap-1.5 text-xs tabular-nums text-content-secondary" data-target-text>
       <svg width="12" height="12" class="shrink-0" aria-hidden="true"><path d="M6,0V12M0,6H12" :style="{ stroke: chartTheme.text }" stroke-width="1.5" /><circle cx="6" cy="6" r="3.5" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="1.5" /></svg>
@@ -235,11 +235,11 @@
         </div>
       </slot>
     </div>
-    <p v-if="selPoint" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary" data-selected-text>
+    <p v-if="selPoint" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
       {{ t.selected(selPoint.label) }}
       <button
         type="button"
-        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
         data-export-ignore data-clear-selection
         @click="setSelected(null)"
       >{{ t.clear }}</button>

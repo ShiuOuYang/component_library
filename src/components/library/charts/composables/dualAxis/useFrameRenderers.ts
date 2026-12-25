@@ -13,7 +13,7 @@ import { uniqueKeys } from '../../utils/trackItems'
 import { isBandScale } from '../../types/chart.types'
 import { keepFocus } from '../useKeepFocus'
 import type { DualAxisContext } from './context'
-import { LEGEND_ROW, LEGEND_SYMBOL, continuousTickText, yAxisTicks } from './frameLayout'
+import { LEGEND_BOX, LEGEND_FONT, LEGEND_ROW, LEGEND_SYMBOL, continuousTickText, yAxisTicks } from './frameLayout'
 
 /** 標題文字大小（text-xl） */
 const TITLE_FONT = 20
@@ -327,6 +327,15 @@ export function useFrameRenderers(ctx: DualAxisContext) {
         // ✅ 點圖例（或聚焦後按 Enter／空白鍵）切換圖層顯示；隱藏的項目淡化
         const toggleable = props.layerToggle && !!d.layerKey;
         const hidden = !!d.layerKey && hiddenLayerSet.value.has(d.layerKey);
+        // 整項都點得到：色塊跟文字中間的空隙、上下多一點（手指按得到）。好幾列時上下貼著，只到一列高
+        const hitH = layout.legendRows.value.length > 1 ? LEGEND_ROW : 24;
+        item.selectAll('.legend-hit')
+          .data(toggleable ? [0] : [])
+          .join(enter => enter.insert('rect', ':first-child').attr('class', 'legend-hit').attr('fill', 'transparent').attr('data-export-ignore', ''))
+          .attr('x', -4)
+          .attr('y', (LEGEND_BOX - hitH) / 2)
+          .attr('width', LEGEND_SYMBOL + estimateTextWidth(d.text, LEGEND_FONT) + 8)
+          .attr('height', hitH);
         item
           .attr('data-layer-key', () => d.layerKey ?? null)
           .attr('data-hidden', () => hidden ? '' : null)
