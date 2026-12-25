@@ -1,7 +1,8 @@
 <template>
   <div
     ref="viewport"
-    class="chpt-virtual-list relative overflow-y-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+    v-uncover-focus
+    class="chpt-virtual-list relative isolate overflow-y-auto focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-stroke-focus"
     :style="{ height: props.height }"
     tabindex="0"
     role="list"
@@ -9,8 +10,8 @@
     :aria-busy="props.loading || undefined"
     @scroll.passive="onScroll"
   >
-    <!-- 撐出完整高度，捲軸才會是真的長度 -->
-    <div :style="{ height: `${totalHeight}px` }" class="relative">
+    <!-- 撐出完整高度，捲軸才會是真的長度。疊在外框的焦點框下面（z -1 + 外框 isolate）：有底色的列才不會蓋住它 -->
+    <div :style="{ height: `${totalHeight}px` }" class="relative z-[-1]">
       <div class="absolute inset-x-0 top-0" :style="{ transform: `translateY(${offsetY}px)` }">
         <div
           v-for="row in visible"
@@ -38,6 +39,7 @@
 <script setup lang="ts" generic="T">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useLocale } from '../shared/config'
+import { vUncoverFocus } from '../shared/uncoverFocus'
 
 /**
  * ChptVirtualList（CHPT 主題） - 虛擬捲動清單

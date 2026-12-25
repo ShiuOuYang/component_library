@@ -116,7 +116,8 @@
     -->
     <div
       ref="scroller"
-      class="relative w-full overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+      v-uncover-focus
+      class="relative w-full overflow-x-auto focus:outline-none"
       :class="{ 'overflow-y-auto': props.virtual }"
       :style="props.virtual ? { height: props.height } : undefined"
       :tabindex="scrollable ? 0 : undefined"
@@ -495,6 +496,7 @@
         </tfoot>
       </table>
     </div>
+      <span class="focus-cover" aria-hidden="true"></span>
 
       <!-- 載入中：保留舊資料在底下（半透明遮罩），避免整張表閃成空白 -->
       <div
@@ -544,6 +546,7 @@ import { useConfig, useLocale } from '../shared/config'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useSteadyPlace } from '../shared/useSteadyPlace'
+import { vUncoverFocus } from '../shared/uncoverFocus'
 
 // === 型別定義 ===
 export type DataRow = Record<string, unknown>

@@ -35,7 +35,7 @@
     </div>
 
     <!-- 格子 -->
-    <div class="max-w-full overflow-auto">
+    <div v-uncover-focus class="max-w-full overflow-auto">
       <div
         ref="gridEl"
         class="inline-grid gap-1"
@@ -127,6 +127,7 @@ import {
   type TrayTone,
 } from '../shared/trayMap'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vUncoverFocus } from '../shared/uncoverFocus'
 
 const props = withDefaults(
   defineProps<{

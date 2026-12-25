@@ -87,6 +87,7 @@
     <div
       v-else
       ref="scroller"
+      v-uncover-focus
       class="relative overflow-auto rounded-md border border-stroke-light"
       :style="props.maxHeight ? { maxHeight: `${props.maxHeight}px` } : undefined"
       @scroll="onScroll"
@@ -202,6 +203,7 @@ import {
   type PivotValue,
 } from '../shared/pivot'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vUncoverFocus } from '../shared/uncoverFocus'
 
 /**
  * ChptPivotTable（CHPT 主題） - 樞紐分析表

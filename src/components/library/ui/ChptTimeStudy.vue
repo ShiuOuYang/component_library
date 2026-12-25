@@ -23,7 +23,7 @@
       <p v-if="hotkey && !disabled" class="text-xs text-content-tertiary">{{ t.hotkeyHint }}</p>
     </div>
 
-    <div class="overflow-x-auto rounded-lg border border-stroke-light bg-surface-primary" data-study-table-wrap>
+    <div v-uncover-focus class="overflow-x-auto rounded-lg border border-stroke-light bg-surface-primary" data-study-table-wrap>
       <table class="w-full min-w-max text-sm sr-only-parent">
         <caption class="sr-only">{{ t.tableCaption }}</caption>
         <thead>
@@ -102,6 +102,7 @@ import { isEditableTarget } from '../shared/scanDetector'
 import { announce as speak } from '../shared/useAnnouncer'
 import { cyclesNeeded, standardTime, suggestOutliers, type StudyElement, type StudyReading, type StudyResult } from '../shared/timeStudy'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vUncoverFocus } from '../shared/uncoverFocus'
 
 const props = withDefaults(
   defineProps<{

@@ -9,6 +9,7 @@
       v-if="visible"
       ref="bar"
       v-tap-guard
+      v-uncover-focus
       v-bind="$attrs"
       role="group"
       :aria-label="props.label || t.label"
@@ -63,6 +64,7 @@ import ChptToolbar, { type ToolbarItem } from './ChptToolbar.vue'
 import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import { isImeKey } from '../shared/typing'
+import { vUncoverFocus } from '../shared/uncoverFocus'
 
 /**
  * ChptBulkActionBar（CHPT 主題） - 批次操作列

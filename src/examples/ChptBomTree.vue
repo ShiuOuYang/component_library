@@ -67,7 +67,7 @@
     </div>
 
     <!-- 樹狀表格 -->
-    <div class="relative overflow-auto rounded-lg border border-stroke-light" :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }">
+    <div v-uncover-focus class="relative overflow-auto rounded-lg border border-stroke-light" :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }">
       <table ref="tableRef" class="w-full whitespace-nowrap" role="treegrid" :aria-label="props.title || t.bom.title">
         <thead class="sticky top-0 z-10 bg-surface-secondary text-left text-xs text-content-secondary">
           <tr>
@@ -166,6 +166,7 @@ import {
   type BomRow,
 } from '@/examples/utils/bom'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
 
 export interface ChptBomTreeProps {
   /** 成品（根節點）與各階子件 */

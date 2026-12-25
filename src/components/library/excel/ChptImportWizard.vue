@@ -92,7 +92,7 @@
           <ChptSegmented v-if="invalidCount" v-model="filter" :options="filterOptions" :aria-label="t.review.filter" size="sm" />
         </div>
 
-        <div class="max-h-[28rem] overflow-auto rounded-md border border-stroke-light" tabindex="0" role="region" :aria-label="t.review.table">
+        <div v-uncover-focus class="max-h-[28rem] overflow-auto rounded-md border border-stroke-light" tabindex="0" role="region" :aria-label="t.review.table">
           <table class="w-full border-collapse text-sm">
             <thead class="sticky top-0 z-[1] bg-surface-secondary">
               <tr>
@@ -187,6 +187,7 @@ import {
   type ImportField, type ImportMapping, type ImportRowResult, type ImportTable,
 } from '../shared/importWizard'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vUncoverFocus } from '../shared/uncoverFocus'
 
 defineOptions({ name: 'ChptImportWizard' })
 

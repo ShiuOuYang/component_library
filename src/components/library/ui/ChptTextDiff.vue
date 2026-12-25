@@ -17,9 +17,10 @@
 
     <p v-if="!starts.length" class="px-3 py-6 text-center text-sm text-content-secondary" data-text-diff-same>{{ t.same }}</p>
 
+    <div v-else class="relative">
     <div
-      v-else
-      class="overflow-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+      v-uncover-focus
+      class="overflow-auto focus:outline-none"
       :style="scrollStyle"
       tabindex="0"
       role="group"
@@ -140,6 +141,8 @@
         </template>
       </table>
     </div>
+    <span class="focus-cover" aria-hidden="true"></span>
+    </div>
   </div>
 </template>
 
@@ -165,6 +168,7 @@ import ChptSwitch from './ChptSwitch.vue'
 import { useLocale } from '../shared/config'
 import { changeStarts, diffHunks, diffStats, diffText, type TextDiffItem, type TextDiffLine } from '../shared/textDiff'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vUncoverFocus } from '../shared/uncoverFocus'
 
 defineOptions({ name: 'ChptTextDiff' })
 

@@ -2,6 +2,7 @@
   <!-- sticky 時 top 是 -1px：黏住後頂端被裁掉 1px，IntersectionObserver 就知道該縮小了 -->
   <header
     ref="rootEl"
+    v-uncover-focus
     class="border-b border-stroke-light bg-surface-primary transition-[padding,box-shadow] motion-reduce:transition-none"
     :class="[
       props.sticky ? 'sticky -top-px z-20' : '',
@@ -90,6 +91,7 @@ import ChptBreadcrumb from './ChptBreadcrumb.vue'
 import ChptToolbar, { type ToolbarItem } from './ChptToolbar.vue'
 import { useLocale } from '../shared/config'
 import { useOptionalRouter } from '../shared/useOptionalRouter'
+import { vUncoverFocus } from '../shared/uncoverFocus'
 
 defineOptions({ name: 'ChptPageHeader' })
 
