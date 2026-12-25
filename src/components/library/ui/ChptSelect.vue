@@ -128,9 +128,9 @@
         :aria-label="props.label || props.placeholder || t.listLabel"
         :aria-multiselectable="props.multiple || undefined"
         :aria-busy="props.loading || undefined"
-        v-stay-in-view
-        class="absolute left-0 z-dropdown max-h-64 w-full min-w-[12rem] overflow-auto rounded-lg border border-stroke-light bg-surface-primary py-1 shadow-lg"
-        :class="[open ? '' : 'hidden', dropUp ? 'bottom-full mb-1' : 'top-full mt-1']"
+        v-stay-in-view.full
+        class="absolute left-0 top-full z-dropdown mt-1 max-h-64 w-full min-w-[12rem] overflow-auto rounded-lg border border-stroke-light bg-surface-primary py-1 shadow-lg"
+        :class="open ? '' : 'hidden'"
         @mousedown.prevent
         @scroll="onListScroll"
       >
@@ -205,7 +205,6 @@ import { useFormField } from '../shared/formContext'
 import type { ComponentSize, Recordable, SelectOption } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vStayInView } from '../shared/stayInView'
-import { visibleArea } from '../shared/visibleArea'
 
 /**
  * ChptSelect（CHPT 主題） - 下拉選單
@@ -532,9 +531,10 @@ function move(step: 1 | -1) {
   activeIndex.value = firstEnabled(activeIndex.value < 0 ? (step === 1 ? 0 : rows.value.length - 1) : activeIndex.value + step, step)
 }
 
-// ===== 目前項目捲進可視範圍、選單往上開 =====
+// ===== 目前項目捲進可視範圍 =====
 const listRef = ref<HTMLElement | null>(null)
-const LIST_MAX = 256 // max-h-64
+/** 清單最高多高（max-h-64）；畫面放不下時 v-stay-in-view 會再縮矮 */
+const LIST_MAX = 256
 /**
  * ⚠️ 原本用方向鍵往下移，選單（最高 16rem）不會跟著捲：第 9 個之後的項目被選到了卻看不見，
  *    只能靠螢幕閱讀器知道停在哪。
@@ -600,25 +600,19 @@ function revealVirtual(index: number) {
   // 是組內第一個時連組名一起露出來
   const top = (flatItems.value[pos - 1]?.header ? pos - 1 : pos) * h
   const bottom = (pos + 1) * h
-  if (top < scrollTop.value) scrollTop.value = top
-  else if (bottom > scrollTop.value + LIST_MAX) scrollTop.value = bottom - LIST_MAX
+  const reveal = () => {
+    // 上下的內距（py-1）不算
+    const view = listRef.value?.clientHeight ? listRef.value.clientHeight - 8 : LIST_MAX
+    if (top < scrollTop.value) scrollTop.value = top
+    else if (bottom > scrollTop.value + view) scrollTop.value = bottom - view
+  }
+  reveal()
   nextTick(() => {
+    // 剛打開時要等清單排好，才知道有沒有被縮矮
+    reveal()
     if (listRef.value && listRef.value.scrollTop !== scrollTop.value) listRef.value.scrollTop = scrollTop.value
   })
 }
-
-/** 下方空間不夠、上方比較寬時往上開（例如欄位在視窗底部、對話框底部） */
-const dropUp = ref(false)
-watch(open, (v) => {
-  if (!v) return
-  const box = inputRef.value?.closest('[data-select-custom]')?.getBoundingClientRect()
-  if (!box || typeof window === 'undefined') return
-  const area = visibleArea()
-  const below = area.bottom - box.bottom
-  const above = box.top - area.top
-  const need = Math.min(LIST_MAX, (listRef.value?.scrollHeight || LIST_MAX) + 8)
-  dropUp.value = below < need && above > below
-})
 
 // ===== 不能搜尋時：打字跳到開頭相符的選項（WAI-ARIA select-only combobox） =====
 let typeBuffer = ''

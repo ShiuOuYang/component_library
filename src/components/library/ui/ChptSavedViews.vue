@@ -27,7 +27,7 @@
       </template>
 
       <template #content>
-        <div ref="panel" class="flex flex-col" data-saved-views-panel>
+        <div ref="panel" class="flex flex-col" data-fill data-saved-views-panel>
           <p class="border-b border-stroke-light px-3 py-2 text-sm font-semibold text-content-primary">{{ t.title }}</p>
 
           <ul v-if="props.views.length" class="max-h-72 overflow-y-auto py-1" data-saved-views-list>

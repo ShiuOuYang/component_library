@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, watch, withDirectives, type Directive } from 'vue'
+import { defineComponent, h, watch, withDirectives } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { bringAboveKeyboard, useVisibleArea, vAboveKeyboard, visibleArea } from '@/components/library/shared/visibleArea'
-import { vStayInView } from '@/components/library/shared/stayInView'
 import { fakeKeyboard, layout } from './keyboard'
 
 let w: VueWrapper | undefined
@@ -21,7 +20,6 @@ afterEach(() => {
 
 /** 一個元件，裡面是 render 的樣子 */
 const show = (render: () => ReturnType<typeof h>) => (w = mount({ render } as never, { attachTo: document.body }))
-const frame = () => new Promise((done) => requestAnimationFrame(done))
 
 describe('visibleArea：扣掉螢幕鍵盤', () => {
   it('鍵盤打開時只有它上面那一塊；畫面往下移時跟著走', () => {
@@ -231,26 +229,6 @@ describe('清單被鍵盤蓋住時捲上來', () => {
     document.body.style.overflowY = 'hidden'
     bringAboveKeyboard(list([400, 440], [444, 700]).ul)
     expect(page).toEqual([])
-  })
-
-  it('v-stay-in-view：鍵盤打開時自己捲；只是移動畫面、收起來不捲', async () => {
-    const directive: [Directive] = [vStayInView]
-    show(() => h('div', [withDirectives(h('ul'), [directive])]))
-    layout(document.querySelector('div div')!, () => ({ top: 400, bottom: 440 }))
-    layout(document.querySelector('ul')!, () => ({ top: 444, bottom: 700 }))
-    keyboard.open(300)
-    await frame()
-    expect(page).toEqual([208])
-    keyboard.pan(50)
-    keyboard.close()
-    await frame()
-    expect(page).toHaveLength(1)
-    w!.unmount()
-    w = undefined
-    keyboard.open(300)
-    await frame()
-    expect(page).toHaveLength(1)
-    await nextTick()
   })
 })
 

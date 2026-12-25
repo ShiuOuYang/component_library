@@ -218,6 +218,26 @@ describe('ChptExcelEditor：公式列自動完成', () => {
     wrapper.unmount()
   })
 
+  it('建議清單：螢幕報讀器知道有幾個、現在在哪一個；↑ ↓ 移到看不到的會捲出來', async () => {
+    const wrapper = await mountEditor()
+    const bar = wrapper.find('input.formula-input')
+    expect(bar.attributes('aria-expanded')).toBe('false')
+    await typeInBar(wrapper, '=S')
+    const list = wrapper.find('[role="listbox"]')
+    const options = list.findAll('[role="option"]')
+    expect(options.length).toBeGreaterThan(2)
+    expect(bar.attributes()).toMatchObject({ role: 'combobox', 'aria-expanded': 'true', 'aria-controls': list.attributes('id'), 'aria-activedescendant': options[0].attributes('id') })
+    const seen: number[] = []
+    options.forEach((option, i) => (option.element.scrollIntoView = (() => seen.push(i)) as never))
+    await bar.trigger('keydown', { key: 'ArrowDown' })
+    expect(bar.attributes('aria-activedescendant')).toBe(options[1].attributes('id'))
+    expect(options.map((option) => option.attributes('aria-selected')).indexOf('true')).toBe(1)
+    await bar.trigger('keydown', { key: 'ArrowUp' })
+    await bar.trigger('keydown', { key: 'ArrowUp' })
+    expect(seen).toEqual([1, 0, options.length - 1])
+    wrapper.unmount()
+  })
+
   it('巢狀函式顯示最內層那個的引數提示；字串裡的括號不算', async () => {
     const wrapper = await mountEditor()
     await typeInBar(wrapper, '=ROUND(SUMIF(A1:A3,"(x",')

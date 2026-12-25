@@ -776,7 +776,7 @@ const popoverSample = `<ChptPopover title="良率計算方式" content="良率 =
 const popoverProps = [
   { name: 'open', type: 'boolean', def: '—', desc: '是否開啟（v-model:open；不綁時元件自己管理）' },
   { name: 'trigger', type: "'click' | 'hover' | 'focus' | 'manual'", def: "'click'", desc: '觸發方式；hover 也含鍵盤聚焦；manual 只由 v-model 控制' },
-  { name: 'placement', type: "'top' | 'top-start' | 'top-end' | 'bottom' | 'bottom-start' | 'bottom-end' | 'left' | 'right'", def: "'bottom'", desc: '位置' },
+  { name: 'placement', type: "'top' | 'top-start' | 'top-end' | 'bottom' | 'bottom-start' | 'bottom-end' | 'left' | 'right'", def: "'bottom'", desc: '位置。這一邊放不下時換到對面；兩邊都放不下就縮矮、自己捲。放在表格、對話框裡也不會被切掉' },
   { name: 'title / content', type: 'string', def: "''", desc: '標題（也是卡片的無障礙名稱）與內容文字' },
   { name: 'ariaLabel', type: 'string', def: "''", desc: '沒有標題時卡片的名稱' },
   { name: 'width', type: 'string', def: "''", desc: '卡片寬度（CSS 值）；不設時依內容、最寬 20rem' },
@@ -788,7 +788,7 @@ const popoverEvents = [{ name: 'update:open', params: '(open: boolean)', desc: '
 const popoverSlots = [
   { name: 'default', params: '{ open, toggle, attrs }', desc: '觸發元素；沒有綁 attrs 時會自動補在第一個可聚焦元素上' },
   { name: 'title', params: '—', desc: '自訂標題' },
-  { name: 'content', params: '{ close }', desc: '卡片內容；close() 關閉並歸還焦點' },
+  { name: 'content', params: '{ close }', desc: '卡片內容；close() 關閉並歸還焦點。裡面有自己捲的清單時，內容最外面那一層加 data-fill 與 flex flex-col、清單加 min-h-0，畫面太矮時才不會有兩條捲軸' },
 ]
 
 // ---- ChptContextMenu ----

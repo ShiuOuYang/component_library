@@ -21,7 +21,7 @@
         tabindex="-1"
         v-stay-in-view
         v-tap-guard
-        class="absolute z-popover mt-2 left-1/2 -translate-x-1/2 bg-surface-primary rounded-lg shadow-2xl border border-stroke-light p-4 w-60 focus:outline-none"
+        class="absolute left-1/2 top-full z-popover mt-2 -translate-x-1/2 bg-surface-primary rounded-lg shadow-2xl border border-stroke-light p-4 w-60 focus:outline-none"
       >
         <p :id="messageId" class="text-sm text-content-primary mb-3">
           <slot name="message">{{ props.message ?? t.popconfirm.message }}</slot>

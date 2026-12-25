@@ -61,12 +61,12 @@
     <!-- 最近搜尋：listbox 一直在 DOM（aria-controls 要指得到），沒開時隱藏 -->
     <div
       v-if="hasRecent"
-      v-stay-in-view
-      class="absolute left-0 top-full z-dropdown mt-1 w-full min-w-[14rem] overflow-hidden rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
+      v-stay-in-view.full
+      class="absolute left-0 top-full z-dropdown mt-1 flex w-full min-w-[14rem] flex-col overflow-hidden rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
       :class="isOpen ? '' : 'hidden'"
       data-search-popup
     >
-      <div class="flex items-center justify-between gap-2 px-3 pb-1 pt-2">
+      <div class="flex shrink-0 items-center justify-between gap-2 px-3 pb-1 pt-2">
         <span :id="`${id}-recent`" class="text-xs font-medium text-content-tertiary">{{ t.recent }}</span>
         <button
           type="button"
@@ -78,7 +78,7 @@
           {{ t.clearRecent }}
         </button>
       </div>
-      <ul :id="listId" role="listbox" :aria-labelledby="`${id}-recent`" class="max-h-64 overflow-auto pb-1" @mousedown.prevent>
+      <ul :id="listId" role="listbox" :aria-labelledby="`${id}-recent`" class="max-h-64 min-h-0 overflow-auto pb-1" @mousedown.prevent>
         <li
           v-for="(term, i) in visibleRecent"
           :id="optionId(i)"
@@ -344,6 +344,8 @@ function onKeydown(e: KeyboardEvent): void {
       }
       const step = e.key === 'ArrowDown' ? 1 : -1
       active.value = active.value < 0 ? (step > 0 ? 0 : n - 1) : (active.value + step + n) % n
+      // 清單裡看不到的捲出來
+      document.getElementById(optionId(active.value))?.scrollIntoView?.({ block: 'nearest' })
       return
     }
     case 'Enter': {

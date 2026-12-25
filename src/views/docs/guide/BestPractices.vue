@@ -111,6 +111,15 @@
         或加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">.stop</code>，否則焦點停在上面時對話框關不起來。
       </p>
       <ChptCodeBlock language="ts" :code="escapeCode" />
+      <p class="text-sm text-content-secondary mt-4 mb-3">
+        跟著按鈕浮出來的選單，放在表格、對話框、有圓角的卡片裡會被切掉，加
+        <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-stay-in-view</code>；用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">&lt;Teleport&gt;</code>
+        放到 body 的對話框、訊息加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-top-layer</code>，才不會被打開它的選單蓋住。
+      </p>
+      <ChptCodeBlock language="html" :code="floatingCode" />
+      <p class="text-xs text-content-tertiary mt-2">
+        說明與示範在<router-link class="text-accent underline" to="/docs/components/theme-tools#stay-in-view">主題與工具元件</router-link>。
+      </p>
 
       <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">4. 按了會不見、會停用的按鈕，焦點要有地方去</h3>
       <p class="text-sm text-content-secondary mb-3">
@@ -591,6 +600,15 @@ const escapeCode = `function onKeydown(event: KeyboardEvent) {
   event.preventDefault()                                // 用掉了：外面的對話框這次不關
   menuOpen.value = false
 }`
+
+const floatingCode = `<div class="relative">
+  <button type="button" @click="open = !open">更多</button>
+  <ul v-if="open" v-stay-in-view class="absolute right-0 top-full z-dropdown mt-1 …">…</ul>
+</div>
+
+<Teleport to="body">
+  <div v-if="editing" v-top-layer class="fixed inset-0 z-modal">…</div>
+</Teleport>`
 
 const keepFocusCode = `<script setup>
 import { useKeepFocus, vDisabled } from '@/components/library'

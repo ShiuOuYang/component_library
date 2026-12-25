@@ -27,9 +27,10 @@
         :aria-labelledby="hasTitle ? titleId : undefined"
         :aria-label="!hasTitle && props.ariaLabel ? props.ariaLabel : undefined"
         tabindex="-1"
-        class="absolute z-dropdown rounded-lg border border-stroke-light bg-surface-primary text-left text-sm text-content-primary shadow-lg focus:outline-none"
+        v-stay-in-view
+        class="absolute z-dropdown rounded-lg border border-stroke-light bg-surface-primary text-sm text-content-primary shadow-lg focus:outline-none"
         :class="[placementClass, props.padded ? 'p-3' : '', props.width ? '' : 'w-max max-w-xs']"
-        :style="shiftStyle"
+        :style="{ width: props.width || undefined }"
       >
         <p v-if="hasTitle" :id="titleId" class="mb-1.5 font-semibold text-content-primary">
           <slot name="title">{{ props.title }}</slot>
@@ -48,7 +49,7 @@ import { onClickOutside } from '@vueuse/core'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isImeKey } from '../shared/typing'
 import { isTouch } from '../shared/touchDrag'
-import { keepAboveKeyboard, visibleArea } from '../shared/visibleArea'
+import { vStayInView } from '../shared/stayInView'
 
 /**
  * ChptPopover（CHPT 主題） - 氣泡卡片
@@ -76,7 +77,7 @@ interface ChptPopoverProps {
   open?: boolean
   /** 觸發方式：click 點擊 / hover 滑過（也含鍵盤聚焦）/ focus 聚焦 / manual 只由 v-model 控制 */
   trigger?: 'click' | 'hover' | 'focus' | 'manual'
-  /** 位置 */
+  /** 位置；放不下時換到對面、往畫面裡移 */
   placement?: PopoverPlacement
   /** 標題（也可用 #title 插槽）；有標題時卡片以它命名 */
   title?: string
@@ -256,88 +257,8 @@ const placementClass = computed(() => {
     left: 'right-full top-1/2 -translate-y-1/2 mr-2',
     right: 'left-full top-1/2 -translate-y-1/2 ml-2',
   }
-  return map[placement.value] ?? map.bottom
+  return map[props.placement] ?? map.bottom
 })
-
-// ---- 碰撞處理：卡片超出可見範圍時往內推 / 上下翻轉 ----
-
-/** 上下翻轉後的實際位置 */
-const flipped = ref(false)
-/** 水平方向往內推的距離（px，套在 margin-left） */
-const shift = ref(0)
-/**
- * *-end 是用 right: 0 貼齊觸發元素右緣：left 為 auto 時 margin-left 不會移動元素，
- * 要改用負的 margin-right 才推得動（例如頁首右上角的鈴鐺在手機上往右推回畫面內）。
- */
-const shiftStyle = computed(() => {
-  const style: Record<string, string> = {}
-  if (props.width) style.width = props.width
-  if (shift.value) {
-    if (placement.value.endsWith('-end')) style.marginRight = `${-shift.value}px`
-    else style.marginLeft = `${shift.value}px`
-  }
-  return style
-})
-const placement = computed<PopoverPlacement>(() => {
-  if (!flipped.value) return props.placement
-  const p = props.placement
-  return (p.startsWith('top') ? p.replace('top', 'bottom') : p.startsWith('bottom') ? p.replace('bottom', 'top') : p) as PopoverPlacement
-})
-
-/**
- * 可見範圍 = 視窗 ∩ 每一層會裁切內容的祖先（overflow 不是 visible）。
- * ⚠️ 只看視窗不夠：文檔站的內容區是 overflow-y: auto 的 <main>，卡片超出它的左緣時
- *    不會超出視窗，但會被 <main> 裁掉一半。
- */
-function visibleBounds(from: HTMLElement): { left: number; right: number; top: number; bottom: number } {
-  const { top, bottom } = visibleArea()
-  const b = { left: 0, top, right: window.innerWidth, bottom }
-  for (let el = from.parentElement; el && el !== document.body; el = el.parentElement) {
-    const style = getComputedStyle(el)
-    if (style.overflowX === 'visible' && style.overflowY === 'visible') continue
-    const r = el.getBoundingClientRect()
-    b.left = Math.max(b.left, r.left)
-    b.right = Math.min(b.right, r.right)
-    b.top = Math.max(b.top, r.top)
-    b.bottom = Math.min(b.bottom, r.bottom)
-  }
-  return b
-}
-
-const EDGE = 8
-
-async function reposition(): Promise<void> {
-  flipped.value = false
-  shift.value = 0
-  await nextTick()
-  const el = panel.value
-  const anchor = root.value
-  if (!el || !anchor) return
-  let rect = el.getBoundingClientRect()
-  if (!rect.width) return // 沒有排版（SSR / 測試環境）
-  const bounds = visibleBounds(anchor)
-
-  // 上下：放不下而另一邊放得下時翻轉
-  const isBottom = props.placement.startsWith('bottom')
-  const isTop = props.placement.startsWith('top')
-  const anchorRect = anchor.getBoundingClientRect()
-  if (isBottom && rect.bottom > bounds.bottom - EDGE && anchorRect.top - rect.height - EDGE >= bounds.top) flipped.value = true
-  if (isTop && rect.top < bounds.top + EDGE && anchorRect.bottom + rect.height + EDGE <= bounds.bottom) flipped.value = true
-  if (flipped.value) {
-    await nextTick()
-    rect = el.getBoundingClientRect()
-  }
-
-  // 水平：往內推到可見範圍裡（卡片比範圍還寬時對齊左緣）
-  if (rect.left < bounds.left + EDGE) shift.value = bounds.left + EDGE - rect.left
-  else if (rect.right > bounds.right - EDGE) shift.value = Math.max(bounds.left + EDGE - rect.left, bounds.right - EDGE - rect.right)
-}
-
-watch(isOpen, (open) => {
-  if (open) reposition()
-})
-// 卡片裡有輸入框：打字時下半截在螢幕鍵盤後面，捲上來
-watch(panel, (el, _, onCleanup) => el && onCleanup(keepAboveKeyboard(el)))
 
 defineExpose({ open: show, close: () => close(), toggle })
 </script>

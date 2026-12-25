@@ -45,42 +45,43 @@
       />
     </div>
 
-    <!-- 候選清單 -->
-    <ul
-      v-show="open"
-      v-stay-in-view
-      :id="`${uid}-list`"
-      role="listbox"
-      :aria-label="currentTrigger?.label || t.mention.suggestions"
-      class="absolute z-30 max-h-60 w-64 max-w-full overflow-y-auto rounded-md border border-stroke-default bg-surface-primary py-1 shadow-lg"
-      :style="{ left: `${pos.left}px`, top: `${pos.top}px` }"
-      data-listbox
-    >
-      <li v-if="loading" class="px-3 py-2 text-xs text-content-tertiary" role="presentation">{{ t.mention.loading }}</li>
-      <li v-else-if="!options.length" class="px-3 py-2 text-xs text-content-tertiary" role="presentation">{{ t.mention.noMatch(query?.query ?? '') }}</li>
-      <li
-        v-for="(o, i) in options"
-        v-else
-        :id="`${uid}-opt-${i}`"
-        :key="o.id"
-        role="option"
-        :aria-selected="i === active"
-        class="flex cursor-pointer items-center gap-2 px-3 py-1.5"
-        :class="i === active ? 'bg-accent-subtle text-accent-on-subtle' : 'text-content-primary hover:bg-surface-secondary'"
-        @mousedown.prevent="choose(o)"
-        @mouseenter="active = i"
+    <!-- 候選清單：外面這層是游標那一行，下面放不下時清單改到那一行上面，不會蓋住正在打的字 -->
+    <div class="absolute" :style="{ left: `${pos.left}px`, top: `${pos.top}px`, height: `${LINE}px` }">
+      <ul
+        v-show="open"
+        v-stay-in-view
+        :id="`${uid}-list`"
+        role="listbox"
+        :aria-label="currentTrigger?.label || t.mention.suggestions"
+        class="absolute left-0 top-full z-dropdown mt-1 max-h-60 w-64 overflow-y-auto rounded-md border border-stroke-default bg-surface-primary py-1 shadow-lg"
+        data-listbox
       >
-        <slot name="option" :option="o" :trigger="query?.trigger" :active="i === active">
-          <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold" :style="{ background: colorOf(query?.trigger ?? '') }" aria-hidden="true">
-            {{ initial(o.label) }}
-          </span>
-          <span class="min-w-0 flex-1">
-            <span class="block truncate">{{ o.label }}</span>
-            <span v-if="o.description" class="block truncate text-xs text-content-secondary">{{ o.description }}</span>
-          </span>
-        </slot>
-      </li>
-    </ul>
+        <li v-if="loading" class="px-3 py-2 text-xs text-content-tertiary" role="presentation">{{ t.mention.loading }}</li>
+        <li v-else-if="!options.length" class="px-3 py-2 text-xs text-content-tertiary" role="presentation">{{ t.mention.noMatch(query?.query ?? '') }}</li>
+        <li
+          v-for="(o, i) in options"
+          v-else
+          :id="`${uid}-opt-${i}`"
+          :key="o.id"
+          role="option"
+          :aria-selected="i === active"
+          class="flex cursor-pointer items-center gap-2 px-3 py-1.5"
+          :class="i === active ? 'bg-accent-subtle text-accent-on-subtle' : 'text-content-primary hover:bg-surface-secondary'"
+          @mousedown.prevent="choose(o)"
+          @mouseenter="active = i"
+        >
+          <slot name="option" :option="o" :trigger="query?.trigger" :active="i === active">
+            <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold" :style="{ background: colorOf(query?.trigger ?? '') }" aria-hidden="true">
+              {{ initial(o.label) }}
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate">{{ o.label }}</span>
+              <span v-if="o.description" class="block truncate text-xs text-content-secondary">{{ o.description }}</span>
+            </span>
+          </slot>
+        </li>
+      </ul>
+    </div>
 
     <div class="mt-1 flex items-center gap-2 text-[11px] text-content-tertiary">
       <span :id="`${uid}-hint`" class="min-w-0 flex-1 truncate">{{ hint }}</span>
@@ -362,6 +363,12 @@ function choose(o: MentionOption): void {
   })
 }
 
+/** 方向鍵移到第幾個；清單裡看不到的捲出來 */
+function moveTo(index: number): void {
+  active.value = index
+  document.getElementById(`${uid}-opt-${index}`)?.scrollIntoView?.({ block: 'nearest' })
+}
+
 function onKeydown(e: KeyboardEvent): void {
   if (isImeKey(e)) return
   if (open.value) {
@@ -369,12 +376,12 @@ function onKeydown(e: KeyboardEvent): void {
     const plain = !isShortcut(e)
     if (e.key === 'ArrowDown' && n && plain) {
       e.preventDefault()
-      active.value = (active.value + 1) % n
+      moveTo((active.value + 1) % n)
       return
     }
     if (e.key === 'ArrowUp' && n && plain) {
       e.preventDefault()
-      active.value = (active.value - 1 + n) % n
+      moveTo((active.value - 1 + n) % n)
       return
     }
     if ((e.key === 'Enter' || e.key === 'Tab') && n && !loading.value) {
@@ -423,14 +430,15 @@ const segments = computed<Segment[]>(() => {
   if (markerAt === plain.length) out.push({ kind: 'marker', text: '', trigger: '' })
   return out
 })
+/** 游標那一行的左上角 */
 const pos = computed(() => {
   void segments.value
   const marker = Array.isArray(markerEl.value) ? markerEl.value[0] : markerEl.value
   const mirror = mirrorEl.value
   const width = rootEl.value?.clientWidth ?? 0
-  if (!marker || !mirror) return { left: 0, top: (props.rows * LINE) + 20 }
+  if (!marker || !mirror) return { left: 0, top: (props.rows - 1) * LINE + 16 }
   const left = Math.max(0, Math.min(marker.offsetLeft, Math.max(0, width - 256)))
-  return { left, top: marker.offsetTop - mirror.scrollTop + LINE + 4 }
+  return { left, top: marker.offsetTop - mirror.scrollTop }
 })
 const palette: Record<NonNullable<MentionTrigger['color']>, string> = {
   accent: 'rgb(var(--t-accent-subtle))',

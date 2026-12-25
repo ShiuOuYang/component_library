@@ -6,7 +6,7 @@
       leave-active-class="transition-opacity duration-75"
       leave-to-class="opacity-0"
     >
-      <div v-if="open" v-tap-guard v-above-keyboard class="fixed inset-0 z-modal flex items-start justify-center p-4 pt-[min(12vh,10%)]">
+      <div v-if="open" v-top-layer v-tap-guard v-above-keyboard class="fixed inset-0 z-modal flex items-start justify-center p-4 pt-[min(12vh,10%)]">
         <div class="fixed inset-0 bg-black/40" aria-hidden="true" @click="close"></div>
 
         <div
@@ -99,6 +99,7 @@ import { useOptionalRouter } from '../shared/useOptionalRouter'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
 import { formatHotkey, highlightParts, matchHotkey, scoreCommand } from '../shared/commandSearch'
 import { useLocale } from '../shared/config'
+import { vTopLayer } from '../shared/topLayer'
 
 /**
  * ChptCommandPalette（CHPT 主題） - 指令面板（Ctrl / ⌘ + K）

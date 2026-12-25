@@ -93,6 +93,7 @@
     <Teleport to="body">
       <div
         v-if="ghost"
+        v-top-layer
         class="pointer-events-none fixed z-[1000] flex max-w-xs items-center gap-2 rounded-md border border-accent bg-surface-primary px-3 py-1.5 text-sm text-content-primary shadow-lg"
         :style="{ left: `${ghost.x}px`, top: `${ghost.y}px` }"
         data-ghost
@@ -148,6 +149,7 @@ import { countItems, findItem, flattenTree, insertItem, isDescendant, keyboardMo
 import { isTouch, useEdgeScroll, useTouchHold } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isInnerKey, isShortcut } from '../shared/typing'
+import { vTopLayer } from '../shared/topLayer'
 
 export interface SortChange {
   item: SortItem

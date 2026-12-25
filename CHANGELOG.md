@@ -66,6 +66,11 @@
 
 ### 新增
 
+- **`v-stay-in-view` 浮出的選單不會被切掉**：自己寫了跟著按鈕浮出來的選單、篩選、說明卡，會放在表格、對話框、有圓角的卡片裡時加上。
+  下面放不下就換到上面，左右超出就移回來，兩邊都放不下就縮矮、自己捲；外面的框會切到時，畫在整頁的最上面、跟著按鈕走。位置照樣用 class 寫，放得下就不會動；元素留在原來的地方，不用搬到 `<body>`。跟欄位一樣寬的加 `.full`。
+- **`v-top-layer` 對話框、訊息不會被選單蓋住**：自己用 `<Teleport>` 放到 `<body>` 的加上。從上面那種選單裡打開對話框時，`z-index` 再大也蓋不過選單，加了才會一起到最上面。
+  組件庫的元件都已經有了，見下方「修正」。用法與示範見〈主題與工具元件〉的「浮出的選單不會被切掉」。
+- **`ChptPopover` 的內容可以加 `data-fill`**：裡面有自己捲的清單時，加在內容最外面那一層。畫面太矮時只有清單變矮，標題與按鈕留著，不會有兩條捲軸。
 - **`isShortcut(event)` 瀏覽器的快捷鍵不要攔**：自己寫的按鍵處理，最前面先問一次。按著 Ctrl、⌘、Alt 時，`event.key` 跟單獨按那個鍵一樣，不分開的話，全選（Ctrl + A）會被當成 a、上一頁（Alt + ←）會被當成 ←。
   組件庫的元件都已經分開了，見下方「修正」。用法見〈主題與工具元件〉的「打字不會被打斷」與〈最佳實踐：無障礙〉。
 - **`v-uncover-focus` 固定的表頭不蓋住焦點**：自己寫的頁面有固定住的表頭、首欄、頁首、底部按鈕列時加上。用鍵盤走到被它們蓋住的按鈕、輸入框，會捲到看得到的地方；用滑鼠、手指點的不會捲。
@@ -1251,6 +1256,8 @@
 
 ### 變更
 
+- **`ChptFilter` 的多選下拉（`type="dropdown"`）可以用鍵盤操作**，不用另外設定：↓ 打開並移到第一項，↑ ↓ 換項、空白鍵勾選，Esc 收起、焦點回到按鈕；焦點移到別的欄位時自己收起來。清單最高由 128px 改成 256px，「全部」固定在上面；沒有選項時會寫出來。
+- **`ChptExcelEditor` 的函式清單，螢幕報讀念得出來**：在公式列打到一半跳出的清單，↑ ↓ 選到哪一個就念哪一個。以前只看得到。
 - **圖表用鍵盤也能縮放**，不用另外設定：＋ － 以目前這一點為中心縮放、0 看全部；放大後方向鍵走到看得到的範圍外時，畫面跟著移。那張圖本來就能縮放時才有。
   - `ControlChart`、`TimeSeriesChart`、`StateTimeline`、`GanttChart`、`EnterpriseHeatmap`、`NetworkGraph`、`DualAxisComboChart`、`FacetedChart`、`GridFacetChart`：以前只能用滑鼠、手指或工具列的按鈕。
   - `EventDropChart` 本來就可以，現在縮放後目前這一筆留在原來的位置，不會跳到正中間。
@@ -1786,6 +1793,21 @@
 
 ### 修正
 
+- **浮出的清單、選單、泡泡不會被切掉**，不用另外設定：以前放在表格的最後一列、對話框、抽屜、有圓角（`overflow-hidden`）的卡片裡，會被外面的框切掉，只看得到第一項，或完全看不到；表格還會多出一條捲軸。現在整塊都看得到，捲動時跟著按鈕走。
+  - 欄位：`ChptSelect`、`ChptAutocomplete`、`ChptCascader`、`ChptTreeSelect`、`ChptTimePicker`、`ChptColorPicker`、`ChptSearchInput`、`ChptFilter`、`ChptMentionInput`、`ChptExcelEditor` 的函式清單。
+  - 按鈕：`ChptDropdown`（`ChptSplitButton`、`ChptToolbar` 的「更多」、`ChptChartFrame` 的選單）、`ChptMenu` 的子選單、`ChptPopconfirm`、
+    `ChptPopover`（`ChptNotificationBell`、`ChptJobCenter`、`ChptSyncQueue`、`ChptSavedViews`、`ChptColumnSettings`、`ChptExportMenu`、`ChptAvatarGroup`、`ChptTagList`、`ChptTable` 的欄位設定）。
+  - 按鈕在畫面最下面時，換到上面打開。以前只有 `ChptSelect` 與用 `ChptPopover` 的會，其他的有一大截在畫面外。上下都放不下時縮矮，標題與按鈕留著，只有清單在捲。
+  - 打開之後才載入的清單、轉手機方向時，會重新量一次。沒有「最上層」的舊瀏覽器（Chrome 114、Safari 17、Firefox 125 以前）也不會被切掉。
+- **`ChptTable` 格子裡的選單、泡泡跟在別的地方一樣**：以前選單的項目橫著排成一列，泡泡裡的文字跟著格子置中。
+- **`ChptCascader`、`ChptTreeSelect`、`ChptTimePicker` 的選單緊貼著欄位**：有錯誤訊息、說明文字時，以前開在那行字的下面。
+- **用 ↑ ↓ 選的時候，看不到的那一項會捲出來**：`ChptMentionInput` 的候選清單、`ChptSearchInput` 的最近搜尋、`ChptExcelEditor` 的函式清單。以前選到清單外面，不知道選了哪一個。
+- **`ChptMentionInput` 的候選清單不會蓋住正在打的字**：下面放不下時，開在那一行的上面。
+- **`ChptFilter` 沒有作用的設定補齊**：
+  - `type="dropdown"`：`label`、`disabled` 以前沒有作用，寫了也看不到、停不掉。只選一項時顯示選項的名稱，以前顯示的是值（`2` 而不是「夜班」）。按 Esc 收得起來，外面的對話框不會跟著關。
+  - `type="select"`：選項的值是數字時，送出來的還是數字，以前變成字串。有框線了，跟旁邊的欄位一樣。
+  - `type="tag"`：`disabled` 有作用了；搜尋框預設寫「搜尋」，以前寫「全部」。
+- **深色模式下，這些輸入框的底色跟別的欄位一樣了**：`ChptFilter`、`ChptPagination`、`ChptFixedTable` 的搜尋與篩選、`ChptExcelEditor` 的公式列、`ChptExcelExporter` 的檔名。以前是瀏覽器預設的灰底；`ChptFixedTable` 的框線是亮白色的。
 - **焦點停在元件上時，瀏覽器的快捷鍵照常能用**：以前只看按了哪個鍵，沒有看是不是按著 Ctrl、⌘、Alt。
   - 會改到資料的：`ChptScheduler`、`ChptRate`、`ChptSegmented` 按上一頁（Alt + ←）會搬動事件、改掉分數與選項；`ChptTrayMap` 切換分頁（Ctrl + 1～9）會標記穴位；
     `ChptInputNumber` 按 Ctrl + Home／End 或 Shift + Home／End 會變成下限、上限，現在是捲動與選取文字；`ReliabilityGrowthChart` 按 Ctrl + C 會加上或取消改善點，`MarimekkoChart` 會選取一欄。
@@ -2107,6 +2129,10 @@
 
 ### 文件與工具
 
+- 〈主題與工具元件〉新增「浮出的選單不會被切掉」與可以比較的示範；最佳實踐的浮層補上寫法，`docs/DESIGN_SYSTEM.md` 新增「浮出的面板」。
+- `tests/shared/floatingRules.spec.ts` 檢查所有元件與範例：跟著按鈕浮出來的有 `v-stay-in-view`，位置寫成 class、外面有定位、裡面自己捲的縮得矮；傳送到別處的浮層有 `v-top-layer`。`tests/ui/topLayer.spec.ts` 檢查對話框、訊息、提示打開後蓋得過這種選單。
+- `tests/design/nativeFields.spec.ts` 檢查自己寫的輸入框、下拉框有底色。
+- 用深色模式看文件的人，打開〈主題與工具元件〉不會整站變回淺色：示範把 `v-model:dark-mode` 的初始值寫死成 `false`。說明改成不用綁 `v-model`，也寫出綁了要注意什麼。
 - 最佳實踐新增「圖表：鍵盤」（每張圖都一樣的按法）與無障礙裡的快捷鍵，〈主題與工具元件〉新增 `isShortcut()`，`docs/DESIGN_SYSTEM.md` 新增「瀏覽器的快捷鍵」。各圖的說明頁補上縮放與框選的按鍵。
 - `tests/shared/shortcutRules.spec.ts` 檢查所有元件與範例：用方向鍵、字母、數字、＋－ 操作的，要先放行按著 Ctrl、⌘、Alt 的。`tests/charts/shortcuts.spec.ts` 把常用的快捷鍵在每一張圖上按一遍；`tests/charts/keyBox.spec.ts` 檢查用到 Shift 的功能有寫出來。
 - 〈主題與工具元件〉新增「固定的表頭不蓋住焦點」與可以比較的示範；最佳實踐的無障礙新增焦點框畫在哪裡、固定的表頭；`docs/DESIGN_SYSTEM.md` 新增「鍵盤與焦點」。
@@ -2115,7 +2141,7 @@
 - `tests/shared/keyboardRules.spec.ts` 檢查所有元件與範例：打編號的輸入框不自動改字、按 Enter 要做事的有 `enterkeyhint`、只有正數的是數字鍵盤、有輸入框的浮層會讓到鍵盤上面、不用 `window.innerHeight` 算位置、輸入框的字級寫成 class。
 - `tests/shared/tapRules.spec.ts` 檢查：傳送到別處的浮層、按了會換成別的按鈕的元件，連點兩下的第二下不會按到剛換上來的。
 - 最佳實踐新增「沒有滑鼠也看得到、點得到」，`docs/DESIGN_SYSTEM.md` 新增「手機、平板與觸控螢幕」：小按鈕、滑過才出現的東西、`sr-only`、窄畫面的寫法。
-- `tests/shared/noMouseRules.spec.ts` 檢查所有元件與範例：`:hover` 只在有滑鼠時套用、滑過才出現的東西沒有滑鼠時也看得到、`sr-only` 外面有定位、浮出面板會留在畫面裡、`grid` 有手機的欄數、矮的按鈕有加大能按的範圍。
+- `tests/shared/noMouseRules.spec.ts` 檢查所有元件與範例：`:hover` 只在有滑鼠時套用、滑過才出現的東西沒有滑鼠時也看得到、`sr-only` 外面有定位、`grid` 有手機的欄數、矮的按鈕有加大能按的範圍。
 - `GerberViewer`、`PcbLayout` 的文件頁有可以操作的示範了；這兩頁與 `Whiteboard` 頁的程式碼範例正常換行，以前擠成一行、中間夾著 `\n`。
 - 最佳實踐新增「拖曳與縮放：手機與平板」：手指在元件上怎麼操作，以及自己寫會拖的東西時要注意什麼。
 - `tests/shared/touchRules.spec.ts` 檢查會拖的元件：不能只聽滑鼠事件，要處理 `pointercancel`、要設 `touch-action`。

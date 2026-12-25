@@ -28,7 +28,7 @@
     </template>
 
     <template #content>
-      <div ref="panelBody" class="flex flex-col" data-notification-panel>
+      <div ref="panelBody" class="flex flex-col" data-fill data-notification-panel>
         <div class="flex items-center gap-2 border-b border-stroke-light px-3 py-2">
           <p class="flex-1 text-sm font-semibold text-content-primary">{{ t.title }}</p>
           <button

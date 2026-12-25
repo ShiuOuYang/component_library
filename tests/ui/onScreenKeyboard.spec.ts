@@ -9,6 +9,7 @@ import ChptSelect from '@/components/library/ui/ChptSelect.vue'
 import ChptTooltip from '@/components/library/ui/ChptTooltip.vue'
 import ChptTour from '@/components/library/ui/ChptTour.vue'
 import ChptTreeSelect from '@/components/library/ui/ChptTreeSelect.vue'
+import { fakeLayout } from '../shared/fakeLayout'
 import { fakeKeyboard, layout } from '../shared/keyboard'
 
 /**
@@ -43,53 +44,63 @@ const sized = (width: number, height: number) => {
 }
 
 describe('跟著輸入框的清單：捲到鍵盤上面', () => {
+  let layout: ReturnType<typeof fakeLayout>
+  beforeEach(() => {
+    // 面板 200×160
+    layout = fakeLayout({ width: 800, height: 800 })
+  })
+
   it('ChptPopover：打開著的時候跳出鍵盤；鍵盤開著時才打開也一樣', async () => {
     const popover = track(mount(ChptPopover, { props: { title: '改名' }, slots: { default: '<button type="button">改名</button>', content: '<input>' }, attachTo: document.body }))
-    const open = async () => {
+    layout.place(popover.element, { left: 100, top: 400, width: 80, height: 40 })
+    const press = async () => {
       await popover.find('button').trigger('click')
       await nextTick()
-      const panel = q('[role="dialog"]')
-      layout(panel.parentElement!, () => ({ top: 400, bottom: 440 }))
-      layout(panel, () => ({ top: 444, bottom: 640 }))
     }
-    await open()
+    await press()
     keyboard.open(300)
     await frame()
-    expect(page.splice(0)).toEqual([148])
+    // 卡片在 448～608，鍵盤上緣 500，離 8
+    expect(page.splice(0)).toEqual([116])
     // 關掉之後不再管
-    await popover.find('button').trigger('click')
+    await press()
     keyboard.open(320)
     await frame()
     expect(page).toEqual([])
-    await open()
-    await frame()
-    expect(page).toEqual([168])
+    await press()
+    expect(page).toEqual([136])
   })
 
   it('ChptMentionInput：候選清單', async () => {
-    track(mount(ChptMentionInput, { props: { modelValue: '', triggers: [{ char: '@', options: [{ id: 'u01', label: '王小明' }] }] }, attachTo: document.body }))
-    const list = q('ul[role="listbox"]')
-    layout(list.parentElement!, () => ({ top: 300, bottom: 400 }))
-    layout(list, () => ({ top: 330, bottom: 560 }))
+    const mention = track(mount(ChptMentionInput, { props: { modelValue: '', triggers: [{ char: '@', options: [{ id: 'u01', label: '王小明' }] }] }, attachTo: document.body }))
+    layout.place(q('ul[role="listbox"]').parentElement!, { left: 40, top: 400, width: 0, height: 20 })
+    const field = mention.find('textarea')
+    field.element.value = '@'
+    field.element.setSelectionRange(1, 1)
+    await field.trigger('input')
+    await nextTick()
+    expect(q('ul[role="listbox"]').style.display).not.toBe('none')
     keyboard.open(300)
     await frame()
-    expect(page).toEqual([68])
+    // 清單在 424～584
+    expect(page).toEqual([92])
   })
 
-  it('ChptSelect：下面被鍵盤擋住、上面放得下時往上開', async () => {
+  it('ChptSelect：下面被鍵盤擋住、捲不上來時往上開', async () => {
     const select = track(mount(ChptSelect, { props: { options: [{ value: 'a', label: 'A' }], modelValue: 'a', filterable: true }, attachTo: document.body }))
     const field = select.find('input')
-    layout(field.element.closest('[data-select-custom]')!, () => ({ top: 440, bottom: 472 }))
-    const up = async () => {
+    layout.place(field.element.closest('[data-select-custom]')!, { left: 20, top: 440, width: 200, height: 32 })
+    const list = select.find('[role="listbox"]').element
+    const open = async () => {
       await field.trigger('keydown', { key: 'ArrowDown' })
       await nextTick()
-      const opened = select.find('[role="listbox"]').classes().includes('bottom-full')
+      const { top } = list.getBoundingClientRect()
       await field.trigger('keydown', { key: 'Escape' })
-      return opened
+      return top
     }
-    expect(await up()).toBe(false)
+    expect(await open()).toBe(476)
     keyboard.open(300)
-    expect(await up()).toBe(true)
+    expect(await open()).toBe(276)
   })
 })
 

@@ -4,6 +4,7 @@
       <!-- 離開全螢幕（按 Esc、系統手勢）：請使用者點一下回去 -->
       <div
         v-if="kiosk.fullscreenLost.value && !exitOpen"
+        v-top-layer
         v-tap-guard
         class="fixed inset-0 z-modal flex items-center justify-center bg-black/70 p-4"
         data-kiosk-resume
@@ -17,6 +18,7 @@
 
       <!-- 隱藏角落：長按 hold-ms 後輸入 PIN 離開；鍵盤按 Enter / 空白直接開 PIN -->
       <button
+        v-top-layer
         v-tap-guard
         type="button"
         class="chpt-kiosk-corner fixed z-modal flex items-center justify-center rounded-full bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
@@ -57,6 +59,7 @@
       >
         <p
           v-if="hintVisible"
+          v-top-layer
           v-above-keyboard
           class="pointer-events-none fixed bottom-6 left-1/2 z-modal flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-content-primary px-4 py-2 text-sm text-surface-primary shadow-lg"
           data-kiosk-hint
@@ -66,7 +69,7 @@
       </Transition>
 
       <!-- 輸入 PIN 離開 -->
-      <div v-if="exitOpen" v-tap-guard v-above-keyboard class="fixed inset-0 z-modal flex items-center justify-center p-4" data-kiosk-exit>
+      <div v-if="exitOpen" v-top-layer v-tap-guard v-above-keyboard class="fixed inset-0 z-modal flex items-center justify-center p-4" data-kiosk-exit>
         <div class="fixed inset-0 bg-black/60" aria-hidden="true" @click="closeExit"></div>
         <div
           ref="panel"
@@ -115,6 +118,7 @@ import { useOverlay } from '../shared/useOverlay'
 import { vAboveKeyboard } from '../shared/visibleArea'
 import { announce as speak } from '../shared/useAnnouncer'
 import { useKioskMode, type KioskBlock } from '../shared/useKioskMode'
+import { vTopLayer } from '../shared/topLayer'
 
 /**
  * ChptKioskMode（CHPT 主題） - 現場平板模式

@@ -52,53 +52,53 @@
       >
         <ChptIcon :size="16" color="current">close</ChptIcon>
       </button>
-    </div>
 
-    <div
-      v-if="isOpen"
-      :id="panelId"
-      role="dialog"
-      :aria-label="props.label ? t.cascader.choose(props.label) : t.cascader.chooseItem"
-      v-stay-in-view
-      class="absolute left-0 top-full z-dropdown mt-1 flex w-full min-w-[16rem] flex-col rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
-      @keydown.esc.stop.prevent="!isImeKey($event) && close(true)"
-    >
-      <div v-if="props.filterable" class="border-b border-stroke-light p-2">
-        <div class="relative flex items-center">
-          <ChptIcon :size="16" class="pointer-events-none absolute left-2">search</ChptIcon>
-          <input
-            ref="search"
-            v-live
-            v-model="query"
-            type="search"
-            v-bind="AS_TYPED"
-            :placeholder="props.filterPlaceholder ?? t.common.search"
-            :aria-label="t.common.search"
-            class="h-control-sm w-full rounded-md border border-stroke-default bg-surface-primary pl-8 pr-2 text-sm text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus"
-            @keydown.down.prevent="!isImeKey($event) && tree?.focus()"
+      <div
+        v-if="isOpen"
+        :id="panelId"
+        role="dialog"
+        :aria-label="props.label ? t.cascader.choose(props.label) : t.cascader.chooseItem"
+        v-stay-in-view.full
+        class="absolute left-0 top-full z-dropdown mt-1 flex w-full min-w-[16rem] flex-col rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
+        @keydown.esc.stop.prevent="!isImeKey($event) && close(true)"
+      >
+        <div v-if="props.filterable" class="shrink-0 border-b border-stroke-light p-2">
+          <div class="relative flex items-center">
+            <ChptIcon :size="16" class="pointer-events-none absolute left-2">search</ChptIcon>
+            <input
+              ref="search"
+              v-live
+              v-model="query"
+              type="search"
+              v-bind="AS_TYPED"
+              :placeholder="props.filterPlaceholder ?? t.common.search"
+              :aria-label="t.common.search"
+              class="h-control-sm w-full rounded-md border border-stroke-default bg-surface-primary pl-8 pr-2 text-sm text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus"
+              @keydown.down.prevent="!isImeKey($event) && tree?.focus()"
+            />
+          </div>
+        </div>
+        <div class="min-h-0 overflow-auto p-1" :style="{ maxHeight: props.panelHeight }">
+          <ChptTree
+            ref="tree"
+            :data="treeData"
+            :load="props.load ? cachedLoad : undefined"
+            :model-value="props.multiple ? null : (props.modelValue as Key | null)"
+            :selectable="!props.multiple"
+            :checkable="props.multiple"
+            :checked="props.multiple ? (props.modelValue as Key[] | null) ?? [] : []"
+            :filter-text="query"
+            :default-expand-all="props.defaultExpandAll"
+            :expanded="expanded"
+            :aria-label="props.label || t.treeSelect.options"
+            size="sm"
+            @update:expanded="expanded = $event"
+            @select="onSelect"
+            @update:checked="onChecked"
+            @load="(node, children) => emit('load', node, children)"
+            @load-error="(node, error) => emit('load-error', node, error)"
           />
         </div>
-      </div>
-      <div class="overflow-auto p-1" :style="{ maxHeight: props.panelHeight }">
-        <ChptTree
-          ref="tree"
-          :data="treeData"
-          :load="props.load ? cachedLoad : undefined"
-          :model-value="props.multiple ? null : (props.modelValue as Key | null)"
-          :selectable="!props.multiple"
-          :checkable="props.multiple"
-          :checked="props.multiple ? (props.modelValue as Key[] | null) ?? [] : []"
-          :filter-text="query"
-          :default-expand-all="props.defaultExpandAll"
-          :expanded="expanded"
-          :aria-label="props.label || t.treeSelect.options"
-          size="sm"
-          @update:expanded="expanded = $event"
-          @select="onSelect"
-          @update:checked="onChecked"
-          @load="(node, children) => emit('load', node, children)"
-          @load-error="(node, error) => emit('load-error', node, error)"
-        />
       </div>
     </div>
 

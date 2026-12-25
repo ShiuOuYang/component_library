@@ -62,7 +62,7 @@
           v-model="exportOptions.filename"
           type="text"
           v-bind="AS_TYPED"
-          class="w-full px-3 py-2 border border-stroke-default rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-success focus:border-success transition-all duration-200"
+          class="w-full px-3 py-2 border border-stroke-default rounded-lg bg-surface-primary text-sm focus:outline-none focus:ring-2 focus:ring-success focus:border-success transition-all duration-200"
           :placeholder="i18n.excelExporter.filenamePlaceholder"
         />
       </div>
@@ -77,7 +77,7 @@
           v-live
           v-model="exportOptions.sheetName"
           type="text"
-          class="w-full px-3 py-2 border border-stroke-default rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-success focus:border-success transition-all duration-200"
+          class="w-full px-3 py-2 border border-stroke-default rounded-lg bg-surface-primary text-sm focus:outline-none focus:ring-2 focus:ring-success focus:border-success transition-all duration-200"
           :placeholder="i18n.excelExporter.sheetNamePlaceholder"
         />
       </div>

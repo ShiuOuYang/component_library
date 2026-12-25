@@ -26,7 +26,7 @@
             </button>
           </template>
           <template #content>
-            <ul class="max-h-64 overflow-y-auto py-1" role="list" :aria-label="t.rest" :tabindex="hidden.length > 6 ? 0 : undefined" data-avatar-rest>
+            <ul class="max-h-64 overflow-y-auto py-1" role="list" :aria-label="t.rest" :tabindex="hidden.length > 6 ? 0 : undefined" data-fill data-avatar-rest>
               <li v-for="(item, i) in hidden" :key="keyOf(item, i + visible.length)" class="flex items-center gap-2 px-3 py-1.5 text-sm text-content-primary">
                 <ChptAvatar :src="item.src" :alt="item.alt" :name="item.name" :variant="item.variant ?? 'neutral'" size="xs" :shape="props.shape" aria-hidden="true" />
                 <span class="min-w-0 truncate" data-avatar-name>{{ item.name || item.alt }}</span>

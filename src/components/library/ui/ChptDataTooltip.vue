@@ -11,6 +11,7 @@
       <div
         v-if="visible"
         ref="tooltipEl"
+        v-top-layer
         v-tap-guard
         class="z-50"
         :class="[{ 'pointer-events-none': !interactive && !persistent }, strategy, { 'cursor-pointer': persistent && clickToClose }]"
@@ -85,6 +86,7 @@ import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import { useVisibleArea, visibleArea } from '../shared/visibleArea'
 import { isImeKey } from '../shared/typing'
+import { vTopLayer } from '../shared/topLayer'
 
 /** tooltip 主題 */
 type DataTooltipTheme = 'dark' | 'light' | 'info' | 'warning' | 'error'

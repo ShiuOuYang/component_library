@@ -6,7 +6,7 @@
       leave-active-class="transition-opacity duration-100"
       leave-to-class="opacity-0"
     >
-      <div v-if="current" v-tap-guard v-above-keyboard class="fixed inset-0 z-modal flex items-center justify-center p-4">
+      <div v-if="current" v-top-layer v-tap-guard v-above-keyboard class="fixed inset-0 z-modal flex items-center justify-center p-4">
         <div class="fixed inset-0 bg-black/50" aria-hidden="true" @click="cancel"></div>
 
         <div
@@ -73,6 +73,7 @@ import { registerConfirmHost, settleConfirm, useConfirm } from '../shared/useCon
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
 import { vAboveKeyboard } from '../shared/visibleArea'
+import { vTopLayer } from '../shared/topLayer'
 
 /**
  * ChptConfirmHost（CHPT 主題） - useConfirm() 的顯示端

@@ -80,7 +80,7 @@
             </button>
           </template>
           <template #content>
-            <ul class="max-h-64 overflow-y-auto text-sm" role="list">
+            <ul class="max-h-64 overflow-y-auto text-sm" role="list" data-fill>
               <li v-for="leaf in settingLeaves" :key="leaf.id">
                 <label class="flex cursor-pointer items-center gap-2 rounded px-1 py-1 hover:bg-surface-secondary pointer-coarse:py-2">
                   <input
@@ -2448,8 +2448,8 @@ watch(displayColumns, (newColumns) => {
 }
 
 
-/* 按鈕容器確保居中 */
-:deep(td button) {
+/* 按鈕容器確保居中；浮出的選單、泡泡（v-stay-in-view）裡的不算，不然選單會橫著排成一列 */
+:deep(td button:not([data-floating] button)) {
   display: inline-flex;
   align-items: center;
   justify-content: center;

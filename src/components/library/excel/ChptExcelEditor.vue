@@ -87,9 +87,14 @@
           v-live
           v-model="formulaBarValue"
           ref="formulaInputRef"
-          class="formula-input flex-1 px-2 py-1 text-sm text-content-primary border border-stroke-default rounded focus:outline-none focus:ring-1 focus:ring-success"
+          class="formula-input flex-1 px-2 py-1 text-sm text-content-primary bg-surface-primary border border-stroke-default rounded focus:outline-none focus:ring-1 focus:ring-success"
           :placeholder="i18n.excelEditor.formulaPlaceholder"
           :aria-label="i18n.excelEditor.formulaBar"
+          role="combobox"
+          aria-autocomplete="list"
+          :aria-expanded="formulaSuggestions.length > 0"
+          :aria-controls="formulaSuggestions.length ? suggestId : undefined"
+          :aria-activedescendant="formulaSuggestions.length ? `${suggestId}-${activeSuggestionIndex}` : undefined"
           @input="onFormulaInput"
           @keydown="onFormulaKeydown"
           @blur.exact="commitFormulaBar"
@@ -99,12 +104,18 @@
         <!-- 自動完成建議 -->
         <div
           v-if="formulaSuggestions.length > 0"
-          class="absolute z-50 mt-1 w-72 max-h-56 overflow-auto bg-surface-primary border border-stroke-default rounded-lg shadow-lg py-1"
-          style="top: 100%"
+          :id="suggestId"
+          role="listbox"
+          :aria-label="i18n.excelEditor.chooseFunction"
+          v-stay-in-view
+          class="absolute left-2 top-full z-dropdown mt-1 w-72 max-h-56 overflow-auto bg-surface-primary border border-stroke-default rounded-lg shadow-lg py-1"
         >
           <div
             v-for="(fn, idx) in formulaSuggestions"
+            :id="`${suggestId}-${idx}`"
             :key="fn.name"
+            role="option"
+            :aria-selected="idx === activeSuggestionIndex"
             class="px-3 py-1.5 cursor-pointer hover:bg-success-subtle"
             :class="{ 'bg-success-subtle-hover': idx === activeSuggestionIndex }"
             @mousedown.prevent="applySuggestion(fn)"
@@ -314,6 +325,7 @@ import { shiftFormula } from './formula/refRewrite'
 import { vDisabled } from '../shared/disabled'
 import { AS_TYPED, isImeKey, isShortcut, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
+import { vStayInView } from '../shared/stayInView'
 import { downloadBlob } from '../shared/download'
 import { useEdgeScroll, useTouchHold } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
@@ -1821,6 +1833,7 @@ const FUNCTION_LIST: FunctionDef[] = [
 const showFxPanel = ref(false)
 const formulaSuggestions = ref<FunctionDef[]>([])
 const activeSuggestionIndex = ref(0)
+const suggestId = `${useId()}-suggest`
 /** 目前匹配函式的參數 / 語法提示 */
 const formulaHint = ref<FunctionDef | null>(null)
 
@@ -1916,6 +1929,8 @@ function suggestionMove(dir: number) {
   if (formulaSuggestions.value.length === 0) return
   activeSuggestionIndex.value =
     (activeSuggestionIndex.value + dir + formulaSuggestions.value.length) % formulaSuggestions.value.length
+  // 清單裡看不到的捲出來
+  document.getElementById(`${suggestId}-${activeSuggestionIndex.value}`)?.scrollIntoView?.({ block: 'nearest' })
 }
 
 function suggestionApply() {

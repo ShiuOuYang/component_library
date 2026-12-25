@@ -63,7 +63,7 @@
         role="listbox"
         :aria-label="props.label || props.placeholder || t.autocomplete.label"
         :aria-busy="loading || undefined"
-        v-stay-in-view
+        v-stay-in-view.full
         class="absolute left-0 top-full z-dropdown mt-1 max-h-64 w-full min-w-[12rem] overflow-auto rounded-lg border border-stroke-light bg-surface-primary py-1 shadow-lg"
         :class="isOpen ? '' : 'hidden'"
         @mousedown.prevent

@@ -49,61 +49,61 @@
       >
         <ChptIcon :size="16" color="current">close</ChptIcon>
       </button>
-    </div>
 
-    <div
-      v-if="isOpen"
-      :id="panelId"
-      role="dialog"
-      :aria-label="props.label ? t.cascader.choose(props.label) : t.cascader.chooseItem"
-      v-stay-in-view
-      class="absolute left-0 top-full z-dropdown mt-1 flex max-w-[calc(100vw-2rem)] overflow-x-auto rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
-      @keydown="onPanelKeydown"
-    >
-      <ul
-        v-for="(column, level) in columns"
-        :key="level"
-        role="listbox"
-        :aria-label="level === 0 ? props.label || t.cascader.level(1) : columnLabel(level)"
-        class="max-h-64 w-44 shrink-0 overflow-auto border-r border-stroke-light py-1 last:border-r-0"
+      <div
+        v-if="isOpen"
+        :id="panelId"
+        role="dialog"
+        :aria-label="props.label ? t.cascader.choose(props.label) : t.cascader.chooseItem"
+        v-stay-in-view
+        class="absolute left-0 top-full z-dropdown mt-1 flex max-w-[calc(100vw-2rem)] overflow-x-auto rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
+        @keydown="onPanelKeydown"
       >
-        <li
-          v-for="(node, index) in column.nodes"
-          :key="String(node.value)"
-          :ref="(el) => setOptionRef(level, index, el as HTMLElement | null)"
-          role="option"
-          :tabindex="focusLevel === level && focusIndex === index ? 0 : -1"
-          :aria-selected="activePath[level] === node.value"
-          :aria-disabled="node.disabled || undefined"
-          class="flex h-control-sm cursor-pointer items-center gap-2 px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus sr-only-parent"
-          :class="
-            node.disabled
-              ? 'cursor-not-allowed text-content-disabled'
-              : activePath[level] === node.value
-                ? 'bg-accent-subtle font-medium text-accent-on-subtle'
-                : 'text-content-primary hover:bg-surface-tertiary'
-          "
-          @click="onOptionClick(level, index)"
-          @mouseenter="onOptionHover(level, index)"
+        <ul
+          v-for="(column, level) in columns"
+          :key="level"
+          role="listbox"
+          :aria-label="level === 0 ? props.label || t.cascader.level(1) : columnLabel(level)"
+          class="max-h-64 w-44 shrink-0 overflow-auto border-r border-stroke-light py-1 last:border-r-0"
         >
-          <span class="flex-1 truncate">
-            <slot name="option" :node="node" :level="level">{{ node.label }}</slot>
-          </span>
-          <ChptIcon
-            v-if="loadingKey === keyOf([...activePath.slice(0, level), node.value])"
-            :size="16"
-            color="current"
-            class="animate-spin"
-          >progress_activity</ChptIcon>
-          <template v-else-if="!isLeaf(node, level)">
-            <ChptIcon :size="16" color="current">chevron_right</ChptIcon>
-            <span class="sr-only">{{ t.cascader.hasChildren }}</span>
-          </template>
-        </li>
-        <li v-if="!column.nodes.length" role="presentation" class="px-3 py-1.5 text-sm text-content-tertiary">
-          {{ props.emptyText ?? t.common.noData }}
-        </li>
-      </ul>
+          <li
+            v-for="(node, index) in column.nodes"
+            :key="String(node.value)"
+            :ref="(el) => setOptionRef(level, index, el as HTMLElement | null)"
+            role="option"
+            :tabindex="focusLevel === level && focusIndex === index ? 0 : -1"
+            :aria-selected="activePath[level] === node.value"
+            :aria-disabled="node.disabled || undefined"
+            class="flex h-control-sm cursor-pointer items-center gap-2 px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus sr-only-parent"
+            :class="
+              node.disabled
+                ? 'cursor-not-allowed text-content-disabled'
+                : activePath[level] === node.value
+                  ? 'bg-accent-subtle font-medium text-accent-on-subtle'
+                  : 'text-content-primary hover:bg-surface-tertiary'
+            "
+            @click="onOptionClick(level, index)"
+            @mouseenter="onOptionHover(level, index)"
+          >
+            <span class="flex-1 truncate">
+              <slot name="option" :node="node" :level="level">{{ node.label }}</slot>
+            </span>
+            <ChptIcon
+              v-if="loadingKey === keyOf([...activePath.slice(0, level), node.value])"
+              :size="16"
+              color="current"
+              class="animate-spin"
+            >progress_activity</ChptIcon>
+            <template v-else-if="!isLeaf(node, level)">
+              <ChptIcon :size="16" color="current">chevron_right</ChptIcon>
+              <span class="sr-only">{{ t.cascader.hasChildren }}</span>
+            </template>
+          </li>
+          <li v-if="!column.nodes.length" role="presentation" class="px-3 py-1.5 text-sm text-content-tertiary">
+            {{ props.emptyText ?? t.common.noData }}
+          </li>
+        </ul>
+      </div>
     </div>
 
     <p v-if="props.errorText" :id="errorId" role="alert" class="text-xs text-danger">{{ props.errorText }}</p>

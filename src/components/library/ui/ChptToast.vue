@@ -2,6 +2,7 @@
   <Teleport to="body">
     <div
       ref="region"
+      v-top-layer="newest"
       v-above-keyboard
       class="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] flex flex-col items-center gap-2 pointer-events-none"
       role="region"
@@ -46,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useToast } from '../shared/useToast'
 import type { ChptToastItem } from '../shared/useToast'
@@ -54,6 +55,7 @@ import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vAboveKeyboard } from '../shared/visibleArea'
+import { vTopLayer } from '../shared/topLayer'
 
 /**
  * ChptToast（CHPT 主題） - 全域輕提示容器
@@ -74,6 +76,8 @@ const t = useLocale()
 const { toasts, remove } = useToast()
 const region = useTemplateRef<HTMLElement>('region')
 useKeepFocus(() => region.value, { back: true })
+/** 最新的一則：多了一則就再看一次有沒有被最上層的清單蓋住；沒有訊息時不用留在最上層 */
+const newest = computed(() => toasts[toasts.length - 1]?.id ?? false)
 
 function iconName(type: ChptToastItem['type']): string {
   const map: Record<string, string> = {

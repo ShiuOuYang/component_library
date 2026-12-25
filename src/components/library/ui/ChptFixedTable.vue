@@ -8,7 +8,7 @@
           v-live
           v-model="internalSearchText"
           :placeholder="t.common.searchEllipsis"
-          class="mb-4 text-sm p-2 border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="mb-4 text-sm p-2 border border-stroke-default rounded bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         />
       </div>
     </slot>
@@ -124,7 +124,7 @@
               v-live
               v-model="filterSearchText"
               :placeholder="t.common.searchEllipsis"
-              class="text-sm p-1 border rounded outline-none flex-1 min-w-0 focus:border-primary-400 focus:ring-1 focus:ring-primary-200 transition-all"
+              class="text-sm p-1 border border-stroke-default rounded bg-surface-primary outline-none flex-1 min-w-0 focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus transition-all"
             />
             <button
               type="button"
@@ -275,7 +275,7 @@ useKeepFocus()
 
 /** 欄名旁的小按鈕：滑鼠時貼在角落，用手指時跟著排版、每邊 24px */
 const HEAD_BUTTON =
-  'absolute flex h-3 w-3 cursor-pointer items-center justify-center rounded-md border bg-surface-primary hover:bg-surface-muted/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus pointer-coarse:static pointer-coarse:h-control-xs pointer-coarse:w-control-xs'
+  'absolute flex h-3 w-3 cursor-pointer items-center justify-center rounded-md border border-stroke-default bg-surface-primary hover:bg-surface-muted/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus pointer-coarse:static pointer-coarse:h-control-xs pointer-coarse:w-control-xs'
 
 // ===== 字級 =====
 const headerFontSizeClass = computed(() =>

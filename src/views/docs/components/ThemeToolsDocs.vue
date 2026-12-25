@@ -16,7 +16,7 @@
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDarkModeToggle 深色模式切換</h2>
       <p class="text-sm text-content-secondary mb-4">
         <strong>使用時機：</strong>App 右上角提供淺／深色主題切換；<code>variant</code> 分 fancy（SVG 動畫）與
-        simple（按鈕）兩種外觀，可選擇是否同步到 body 元素。
+        simple（按鈕）兩種外觀。選過的會記住，下次打開還是一樣。
       </p>
       <p class="text-sm text-content-secondary mb-4">
         <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptDarkModeToggle } from '@/components/library'</code>
@@ -25,13 +25,13 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div class="bg-surface-secondary rounded-lg p-6 border border-stroke-light flex flex-col items-center gap-3">
           <p class="text-sm font-semibold text-content-primary">variant="fancy"（SVG 動畫）</p>
-          <ChptDarkModeToggle v-model:dark-mode="darkFancy" variant="fancy" :sync-body-by-default="false" />
-          <p class="text-xs text-content-tertiary">狀態：{{ darkFancy ? '深色' : '淺色' }}</p>
+          <ChptDarkModeToggle variant="fancy" />
+          <p class="text-xs text-content-tertiary">狀態：{{ isDark ? '深色' : '淺色' }}</p>
         </div>
         <div class="bg-surface-secondary rounded-lg p-6 border border-stroke-light flex flex-col items-center gap-3">
           <p class="text-sm font-semibold text-content-primary">variant="simple"（按鈕）</p>
-          <ChptDarkModeToggle v-model:dark-mode="darkSimple" variant="simple" :sync-body-by-default="false" />
-          <p class="text-xs text-content-tertiary">狀態：{{ darkSimple ? '深色' : '淺色' }}</p>
+          <ChptDarkModeToggle variant="simple" />
+          <p class="text-xs text-content-tertiary">狀態：{{ isDark ? '深色' : '淺色' }}</p>
         </div>
       </div>
 
@@ -44,9 +44,8 @@
       <ApiTable of="ChptDarkModeToggle" title="Expose（ref）" :rows="darkModeExpose" />
 
       <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong><code>syncBodyByDefault</code> 預設為 true，會自動在 body 上寫
-        <code>data-dark-mode</code> 並切換 <code>dark-mode</code>／<code>light-mode</code> class；
-        若只想局部控制，請設為 false。
+        <strong>注意：</strong>整頁只有一份主題，放幾顆切換鈕都會一起變，不能只讓其中一塊變深色。綁了
+        <code>v-model:dark-mode</code> 就以外面的值為準，初始值給 <code>useDarkMode().isDark</code>；寫死 <code>false</code> 的話，一打開頁面就把使用者選過的深色切回淺色。
       </p>
     </section>
 
@@ -299,6 +298,31 @@
         <ChptCodeBlock class="mt-6" :code="uncoverSample" />
         <ApiTable of="-" title="v-uncover-focus" :rows="uncoverApi" />
         <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>不要改用 CSS 的 <code>scroll-padding</code>。焦點走到固定表頭「裡面」的按鈕（排序、全選）時，瀏覽器以為它也要讓開，每按一次 Tab，頁面就自己往回捲一大段。</p>
+      </DocLazy>
+    </section>
+
+    <!-- ============ v-stay-in-view ============ -->
+    <section id="stay-in-view" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">v-stay-in-view / v-top-layer 浮出的選單不會被切掉</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>自己寫了跟著按鈕浮出來的東西（選單、篩選、說明卡），會放在表格、對話框、抽屜、有圓角的卡片裡。這些框會把超出去的部分切掉，或是旁邊多出一條捲軸，清單只看得到第一項；按鈕在畫面最下面時，後面幾項在畫面外。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>組件庫的下拉選單、選擇器、泡泡、對話框都已經有了，這是給你自己寫的用的。<code>ChptDropdown</code>、<code>ChptPopover</code> 做得到的直接用它們</li>
+          <li>位置照樣用 class 寫（<code>absolute left-0 top-full mt-1</code>），外面包一層 <code>relative</code>。放得下就照你寫的，不會動</li>
+          <li>下面放不下就換到上面（往右開的子選單換到左邊），左右超出就移回來。兩邊都放不下時縮矮，自己捲</li>
+          <li>外面的框會切到時，改由瀏覽器畫在整頁的最上面，跟著按鈕走，按鈕捲到看不見就跟著不見。元素還在原來的地方，Tab 的順序、<code>contains()</code>、點外面關閉都不變，不用搬到 <code>&lt;body&gt;</code></li>
+          <li>打字時跳出來的清單被手機的鍵盤蓋住，會先捲上來，輸入框也留著</li>
+          <li>用 <code>&lt;Teleport&gt;</code> 放到 <code>&lt;body&gt;</code> 的（自己寫的對話框、訊息）加 <code>v-top-layer</code>。畫在最上面的選單，<code>z-index</code> 再大也蓋不過；從選單裡打開對話框時，對話框要跟著上去才看得到</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { vStayInView, vTopLayer } from '@/components/library'</code>
+        </p>
+        <StayInViewDemo />
+        <ChptCodeBlock class="mt-6" :code="staySample" />
+        <ApiTable of="-" title="v-stay-in-view / v-top-layer" :rows="stayApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>位置與高度不要寫在面板的 <code>:style</code>，會被蓋掉。Chrome 114、Safari 17、Firefox 125 以前的瀏覽器沒有「最上面」可以畫，改用 <code>position: fixed</code>，一樣不會被切掉；只有外面那一層用了 <code>transform</code> 時，還是留在框裡。</p>
       </DocLazy>
     </section>
 
@@ -614,7 +638,7 @@ import DocLazy from './_DocLazy.vue'
 import { computed, ref, watch } from 'vue'
 import { ChptDarkModeToggle, ChptHeaderLogoutButton, ChptCodeBlock, ChptConfigProvider, ChptSegmented, ChptInput, ChptButton, ChptEmpty, ChptTable, zhTW, enUS } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
-import { useBreakpoints, useMediaQuery, usePrefersReducedMotion, usePrefersDark, TAILWIND_BREAKPOINTS, ChptTag } from '@/components/library'
+import { useBreakpoints, useDarkMode, useMediaQuery, usePrefersReducedMotion, usePrefersDark, TAILWIND_BREAKPOINTS, ChptTag } from '@/components/library'
 
 // ---- useBreakpoints / useMediaQuery ----
 const bp = useBreakpoints()
@@ -665,6 +689,7 @@ import AnnouncerDemo from './_AnnouncerDemo.vue'
 import KeepFocusDemo from './_KeepFocusDemo.vue'
 import TapGuardDemo from './_TapGuardDemo.vue'
 import UncoverFocusDemo from './_UncoverFocusDemo.vue'
+import StayInViewDemo from './_StayInViewDemo.vue'
 import TypingDemo from './_TypingDemo.vue'
 import SoftKeyboardDemo from './_SoftKeyboardDemo.vue'
 import FullscreenDemo from './_FullscreenDemo.vue'
@@ -846,15 +871,22 @@ const historyApi = [
   { name: 'clear() / pause() / resume()', type: '() => void', def: '—', desc: '清空；暫停記錄，恢復時以當下狀態為新起點' },
 ]
 
-const darkFancy = ref(false)
-const darkSimple = ref(false)
+const { isDark } = useDarkMode()
 
 // ---- 程式碼範例（字串，避免模板解析） ----
-const darkModeSample = `<ChptDarkModeToggle
-  v-model:dark-mode="darkMode"
-  variant="fancy"    <!-- 或 simple -->
-  :show-controls="true"
-/>`
+const darkModeSample = `<script setup>
+import { ChptDarkModeToggle, useDarkMode } from '@/components/library'
+
+const { isDark, setMode } = useDarkMode() // 其他地方要知道、要改主題時
+<\/script>
+
+<template>
+  <!-- 放上去就能用，不用綁 v-model -->
+  <ChptDarkModeToggle variant="simple" />
+
+  <!-- 多一個「跟隨系統」的勾選 -->
+  <ChptDarkModeToggle variant="fancy" show-controls />
+</template>`
 
 const logoutSample = `<script setup>
 import { useAuth } from '@/composables/useAuth'
@@ -874,9 +906,9 @@ const { logout } = useAuth()
 // ---- API 資料（與元件 props/emits 對齊） ----
 const darkModeProps = [
   { name: 'variant', type: "'fancy'|'simple'", def: "'fancy'", desc: '外觀模式' },
-  { name: 'darkMode', type: 'boolean', def: 'undefined', desc: '深色狀態（v-model:dark-mode）' },
-  { name: 'initialDarkMode', type: 'boolean', def: 'false', desc: '初始狀態（未綁定 v-model 時）' },
-  { name: 'showControls', type: 'boolean', def: 'false', desc: '顯示額外控制選項' },
+  { name: 'darkMode', type: 'boolean', def: 'undefined', desc: '深色狀態（v-model:dark-mode）；綁了就以它為準，會蓋掉使用者選過的' },
+  { name: 'initialDarkMode', type: 'boolean', def: 'false', desc: '使用者還沒選過時就用深色（沒有綁 v-model 時）' },
+  { name: 'showControls', type: 'boolean', def: 'false', desc: '顯示「跟隨系統」的勾選' },
   { name: 'syncBodyByDefault', type: 'boolean', def: 'true', desc: '@deprecated 已無作用；主題一律由 useDarkMode() 同步到 <html> 與 <body>' },
 ]
 const darkModeEvents = [
@@ -1101,6 +1133,41 @@ import { vUncoverFocus } from '@/components/library'
 const uncoverApi = [
   { name: 'v-uncover-focus', type: '—', def: '—', desc: '加在會捲的那一層，或固定的那一列上。鍵盤移過來的焦點被固定的東西蓋住時，捲到看得到的地方' },
   { name: 'v-uncover-focus="條件"', type: 'boolean', def: 'true', desc: 'false 時不管：表頭要不要固定由設定決定的' },
+]
+
+// ---- v-stay-in-view ----
+const staySample = `<script setup>
+import { vStayInView, vTopLayer } from '@/components/library'
+</` + `script>
+
+<template>
+  <!-- 選單：位置用 class 寫，外面包一層 relative -->
+  <div class="relative">
+    <button type="button" :aria-expanded="open" @click="open = !open">更多</button>
+    <ul v-if="open" v-stay-in-view class="absolute right-0 top-full z-dropdown mt-1 w-40 …">…</ul>
+  </div>
+
+  <!-- 跟欄位一樣寬；標題留著，只有清單在捲 -->
+  <div class="relative">
+    <input … />
+    <div v-show="open" v-stay-in-view.full class="absolute left-0 top-full z-dropdown mt-1 flex max-h-64 w-full flex-col …">
+      <p class="shrink-0">最近使用</p>
+      <ul class="min-h-0 overflow-y-auto">…</ul>
+    </div>
+  </div>
+
+  <!-- 放到 body 的對話框、訊息 -->
+  <Teleport to="body">
+    <div v-if="editing" v-top-layer class="fixed inset-0 z-modal">…</div>
+    <div v-top-layer="messages.at(-1)?.id ?? false" class="fixed right-4 top-4 z-toast">…</div>
+  </Teleport>
+</template>`
+const stayApi = [
+  { name: 'v-stay-in-view', type: '—', def: '—', desc: '加在用 absolute 定位的面板上。打開後整塊看得到；內容變高、頁面捲動、轉螢幕方向時跟著調整。跟 v-show 一起用時寫在它後面' },
+  { name: 'v-stay-in-view.full', type: '—', def: '—', desc: '面板跟欄位一樣寬（class 寫 w-full）時加上，畫在最上面之後才知道要多寬' },
+  { name: 'v-top-layer', type: '—', def: '—', desc: '加在 Teleport 到 body 的最外層。出現時看一次：最上面沒有別的東西就什麼都不做，照 z-index' },
+  { name: 'v-top-layer="值"', type: 'unknown', def: '—', desc: '一直留在頁面上的（訊息區）給一個值，值變了就再看一次；給 false 是現在沒有東西要顯示' },
+  { name: 'data-fill', type: '屬性', def: '—', desc: 'ChptPopover 的內容裡有自己捲的清單時，加在內容最外面那一層（用 flex flex-col，清單加 min-h-0）。畫面太矮時只有清單變矮，標題與按鈕留著，不會有兩條捲軸' },
 ]
 
 // ---- v-value ----
