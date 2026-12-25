@@ -404,6 +404,7 @@
               <strong>使用時機：</strong>簡訊驗證碼、設備解鎖 PIN、主管授權碼這類固定長度、一格一個字的輸入。
               打一個字自動跳下一格；貼上整串（或手機簡訊自動填入）會拆到各格；Backspace 在空格時刪前一個字並回到前一格。
               只能從前往後填，值不會有洞；全部填滿時送出 <code>complete</code>。
+              按 Tab 只停一次（下一個要填的那一格），再按就到下一個欄位；填好的格子用 ← → 移過去改。
             </p>
             <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
               <div class="flex flex-wrap items-start gap-8">

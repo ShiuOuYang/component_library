@@ -56,7 +56,7 @@
 
     <!-- ============ 無障礙 ============ -->
     <section id="a11y" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">無障礙：四個最容易踩的坑</h2>
+      <h2 class="text-2xl font-bold text-content-primary mb-2">無障礙：六個最容易踩的坑</h2>
 
       <h3 class="text-base font-semibold text-content-primary mt-5 mb-2">1. 不要只寫 focus:outline-none</h3>
       <p class="text-sm text-content-secondary mb-3">
@@ -65,6 +65,11 @@
         鍵盤使用者就完全看不到焦點在哪。必須同時提供替代樣式。
       </p>
       <ChptCodeBlock language="html" :code="focusCode" />
+      <p class="text-sm text-content-secondary mt-4 mb-3">
+        畫了也不一定看得到：會捲的框、滿版的圖片，畫在裡面的焦點框會被內容蓋住，改用
+        <code class="bg-surface-tertiary px-1 py-0.5 rounded">.focus-cover</code> 疊在最上面；藍底的按鈕畫藍框等於沒畫，框要留一圈間隔。寫完自己按 Tab 走一遍最準。
+      </p>
+      <ChptCodeBlock language="html" :code="focusCoverCode" />
 
       <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">2. 可點擊的東西要能用鍵盤操作</h3>
       <p class="text-sm text-content-secondary mb-3">
@@ -79,6 +84,9 @@
       <ChptCodeBlock language="html" :code="keyboardCode" />
       <p class="text-xs text-content-tertiary mt-2">
         注意不要覆寫 <code>th</code> 的 role（例如改成 <code>button</code>），那會破壞表格語意。
+      </p>
+      <p class="text-sm text-content-secondary mt-4">
+        整張卡片都能點的，用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptCard</code> 接 <code class="bg-surface-tertiary px-1 py-0.5 rounded">@click</code> 就停得到，不用自己加。拖曳做得到的事也要有鍵盤的做法：組件庫一律是方向鍵移動、加 Shift 一次多一點、Alt + 方向鍵改大小。
       </p>
 
       <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">3. 浮層一律用 useOverlay</h3>
@@ -118,6 +126,17 @@
       <ChptCodeBlock language="html" :code="typingCode" />
       <p class="text-xs text-content-tertiary mt-2">
         說明與示範在<router-link class="text-accent underline" to="/docs/components/theme-tools#typing">主題與工具元件</router-link>。
+      </p>
+
+      <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">6. 固定的表頭、按鈕列，不要蓋住有焦點的東西</h3>
+      <p class="text-sm text-content-secondary mb-3">
+        用鍵盤走到捲動區的邊緣時，瀏覽器不知道那裡還黏著一排表頭，焦點就停在它底下。組件庫的表格、頁首都處理好了，自己寫的
+        <code class="bg-surface-tertiary px-1 py-0.5 rounded">sticky</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">fixed</code> 加上
+        <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-uncover-focus</code>。
+      </p>
+      <ChptCodeBlock language="html" :code="uncoverCode" />
+      <p class="text-xs text-content-tertiary mt-2">
+        說明與示範在<router-link class="text-accent underline" to="/docs/components/theme-tools#uncover-focus">主題與工具元件</router-link>。
       </p>
     </section>
 
@@ -492,6 +511,22 @@ const focusCode = `<!-- ❌ 焦點完全看不見 -->
 <button type="button" class="focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2">
   送出
 </button>`
+
+const focusCoverCode = `<!-- 會捲的框：焦點框由後面那一塊畫，外層要有定位 -->
+<div class="relative">
+  <div v-scroll-region="'工單列表'" class="overflow-auto focus:outline-none">…</div>
+  <span class="focus-cover" aria-hidden="true"></span>
+</div>`
+
+const uncoverCode = `<!-- 固定的頁首：管它自己 -->
+<header v-uncover-focus class="sticky top-0">…</header>
+
+<!-- 會捲的那一層：管裡面固定的表頭、首欄 -->
+<div v-uncover-focus class="max-h-96 overflow-auto">
+  <table>
+    <thead class="sticky top-0">…</thead>
+  </table>
+</div>`
 
 const keyboardCode = `<!-- ❌ 鍵盤使用者無法排序 -->
 <th @click="sort(col)">{{ col.title }}</th>

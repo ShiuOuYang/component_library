@@ -36,7 +36,7 @@
         </div>
         <div class="bg-info-subtle rounded-lg p-4 border border-info-subtle-border">
           <p class="font-semibold text-info-on-subtle mb-2">mode="window"</p>
-          <p class="text-content-secondary text-xs">可拖曳／縮放／最大化／最小化到口袋的獨立視窗，多開時自動管理 z-index 置頂；需搭配 ChptModalDock 顯示最小化的視窗。</p>
+          <p class="text-content-secondary text-xs">可拖曳／縮放／最大化／最小化到口袋的獨立視窗，多開時自動管理 z-index 置頂；需搭配 ChptModalDock 顯示最小化的視窗。鍵盤：Tab 到標題列的移動圖示、右下角的縮放把手，用方向鍵移動、縮放（加 Shift 一次多一點）。</p>
         </div>
       </div>
 
@@ -302,7 +302,7 @@
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="r in ctxRows" :key="r.wo" :data-wo="r.wo" tabindex="0" class="border-t border-stroke-light text-content-primary focus:outline-none focus-visible:bg-surface-tertiary hover:bg-surface-tertiary">
+                <tr v-for="r in ctxRows" :key="r.wo" :data-wo="r.wo" tabindex="0" class="border-t border-stroke-light text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus hover:bg-surface-tertiary">
                   <td class="py-2 pr-4 font-mono">{{ r.wo }}</td>
                   <td class="py-2 pr-4">{{ r.part }}</td>
                   <td class="py-2 pr-4 text-right tabular-nums">{{ r.qty.toLocaleString() }}</td>
@@ -996,8 +996,8 @@ const modalCommonProps = [
   { name: 'ariaLabel', type: 'string', def: "'對話方塊'", desc: '沒有標題時的無障礙名稱' },
 ]
 const modalWindowProps = [
-  { name: 'draggable', type: 'boolean', def: 'true', desc: '可拖曳移動' },
-  { name: 'resizable', type: 'boolean', def: 'true', desc: '可拖曳縮放' },
+  { name: 'draggable', type: 'boolean', def: 'true', desc: 'window 模式可以拖曳標題列移動；標題列的移動圖示也能用鍵盤停到，按方向鍵移動' },
+  { name: 'resizable', type: 'boolean', def: 'true', desc: 'window 模式可以拖曳右下角縮放；用鍵盤停到右下角，按方向鍵縮放' },
   { name: 'minimizable', type: 'boolean', def: 'true', desc: '可最小化到口袋' },
   { name: 'maximizable', type: 'boolean', def: 'true', desc: '可最大化／還原' },
   { name: 'x / y', type: 'number|null', def: 'null', desc: '初始位置（px）' },

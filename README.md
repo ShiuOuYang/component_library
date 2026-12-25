@@ -224,6 +224,18 @@ src/views/docs/      組件文檔站（/docs 子頁）
 
 `tests/shared/keyboardRules.spec.ts`、`tests/shared/tapRules.spec.ts` 會檢查。
 
+### 只用鍵盤也做得完，看得到焦點在哪裡
+
+不方便用滑鼠的人、接了鍵盤或掃描槍的工作站，都靠焦點框知道自己停在哪裡。元件一律：
+
+- 能點的是 `<button>`；整張卡片、整列都能點的，裡面放一顆 `sr-only` 的按鈕。圖上一樣一樣的東西，整張圖只佔一個 Tab 停靠點，方向鍵逐一看，Enter 等同點擊
+- 拖曳做得到的，鍵盤也做得到：方向鍵移動、加 Shift 一次多一點、Alt + 方向鍵改大小
+- 寫了 `outline-none` 就要自己畫焦點框（`focus-visible:ring-2 focus-visible:ring-stroke-focus`）；會捲的框用 `.focus-cover`，才不會被裡面的東西蓋住；實心底色的選中按鈕用 `SOLID_SELECTED`（`shared/toggleClasses.ts`）
+- 有固定住的表頭、頁首、按鈕列，加 `v-uncover-focus`，焦點走到它們底下時會捲開
+- 自己記「鍵盤停在哪一個」的，`blur` 時要清掉，不然會同時看到兩個焦點框
+
+寫法見 [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) 的「鍵盤與焦點」；`tests/shared/keyOnlyRules.spec.ts` 會檢查。
+
 ---
 
 ## 測試

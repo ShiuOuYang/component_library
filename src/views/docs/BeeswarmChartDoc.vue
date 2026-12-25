@@ -190,7 +190,7 @@ const events = [
   { name: 'update:valueRange', params: '(range: [number, number] | null)', desc: '框選範圍改變' },
   { name: 'range-select', params: '(summary: BeeswarmRangeSummary)', desc: '拖曳框出範圍時；清除不觸發' },
   { name: 'point-hover', params: '(point: BeeswarmPoint | null)', desc: '滑過或鍵盤移到一點；離開時為 null' },
-  { name: 'group-click', params: '(group: BeeswarmGroup)', desc: '點組名' },
+  { name: 'group-click', params: '(group: BeeswarmGroup)', desc: '點組名。有接這個事件時，鍵盤也能用 Tab 走到組名，方向鍵換組、Enter 點擊' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [

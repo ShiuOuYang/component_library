@@ -115,7 +115,7 @@
           <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFloatButton } from '@/components/library'</code>
         </p>
         <div class="relative h-96 overflow-hidden rounded-lg border border-stroke-light bg-surface-secondary">
-          <div class="h-full overflow-y-auto p-4" tabindex="0" role="region" aria-label="示範：工單清單">
+          <div class="h-full overflow-y-auto p-4 focus:outline-none" tabindex="0" role="region" aria-label="示範：工單清單">
             <p class="mb-2 text-sm font-medium text-content-primary">工單清單（示範畫面）</p>
             <ul class="space-y-2" role="list">
               <li v-for="n in 8" :key="n" class="rounded-md border border-stroke-light bg-surface-primary px-3 py-2 text-sm text-content-secondary">
@@ -123,6 +123,7 @@
               </li>
             </ul>
           </div>
+          <span class="focus-cover" aria-hidden="true" />
           <ChptFloatButton strategy="absolute" :items="fabItems" v-model:open="fabOpen" @select="(it) => (fabLog = `已選：${it.label}`)" />
           <ChptFloatButton strategy="absolute" placement="bottom-left" variant="neutral" size="md" icon="report" label="回報異常" @click="fabLog = '已按：回報異常'" />
         </div>

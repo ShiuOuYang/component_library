@@ -455,9 +455,9 @@ const propsRows = [
 ]
 
 const eventRows = [
-  { name: 'task-hover / task-click', type: 'GanttTaskEvent', desc: '滑過／點擊任務：{ datum, key, row, start, end, status, milestone, progress }（拖曳放開時不算點擊）' },
+  { name: 'task-hover / task-click', type: 'GanttTaskEvent', desc: '滑過／點擊任務：{ datum, key, row, start, end, status, milestone, progress }（拖曳放開時不算點擊）。鍵盤停到任務上看得到提示框，按 Enter 或空白鍵等同點擊' },
   { name: 'task-change', type: 'GanttTaskChange', desc: "editable 時拖曳或按鍵改了任務：{ datum, key, type: 'move' | 'resize-start' | 'resize-end', start, end, displayEnd, row, previous }。資料是日期字串時存回 displayEnd" },
-  { name: 'row-click', type: '{ row, label, tasks }', desc: '點列名；tasks 是這一列的原始資料' },
+  { name: 'row-click', type: '{ row, label, tasks }', desc: '點列名；tasks 是這一列的原始資料。有接這個事件時，鍵盤也能用 Tab 走到列名，↑ ↓ 換列、Enter 點擊' },
   { name: 'tooltip-show / tooltip-hide', type: 'GanttTooltip / —', desc: '提示框顯示與隱藏' },
   { name: 'zoom-change / zoom-reset', type: '{ timeDomain, scale } / —', desc: '縮放或平移後、回到預設範圍時' },
   { name: 'legend-toggle', type: '{ status, hidden }', desc: '點圖例切換狀態' },

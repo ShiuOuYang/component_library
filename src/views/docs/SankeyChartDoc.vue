@@ -13,7 +13,7 @@
         <h2 class="text-2xl font-semibold text-content-primary mb-2">不良品去向</h2>
         <p class="text-sm text-content-secondary mb-4">
           各站發現的不良 → 判定 → 處置。欄依流向自動排；滑過一個節點會高亮經過它的所有上下游流向（例如「重工」來自哪些站、最後變成什麼），
-          滑過連線看數量與佔來源流出的比例。鍵盤：Tab 進入後 ↑↓ 同一欄、←→ 沿最大流量移動、Enter 點擊。
+          滑過連線看數量與佔來源流出的比例。鍵盤：Tab 進入後 ↑↓ 同一欄、←→ 沿最大流量移動、Enter 點擊；再按一次 Tab 到連線，↑↓ 是同一段的上一條、下一條，←→ 是上下游最大的那一條。
         </p>
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
           <div style="height: 380px">
@@ -218,7 +218,7 @@ const dataRows = [
 ]
 const events = [
   { name: 'node-click', params: '({ id, label, value })', desc: '點擊或 Enter 一個節點' },
-  { name: 'link-click', params: '({ source, target, value })', desc: '點擊一條連線' },
+  { name: 'link-click', params: '({ source, target, value })', desc: '點擊一條連線，或鍵盤停到後按 Enter' },
   { name: 'cycle', params: '(links: SankeyLinkInput[])', desc: '有連線因為形成循環而沒有畫出' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
   { name: 'update:selected', params: '(id: string | null)', desc: '追蹤的節點改變（v-model）' },

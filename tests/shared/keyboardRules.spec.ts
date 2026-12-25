@@ -96,6 +96,7 @@ const INNER_HEIGHT: Record<string, string> = {
   'shared/visibleArea.ts': '就是這裡',
   'ui/ChptModal.vue': '拖曳、縮放的範圍；打字時另外處理',
   'ui/ChptAnchor.vue': '是不是捲到底',
+  'shared/uncoverFocus.ts': '看固定的橫條蓋在哪裡；橫條照整個版面排，不管鍵盤',
   'excel/ChptExcelEditor.vue': '拖曳選取時，游標不超出表格',
 }
 const HALF: Record<string, string> = { ChptPinInput: '驗證碼的字母一律大寫' }

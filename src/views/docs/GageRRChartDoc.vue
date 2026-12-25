@@ -17,8 +17,9 @@
           X̄ 圖大部分點在界限外代表量具能分辨零件；R 圖超出 UCL 的紅點代表那一格的重複量測差異特別大（例如沒放正），要回頭確認那幾次量測。
         </p>
         <p class="text-sm text-content-secondary mb-4">
-          互動：點「依零件」圖的某個零件（或 Tab 進圖後 ←→ 再按 Enter）會選取該零件，六張圖都標示它，並在點到的那張圖下面列出每位作業員的量測值、全距與「與零件平均差」，
-          一眼看出是誰量偏了；點 R / X̄ / 交互作用圖上的點同時選取零件與作業員；有 R 超出 UCL 時，圖例列的按鈕會依序跳到每一格。Esc 清除。
+          互動：點「依零件」圖的某個零件會選取該零件，六張圖都標示它，並在點到的那張圖下面列出每位作業員的量測值、全距與「與零件平均差」，
+          一眼看出是誰量偏了；點 R / X̄ / 交互作用圖上的點同時選取零件與作業員；有 R 超出 UCL 時，圖例列的按鈕會依序跳到每一格。
+          鍵盤：六張圖都能用 Tab 走到，← → 逐一看、↑ ↓ 換成另一位作業員量的同一個零件、Enter 等同點擊、Esc 清除。
           選取以 <code>v-model:selected-part</code>、<code>v-model:selected-operator</code> 同步。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
@@ -178,7 +179,7 @@ const dataRows = [
   { name: 'GageComponent', type: '{ source, variance, sd, studyVar, contribution, pctStudyVar, pctTolerance }', def: '—', desc: "source：'grr' | 'repeatability' | 'reproducibility' | 'operator' | 'interaction' | 'part' | 'total'" },
 ]
 const events = [
-  { name: 'cell-click', params: '(cell: GageCell)', desc: '點 R / X̄ / 交互作用圖上的點（某零件 × 某作業員）' },
+  { name: 'cell-click', params: '(cell: GageCell)', desc: '點 R / X̄ / 交互作用圖上的點（某零件 × 某作業員），或鍵盤停到後按 Enter' },
   { name: 'part-click', params: '(part: string)', desc: '點依零件圖的零件（或按 Enter）' },
   { name: 'update:selectedPart', params: '(part: string | null)', desc: '選取的零件改變' },
   { name: 'update:selectedOperator', params: '(operator: string | null)', desc: '標示的作業員改變' },
