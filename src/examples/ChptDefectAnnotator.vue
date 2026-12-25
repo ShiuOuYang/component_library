@@ -38,8 +38,7 @@
         <div
           ref="layer"
           class="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
-          :class="interactive ? 'cursor-crosshair' : ''"
-          style="touch-action: none"
+          :class="!interactive ? '' : tool === 'rect' ? 'cursor-crosshair [touch-action:pan-y_pinch-zoom]' : 'cursor-crosshair touch-manipulation'"
           role="group"
           :aria-label="props.alt ? t.defect.regionWithAlt(props.alt) : t.defect.regionLabel"
           :aria-describedby="interactive ? hintId : undefined"
@@ -80,14 +79,15 @@
             :ref="(el) => setMarkEl(m.id, el as HTMLElement | null)"
             type="button"
             class="absolute flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-xs font-bold text-white shadow-md outline-none transition-transform focus-visible:ring-2 focus-visible:ring-stroke-focus focus-visible:ring-offset-1"
-            :class="[m.id === selectedId ? 'scale-125' : '', interactive ? 'cursor-move' : 'cursor-pointer']"
+            :class="[m.id === selectedId ? 'scale-125' : '', interactive ? 'cursor-move' : 'cursor-pointer', interactive && m.id === selectedId ? 'touch-none' : 'touch-manipulation']"
             :style="{ left: pct(markCenter(m).x), top: pct(markCenter(m).y), background: colorOf(m.type), borderColor: RING }"
             :aria-label="t.defect.mark(i + 1, labelOf(m.type), m.note ?? '')"
             :aria-pressed="m.id === selectedId"
             @pointerdown.stop="onMarkDown($event, m)"
             @pointermove="onMarkMove($event)"
             @pointerup="onMarkUp($event)"
-            @pointercancel="onMarkUp($event)"
+            @pointercancel="onMarkCancel($event)"
+            @click="focusMark(m.id)"
             @keydown="onMarkKeydown($event, m)"
             @focus="select(m.id)"
             @mouseenter="hoverId = m.id"
@@ -171,6 +171,7 @@ import {
   type DefectType,
 } from '@/examples/utils/defectMarks'
 import { vDisabled } from '@/components/library/shared/disabled'
+import { isTouch, useTouchHold } from '@/components/library/shared/touchDrag'
 import { vValue } from '@/components/library/shared/typing'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
@@ -179,6 +180,7 @@ import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
  *
  * 用途：在產品照片、PCB 圖、圖面上標出缺陷位置與類型（目檢、IPQC、客訴分析）。
  *   - 點一下放一個編號標記，或切到「框」拖出範圍；標記可拖曳移動
+ *   - 手指：往上下滑過照片是捲動頁面；按住一下再拖才是拉框、移動標記（選取中的標記可以直接拖）
  *   - 座標存成 0–1 的比例：縮圖、全螢幕、列印都落在同一位置
  *   - 每個標記有類型（顏色）與備註；旁邊的清單可編輯備註、刪除
  *   - 鍵盤：標記是按鈕（Tab 依序經過），方向鍵微調（Shift 加大），Delete 刪除；
@@ -312,19 +314,40 @@ function toRatio(event: PointerEvent): { x: number; y: number } {
   return { x: clamp01((event.clientX - rect.left) / (rect.width || 1)), y: clamp01((event.clientY - rect.top) / (rect.height || 1)) }
 }
 
-let draftStart: { x: number; y: number; pointerId: number } | null = null
+/** 手指點一下時本來就會晃一點；超過這麼多（px）是滑過去 */
+const SLIP = 10
+let draftStart: { x: number; y: number; pointerId: number; at: { x: number; y: number } } | null = null
 const draftRect = ref<{ x: number; y: number; w: number; h: number } | null>(null)
+/** 手指按住一下才開始畫（拉框、拖標記） */
+const hold = useTouchHold(() => layer.value)
+
+function startDraft(pointerId: number): void {
+  layer.value?.focus({ preventScroll: true })
+  layer.value?.setPointerCapture?.(pointerId)
+}
 
 function onLayerDown(event: PointerEvent): void {
-  if (!interactive.value || (event.pointerType === 'mouse' && event.button !== 0) || draftStart) return
+  if (!interactive.value || (event.pointerType === 'mouse' && event.button !== 0)) return
+  // 第二根手指：是要放大頁面，不是標註
+  if (draftStart) {
+    if (!draftRect.value) cancelDraft()
+    return
+  }
+  draftStart = { ...toRatio(event), pointerId: event.pointerId, at: { x: event.clientX, y: event.clientY } }
+  if (isTouch(event)) {
+    if (tool.value === 'rect') hold.press(event, () => startDraft(event.pointerId), cancelDraft)
+    return
+  }
   event.preventDefault()
-  layer.value?.focus({ preventScroll: true })
-  layer.value?.setPointerCapture?.(event.pointerId)
-  draftStart = { ...toRatio(event), pointerId: event.pointerId }
+  startDraft(event.pointerId)
 }
 
 function onLayerMove(event: PointerEvent): void {
   if (!draftStart || event.pointerId !== draftStart.pointerId || tool.value !== 'rect') return
+  // 往左右滑不是捲動頁面，不用等，直接開始拉框
+  const across = Math.abs(event.clientX - draftStart.at.x)
+  if (across > SLIP && across > Math.abs(event.clientY - draftStart.at.y)) hold.lift()
+  if (!hold.ready(event)) return
   const p = toRatio(event)
   draftRect.value = rectFromCorners(draftStart.x, draftStart.y, p.x, p.y)
 }
@@ -340,10 +363,13 @@ function onLayerUp(event: PointerEvent): void {
     else select(null)
     return
   }
+  // 🔧 手指滑過照片不是要標註；原本放開時會在滑的起點多出一個標記
+  if (isTouch(event) && Math.hypot(event.clientX - start.at.x, event.clientY - start.at.y) > SLIP) return
   add({ x: start.x, y: start.y })
 }
 
 function cancelDraft(): void {
+  hold.release()
   draftStart = null
   draftRect.value = null
 }
@@ -374,27 +400,45 @@ function focusMark(id: string): void {
 let drag: { id: string; pointerId: number; start: { x: number; y: number }; origin: DefectMark; moved: boolean } | null = null
 
 function onMarkDown(event: PointerEvent, mark: DefectMark): void {
-  select(mark.id)
-  if (!interactive.value || (event.pointerType === 'mouse' && event.button !== 0)) return
-  event.preventDefault()
-  ;(event.currentTarget as HTMLElement).focus({ preventScroll: true })
-  ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
+  const finger = isTouch(event)
+  // 手指放上去可能是要捲動頁面：點一下（click）、按住才選取
+  if (!finger) select(mark.id)
+  if (!interactive.value || (event.pointerType === 'mouse' && event.button !== 0) || drag) return
+  const el = event.currentTarget as HTMLElement
   drag = { id: mark.id, pointerId: event.pointerId, start: toRatio(event), origin: mark, moved: false }
+  if (finger) {
+    if (mark.id !== selectedId.value) hold.press(event, () => select(mark.id), endMark)
+    return
+  }
+  event.preventDefault()
+  el.focus({ preventScroll: true })
+  el.setPointerCapture?.(event.pointerId)
 }
 
 function onMarkMove(event: PointerEvent): void {
-  if (!drag || event.pointerId !== drag.pointerId) return
+  if (!drag || event.pointerId !== drag.pointerId || !hold.ready(event)) return
   const p = toRatio(event)
   const dx = p.x - drag.start.x
   const dy = p.y - drag.start.y
-  if (!drag.moved && Math.hypot(dx, dy) < 0.005) return
+  if (!drag.moved && Math.hypot(dx, dy) < (isTouch(event) ? 0.015 : 0.005)) return
   drag.moved = true
   const moved = moveMark(drag.origin, dx, dy)
   update(drag.id, () => moved)
 }
 
+function endMark(): void {
+  hold.release()
+  drag = null
+}
 function onMarkUp(event: PointerEvent): void {
-  if (drag && event.pointerId === drag.pointerId) drag = null
+  if (event.pointerId === drag?.pointerId) endMark()
+}
+/** 拖到一半被中斷（來電、切換視窗）：放回原位 */
+function onMarkCancel(event: PointerEvent): void {
+  if (!drag || event.pointerId !== drag.pointerId) return
+  const { id, origin, moved } = drag
+  endMark()
+  if (moved) update(id, () => origin)
 }
 
 function onMarkKeydown(event: KeyboardEvent, mark: DefectMark): void {

@@ -357,6 +357,8 @@ function onSwipeEnd(e: PointerEvent): void {
   const dx = e.clientX - s.x
   const dy = e.clientY - s.y
   if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+  // 🔧 滑鼠拖過去選了一段文字：是要複製，不是翻頁
+  if (e.pointerType === 'mouse' && getSelection()?.toString()) return
   if (dx < 0) next()
   else go(index.value - 1)
 }

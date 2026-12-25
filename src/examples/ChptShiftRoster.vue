@@ -25,14 +25,16 @@
       </span>
     </div>
 
-    <div class="relative max-w-full overflow-x-auto rounded-md border border-stroke-light">
+    <div ref="scroller" class="relative max-w-full overflow-x-auto rounded-md border border-stroke-light">
       <table
         role="grid"
         :aria-label="props.label || t.shiftRoster.label"
         :aria-readonly="props.readonly || undefined"
         :aria-describedby="props.readonly ? undefined : `${uid}-hint`"
         class="w-full border-collapse text-sm"
+        @pointermove="onFingerMove"
         @pointerup="endDrag"
+        @pointercancel="onFingerCancel"
         @pointerleave="endDrag"
       >
         <thead>
@@ -69,8 +71,8 @@
               :tabindex="ri === focusRow && ci === focusCol ? 0 : -1"
               :aria-label="cellLabel(p, d)"
               :aria-selected="grab && grab.row === ri && grab.col === ci ? true : undefined"
-              class="relative h-10 select-none p-0.5 text-center outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
-              :class="[isWeekend(d) ? 'bg-surface-secondary' : 'bg-surface-primary', props.readonly ? '' : 'cursor-pointer']"
+              class="relative h-10 touch-manipulation select-none p-0.5 text-center outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+              :class="[isWeekend(d) ? 'bg-surface-secondary' : 'bg-surface-primary', props.readonly ? '' : 'cursor-pointer', grab && overRow === ri && grab.col === ci && grab.row !== ri ? 'ring-2 ring-inset ring-stroke-focus' : '']"
               @pointerdown="onCellDown($event, ri, ci)"
               @pointerenter="onCellEnter(ri, ci)"
               @focus="focusRow = ri; focusCol = ci"
@@ -128,7 +130,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useId } from 'vue'
+import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
 import ChptSegmented from '@/components/library/ui/ChptSegmented.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import {
@@ -149,6 +151,7 @@ import {
   type RosterShift,
   type ShiftRequirement,
 } from '@/examples/utils/shiftRoster'
+import { isTouch, useEdgeScroll, useTouchHold } from '@/components/library/shared/touchDrag'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
@@ -157,6 +160,7 @@ import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
  * 用途：產線、品保、設備課的輪班表 —— 人員 × 日期，每格一個班別。
  *   - 填入模式：選一個班別（筆刷）後點格子；按住拖曳一次填一整段、Shift + 點填到上一次點的位置；橡皮擦清除
  *   - 交換模式：把一格拖到同一天另一個人身上，兩人互換班別（鍵盤：空白鍵拿起、方向鍵移動、空白鍵放下）
+ *   - 手指：滑過去是捲動，點一下填一格，按住再拖填一整段（拖到邊緣自己捲）；換班按住再拖，或先點一格再點要換的人
  *   - 下方顯示每天每班排了幾人 / 需要幾人（requirements），不足時紅字 ▲
  *   - 規則提醒：兩班之間休息不足（例如夜班接隔天早班）、連續上班太多天 —— 只提醒，不阻止
  *   - 鍵盤：表格一個 Tab 停駐點，方向鍵移動，按班別的快捷鍵直接填入，Delete 清除
@@ -304,36 +308,115 @@ function swap(col: number, rowA: number, rowB: number): void {
 
 // ---- 滑鼠 / 觸控 ----
 /** 拖曳中：填入模式記起點列與起點欄、交換模式記拿起的格子 */
-let drag: { row: number; col: number; pointerType: string } | null = null
+let drag: { row: number; col: number } | null = null
 let lastClicked: { row: number; col: number } | null = null
 const grab = ref<{ row: number; col: number } | null>(null)
+/** 交換時拖到誰身上 */
+const overRow = ref<number | null>(null)
 function onCellDown(e: PointerEvent, ri: number, ci: number): void {
   if (props.readonly || (e.pointerType === 'mouse' && e.button !== 0)) return
+  if (isTouch(e)) {
+    onFingerDown(e, ri, ci)
+    return
+  }
   focusRow.value = ri
   focusCol.value = ci
+  drag = { row: ri, col: ci }
   if (mode.value === 'swap') {
     grab.value = { row: ri, col: ci }
-    drag = { row: ri, col: ci, pointerType: e.pointerType }
     return
   }
   if (e.shiftKey && lastClicked && lastClicked.row === ri) applyRange(ri, lastClicked.col, ci, brush.value)
   else apply(ri, ci, brush.value)
   lastClicked = { row: ri, col: ci }
-  drag = { row: ri, col: ci, pointerType: e.pointerType }
 }
 function onCellEnter(ri: number, ci: number): void {
-  // 觸控拖曳是捲動，不是填入
-  if (!drag || drag.pointerType === 'touch' || mode.value !== 'fill' || ri !== drag.row) return
-  applyRange(ri, drag.col, ci, brush.value)
+  if (!drag) return
+  if (mode.value === 'swap') overRow.value = ci === drag.col ? ri : null
+  else if (ri === drag.row) applyRange(ri, drag.col, ci, brush.value)
 }
 function endDrag(e: PointerEvent): void {
+  if (e.type === 'pointerup') onFingerUp(e)
   if (drag && mode.value === 'swap' && grab.value && e.type === 'pointerup') {
     const target = (e.target as HTMLElement).closest?.('td[role="gridcell"]') as HTMLElement | null
     const pos = target ? cellPos(target) : null
     if (pos && pos.col === grab.value.col) swap(pos.col, grab.value.row, pos.row)
     grab.value = null
   }
+  if (drag) overRow.value = null
   drag = null
+}
+
+// ---- 手指：按下時還不知道是要捲動、點一下還是拖，所以先不動班表 ----
+const scroller = useTemplateRef<HTMLElement>('scroller')
+const hold = useTouchHold(() => scroller.value)
+const edge = useEdgeScroll(() => scroller.value)
+/** to：填到第幾天；還沒拿起來時是 null */
+let finger: { pointerId: number; row: number; col: number; to: number | null } | null = null
+
+function onFingerDown(e: PointerEvent, row: number, col: number): void {
+  // 第二根手指：是要放大頁面
+  if (finger) {
+    if (finger.to === null) dropFinger()
+    return
+  }
+  finger = { pointerId: e.pointerId, row, col, to: null }
+  const lift = () => {
+    finger!.to = col
+    if (mode.value === 'swap') {
+      grab.value = { row, col }
+      return
+    }
+    apply(row, col, brush.value)
+    lastClicked = { row, col }
+  }
+  hold.press(e, lift, dropFinger)
+}
+function dropFinger(): void {
+  hold.release()
+  edge.stop()
+  finger = null
+  overRow.value = null
+}
+function onFingerMove(e: PointerEvent): void {
+  if (!finger || e.pointerId !== finger.pointerId || !hold.ready(e)) return
+  edge.track(e, onFingerMove)
+  const { row, col } = finger
+  const boxOf = (r: number, c: number) => cellEls.get(`${r},${c}`)!.getBoundingClientRect()
+  if (mode.value === 'swap') {
+    overRow.value = props.people.findIndex((_, r) => e.clientY >= boxOf(r, col).top && e.clientY < boxOf(r, col).bottom)
+    return
+  }
+  const at = dates.value.findIndex((_, c) => e.clientX < boxOf(row, c).right)
+  const to = at < 0 ? dates.value.length - 1 : at
+  if (to === finger.to) return
+  finger.to = to
+  applyRange(row, col, to, brush.value)
+}
+function onFingerUp(e: PointerEvent): void {
+  if (e.pointerId !== finger?.pointerId) return
+  const { row, col, to } = finger
+  const over = overRow.value ?? -1
+  dropFinger()
+  if (mode.value === 'swap') {
+    const from = grab.value
+    // 按住拖過來的放在 over；點的：先點一格，再點同一天的另一個人
+    if (to !== null) {
+      if (over >= 0) swap(col, row, over)
+      grab.value = null
+    } else if (from && from.col === col) {
+      swap(col, from.row, row)
+      grab.value = null
+    } else pickUp(row, col)
+  } else if (to === null) {
+    apply(row, col, brush.value)
+    lastClicked = { row, col }
+  }
+}
+function onFingerCancel(e: PointerEvent): void {
+  if (e.pointerId !== finger?.pointerId) return
+  if (finger.to !== null) grab.value = null
+  dropFinger()
 }
 
 // ---- 鍵盤 ----
@@ -352,6 +435,10 @@ function moveFocus(r: number, c: number): void {
   focusRow.value = Math.max(0, Math.min(props.people.length - 1, r))
   focusCol.value = Math.max(0, Math.min(dates.value.length - 1, c))
   void nextTick(() => cellEls.get(`${focusRow.value},${focusCol.value}`)?.focus())
+}
+function pickUp(row: number, col: number): void {
+  grab.value = { row, col }
+  announcement.value = t.value.shiftRoster.picked(props.people[row].name, shortDate(dates.value[col]))
 }
 function onCellKeydown(e: KeyboardEvent, ri: number, ci: number): void {
   const k = e.key
@@ -383,8 +470,7 @@ function onCellKeydown(e: KeyboardEvent, ri: number, ci: number): void {
     if (mode.value === 'fill') {
       apply(ri, ci, brush.value)
     } else if (!grab.value) {
-      grab.value = { row: ri, col: ci }
-      announcement.value = t.value.shiftRoster.picked(props.people[ri].name, shortDate(dates.value[ci]))
+      pickUp(ri, ci)
     } else {
       if (grab.value.col === ci) swap(ci, grab.value.row, ri)
       grab.value = null

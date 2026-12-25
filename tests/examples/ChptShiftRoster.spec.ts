@@ -77,7 +77,7 @@ describe('ChptShiftRoster', () => {
     expect(w.text()).toContain('人力足夠，沒有規則提醒')
   })
 
-  it('填入：點格子用筆刷；拖曳填一整段（同一列）；Shift + 點；觸控拖曳不填；橡皮擦', async () => {
+  it('填入：點格子用筆刷；拖曳填一整段（同一列）；Shift + 點；觸控滑過不填；橡皮擦', async () => {
     const { model, cell, brush, comp, live } = mountIt()
     await brush('夜班').trigger('click')
     await fire(cell(1, 0).element, 'pointerdown')
@@ -96,11 +96,14 @@ describe('ChptShiftRoster', () => {
     await fire(cell(2, 2).element, 'pointerup')
     expect(model.value.c).toEqual({ '2026-11-23': 'D', '2026-11-24': 'D', '2026-11-25': 'D' })
     expect(live()).toBe('林志豪 11/23 到 11/25：早班')
-    // 觸控
+    // 觸控：滑過去（瀏覽器改成捲動）不填，點一下才填
     await brush('清除').trigger('click')
     await fire(cell(2, 0).element, 'pointerdown', { pointerType: 'touch' })
     await fire(cell(2, 2).element, 'pointerenter')
-    await fire(cell(2, 2).element, 'pointerleave')
+    await fire(cell(2, 0).element, 'pointercancel', { pointerType: 'touch' })
+    expect(model.value.c).toEqual({ '2026-11-23': 'D', '2026-11-24': 'D', '2026-11-25': 'D' })
+    await fire(cell(2, 0).element, 'pointerdown', { pointerType: 'touch' })
+    await fire(cell(2, 0).element, 'pointerup', { pointerType: 'touch' })
     expect(model.value.c).toEqual({ '2026-11-24': 'D', '2026-11-25': 'D' })
     // 右鍵不做事；同樣的值不送出
     const before = comp().emitted('change')!.length

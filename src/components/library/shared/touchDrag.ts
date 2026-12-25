@@ -174,8 +174,9 @@ export function useLongPress(root: () => HTMLElement | null, run: (at: { x: numb
 
 /** 離看得見的邊緣這麼近（px）時開始捲 */
 const EDGE = 48
-/** 貼著邊緣時最快的速度（px／毫秒） */
+/** 貼著邊緣時最快的速度（px／毫秒）；捲動區比 ROOMY 小的話照比例慢下來，不然一下就捲過頭 */
 const PACE = 0.7
+const ROOMY = 500
 /** 剛開始捲時慢一點，過這麼久（毫秒）才到最快：看板一欄一欄過去才不會衝過頭 */
 const WARM = 1600
 
@@ -255,7 +256,7 @@ export function useEdgeScroll(root: () => HTMLElement | null, { axes = ['x', 'y'
         if (speed > 0 ? end <= hi - edge : start >= lo + edge) speed = 0
       }
       const target = isPage ? page : el
-      if (speed && target && canScroll(target, axis, isPage) && nudge(target, axis, speed * PACE * ms)) return true
+      if (speed && target && canScroll(target, axis, isPage) && nudge(target, axis, speed * PACE * Math.min(1, (hi - lo) / ROOMY) * ms)) return true
       // 固定在畫面上的（對話框）：後面的頁面不要跟著捲
       if (isPage || getComputedStyle(el).position === 'fixed') return false
       el = el.parentElement
