@@ -79,6 +79,7 @@ import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
 import { vTapGuard } from '../shared/tapGuard'
 import { vStayInView } from '../shared/stayInView'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ChptDropdown（CHPT 主題） - 動作選單（下拉選單按鈕）
@@ -227,6 +228,8 @@ function choose(item: DropdownItem): void {
 }
 
 function onTriggerKeydown(event: KeyboardEvent): void {
+  // Alt + ↓ 也是打開清單的按法（跟瀏覽器的下拉選單一樣）
+  if (isShortcut(event) && !event.altKey) return
   if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
     event.preventDefault()
     open('first')
@@ -245,6 +248,7 @@ function move(dir: 1 | -1): void {
 }
 
 function onMenuKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const enabled = enabledIndexes()
   switch (event.key) {
     case 'ArrowDown':
@@ -277,7 +281,7 @@ function onMenuKeydown(event: KeyboardEvent): void {
       break
     default:
       // 打字跳到該字開頭的項目（從目前位置往後找、循環）
-      if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (event.key.length === 1) {
         const ch = event.key.toLowerCase()
         const start = enabled.indexOf(activeIndex.value)
         for (let step = 1; step <= enabled.length; step++) {

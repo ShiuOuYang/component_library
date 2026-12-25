@@ -137,6 +137,7 @@ import { moveSpan } from './utils/trackItems'
 import { buildWaterfall, shareOfStart, waterfallExtent, type WaterfallItem, type WaterfallKind, waterfallRange } from './utils/waterfall'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * WaterfallChart —— 瀑布圖
@@ -729,6 +730,7 @@ function clearHover(): void {
 
 /** 鍵盤：左右逐項、Home／End、Enter 等同點擊 */
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = items.value.length
   if (!n) return
   const cur = hoverIndex.value

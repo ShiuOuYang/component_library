@@ -207,6 +207,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { decimalsIn, numberText, ticksFormat } from './utils/numberText'
 import { findItem, rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * BoxPlotChart —— 箱型圖（可加小提琴圖）
@@ -614,7 +615,7 @@ const ariaSummary = computed(() => {
   const list = groups.value.filter((g) => g.stats)
   if (!list.length) return l.chart.empty(name)
   const widest = [...list].sort((a, b) => b.stats!.iqr - a.stats!.iqr)[0]
-  return l.chart.titled(name, l.boxPlot.summary(groups.value.length, widest.label, fmt(widest.stats!.iqr), groupViews.value.some((g) => g.points.length)))
+  return l.chart.titled(name, l.boxPlot.summary(groups.value.length, widest.label, fmt(widest.stats!.iqr), groupViews.value.some((g) => g.points.length))) + (props.probeable ? l.boxPlot.probeKeyHint : '')
 })
 
 // === 提示框 ===
@@ -773,6 +774,7 @@ function pointBeside(index: number, dir: 1 | -1): number | null {
 
 /** 鍵盤：左右逐組、上下看這一組畫出來的點、Home／End、Enter 等同點擊 */
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = groups.value.length
   if (!n) return
   const cur = hoverIndex.value

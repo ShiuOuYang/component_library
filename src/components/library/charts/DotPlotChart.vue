@@ -242,6 +242,7 @@ import {
 } from './utils/dotPlot'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * DotPlotChart —— 點圖（Cleveland dot plot）
@@ -603,6 +604,7 @@ function toggleSeries(key: string): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const l = rows.value
   if (!l.length) return
   const moves: Record<string, DotMove> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Home: 'first', End: 'last' }

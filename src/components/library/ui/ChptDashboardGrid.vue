@@ -61,6 +61,7 @@ import { readStoredJSON, removeStored, writeStoredJSON } from '../shared/safeSto
 import { useLocale } from '../shared/config'
 import { useEdgeScroll } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ChptDashboardGrid（CHPT 主題） - 可拖曳排列的儀表板格線
@@ -319,7 +320,7 @@ const KEYS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight:
 
 function onHandleKey(e: KeyboardEvent, item: DashboardItem): void {
   const dir = KEYS[e.key]
-  if (!dir || !canEdit(item)) return
+  if (!dir || isShortcut(e) || !canEdit(item)) return
   e.preventDefault()
   const it = committed.value.find((v) => v.id === item.id)!
   const [dx, dy] = dir

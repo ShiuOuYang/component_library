@@ -88,6 +88,10 @@
       <p class="text-sm text-content-secondary mt-4">
         整張卡片都能點的，用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptCard</code> 接 <code class="bg-surface-tertiary px-1 py-0.5 rounded">@click</code> 就停得到，不用自己加。拖曳做得到的事也要有鍵盤的做法：組件庫一律是方向鍵移動、加 Shift 一次多一點、Alt + 方向鍵改大小。
       </p>
+      <p class="text-sm text-content-secondary mt-4 mb-3">
+        用方向鍵、字母、數字、＋－ 操作的，先用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">isShortcut(event)</code> 放行瀏覽器的快捷鍵。只看 <code class="bg-surface-tertiary px-1 py-0.5 rounded">event.key</code> 的話，全選（Ctrl + A）會被當成 a、上一頁（Alt + ←）會被當成 ←：不只瀏覽器的功能沒有反應，還會改到資料。
+      </p>
+      <ChptCodeBlock language="ts" :code="shortcutCode" />
 
       <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">3. 浮層一律用 useOverlay</h3>
       <p class="text-sm text-content-secondary mb-3">
@@ -323,6 +327,26 @@
       </p>
     </section>
 
+    <!-- ============ 圖表的鍵盤操作 ============ -->
+    <section id="chart-keys" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">圖表：鍵盤</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        看數字、縮放、框選、點選都可以只用鍵盤，每張圖的按法都一樣，不用另外設定。縮放與框選的按法，螢幕報讀停到圖上時會念出來：
+      </p>
+      <dl class="divide-y divide-stroke-light rounded-lg border border-stroke-light text-sm">
+        <div v-for="r in chartKeys" :key="r.name" class="px-4 py-3 sm:flex sm:gap-4">
+          <dt class="shrink-0 font-semibold text-content-primary sm:w-32">{{ r.name }}</dt>
+          <dd class="text-content-secondary">{{ r.desc }}</dd>
+        </div>
+      </dl>
+      <p class="text-sm text-content-secondary mt-4">
+        按著 Ctrl、⌘ 或 Alt 的一律留給瀏覽器：上一頁、列印、全選、放大網頁都照常。只有兩個例外，停在圖上的項目時才算：<code class="bg-surface-tertiary px-1 py-0.5 rounded">NetworkGraph</code> 的 Alt + 方向鍵搬動節點，<code class="bg-surface-tertiary px-1 py-0.5 rounded">GanttChart</code> 可以編輯時 Alt + ← → 調整開始時間。
+      </p>
+      <p class="text-sm text-content-secondary mt-2">
+        在組件庫裡新增圖表時：按鍵處理最前面先放行 <code class="bg-surface-tertiary px-1 py-0.5 rounded">isShortcut(event)</code>；縮放用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">charts/utils/keyZoom.ts</code>，框選用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">charts/utils/keyBox.ts</code>，按鍵就會跟其他圖一樣；用到 Shift 的功能要寫在圖上或 <code class="bg-surface-tertiary px-1 py-0.5 rounded">aria-label</code> 裡，不然沒有人知道。把樣本加進 <code class="bg-surface-tertiary px-1 py-0.5 rounded">tests/charts/samples.ts</code>，<code class="bg-surface-tertiary px-1 py-0.5 rounded">shortcuts.spec.ts</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">keyBox.spec.ts</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">escapeKey.spec.ts</code> 就會逐一檢查。
+      </p>
+    </section>
+
     <!-- ============ 圖表的定時更新 ============ -->
     <section id="live" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">圖表：資料定時更新</h2>
@@ -543,6 +567,14 @@ const keyboardCode = `<!-- ❌ 鍵盤使用者無法排序 -->
   {{ col.title }}
 </th>`
 
+const shortcutCode = `import { isShortcut } from '@/components/library'
+
+function onKeydown(event: KeyboardEvent) {
+  if (isShortcut(event)) return // Ctrl、⌘、Alt 加別的鍵：上一頁、列印、全選、放大網頁
+  if (event.key === 'ArrowRight') next()
+  if (event.key === 'a') acknowledge()
+}`
+
 const overlayCode = `import { useTemplateRef } from 'vue'
 import { useOverlay } from '@/components/library'
 
@@ -688,6 +720,18 @@ const gestures = [
   { name: '按住左右移動', desc: '不能框選的圖：十字線與提示框跟著手指走，不用逐點去點。' },
   { name: '兩指', desc: 'GanttChart 與 StatusScatterMap 縮放圖表；其他的圖是放大整個頁面。' },
   { name: '拖把手', desc: '門檻線、切割線、指針、範圍邊緣：觸控螢幕上能按的範圍會加寬，不用對準那條線。' },
+]
+
+const chartKeys = [
+  { name: 'Tab', desc: '停到圖上，不用逐點按。圖例、工具列的按鈕、可以拖的線另外停。' },
+  { name: '方向鍵', desc: '逐點、逐項查看，另一個方向換系列、換列。放大時走到邊緣再往外，看的範圍跟著移。' },
+  { name: 'Home End', desc: '第一個、最後一個；放大時也是全部資料的。' },
+  { name: '＋ －', desc: '以目前這一點為中心放大、縮小。HexbinChart 是調整格子大小，DendrogramChart 是調整群數。' },
+  { name: '0', desc: '看全部，等於按「重設縮放」。' },
+  { name: 'Shift + 方向鍵', desc: '框選、選一段：往按的方向撐大，按反方向縮回來。' },
+  { name: 'Enter 空白鍵', desc: '等同點擊；正在框選時是確定。' },
+  { name: 'Esc', desc: '一次收一層：提示框、選取、縮放。都沒有時交給外面：關閉對話框、結束放大檢視。' },
+  { name: 'n p', desc: '有標出異常點、事件的圖：下一個、上一個。' },
 ]
 
 const liveRules = [

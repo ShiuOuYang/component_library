@@ -145,6 +145,7 @@ import {
   type NumpadKey,
 } from '../shared/numpad'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ChptNumpad（CHPT 主題） - 螢幕數字鍵盤
@@ -375,7 +376,7 @@ function flash(key: NumpadKey | 'confirm'): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.ctrlKey || event.metaKey || event.altKey || inert.value) return
+  if (isShortcut(event) || inert.value) return
   if (event.key === 'Enter') {
     event.preventDefault()
     flash('confirm')

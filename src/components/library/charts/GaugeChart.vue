@@ -88,6 +88,7 @@ import { usePointerDrag } from './composables/usePointerDrag'
 import { estimateTextWidth } from './utils/chartText'
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * GaugeChart —— 儀表（單一數值對照目標或區間）
@@ -360,6 +361,7 @@ function setTarget(v: number) {
   if (next !== props.target) emit('update:target', next)
 }
 function onTargetKey(e: KeyboardEvent) {
+  if (isShortcut(e)) return
   if (targetLocal.value === null) return
   const big = e.shiftKey ? 10 : 1
   const cur = targetLocal.value

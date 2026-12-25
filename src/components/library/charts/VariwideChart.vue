@@ -210,6 +210,7 @@ import { estimateTextWidth } from './utils/chartText'
 import { largestArea, variwideDomain, variwideExcess, variwideImprove, variwideLayout, type VariwideBar, type VariwideSort } from './utils/variwide'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * VariwideChart —— 寬度可變長條圖
@@ -515,6 +516,7 @@ function toggleSelect(i: number): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = bars.value.length
   if (!n) return
   const k = event.key

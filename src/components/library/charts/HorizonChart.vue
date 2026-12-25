@@ -196,6 +196,7 @@ import { MANY_DOTS, lineRows } from './utils/thin'
 import type { XDomain } from './types/chart.types'
 import { useLocale } from '../shared/config'
 import { nameClipper } from '../shared/textClip'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -502,6 +503,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
 // ---- 鍵盤 ----
 const announcement = ref('')
 function onKey(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const ts = times.value.filter(inDomain)
   if (!ts.length) return
   const n = ordered.value.length

@@ -272,11 +272,13 @@ import { useKeepFocus } from './composables/useKeepFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { estimateTextWidth } from './utils/chartText'
 import { busiestBucket, eventBuckets, eventBursts, eventDomain, eventItems, eventRate, eventsAround, eventsInRange, nearestEvent, orderedKeys, type EventItem } from './utils/eventDrop'
+import { slideTo, zoomFactor, zoomSpan } from './utils/keyZoom'
 import { numberText } from './utils/numberText'
 import { MANY_DOTS, dotLayers } from './utils/thin'
 import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { nameClipper } from '../shared/textClip'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -780,37 +782,37 @@ const overviewDrag = dragOn('overview')
 
 // === 鍵盤 ===
 function zoomBy(factor: number): void {
+  const span = domain.value
+  const next = zoomSpan(span, hoverItem.value?.time ?? (span[0] + span[1]) / 2, factor, fullDomain.value, 10)
+  if (String(next) !== String(rangeView.value)) setRange(next)
+}
+/** 停在這筆事件；它在放大的範圍外面時，畫面移到剛好看得到它 */
+function goTo(it: EventItem): void {
   const [a, b] = domain.value
-  const center = hoverItem.value?.time ?? (a + b) / 2
-  const span = (b - a) * factor
-  const full = fullDomain.value
-  if (span >= full[1] - full[0]) {
-    setRange(null)
-    return
-  }
-  let lo = center - span / 2
-  let hi = center + span / 2
-  if (lo < full[0]) [lo, hi] = [full[0], full[0] + span]
-  if (hi > full[1]) [lo, hi] = [full[1] - span, full[1]]
-  setRange([lo, hi])
+  if (it.time < a || it.time > b) setRange(slideTo([a, b], it.time, it.time, fullDomain.value, (b - a) * 0.04))
+  showItem(it)
 }
 function onKeydown(event: KeyboardEvent): void {
-  if (!visible.value.length && !['-', '0', 'n', 'p', 'Escape'].includes(event.key)) return
+  if (isShortcut(event)) return
   const k = event.key
+  const factor = zoomFactor(k)
+  if (factor !== null) {
+    event.preventDefault()
+    if (items.value.length) zoomBy(factor)
+    return
+  }
+  if (!visible.value.length && !['n', 'p', 'Escape'].includes(k)) return
   const cur = hoverItem.value
   if (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'Home' || k === 'End') {
     event.preventDefault()
     const source = cur?.source ?? rowSources.value.find((s) => (rowCounts.value.get(s) ?? 0) > 0)
     if (source === undefined) return
-    const list = rowItems(source)
-    if (!list.length) return
-    let i: number
-    const pos = cur ? list.indexOf(cur) : -1
-    if (k === 'Home') i = 0
-    else if (k === 'End') i = list.length - 1
-    else if (pos < 0) i = k === 'ArrowRight' ? 0 : list.length - 1
-    else i = Math.min(list.length - 1, Math.max(0, pos + (k === 'ArrowRight' ? 1 : -1)))
-    showItem(list[i])
+    const list = shownBySource.value.get(source) ?? []
+    // 沒有停在哪一筆時，從畫面上最靠邊的開始
+    const near = cur ? [cur] : rowItems(source)
+    const at = list.indexOf(near[k === 'ArrowRight' ? 0 : near.length - 1])
+    const step = !cur ? 0 : k === 'ArrowRight' ? 1 : -1
+    goTo(k === 'Home' ? list[0] : k === 'End' ? list[list.length - 1] : (list[at + step] ?? list[at]))
     return
   }
   if (k === 'ArrowDown' || k === 'ArrowUp') {
@@ -834,23 +836,9 @@ function onKeydown(event: KeyboardEvent): void {
     clickItem(cur)
     return
   }
-  if (k === '+' || k === '=') {
-    event.preventDefault()
-    zoomBy(0.5)
-    return
-  }
-  if (k === '-') {
-    event.preventDefault()
-    zoomBy(2)
-    return
-  }
-  if ((k === 'n' || k === 'p') && bursts.value.length && !event.ctrlKey && !event.metaKey && !event.altKey) {
+  if ((k === 'n' || k === 'p') && bursts.value.length) {
     event.preventDefault()
     jumpBurst(k === 'n' ? 1 : -1)
-    return
-  }
-  if (k === '0') {
-    if (rangeView.value) setRange(null)
     return
   }
   if (k === 'Escape') {

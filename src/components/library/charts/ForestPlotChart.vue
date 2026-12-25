@@ -222,6 +222,7 @@ import { estimateTextWidth } from './utils/chartText'
 import { forestCounts, forestDiff, forestDomain, forestRequiredN, forestRows, type ForestRow, type ForestSort, type ForestStatus } from './utils/forestPlot'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { maxOf, minOf } from './utils/extent'
 
 /**
@@ -535,6 +536,7 @@ function toggleSelect(r: number): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = rows.value.length
   if (!n) return
   const k = event.key

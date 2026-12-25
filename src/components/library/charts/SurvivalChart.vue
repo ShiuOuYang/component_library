@@ -230,6 +230,7 @@ import { tickX } from './utils/axisLabels'
 import { numberText, ticksFormat } from './utils/numberText'
 import { nameClipper } from '../shared/textClip'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -587,6 +588,7 @@ function toggleSelect(i: number): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const times = stepTimes.value
   if (!times.length) return
   const k = event.key

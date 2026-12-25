@@ -93,7 +93,7 @@ import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
-import { isInnerKey } from '../shared/typing'
+import { isInnerKey, isShortcut } from '../shared/typing'
 import { SOLID_SELECTED } from '../shared/toggleClasses'
 
 /**
@@ -298,7 +298,7 @@ const navButtons = computed(() => [
 ])
 
 function onKeydown(event: KeyboardEvent): void {
-  if (isInnerKey(event)) return
+  if (isInnerKey(event) || isShortcut(event)) return
   const d = focused.value
   let next: Date | null = null
   switch (event.key) {

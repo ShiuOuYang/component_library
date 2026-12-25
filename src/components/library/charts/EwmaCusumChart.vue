@@ -233,6 +233,7 @@ import { spanDecimals, ticksFormat } from './utils/numberText'
 import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -555,6 +556,7 @@ const shiftRegion = computed(() => {
   return { x: Math.min(x0, x1) - 4, w: Math.abs(x1 - x0) + 8, onset: s.onset, signalAt: s.signalAt }
 })
 function onKey(e: KeyboardEvent) {
+  if (isShortcut(e)) return
   const map: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }
   let next = kbIndex.value
   if (e.key in map) next = kbIndex.value + map[e.key]

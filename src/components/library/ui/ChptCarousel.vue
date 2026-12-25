@@ -88,7 +88,7 @@ import { vDisabled } from '../shared/disabled'
 import { prefersReducedMotion } from '../shared/scroll'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
-import { isInnerKey } from '../shared/typing'
+import { isInnerKey, isShortcut } from '../shared/typing'
 
 /**
  * ChptCarousel（CHPT 主題） - 輪播
@@ -171,7 +171,7 @@ const next = () => goTo(current.value + 1)
 const prev = () => goTo(current.value - 1)
 
 function onKeydown(event: KeyboardEvent): void {
-  if (isInnerKey(event) || event.altKey || event.ctrlKey || event.metaKey) return
+  if (isInnerKey(event) || isShortcut(event)) return
   if (event.key === 'ArrowLeft') prev()
   else if (event.key === 'ArrowRight') next()
   else return

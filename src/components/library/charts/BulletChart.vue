@@ -134,6 +134,7 @@ import { bandOf, bandSegments, niceMax, ratioOf } from './utils/bullet'
 import { numberText } from './utils/numberText'
 import { uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * BulletChart —— 子彈圖（實際值 vs 目標 vs 區間）
@@ -387,6 +388,7 @@ function focusIndex(i: number): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = viewRows.value.length
   if (!n || !focusable.value) return
   const i = cur.value ?? -1

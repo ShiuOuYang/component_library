@@ -221,6 +221,8 @@ import {
 } from './utils/stateTimeline'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
+import { zoomFactor, zoomSpan } from './utils/keyZoom'
 import { wheelModifierPressed } from './utils/largeData'
 import { maxOf } from './utils/extent'
 
@@ -826,7 +828,8 @@ const ariaSummary = computed(() => {
   if (!n) return l.chart.empty(name)
   const worst = [...summaries.value].filter((s) => s.utilization !== null).sort((a, b) => a.utilization! - b.utilization!)[0]
   const tail = worst ? l.stateTimeline.worst(rowLabelOf(worst.row), fmtPercent(worst.utilization!)) : ''
-  return l.chart.titled(name, l.stateTimeline.summary(n, tail))
+  const text = l.stateTimeline.summary(n, tail)
+  return l.chart.titled(name, props.enableZoom ? text + l.chart.clauseSeparator + l.chart.zoomKeys : text)
 })
 
 // === 提示框 ===
@@ -1025,8 +1028,28 @@ const reliabilityText = computed(() => {
 })
 const breakdown = computed(() => (selectedSummary.value ? rowStateBreakdown(selectedSummary.value) : []))
 
+/** 提示框放在那一段的中央（鍵盤移到的，不是滑鼠） */
+function showAt(row: number, segment: StateSegment): void {
+  const at = spotOf(row, segment)
+  atSegment = true
+  show(row, segment, at.containerX, at.containerY)
+}
+
+/** ＋ − 0：以指著的那一段在畫面裡的部分為中心；沒有指著時用正中間 */
+function zoomBy(k: number): void {
+  const h = hover.value
+  const [a, b] = domain.value
+  const [b0, b1] = baseDomain.value
+  const at = h ? (Math.max(h.segment.start, a) + Math.min(h.segment.end, b)) / 2 : (a + b) / 2
+  setView(zoomSpan([a, b], at, k, [b0, b1], Math.min(props.minVisibleSpan, b1 - b0)))
+  if (h) showAt(h.row, h.segment)
+  const l = i18n.value.chart
+  liveText.value = isZoomed.value ? l.zoomedTo(...(domain.value.map((v) => timeFormatFull(new Date(v))) as [string, string])) : l.zoomedOut
+}
+
 /** 鍵盤：上下切換機台、左右逐段、Home／End 第一段與最後一段、Enter 等同點擊 */
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const rows = order.value
   if (!rows.length) return
   const byRow = normalized.value.byRow
@@ -1069,15 +1092,21 @@ function onKeydown(event: KeyboardEvent): void {
       event.preventDefault()
       return
     case 'Escape':
-      // 🔧 Esc 分層：提示框 → 選取的機台 → 只看的狀態
+      // 🔧 Esc 分層：提示框 → 選取的機台 → 只看的狀態 → 縮放
       if (cur) clearHover()
       else if (selectedRowLocal.value !== null) setSelectedRow(null)
       else if (highlightLocal.value !== null) setHighlight(null)
+      else if (isZoomed.value) resetZoom()
       else return
       event.preventDefault()
       return
-    default:
+    default: {
+      const k = props.enableZoom ? zoomFactor(event.key) : null
+      if (k === null) return
+      event.preventDefault()
+      zoomBy(k)
       return
+    }
   }
   event.preventDefault()
   if (!segment) return
@@ -1089,9 +1118,7 @@ function onKeydown(event: KeyboardEvent): void {
     const c = (segment.start + segment.end) / 2
     setView([c - span / 2, c + span / 2])
   }
-  const at = spotOf(row, segment)
-  atSegment = true
-  show(row, segment, at.containerX, at.containerY)
+  showAt(row, segment)
   const ev = eventOf(row, segment)
   liveText.value = i18n.value.stateTimeline.segment(ev.rowLabel, ev.stateLabel, rangeText(segment.start, segment.end), formatDuration(ev.duration, i18n.value))
 }

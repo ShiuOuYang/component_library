@@ -55,6 +55,7 @@
 import { computed, onBeforeUnmount, ref, useId, useTemplateRef } from 'vue'
 import { useLocale } from '../shared/config'
 import { isTouch } from '../shared/touchDrag'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ChptSplitter（CHPT 主題） - 可拖曳調整的分割面板
@@ -135,6 +136,7 @@ function toggleCollapse(): void {
 // ---- 鍵盤 ----
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   if (props.disabled) return
   const step = props.step * (event.shiftKey ? 10 : 1)
   const dec = horizontal.value ? 'ArrowLeft' : 'ArrowUp'

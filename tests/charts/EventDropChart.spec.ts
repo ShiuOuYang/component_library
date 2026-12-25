@@ -140,8 +140,9 @@ describe('EventDropChart', () => {
     expect(w.find('p[aria-live]').text()).toContain('M3 卡料')
     await svg.trigger('keydown', { key: 'Enter' })
     expect(evs.selected).toEqual([7])
+    // 縮放後這個事件還在原來的位置（左邊 42%），不是跳到正中間
     await svg.trigger('keydown', { key: '+' })
-    expect(evs.range[0]).toEqual([BASE - 12 * MIN, BASE + 300 * MIN])
+    expect(evs.range[0]).toEqual([BASE + 13 * MIN, BASE + 325 * MIN])
     await svg.trigger('keydown', { key: '-' })
     expect(evs.range[1]).toBeNull()
     await svg.trigger('keydown', { key: '+' })

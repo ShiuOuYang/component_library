@@ -235,6 +235,7 @@ import {
 import { axisRoom } from './utils/axisLabels'
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -566,6 +567,7 @@ function toggleSelect(r: number, c: number): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const g = grid.value
   if (!g.rows.length || !g.cols.length) return
   const moves: Record<string, PunchMove> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Home: 'rowStart', End: 'rowEnd' }

@@ -145,6 +145,7 @@ import { useTouchHover } from './composables/useTouchHover'
 import { useKeepFocus } from './composables/useKeepFocus'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
+import { isShortcut } from '../shared/typing'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   buildCalendar,
@@ -342,7 +343,7 @@ function rangeText(i: number): string {
 }
 const ariaLabel = computed(() => {
   const days = calendar.value.cells.filter((c) => c.value !== null).length
-  return i18n.value.calendarHeatmap.ariaLabel(props.title, fullDate(range.value.start), fullDate(range.value.end), days)
+  return t.value.ariaLabel(props.title, fullDate(range.value.start), fullDate(range.value.end), days) + t.value.rangeKeyHint
 })
 
 // ---- 游標（滑鼠、鍵盤）與 tooltip ----
@@ -519,6 +520,7 @@ const shortDate = (key: string) => {
 const rangeLabel = (s: CalendarRangeSummary) => (s.start === s.end ? shortDate(s.start) : t.value.dateRange(shortDate(s.start), shortDate(s.end)))
 
 function onKey(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const cells = calendar.value.cells
   if (!cells.length) return
   const cur = cursor.value

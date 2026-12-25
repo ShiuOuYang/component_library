@@ -122,6 +122,7 @@ import { clampImageView, clampPercent, percentAt, viewOf, zoomImageTo, zoomOf, t
 import { isTouch } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useViewGestures } from '../shared/viewGestures'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ChptImageCompare（CHPT 主題） - 影像比對
@@ -339,6 +340,7 @@ function onWheel(e: WheelEvent): void {
   zoomBy(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top)
 }
 function onKeydown(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   if (e.target !== e.currentTarget) return
   const step = 0.1
   const v = view.value
@@ -373,6 +375,7 @@ function onHandleUp(e: PointerEvent): void {
   if (e.type === 'pointercancel' && from !== position.value) setPosition(from)
 }
 function onHandleKeydown(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const big = e.shiftKey ? 10 : 1
   const map: Record<string, number> = {
     ArrowLeft: position.value - big,

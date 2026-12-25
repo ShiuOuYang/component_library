@@ -200,6 +200,7 @@ import { wholeTicks } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { nameClipper } from '../shared/textClip'
+import { isShortcut } from '../shared/typing'
 import { maxOf, minOf } from './utils/extent'
 
 /**
@@ -486,6 +487,7 @@ function onBlur(): void {
   hoverCol.value = null
 }
 function onKey(e: KeyboardEvent, i: number): void {
+  if (isShortcut(e)) return
   const n = cols.value.length
   let next: number | null = null
   if (e.key === 'ArrowRight') next = Math.min(n - 1, i + 1)
@@ -532,6 +534,7 @@ function onSetBlur(): void {
   hoverSet.value = null
 }
 function onSetKey(e: KeyboardEvent, r: number): void {
+  if (isShortcut(e)) return
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault()
     onSetClick(setList.value[r])

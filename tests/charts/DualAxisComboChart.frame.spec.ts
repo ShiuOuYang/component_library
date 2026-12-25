@@ -244,10 +244,10 @@ describe('分面圖裡的每一格', () => {
     expect(cells.map((c) => c.attributes('tabindex'))).toEqual([undefined, undefined])
   })
 
-  it('GridFacetChart：放大一格時才用鍵盤逐筆看', async () => {
+  it('GridFacetChart：整個網格一個 Tab 停駐點；放大一格時就是那一格', async () => {
     wrapper = mount(GridFacetChart as never, { props: { data: ['A', 'B'].map((x) => ({ x, y: 'L1', layers })), xFacetVar: 'x', yFacetVar: 'y', width: 600, height: 300, autoResize: false, xScaleType: 'linear', expandable: true } as never, attachTo: document.body }) as never
     await nextTick()
-    expect(wrapper!.findAll('.dual-axis-chart').map((c) => c.attributes('tabindex'))).toEqual([undefined, undefined])
+    expect(wrapper!.findAll('.dual-axis-chart').map((c) => c.attributes('tabindex'))).toEqual(['0', undefined])
     await wrapper!.setProps({ expanded: 'A-L1' } as never)
     await nextTick()
     const [one, ...rest] = wrapper!.findAll('.dual-axis-chart')

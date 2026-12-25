@@ -132,6 +132,7 @@ import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * HorizontalBarChart —— 水平長條圖（排行榜）
@@ -708,6 +709,7 @@ function focusRow(key: string | null, onlyIfInside = false): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const list = rows.value
   if (!list.length || !focusable.value) return
   const cur = list.findIndex((r) => r.item.key === hoverKey.value)

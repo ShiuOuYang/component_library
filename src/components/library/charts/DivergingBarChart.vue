@@ -204,6 +204,7 @@ import {
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { nameClipper, textWidth } from '../shared/textClip'
+import { isShortcut } from '../shared/typing'
 import { maxOf, minOf } from './utils/extent'
 
 /**
@@ -489,6 +490,7 @@ function levelsOf(ri: number): number[] {
   return nonzero.length ? nonzero : segs.map((s) => s.level)
 }
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = sortedRows.value.length
   if (!n) return
   let ri = activeRow.value

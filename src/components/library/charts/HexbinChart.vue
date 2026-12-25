@@ -266,6 +266,7 @@ import { axisRoom, tickX } from './utils/axisLabels'
 import { numberText } from './utils/numberText'
 import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * HexbinChart —— 六角密度圖
@@ -562,7 +563,7 @@ function binEvent(b: HexBin | undefined): HexbinBinEvent | null {
 const densest = computed(() => bins.value[0])
 const ariaLabel = computed(() => {
   const d = binEvent(densest.value)
-  return `${t.value.summary(props.title || t.value.title, fmtCount(validCount.value), bins.value.length, d ? `${xName.value} ${rangeText(d.xRange, 'x')}${t.value.separator}${yName.value} ${rangeText(d.yRange, 'y')}` : '', d ? fmtCount(d.count) : '')}${t.value.keyHint}`
+  return `${t.value.summary(props.title || t.value.title, fmtCount(validCount.value), bins.value.length, d ? `${xName.value} ${rangeText(d.xRange, 'x')}${t.value.separator}${yName.value} ${rangeText(d.yRange, 'y')}` : '', d ? fmtCount(d.count) : '')}${t.value.keyHint}${props.brushable ? i18n.value.chart.clauseSeparator + i18n.value.chart.boxKeys : ''}`
 })
 const tableRows = computed(() => bins.value.slice(0, 10).map((b) => binEvent(b)).filter((e): e is HexbinBinEvent => e !== null))
 
@@ -829,6 +830,7 @@ function showAt(k: number): void {
 }
 const KEY_DIR: Record<string, HexDirection> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = bins.value.length
   if (!n) return
   let k = active.value ?? -1

@@ -244,6 +244,7 @@ import {
 } from './utils/marimekko'
 import { numberText, tidyNumber } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * MarimekkoChart —— 馬賽克圖
@@ -486,6 +487,7 @@ function onBlur(): void {
   active.value = null
 }
 function onKey(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const a = active.value ?? { col: 0, seg: 0 }
   const nc = data.value.columns.length
   const ns = data.value.segments.length

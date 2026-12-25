@@ -1,7 +1,7 @@
 <template>
-  <div ref="containerRef" class="gantt-chart flex flex-col" :style="containerStyle">
+  <div ref="containerRef" class="gantt-chart flex flex-col" :style="containerStyle" @keydown="onKeydown">
     <!-- 標題與圖例（HTML：圖例要能用鍵盤切換） -->
-    <div v-if="title || legendVisible" class="flex flex-none flex-col items-center gap-1 pb-2">
+    <div v-if="title || legendVisible" ref="headRef" class="flex flex-none flex-col items-center gap-1 pb-2">
       <p v-if="title" class="text-sm font-semibold text-content-primary">{{ title }}</p>
       <div v-if="legendVisible" class="flex flex-wrap justify-center gap-x-4 gap-y-1 pointer-coarse:gap-y-2" role="group" :aria-label="i18n.chart.statusLegend">
         <button
@@ -22,7 +22,7 @@
     </div>
 
     <!-- 排程檢查：關鍵路徑、逾期、同列重疊 -->
-    <div v-if="checksVisible" class="flex flex-none flex-wrap items-center gap-1.5 pb-2 text-xs pointer-coarse:gap-y-2" role="group" :aria-label="i18n.gantt.checks" data-checks>
+    <div v-if="checksVisible" ref="checksRef" class="flex flex-none flex-wrap items-center gap-1.5 pb-2 text-xs pointer-coarse:gap-y-2" role="group" :aria-label="i18n.gantt.checks" data-checks>
       <button
         v-if="criticalPath.length"
         type="button"
@@ -50,7 +50,7 @@
     </div>
 
     <!-- 時間軸：放在捲動區外面，列往下捲時一直看得到 -->
-    <div class="flex flex-none border-b border-stroke-default" :style="{ height: `${AXIS_HEIGHT}px`, paddingRight: `${gutter}px` }">
+    <div ref="axisRef" class="flex flex-none border-b border-stroke-default" :style="{ height: `${AXIS_HEIGHT}px`, paddingRight: `${gutter}px` }">
       <div
         class="flex flex-none items-end truncate px-2 pb-1 text-xs font-semibold text-content-secondary"
         :style="{ width: `${labelW}px` }"
@@ -311,11 +311,14 @@
       {{ i18n.gantt.help }}{{ allowRowChange ? i18n.gantt.helpRows : '' }}{{ i18n.gantt.helpEnd }}
     </p>
 
+    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
+
     <button
       data-export-ignore
       v-if="isZoomed && showResetButton"
       type="button"
-      class="absolute right-2 top-2 z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
+      class="absolute z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
+      :style="resetTop === null ? { right: '8px', top: '8px' } : { right: `${margin.right + gutter}px`, top: `${resetTop}px` }"
       @click="resetZoom"
     >
       {{ i18n.chart.resetZoom }}
@@ -343,7 +346,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, nextTick, onMounted, onUnmounted, ref, shallowRef, toRaw, useId, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onMounted, onUnmounted, ref, shallowRef, toRaw, useId, watch, watchEffect } from 'vue'
 import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
@@ -355,6 +358,8 @@ import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useTouchHover } from './composables/useTouchHover'
 import { letPageScroll } from './utils/brushGesture'
+import { zoomFactor } from './utils/keyZoom'
+import { cornerTaken } from './utils/cornerRoom'
 import { resolveCanvasColor, wheelModifierPressed } from './utils/largeData'
 import { zoomBounds } from './utils/statusScatter'
 import {
@@ -385,6 +390,7 @@ import {
   type GanttTask,
 } from './utils/gantt'
 import { useLocale } from '../shared/config'
+import { isInnerKey, isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -739,6 +745,12 @@ function measureGutter(): void {
   gutter.value = el && !props.autoHeight ? Math.max(0, el.offsetWidth - el.clientWidth) : 0
 }
 
+/** 🔧 圖窄、重設縮放會蓋住標題、圖例或檢查結果時，改放在時間軸那一排（離上緣多遠；null 是放右上角） */
+const headRef = ref<HTMLDivElement | null>(null)
+const checksRef = ref<HTMLDivElement | null>(null)
+const axisRef = ref<HTMLDivElement | null>(null)
+const resetTop = ref<number | null>(null)
+
 /** 列名欄寬：圖窄時最多佔三分之一，時間軸才不會被擠到看不出長短（放不下的名稱換成兩行） */
 const labelW = computed(() => Math.min(props.labelWidth, Math.max(72, Math.floor((effectiveWidth.value - props.margin.left - props.margin.right) / 3))))
 
@@ -879,7 +891,8 @@ function statusInfo(status: string): { label: string; color: string } {
 
 const ariaSummary = computed(() => {
   const l = i18n.value
-  return l.chart.titled(props.title || l.gantt.title, l.gantt.summary(rowDefs.value.length, tasks.value.length))
+  const text = l.gantt.summary(rowDefs.value.length, tasks.value.length)
+  return l.chart.titled(props.title || l.gantt.title, props.enableZoom && tasks.value.length ? text + l.chart.clauseSeparator + l.chart.zoomKeys : text)
 })
 
 // === 今天 ===
@@ -927,6 +940,16 @@ const isZoomed = computed(() => {
   const t = zoomTransform.value
   return Math.abs(t.k - 1) > 1e-9 || Math.abs(t.x) > 1e-6
 })
+
+watchEffect(
+  () => {
+    // 這些會改變標題、圖例與檢查結果的大小
+    void [effectiveWidth.value, props.title, props.showCounts, legendVisible.value, legendItems.value, checksVisible.value]
+    const taken = isZoomed.value && props.showResetButton && cornerTaken(containerRef.value, [headRef.value, checksRef.value], i18n.value.chart.resetZoom)
+    resetTop.value = taken ? (axisRef.value?.offsetTop ?? 0) + Math.round((AXIS_HEIGHT - 26) / 2) : null
+  },
+  { flush: 'post' }
+)
 
 const baseX = computed(() => d3.scaleTime().domain(baseDomain.value).range([0, plotWidth.value]))
 const xScale = computed(() => zoomTransform.value.rescaleX(baseX.value))
@@ -1383,6 +1406,7 @@ const rowStop = computed(() => {
   return rowAt.value >= first && rowAt.value <= last ? rowAt.value : topRow.value
 })
 function onRowKeydown(r: number, event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const last = rowDefs.value.length - 1
   const to = { ArrowUp: r - 1, ArrowDown: r + 1, Home: 0, End: last }[event.key]
   if (to === undefined) return
@@ -1686,7 +1710,9 @@ function emitChange(i: number, type: GanttChangeType, start: number, end: number
  */
 function onBarKeydown(i: number, event: KeyboardEvent): void {
   const t = tasks.value[i]
-  if (!t) return
+  // Alt + ← 平常是上一頁；可以編輯時是調整開始時間
+  const resizing = props.editable && event.altKey && !event.ctrlKey && !event.metaKey
+  if (!t || (isShortcut(event) && !resizing)) return
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault()
     clearJump()
@@ -1817,6 +1843,27 @@ function setupZoom(): void {
     })
   // 只有左右方向：手指上下滑一律交給頁面（或圖裡的捲動區）
   d3.select(el).call(zoomBehavior).on('dblclick.zoom', null).call(letPageScroll, 'zoom')
+}
+
+const liveText = ref('')
+/** ＋ − 縮放（以停著的任務為中心，沒有時用正中間）、0 重設；Esc 收起提示框之後再按是重設縮放 */
+function onKeydown(event: KeyboardEvent): void {
+  if (!props.enableZoom || isInnerKey(event) || isShortcut(event) || drag.value) return
+  const k = event.key === 'Escape' ? (isZoomed.value ? Infinity : null) : zoomFactor(event.key)
+  const el = plotRef.value
+  if (k === null || !el || !zoomBehavior) return
+  event.preventDefault()
+  // 已經看得到全部、或已經放到最大：沒有事做，也不通知
+  if (k > 1 ? !isZoomed.value : zoomTransform.value.k >= zoomBehavior.scaleExtent()[1]) return
+  if (k === Infinity) resetZoom()
+  else {
+    const t = (event.target as Element).closest('.gantt-task') ? tasks.value[indexOfTask(focusTask.value)] : undefined
+    const inPlot = (v: number) => Math.min(plotWidth.value, Math.max(0, xScale.value(new Date(v))))
+    d3.select(el).call(zoomBehavior.scaleBy, 1 / k, [t ? (inPlot(t.start) + inPlot(t.end)) / 2 : plotWidth.value / 2, 0])
+  }
+  const l = i18n.value.chart
+  const [a, b] = xScale.value.domain()
+  liveText.value = isZoomed.value ? l.zoomedTo(formatTime(a.getTime()), formatTime(b.getTime())) : l.zoomedOut
 }
 
 /** 水平滾輪平移；已經到底（平移不動）時不攔截，交還給頁面 */

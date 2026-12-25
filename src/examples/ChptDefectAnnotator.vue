@@ -446,7 +446,7 @@ function onMarkCancel(event: PointerEvent): void {
 }
 
 function onMarkKeydown(event: KeyboardEvent, mark: DefectMark): void {
-  if (!interactive.value) return
+  if (!interactive.value || event.ctrlKey || event.metaKey) return
   const step = event.shiftKey ? 0.05 : 0.01
   const delta: Record<string, [number, number]> = {
     ArrowLeft: [-step, 0],

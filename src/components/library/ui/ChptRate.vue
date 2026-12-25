@@ -112,6 +112,7 @@ import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useFormField } from '../shared/formContext'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ChptRate（CHPT 主題） - 評分
@@ -238,6 +239,7 @@ function pointValue(n: number, event: MouseEvent): number {
 }
 
 function onSliderKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   if (props.disabled) return
   const current = props.modelValue
   let next: number
@@ -281,6 +283,7 @@ async function focusStar(n: number): Promise<void> {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   if (props.disabled) return
   const current = props.modelValue
   let next: number | null = null

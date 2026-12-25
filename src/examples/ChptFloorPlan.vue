@@ -202,6 +202,7 @@ import {
 } from '@/examples/utils/floorPlan'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import { useViewGestures } from '@/components/library/shared/viewGestures'
+import { isShortcut } from '@/components/library/shared/typing'
 
 /**
  * ChptFloorPlan（CHPT 主題） - 廠區配置圖
@@ -395,6 +396,7 @@ function onItemFocus(e: FocusEvent, item: FloorPlanItem): void {
   keyboardFocus.value = (e.currentTarget as Element).matches?.(':focus-visible') ? item.id : null
 }
 function onItemKeydown(e: KeyboardEvent, item: FloorPlanItem): void {
+  if (isShortcut(e)) return
   const dirs: Record<string, 'left' | 'right' | 'up' | 'down'> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }
   if (dirs[e.key]) {
     e.preventDefault()

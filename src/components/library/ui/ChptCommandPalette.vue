@@ -90,7 +90,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
-import { AS_TYPED, isImeKey, vLive } from '../shared/typing'
+import { AS_TYPED, isImeKey, isShortcut, vLive } from '../shared/typing'
 import ChptIcon from './ChptIcon.vue'
 import { vTapGuard } from '../shared/tapGuard'
 import { useOverlay } from '../shared/useOverlay'
@@ -287,7 +287,7 @@ function move(delta: number): void {
 }
 
 function onKey(e: KeyboardEvent): void {
-  if (isImeKey(e)) return
+  if (isImeKey(e) || (isShortcut(e) && e.key !== 'Enter')) return
   switch (e.key) {
     case 'ArrowDown':
       e.preventDefault()

@@ -16,7 +16,7 @@
           組裝站 5 位作業員各 30 筆週期時間。粗線是中位數、菱形是平均；紅線是 40 / 60 秒的上下限，超出的點改用警示色並加外框。
           新人「陳」明顯偏慢又分散，「林」有兩筆異常長的停頓。滑過一點看序號與數值；Tab 進入圖表後 ← → 在組內依數值移動、↑ ↓ 換人，Enter 選取。
           點點（或 Enter）可複選（<code>v-model:selected</code>），下方列出所選的筆數、平均與範圍；
-          沿數值軸<strong>拖曳</strong>框出一段數值（<code>v-model:value-range</code>），範圍外的點淡化，下方列出範圍內共幾筆、每人幾筆。
+          沿數值軸<strong>拖曳</strong>框出一段數值（<code>v-model:value-range</code>），範圍外的點淡化，下方列出範圍內共幾筆、每人幾筆；鍵盤是按住 Shift 再用 ← → 從目前的點選過去。
           Esc 依序收起 tooltip、清除選取、清除範圍。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
@@ -52,7 +52,7 @@
           <h2 class="text-2xl font-semibold text-content-primary mb-2">模穴尺寸（直式）</h2>
           <p class="text-sm text-content-secondary mb-4">
             <code>orientation="vertical"</code>：組是欄、數值軸在左側。8 穴模具（#1～#8）各 20 件的孔徑（mm），規格 12.00 ± 0.05。
-            6 號穴整體偏大、有幾件超出上限 —— 只看平均不容易發現，一筆一筆畫出來就很清楚。鍵盤在直式時 ↑ ↓ 沿數值、← → 換穴。
+            6 號穴整體偏大、有幾件超出上限 —— 只看平均不容易發現，一筆一筆畫出來就很清楚。鍵盤在直式時 ↑ ↓ 沿數值（加 Shift 選一段）、← → 換穴。
           </p>
           <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
             <BeeswarmChart
@@ -175,7 +175,7 @@ const props = [
   { name: 'selected', type: 'number[]', def: '[]', desc: '已選的點（data 的索引；v-model:selected）；點擊或 Enter 切換' },
   { name: 'selectable', type: 'boolean', def: 'true', desc: '點擊時切換選取；false 時只觸發 point-click' },
   { name: 'valueRange', type: '[number, number] | null', def: 'null', desc: '框選的數值範圍（v-model:value-range）；沿數值軸拖曳設定' },
-  { name: 'enableRangeSelect', type: 'boolean', def: 'true', desc: '沿數值軸拖曳框選範圍' },
+  { name: 'enableRangeSelect', type: 'boolean', def: 'true', desc: '沿數值軸拖曳框選範圍；鍵盤是 Shift + 方向鍵' },
 ]
 const dataRows = [
   { name: 'BeeswarmDatum', type: '{ value, group?, label?, id?, color? }', def: '—', desc: 'label 是這一筆的名稱（序號、批號）；color 覆蓋這一點的顏色' },

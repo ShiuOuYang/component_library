@@ -98,6 +98,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch,
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isShortcut } from '../shared/typing'
 
 export interface FloatButtonItem {
   /** 識別值 */
@@ -277,6 +278,7 @@ const NEXT: Record<Direction, string> = { up: 'ArrowUp', down: 'ArrowDown', left
 const PREV: Record<Direction, string> = { up: 'ArrowDown', down: 'ArrowUp', left: 'ArrowRight', right: 'ArrowLeft' }
 
 function onKeydown(e: KeyboardEvent) {
+  if (isShortcut(e)) return
   if (!props.items.length) return
   const onTrigger = e.target === triggerEl.value
   const next = NEXT[dir.value]

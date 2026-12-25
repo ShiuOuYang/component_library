@@ -315,13 +315,14 @@
           <li><code>v-value.lazy</code> 搭配 <code>@change</code>：離開或按 Enter 才收的欄位。打到一半頁面更新，打的字還在；綁的內容換了就跟著換</li>
           <li><code>v-live</code> 加在 <code>v-model</code> 的輸入框上：Android 的英文鍵盤打完一個字才更新，加了之後邊打邊更新</li>
           <li>按 Enter、Esc、方向鍵要做事的，先用 <code>isImeKey(event)</code> 跳過輸入法在用的按鍵。不要用 <code>@keyup.enter</code>：放開按鍵時已經選好字，分不出來</li>
+          <li>按方向鍵、字母、數字、＋－ 要做事的，先用 <code>isShortcut(event)</code> 跳過瀏覽器的快捷鍵。只看 <code>event.key</code> 的話，全選（Ctrl + A）會被當成 a，上一頁（Alt + ←）會被當成 ←</li>
         </ul>
         <p class="text-sm text-content-secondary mb-4">
-          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { vValue, vLive, isImeKey, isInnerKey } from '@/components/library'</code>
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { vValue, vLive, isImeKey, isInnerKey, isShortcut } from '@/components/library'</code>
         </p>
         <TypingDemo />
         <ChptCodeBlock class="mt-6" :code="typingSample" />
-        <ApiTable of="-" title="v-value / v-live / isImeKey(event) / isInnerKey(event)" :rows="typingApi" />
+        <ApiTable of="-" title="v-value / v-live / isImeKey(event) / isInnerKey(event) / isShortcut(event)" :rows="typingApi" />
         <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>同一個輸入框會換成另一筆資料時（切換工單、切換機台），加上 <code>:key="record.id"</code>，打到一半的字才不會帶到下一筆。<code>:key</code> 要寫在真的元素上，<code>&lt;template v-if&gt;</code> 上的沒有作用。</p>
       </DocLazy>
     </section>
@@ -1104,7 +1105,13 @@ const uncoverApi = [
 
 // ---- v-value ----
 const typingSample = `<script setup>
-import { isImeKey, vLive, vValue } from '@/components/library'
+import { isImeKey, isShortcut, vLive, vValue } from '@/components/library'
+
+// 看圖時按 + − 縮放：Ctrl + + 還是放大整個網頁
+function onKeydown(event) {
+  if (isShortcut(event)) return
+  if (event.key === '+') zoomIn()
+}
 </` + `script>
 
 <template>
@@ -1120,6 +1127,8 @@ import { isImeKey, vLive, vValue } from '@/components/library'
 
   <!-- 用 v-model 的：加 v-live -->
   <input v-model="keyword" v-live />
+
+  <div tabindex="0" @keydown="onKeydown">…</div>
 </template>`
 const typingApi = [
   { name: 'v-value="值"', type: 'string | number | null', def: '—', desc: '取代 :value。可用在 input（文字、數字、日期…）與 textarea；勾選框、單選、滑桿照常用 :checked、:value' },
@@ -1127,6 +1136,7 @@ const typingApi = [
   { name: 'v-live', type: '—', def: '—', desc: '加在 v-model 的文字輸入框上，不用給值。v-model.lazy、數字、密碼不需要' },
   { name: 'isImeKey(event)', type: '(event: KeyboardEvent) => boolean', def: '—', desc: '這一下按鍵是輸入法在用的（選字、確認、取消），不要當成送出或關閉。Safari 確認選字的 Enter 也認得' },
   { name: 'isInnerKey(event)', type: '(event: KeyboardEvent) => boolean', def: '—', desc: '按鍵掛在清單、卡片的外層時用：這一下是裡面的輸入框、按鈕要用的，外層不要拿去移動或選取。按鈕只算 Enter 和空白鍵' },
+  { name: 'isShortcut(event)', type: '(event: KeyboardEvent) => boolean', def: '—', desc: '按著 Ctrl、⌘ 或 Alt：上一頁、列印、全選、複製、放大網頁這些是瀏覽器的，不要攔。只按著 Shift 不算（＋ 在有些鍵盤上要按 Shift）' },
 ]
 
 // ---- 螢幕鍵盤 ----

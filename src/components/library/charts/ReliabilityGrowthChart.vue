@@ -186,6 +186,7 @@ import { crowExpected, growthSegments, instantMtbf, timeToMtbf, type GrowthSegme
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ReliabilityGrowthChart —— 可靠度成長圖（Crow-AMSAA）
@@ -497,6 +498,7 @@ function onMove(e: MouseEvent) {
 }
 /** 鍵盤：← → 逐次故障、Enter 選取、C 在這次故障後設／取消改善點、Esc 依序關提示、清選取、清強調 */
 function onKeydown(e: KeyboardEvent) {
+  if (isShortcut(e)) return
   const n = times.value.length
   if (!n) return
   const k = e.key

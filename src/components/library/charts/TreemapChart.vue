@@ -179,7 +179,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { AS_TYPED, isImeKey, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, isShortcut, vValue } from '../shared/typing'
 import * as d3 from 'd3'
 import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
@@ -389,6 +389,7 @@ function up(): void {
   if (focus.value.parent) setPath(pathOf(focus.value).slice(0, -1))
 }
 function onKeydown(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const top = tiles.value.filter((t) => t.depth === 1)
   const cur = top.find((t) => t.key === activeKey.value)
   if (e.key === 'Escape' || e.key === 'Backspace') {

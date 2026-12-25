@@ -127,6 +127,7 @@ import { isTouch } from '../shared/touchDrag'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
 import { useViewGestures, type Spot } from '../shared/viewGestures'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ChptImageViewer（CHPT 主題） - 全螢幕圖片檢視
@@ -346,6 +347,7 @@ const tools = computed(() => [
 
 function onKeydown(event: KeyboardEvent): void {
   // 焦點在按鈕上時，Enter / Space 留給按鈕
+  if (isShortcut(event)) return
   switch (event.key) {
     case 'ArrowLeft':
       event.preventDefault()

@@ -105,7 +105,7 @@
  * 很長的陣列分段顯示、很長的字串截斷；給 compare 時標出新增、刪除、變更。
  */
 import { computed, nextTick, ref, watch } from 'vue'
-import { AS_TYPED, vLive } from '../shared/typing'
+import { AS_TYPED, isShortcut, vLive } from '../shared/typing'
 import ChptButton from './ChptButton.vue'
 import { useLocale } from '../shared/config'
 import { copyToClipboard } from '../shared/useClipboard'
@@ -281,6 +281,7 @@ function focusRow(i: number): void {
   void nextTick(() => listRef.value?.querySelector<HTMLElement>(`[data-row="${focusIndex.value}"]`)?.focus())
 }
 function onKeydown(e: KeyboardEvent, r: ViewRow, i: number): void {
+  if (isShortcut(e)) return
   const parent = () => viewRows.value.findIndex((x) => x.key === pathKey(r.path.slice(0, -1)))
   switch (e.key) {
     case 'ArrowDown':
@@ -303,7 +304,7 @@ function onKeydown(e: KeyboardEvent, r: ViewRow, i: number): void {
       e.preventDefault()
       return onRowClick(r, i)
     case 'c':
-      if (props.copyable && !r.removed && !e.ctrlKey && !e.metaKey) copy(valueText(r.value), 'value')
+      if (props.copyable && !r.removed) copy(valueText(r.value), 'value')
   }
 }
 

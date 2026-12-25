@@ -251,6 +251,7 @@ import {
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { nameClipper } from '../shared/textClip'
+import { isShortcut } from '../shared/typing'
 
 /**
  * DumbbellChart —— 啞鈴圖 / 斜率圖
@@ -575,6 +576,7 @@ function onBlur(): void {
   hover.value = null
 }
 function onKey(e: KeyboardEvent, i: number): void {
+  if (isShortcut(e)) return
   const n = sorted.value.length
   let next: number | null = null
   if (e.key === 'ArrowDown') next = Math.min(n - 1, i + 1)

@@ -183,6 +183,7 @@ import { evenThresholds, levelOf, levelRange } from './utils/calendarHeatmap'
 import { peakCell, radialHeatmap, radialSpan, type RadialAggregate, type RadialCell } from './utils/radialHeatmap'
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * RadialHeatmapChart —— 環狀熱度圖
@@ -631,6 +632,7 @@ function toggleLevel(i: number): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const R = result.value.rings.length
   const n = S.value
   if (!R || !n) return

@@ -153,7 +153,7 @@
 
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
-import { AS_TYPED, isImeKey, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, isShortcut, vValue } from '../shared/typing'
 import * as d3 from 'd3'
 import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
@@ -503,6 +503,7 @@ function visibleCol(n: IcicleNode): boolean {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const f = focusNode.value
   if (!f) return
   const cur = tooltipVisible.value && activeNode.value && visibleCol(activeNode.value) ? activeNode.value : null

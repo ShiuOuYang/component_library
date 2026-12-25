@@ -15,7 +15,7 @@
         <p class="text-sm text-content-secondary mb-4">
           80 批壓合紀錄。框選右下角（高溫、偏薄）看看這些批在兩側直方圖的位置；<strong>滑過直方圖的一箱</strong>會強調那一箱的點，
           <strong>點一箱</strong>把框選範圍設成那一箱。<strong>點一個點</strong>選取（<code>v-model:selected</code>），框選範圍也可以 <code>v-model:brush</code>。
-          Tab 進圖後 ← → 依 X 逐點、↑ ↓ 依 Y 逐點、Enter 選取、Esc 依序關閉提示、清框選、清選取。
+          Tab 進圖後 ← → 依 X 逐點、↑ ↓ 依 Y 逐點、Shift + 方向鍵從這一點往那個方向框選、Enter 選取、Esc 依序關閉提示、清框選、清選取。
           紅色虛線是板厚規格（<code>limits</code>），超出的點加紅框，標題列 ‹ › 或 n / p 逐一跳過去；
           框選後與框外比較（<code>show-comparison</code>）：高溫那一塊的規格外比例遠高於其他地方。
         </p>
@@ -195,7 +195,7 @@ const events = [
   { name: 'point-click', params: '(point: MarginalPoint)', desc: '點擊或 Enter' },
   { name: 'group-click', params: '(group: string)', desc: '點圖例' },
   { name: 'update:selected', params: '(index: number | null)', desc: '選取改變（v-model）；資料更新後這一筆換了位置時送出新的位置，不在了送出 null' },
-  { name: 'update:brush', params: '(range: BrushRange | null)', desc: '框選改變（拖曳、點直方圖、Esc）' },
+  { name: 'update:brush', params: '(range: BrushRange | null)', desc: '框選改變（拖曳、點直方圖、Shift + 方向鍵、Esc）' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const slots = [{ name: 'tooltip', params: '{ tooltipData: MarginalTooltip | null, tooltipVisible: boolean }', desc: '自訂提示' }]

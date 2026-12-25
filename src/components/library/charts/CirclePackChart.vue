@@ -170,7 +170,7 @@
 
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
-import { AS_TYPED, isImeKey, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, isShortcut, vValue } from '../shared/typing'
 import * as d3 from 'd3'
 import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
@@ -495,6 +495,7 @@ function showAt(n: PackNode): void {
   show(n, sx(n.x), Math.max(8, sy(n.y) - n.r * k.value * 0.4))
 }
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const list = focusChildren.value
   if (!list.length && event.key !== 'Escape' && event.key !== 'Backspace') return
   const cur = list.findIndex((n) => n.id === active.value)

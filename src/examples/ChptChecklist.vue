@@ -228,7 +228,7 @@ import {
   type ChecklistSummary,
 } from '@/examples/utils/checklist'
 import { vDisabled } from '@/components/library/shared/disabled'
-import { vValue } from '@/components/library/shared/typing'
+import { isShortcut, vValue } from '@/components/library/shared/typing'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
@@ -380,6 +380,7 @@ function rovingIndex(item: ChecklistItem): number {
   return i < 0 ? 0 : i
 }
 function onRadioKeydown(event: KeyboardEvent, item: ChecklistItem, index: number): void {
+  if (isShortcut(event)) return
   const opts = optionsOf(item)
   let next = index
   if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % opts.length

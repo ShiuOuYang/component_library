@@ -312,7 +312,7 @@ import { extendSeries } from './autofill'
 import { formatValue, generalAlign, impliedFormat, sortCompare, type CellAlign } from './values'
 import { shiftFormula } from './formula/refRewrite'
 import { vDisabled } from '../shared/disabled'
-import { AS_TYPED, isImeKey, vLive } from '../shared/typing'
+import { AS_TYPED, isImeKey, isShortcut, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { downloadBlob } from '../shared/download'
 import { useEdgeScroll, useTouchHold } from '../shared/touchDrag'
@@ -506,7 +506,7 @@ function syncToolStop(want?: HTMLElement) {
 }
 
 function onToolbarKeydown(e: KeyboardEvent) {
-  if (isImeKey(e) || e.ctrlKey || e.metaKey || e.altKey) return
+  if (isImeKey(e) || isShortcut(e)) return
   const els = toolEls().filter((el) => !el.matches(':disabled'))
   const at = els.indexOf(e.target as HTMLElement)
   const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
@@ -1285,7 +1285,7 @@ function onEditorKeydown(e: KeyboardEvent) {
       editValue.value = next.text
       nextTick(() => input.setSelectionRange(next.caret, next.caret))
     }
-  } else if (ARROWS[e.key] && editMode.value === 'enter' && !String(editValue.value).startsWith('=')) {
+  } else if (ARROWS[e.key] && !isShortcut(e) && editMode.value === 'enter' && !String(editValue.value).startsWith('=')) {
     // 公式在 Excel 裡是「指向模式」（方向鍵插入參照），這裡還沒有 —— 公式先讓方向鍵移動游標，不提交
     e.preventDefault()
     e.stopPropagation()
@@ -1893,7 +1893,7 @@ function updateFormulaSuggestions() {
 
 function onFormulaKeydown(e: KeyboardEvent) {
   if (isImeKey(e)) return
-  const suggesting = formulaSuggestions.value.length > 0
+  const suggesting = formulaSuggestions.value.length > 0 && !isShortcut(e)
   if (e.key === 'Enter') {
     commitFormulaBar()
     focusGrid()
@@ -2609,6 +2609,8 @@ function handleKeydown(e: KeyboardEvent) {
     e.preventDefault()
     return
   }
+  // Alt + ← 是上一頁
+  if (e.altKey) return
   const ctrl = e.ctrlKey || e.metaKey
   // Shift+空白鍵選取整列、Ctrl+空白鍵選取整欄（要在「打字開始編輯」之前判斷）
   if (e.key === ' ' && (e.shiftKey || ctrl) && !(e.shiftKey && ctrl)) {
@@ -2618,7 +2620,7 @@ function handleKeydown(e: KeyboardEvent) {
     return
   }
   // 一般字元 / 數字：直接開始編輯 active 儲存格
-  if (e.key.length === 1 && !ctrl && !e.altKey) {
+  if (e.key.length === 1 && !ctrl) {
     e.preventDefault()
     startEditing(activeR.value, activeC.value, e.key)
     return

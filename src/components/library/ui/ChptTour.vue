@@ -80,7 +80,7 @@ import { prefersReducedMotion } from '../shared/scroll'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vTapGuard } from '../shared/tapGuard'
-import { isImeKey, isInnerKey } from '../shared/typing'
+import { isImeKey, isInnerKey, isShortcut } from '../shared/typing'
 import { useVisibleArea, visibleArea } from '../shared/visibleArea'
 
 /**
@@ -239,6 +239,7 @@ function onMaskClick() {
 }
 
 function onKeydown(event: KeyboardEvent) {
+  if (isShortcut(event)) return
   if (isImeKey(event) || (event.key === 'Escape' && event.defaultPrevented)) return
   if (event.key === 'Escape') {
     event.preventDefault()

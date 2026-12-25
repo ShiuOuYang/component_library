@@ -26,7 +26,7 @@ describe('CalendarHeatmap', () => {
     expect(rects[0].attributes('style')).toContain('rgb(var(--t-chart-1) / 0.25)')
     expect(rects[12].attributes('style')).toContain('rgb(var(--t-chart-1) / 1.00)')
     expect(w.find('svg[role="application"]').attributes('aria-label')).toBe(
-      '異常件數：2026 年 11 月 2 日 星期一 至 2026 年 11 月 15 日 星期日，13 天有資料。方向鍵逐日移動'
+      '異常件數：2026 年 11 月 2 日 星期一 至 2026 年 11 月 15 日 星期日，13 天有資料。方向鍵逐日移動，Shift 加方向鍵選一段日期'
     )
   })
 

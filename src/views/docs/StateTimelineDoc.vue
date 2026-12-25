@@ -16,7 +16,7 @@
         <p class="text-sm text-content-secondary mb-4">
           資料只有 <code>start</code>（狀態開始的時間）：下一筆開始就是這一筆結束，每台最後一筆畫到 <code>open-end-time</code>。
           Ctrl + 滾輪以游標為中心縮放、縮放後拖曳平移，雙指左右滑也能平移；右側統計跟著目前看到的範圍。
-          滑過色帶看每一段的時間；聚焦圖表後用上下鍵切換機台、左右鍵逐段查看。
+          滑過色帶看每一段的時間；聚焦圖表後用上下鍵切換機台、左右鍵逐段查看，+ − 以目前這一段為中心縮放、0 回到全覽。
         </p>
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
           <StateTimeline
@@ -45,7 +45,7 @@
             低於門檻有 ✕ 與「偏低」文字，不只靠顏色。
             一個像素裡只要有故障就畫成紅色（<code>priority</code> 高的狀態優先），全覽時 30 秒的停機也看得到。
             <strong>點圖例</strong>只看某個狀態（<code>v-model:highlight-state</code>），下方依累計時間列出各機台；
-            <strong>點時間軸上的段落</strong>（或鍵盤 Enter）選取機台（<code>v-model:selected-row</code>），列出它的狀態分布、稼動率、MTTR 與 MTBF。Esc 依序收提示、取消選取、取消篩選。
+            <strong>點時間軸上的段落</strong>（或鍵盤 Enter）選取機台（<code>v-model:selected-row</code>），列出它的狀態分布、稼動率、MTTR 與 MTBF。Esc 依序收提示、取消選取、取消篩選、回到全覽。
           </p>
           <div class="flex flex-wrap items-center gap-3 mb-3 text-sm text-content-secondary">
             <label class="flex items-center gap-2">排序
@@ -281,7 +281,7 @@ const propsRows = [
   { name: 'rowHeight / labelWidth', type: 'number / number | null', def: '28 / null', desc: '列高（圖高 = 列高 × 機台數；沒給時在 ChptChartFrame 裡配合外框加高或縮一點）；左側名稱欄寬（未指定時依名稱，最多 25%）' },
   { name: 'title / showLegend / emptyText', type: 'string / boolean / string', def: "'' / true / '沒有資料'", desc: '標題、圖例、沒有資料時的提示' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過或用鍵盤選到段落時顯示提示框' },
-  { name: 'enableZoom / wheelZoomModifier', type: "boolean / 'none' | 'ctrl' | 'alt'", def: "true / 'ctrl'", desc: '滾輪縮放（按住修飾鍵）；縮放後可拖曳或左右滑平移' },
+  { name: 'enableZoom / wheelZoomModifier', type: "boolean / 'none' | 'ctrl' | 'alt'", def: "true / 'ctrl'", desc: '滾輪（按住修飾鍵）或鍵盤 + − 縮放、0 回到全覽；縮放後可拖曳或左右滑平移' },
   { name: 'minVisibleSpan', type: 'number', def: '600000', desc: '最多放大到畫面只剩這麼長的時間（毫秒）' },
   { name: 'customRenderers', type: '{ tooltip? }', def: '{}', desc: 'tooltip(event) 回傳每行文字，加在時間範圍之下' },
   { name: 'highlightState', type: 'string | null', def: 'null', desc: 'v-model:highlightState：只看這個狀態，其他狀態淡化，下方依累計時間列出各機台' },

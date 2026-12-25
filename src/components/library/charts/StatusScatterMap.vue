@@ -38,6 +38,7 @@
       :aria-label="ariaSummary"
       :aria-describedby="`${clipId}-hint`"
       @keydown="onKeydown"
+      @blur="endAim"
     >
       <g :transform="`translate(${plot.left}, ${plot.top})`">
         <g ref="gridRef" class="ssm-grid"></g>
@@ -79,6 +80,11 @@
           <g ref="selectRef" class="ssm-select"></g>
           <g ref="highlightRef" class="ssm-highlight"></g>
           <g ref="hoverRef" class="ssm-hover"></g>
+          <!-- 鍵盤的十字線：底下多一層淡色，壓在密密麻麻的點上也看得到 -->
+          <g v-if="aimAt" :transform="`translate(${aimAt[0]},${aimAt[1]})`" fill="none" stroke-linecap="round" data-aim data-export-ignore>
+            <path :d="AIM" stroke-width="5" :style="{ stroke: chartTheme.surface }" />
+            <path :d="AIM" stroke-width="2" :style="{ stroke: chartTheme.text }" />
+          </g>
         </g>
         <rect
           ref="surfaceRef"
@@ -94,7 +100,8 @@
       data-export-ignore
       v-if="isZoomed && showResetButton"
       type="button"
-      class="absolute right-2 top-2 z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
+      class="absolute z-20 rounded-md border border-stroke-light bg-surface-primary/80 px-2.5 py-1 text-xs text-content-secondary shadow-sm backdrop-blur hover:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
+      :style="resetInPlot ? { right: `${margin.right + 4}px`, top: `${plot.top + 4}px` } : { right: '8px', top: '8px' }"
       @click="resetZoom"
     >
       {{ i18n.chart.resetZoom }}
@@ -105,7 +112,7 @@
       v-if="sel"
       data-selection-summary
       class="absolute z-20 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md border border-stroke-light bg-surface-primary/90 px-2 py-1 text-xs text-content-secondary shadow-sm backdrop-blur pointer-coarse:gap-y-2"
-      :style="{ left: `${plot.left + 4}px`, top: `${plot.top + 4}px` }"
+      :style="{ left: `${plot.left + 4}px`, top: `${plot.top + (resetInPlot ? 36 : 4)}px` }"
       role="group"
       :aria-label="i18n.statusScatter.summary"
     >
@@ -122,7 +129,7 @@
       </span>
       <button type="button" class="ssm-link touch-target" data-export-ignore data-clear-selection @click="clearSelection">{{ i18n.statusScatter.clearSelection }}</button>
     </div>
-    <p :id="`${clipId}-hint`" class="sr-only">{{ i18n.statusScatter.keyHint }}</p>
+    <p :id="`${clipId}-hint`" class="sr-only">{{ keyHint }}</p>
     <p class="sr-only" aria-live="polite">{{ announce }}</p>
 
     <!-- Tooltip：插槽可完全自訂；沒給插槽時用預設樣式 -->
@@ -157,6 +164,8 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { isTouch, useTouchHover } from './composables/useTouchHover'
 import { letPageScroll, type TouchGesture } from './utils/brushGesture'
+import { cornerTaken } from './utils/cornerRoom'
+import { boxAround, boxStep, isArrow, mouseMoved, stretchBox, type KeyBox, type KeyRun } from './utils/keyBox'
 import { resolveCanvasColor, wheelModifierPressed } from './utils/largeData'
 import {
   equalAspectRect,
@@ -172,6 +181,7 @@ import {
 } from './utils/statusScatter'
 import { spanDecimals } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { maxOf, minOf } from './utils/extent'
 
 /**
@@ -385,7 +395,13 @@ const clipId = `ssm-clip-${useId()}`
 
 // === 響應式尺寸 ===
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (size) => emit('chart-resize', size))
-useTouchHover(containerRef, { clear: clearHover, marks: '.ssm-surface' })
+useTouchHover(containerRef, {
+  clear: () => {
+    endAim()
+    clearHover()
+  },
+  marks: '.ssm-surface',
+})
 
 /** 標題與圖例實際多高（掛載後量） */
 const headMeasured = ref(0)
@@ -451,11 +467,15 @@ const legendItems = computed(() => {
   return items
 })
 
+/** 🔧 圖窄、重設縮放會蓋住標題或圖例時，改放在繪圖區的右上角 */
+const resetInPlot = ref(false)
+
 watchEffect(
   () => {
-    // 這些會改變標題與圖例的高度
+    // 這些會改變標題與圖例的大小
     void [effectiveWidth.value, props.title, props.showLegend, props.showCounts, legendItems.value]
     headMeasured.value = headRef.value?.offsetHeight ?? 0
+    resetInPlot.value = isZoomed.value && props.showResetButton && cornerTaken(containerRef.value, [headRef.value], i18n.value.chart.resetZoom)
   },
   { flush: 'post' }
 )
@@ -881,8 +901,8 @@ const tooltipData = ref<StatusScatterTooltip | null>(null)
 const tooltipVisible = ref(false)
 let hoverIndex = -1
 let hoverKey = ''
-/** 游標最後的位置：資料更新後看它底下現在是哪一點 */
-let pointer: { x: number; y: number; position: StatusScatterTooltip['position'] } | null = null
+/** 游標（或鍵盤的十字線）最後的位置：資料更新後看它底下現在是哪一點。reach：多近算指到 */
+let pointer: { x: number; y: number; reach?: number; position: StatusScatterTooltip['position'] } | null = null
 
 const tooltipLines = computed(() => {
   const t = tooltipData.value
@@ -906,7 +926,7 @@ const tooltipStyle = computed(() => {
 })
 
 /** 這個位置（繪圖區座標）的資料點索引；沒有是 -1 */
-const pointAt = (x: number, y: number) => nearestInDrawOrder(px, py, drawOrder, x, y, Math.max(6, props.pointRadius + 3))
+const pointAt = (x: number, y: number, reach = Math.max(6, props.pointRadius + 3)) => nearestInDrawOrder(px, py, drawOrder, x, y, reach)
 
 function pointPayload(i: number) {
   const { rows, xs, ys } = parsed.value
@@ -914,7 +934,8 @@ function pointPayload(i: number) {
 }
 
 function onSurfaceMove(event: MouseEvent): void {
-  if (!surfaceRef.value) return
+  if (!surfaceRef.value || (aim.value && !mouseMoved(event))) return
+  endAim()
   const [x, y] = d3.pointer(event, surfaceRef.value)
   const rect = containerRef.value?.getBoundingClientRect()
   const position = {
@@ -929,7 +950,7 @@ function onSurfaceMove(event: MouseEvent): void {
 
 /** 顯示游標底下的點；沒有點就收起。redrawn：剛重畫過，點的位置可能不同 */
 function showAtPointer(redrawn = false): void {
-  const i = pointer ? pointAt(pointer.x, pointer.y) : -1
+  const i = pointer ? pointAt(pointer.x, pointer.y, pointer.reach) : -1
   if (!pointer || i < 0) {
     clearHover()
     return
@@ -954,6 +975,11 @@ function clearHover(): void {
   tooltipVisible.value = false
   drawHover(-1, '')
   emit('tooltip-hide')
+}
+
+/** 滑鼠離開；正在用鍵盤的十字線時不收它的提示 */
+function onSurfaceLeave(): void {
+  if (!aim.value) clearHover()
 }
 
 function drawHover(i: number, color: string): void {
@@ -989,6 +1015,8 @@ watchEffect(() => {
 // 縮放、平移、改變大小後點都移開了，提示收起。
 // 🔧 資料更新則看游標底下現在是哪一點（原本一律收起，定時更新的看板上看到一半就不見）
 watch(drawn, (now, before) => {
+  // 用鍵盤時：畫面動了，看十字線底下現在是哪一點
+  if (aim.value) return showAtAim(true)
   if (hoverIndex < 0) return
   if (now && before && now.zoom === before.zoom && now.width === before.width && now.height === before.height) showAtPointer(true)
   else clearHover()
@@ -1108,40 +1136,145 @@ const { onPointerdown, consumeClick, stop: stopBox } = usePointerDrag<[number, n
 // 框到一半放上第二根手指：改成縮放
 watch(zoomTransform, stopBox)
 
-/** 鍵盤：方向鍵平移、+ − 縮放、0 重設、Esc 清除選取 */
-function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') {
-    if (sel.value) {
-      event.preventDefault()
-      clearSelection()
-    }
-    return
-  }
+// === 鍵盤：一個可以移動的十字線 ===
+
+/** 十字線（中間空出來，看得到底下的點） */
+const AIM = 'M-14 0H-5M5 0H14M0 -14V-5M0 5V14'
+/** 十字線指著哪裡（資料座標）；沒有用鍵盤時是 null */
+const aim = shallowRef<{ x: number; y: number } | null>(null)
+/** 十字線在繪圖區的位置（像素） */
+const aimAt = computed<[number, number] | null>(() => aim.value && [xScale.value(aim.value.x), yScale.value(aim.value.y)])
+/** 每按一次走多少（像素）；放大之後同樣一步走的數值就更細 */
+const keyStep = () => Math.max(12, Math.min(plot.value.width, plot.value.height) / 20)
+/** 正在用鍵盤框選：提示收起，才不會擋住正在框的地方 */
+let boxing = false
+let keyRun: KeyRun | null = null
+function endAim(): void {
+  boxing = false
+  keyRun = null
+  if (!aim.value) return
+  aim.value = null
+  clearHover()
+}
+/** 十字線現在的位置；還沒開始、或已經移到畫面外（滾輪縮放過）就從正中間開始 */
+function aimFrom(): [number, number] {
+  const { width: w, height: h } = plot.value
+  const at = aimAt.value
+  return at && at[0] >= 0 && at[0] <= w && at[1] >= 0 && at[1] <= h ? at : [w / 2, h / 2]
+}
+function aimTo(x: number, y: number): void {
+  aim.value = { x: xScale.value.invert(x), y: yScale.value.invert(y) }
+}
+/** 走一步。放大之後先移動畫面，讓十字線留在中間；畫面到底了才往邊上走 */
+function moveAim(key: string): void {
+  const { width: w, height: h } = plot.value
+  const step = keyStep()
+  const [x, y] = aimFrom()
+  const dx = key === 'ArrowRight' ? step : key === 'ArrowLeft' ? -step : 0
+  const dy = key === 'ArrowDown' ? step : key === 'ArrowUp' ? -step : 0
+  const [sx, sy] = panBy(pastMiddle(x, dx, w), pastMiddle(y, dy, h))
+  aimTo(Math.max(0, Math.min(w, x + dx - sx)), Math.max(0, Math.min(h, y + dy - sy)))
+  // 畫面有移動的，重畫之後才知道底下是哪一點（見 watch(drawn)）
+  if (!sx && !sy) showAtAim()
+}
+/** 從 at 走 by 之後，超過正中間的部分（最多就是這一步） */
+function pastMiddle(at: number, by: number, size: number): number {
+  const over = Math.sign(by) * (at + by - size / 2)
+  return Math.sign(by) * Math.max(0, Math.min(Math.abs(by), over))
+}
+/** 移動畫面；回傳實際移了多少（到底了就是 0） */
+function panBy(dx: number, dy: number): [number, number] {
   const el = surfaceEl ?? surfaceRef.value
-  if (!props.enableZoom || !el || !zoomBehavior) return
-  const k = zoomTransform.value.k
-  const step = Math.max(20, Math.min(plot.value.width, plot.value.height) * 0.1)
-  const pan: Record<string, [number, number]> = {
-    ArrowLeft: [step, 0],
-    ArrowRight: [-step, 0],
-    ArrowUp: [0, step],
-    ArrowDown: [0, -step],
-  }
-  const sel3 = d3.select(el)
-  if (pan[event.key]) {
-    const [dx, dy] = pan[event.key]
-    zoomBehavior.translateBy(sel3, dx / k, dy / k)
-  } else if (event.key === '+' || event.key === '=') {
-    zoomBehavior.scaleBy(sel3, 1.5)
-  } else if (event.key === '-' || event.key === '_') {
-    zoomBehavior.scaleBy(sel3, 1 / 1.5)
-  } else if (event.key === '0') {
-    resetZoom()
-  } else {
+  if (!props.enableZoom || !el || !zoomBehavior || (!dx && !dy)) return [0, 0]
+  const t = zoomTransform.value
+  const { width: w, height: h } = plot.value
+  const next = zoomBehavior.constrain()(t.translate(-dx / t.k, -dy / t.k), [[0, 0], [w, h]], zoomBehavior.translateExtent())
+  const moved: [number, number] = [t.x - next.x, t.y - next.y]
+  if (Math.abs(moved[0]) < 0.01 && Math.abs(moved[1]) < 0.01) return [0, 0]
+  zoomBehavior.transform(d3.select(el), next)
+  return moved
+}
+/** 顯示並念出十字線旁邊的點；走一步是一格，格子之間的點也都找得到 */
+function showAtAim(redrawn = false): void {
+  const at = aimAt.value
+  if (!at || boxing) return
+  const box = containerRef.value?.getBoundingClientRect()
+  const [containerX, containerY] = [plot.value.left + at[0], plot.value.top + at[1]]
+  const position = { containerX, containerY, pageX: containerX + (box?.left ?? 0), pageY: containerY + (box?.top ?? 0) }
+  pointer = { x: at[0], y: at[1], reach: keyStep() * 0.75, position }
+  showAtPointer(redrawn)
+  const near = tooltipVisible.value ? tooltipData.value : null
+  const text = near
+    ? [near.statusLabel, ...tooltipLines.value]
+    : [`X：${defaultEndFormat(xScale.value.domain())(aim.value!.x)}`, `Y：${defaultEndFormat(yScale.value.domain())(aim.value!.y)}`, i18n.value.statusScatter.nothing]
+  announce.value = text.join(i18n.value.chart.clauseSeparator)
+}
+
+/** Shift + 方向鍵：從十字線往那個方向框大；沒有十字線時接著調整現有的框 */
+function extendBox(key: string): void {
+  const size = { x: plot.value.width, y: plot.value.height }
+  const sx = xScale.value
+  const sy = yScale.value
+  if (!aim.value && !sel.value) aimTo(size.x / 2, size.y / 2)
+  let from: KeyBox
+  if (sel.value && (boxing || !aim.value)) {
+    const { x, y } = sel.value
+    const sorted = ([a, b]: [number, number]): [number, number] => (a < b ? [a, b] : [b, a])
+    from = { x: sorted([sx(x[0]), sx(x[1])]), y: sorted([sy(y[0]), sy(y[1])]) }
+  } else from = boxAround(...aimFrom(), props.pointRadius + 3, size)
+  const next = stretchBox(from, keyRun, key, size, boxStep(size.x, size.y))
+  boxing = true
+  keyRun = next.run
+  clearHover()
+  const { x, y } = next.box
+  setSelection({ x: [sx.invert(x[0]), sx.invert(x[1])], y: [sy.invert(y[0]), sy.invert(y[1])] })
+}
+
+/** 方向鍵移動十字線、Enter 等同點那一點、Shift + 方向鍵框選、+ − 縮放、0 重設、Esc 依序收起 */
+function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event) || event.key === 'Shift') return
+  const { key } = event
+  if (!parsed.value.xs.length) return
+  if (event.shiftKey && isArrow(key) && props.enableBoxSelect) {
+    event.preventDefault()
+    extendBox(key)
     return
   }
+  if (boxing) {
+    boxing = false
+    keyRun = null
+    // 框好了：Enter 確定、Esc 取消，十字線都還在原來的地方
+    if (key === 'Enter' || key === ' ' || key === 'Escape') {
+      event.preventDefault()
+      if (key === 'Escape') clearSelection()
+      showAtAim()
+      return
+    }
+  }
+  if (key === 'Escape') {
+    if (aim.value) endAim()
+    else if (sel.value) clearSelection()
+    else if (isZoomed.value) resetZoom()
+    else return
+  } else if (isArrow(key)) moveAim(key)
+  else if ((key === 'Enter' || key === ' ') && aim.value && hoverIndex >= 0) emit('point-click', pointPayload(hoverIndex))
+  else if (!zoomByKey(key)) return
   event.preventDefault()
 }
+/** 以十字線（沒有就是正中間）為中心縮放；不是縮放的鍵回傳 false */
+function zoomByKey(key: string): boolean {
+  const el = surfaceEl ?? surfaceRef.value
+  if (!props.enableZoom || !el || !zoomBehavior) return false
+  if (key === '+' || key === '=') zoomBehavior.scaleBy(d3.select(el), 1.5, aimFrom())
+  else if (key === '-' || key === '_') zoomBehavior.scaleBy(d3.select(el), 1 / 1.5, aimFrom())
+  else if (key === '0') resetZoom()
+  else return false
+  return true
+}
+const keyHint = computed(() => {
+  const l = i18n.value
+  return [l.statusScatter.keyHint, props.enableBoxSelect && l.chart.boxKeys, props.enableZoom && l.chart.zoomKeys].filter(Boolean).join(l.chart.clauseSeparator)
+})
 
 // 繪圖區大小或範圍改變：舊的 transform 是像素位移，已經對不上 —— 重設邊界，再換算成同一塊範圍。
 // 🔧 比較內容：原本資料一更新（範圍沒變也一樣）就回到全覽，放大看到一半會被拉走
@@ -1164,7 +1297,7 @@ let surfaceEl: SVGRectElement | null = null
 onMounted(() => {
   surfaceEl = surfaceRef.value
   surfaceEl?.addEventListener('mousemove', onSurfaceMove)
-  surfaceEl?.addEventListener('mouseleave', clearHover)
+  surfaceEl?.addEventListener('mouseleave', onSurfaceLeave)
   surfaceEl?.addEventListener('click', onSurfaceClick)
   surfaceEl?.addEventListener('dblclick', resetZoom)
   // Shift + 按下時由框選處理（d3.zoom 的 filter 會讓開）
@@ -1180,7 +1313,7 @@ onUnmounted(() => {
   zoomBehavior = null
   // 2. DOM 事件
   surfaceEl?.removeEventListener('mousemove', onSurfaceMove)
-  surfaceEl?.removeEventListener('mouseleave', clearHover)
+  surfaceEl?.removeEventListener('mouseleave', onSurfaceLeave)
   surfaceEl?.removeEventListener('click', onSurfaceClick)
   surfaceEl?.removeEventListener('dblclick', resetZoom)
   surfaceEl?.removeEventListener('pointerdown', onPointerdown)

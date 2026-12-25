@@ -158,7 +158,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { AS_TYPED, isImeKey, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, isShortcut, vValue } from '../shared/typing'
 import * as d3 from 'd3'
 import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
@@ -353,6 +353,7 @@ function onArcClick(a: SunburstArc): void {
   } else emit('node-click', a.node.data, pathOf(a.node))
 }
 function onKeydown(e: KeyboardEvent, a: SunburstArc): void {
+  if (isShortcut(e)) return
   const arcs = layout.value.arcs
   let target: SunburstArc | undefined
   switch (e.key) {

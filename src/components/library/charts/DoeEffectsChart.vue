@@ -270,6 +270,7 @@ import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { clipNames } from '../shared/textClip'
 import { vScrollRegion } from '../shared/scrollRegion'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -574,6 +575,7 @@ const navKeys = computed(() => {
   return pairs.value.map(pairKey)
 })
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const keys = navKeys.value.filter((k) => effectByKey.value.has(k))
   if (!keys.length) return
   const k = event.key

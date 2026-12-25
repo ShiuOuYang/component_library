@@ -183,6 +183,7 @@ import { axisSpace, bandFrame, bandTicks, widestTick } from './utils/axisLabels'
 import { estimateTextWidth, fitLabel } from './utils/chartText'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 // ===== 型別 =====
 
@@ -557,6 +558,7 @@ function onBarClick(event: MouseEvent, i: number): void {
   clickBar(i)
 }
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = paretoData.value.length
   let i = active.value
   if (event.key === 'ArrowRight' || event.key === 'ArrowDown') i = i < 0 ? 0 : Math.min(n - 1, i + 1)

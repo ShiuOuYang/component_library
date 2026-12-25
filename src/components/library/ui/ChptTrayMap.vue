@@ -128,6 +128,7 @@ import {
 } from '../shared/trayMap'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vUncoverFocus } from '../shared/uncoverFocus'
+import { isShortcut } from '../shared/typing'
 
 const props = withDefaults(
   defineProps<{
@@ -333,6 +334,7 @@ function moveFocus(dr: number, dc: number, toEdge = false): void {
 }
 
 function onKeydown(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const moves: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
   if (moves[e.key]) {
     e.preventDefault()

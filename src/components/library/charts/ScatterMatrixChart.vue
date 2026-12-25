@@ -48,7 +48,7 @@
         :aria-label="ariaLabel"
         data-plot
         @keydown="onKeydown"
-        @blur="clearCursor"
+        @blur="onBlur"
         @mouseleave="onLeave"
       >
         <g v-for="cell in cells" :key="`${cell.row}-${cell.col}`" :data-cell="`${cell.row}-${cell.col}`" :data-kind="cell.kind">
@@ -67,7 +67,7 @@
             :class="cell.kind === 'lower' ? 'cursor-crosshair' : cell.kind === 'upper' ? 'cursor-pointer' : ''"
             data-cell-bg
             @pointerdown="cell.kind === 'lower' ? onPointerDown($event, cell) : undefined"
-            @mouseenter="onCellEnter(cell)"
+            @mouseenter="onCellEnter(cell, $event)"
             @mousemove="onCellMove(cell, $event)"
             @click="cell.kind === 'upper' ? pairClick(cell) : undefined"
           />
@@ -167,7 +167,7 @@
               }"
               :stroke-width="pt.i === hoverRow ? 1.5 : 0"
               :data-point="pt.i"
-              @mouseenter="onPointEnter(pt.i, cell)"
+              @mouseenter="onPointEnter(pt.i, cell, $event)"
             />
             <line
               v-if="cell.fit"
@@ -181,11 +181,11 @@
               data-fit
             />
             <rect
-              v-if="liveBrush && liveBrush.row === cell.row && liveBrush.col === cell.col"
-              :x="Math.min(liveBrush.px0, liveBrush.px1)"
-              :y="Math.min(liveBrush.py0, liveBrush.py1)"
-              :width="Math.abs(liveBrush.px1 - liveBrush.px0)"
-              :height="Math.abs(liveBrush.py1 - liveBrush.py0)"
+              v-if="boxView && boxView.row === cell.row && boxView.col === cell.col"
+              :x="boxView.x"
+              :y="boxView.y"
+              :width="boxView.width"
+              :height="boxView.height"
               :style="{ fill: chartPalette.primary, stroke: chartPalette.primary }"
               fill-opacity="0.12"
               stroke-width="1"
@@ -288,6 +288,7 @@ import { useTouchHover } from './composables/useTouchHover'
 import { useFrameHeight } from './composables/useFrameHeight'
 import { useKeepFocus } from './composables/useKeepFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { boxStep, isArrow, mouseMoved, stretchBox, type KeyBox, type KeyRun } from './utils/keyBox'
 import { rowMark } from './utils/trackItems'
 import { estimateTextWidth } from './utils/chartText'
 import {
@@ -310,6 +311,7 @@ import { numberText, ticksFormat } from './utils/numberText'
 import { DRAWN_DOTS, MANY_DOTS, dotLayers, dotRadius } from './utils/thin'
 import { useLocale } from '../shared/config'
 import { clipNames } from '../shared/textClip'
+import { isShortcut } from '../shared/typing'
 import { maxOf, minOf } from './utils/extent'
 
 /**
@@ -325,7 +327,8 @@ import { maxOf, minOf } from './utils/extent'
  * - method-switchable：線性（Pearson）或等級（Spearman）相關；show-regression 在每張散佈圖畫趨勢線（框選時只用選到的點）
  * - show-comparison：框選後列出選到的與其他的在每個參數差幾個標準差，上三角另寫框選範圍內的相關係數
  * - top-pairs：列出最相關的幾對，點一下標出那兩格
- * - 鍵盤：Tab 進入後方向鍵在格子之間移動、Home / End、Enter 選這一對、Esc 清除框選
+ * - 鍵盤：Tab 進入後方向鍵在格子之間移動、Home / End、Enter 選這一對、Esc 清除框選；
+ *   在下三角的格子按 Shift + 方向鍵框選：按哪邊就只留那一側的點，馬上往回按就放寬
  */
 
 export interface ScatterMatrixPair {
@@ -528,6 +531,8 @@ const yVal = (r: number, py: number) => {
   const [lo, hi] = columns.value[r].extent
   return lo + ((M.value.t + (r + 1) * cellSize.value - PAD - py) / (cellSize.value - PAD * 2)) * (hi - lo)
 }
+const cellX = (col: number) => M.value.l + col * cellSize.value
+const cellY = (row: number) => M.value.t + row * cellSize.value
 
 // === 框選狀態 ===
 const brushState = ref<MatrixBrush | null>(props.brush)
@@ -544,6 +549,17 @@ const comparisonViews = computed(() =>
   }),
 )
 const liveBrush = ref<{ row: number; col: number; px0: number; py0: number; px1: number; py1: number } | null>(null)
+/** 正在用鍵盤框選：畫出框，提示收起才不會擋住 */
+const keyBoxing = ref(false)
+/** 畫出來的框：拖曳中的，或正在用鍵盤框的那一格 */
+const boxView = computed(() => {
+  const b = liveBrush.value
+  if (b) return { row: b.row, col: b.col, x: Math.min(b.px0, b.px1), y: Math.min(b.py0, b.py1), width: Math.abs(b.px1 - b.px0), height: Math.abs(b.py1 - b.py0) }
+  const c = cursor.value
+  if (!keyBoxing.value || !c) return null
+  const { x, y } = brushedPart(c)
+  return { ...c, x: cellX(c.col) + x[0], y: cellY(c.row) + y[0], width: x[1] - x[0], height: y[1] - y[0] }
+})
 
 type Cell = {
   row: number
@@ -686,7 +702,7 @@ function tipOf(row: number, col: number): Tip | null {
   return { type: 'pair', x: a.key, y: b.key, r: pc.r, n: pc.n }
 }
 const tooltipData = computed<Tip | null>(() => {
-  if (liveBrush.value) return null
+  if (liveBrush.value || keyBoxing.value) return null
   if (hoverRow.value !== null && hoverCell.value) {
     return { type: 'point', index: hoverRow.value, label: rowLabel(hoverRow.value), x: columns.value[hoverCell.value.col]?.key ?? '', y: columns.value[hoverCell.value.row]?.key ?? '' }
   }
@@ -715,27 +731,33 @@ function clearRow(): void {
   hoverRow.value = null
   emit('point-hover', null)
 }
-function onCellEnter(cell: Cell): void {
-  if (liveBrush.value) return
+/** 正在拖曳，或用鍵盤框選而滑鼠沒有真的動：不理 */
+function ignored(event: MouseEvent): boolean {
+  if (liveBrush.value || (keyBoxing.value && !mouseMoved(event))) return true
+  endKeyBox()
+  return false
+}
+function onCellEnter(cell: Cell, event: MouseEvent): void {
+  if (ignored(event)) return
   hoverCell.value = { row: cell.row, col: cell.col }
   if (cell.kind !== 'lower') clearRow()
 }
 /** 離開點多遠（px）才換回這一格的相關係數：經過點與點之間不會一直換 */
 const DRIFT = 12
 function onCellMove(cell: Cell, event: MouseEvent): void {
-  if (liveBrush.value) return
+  if (ignored(event)) return
   const { x, y } = localPoint(event)
   if (cell.dots) {
     const near = nearestPointIndex(cell.dots.px, cell.dots.py, x, y, props.pointRadius + 4)
-    if (near >= 0) return onPointEnter(near, cell)
+    if (near >= 0) return onPointEnter(near, cell, event)
   }
   if (hoverRow.value === null) return
   const at = pointAt(hoverRow.value, cell)
   // 🔧 移到同一格的空白處時，原本一直停在上一個點
   if (!at || Math.hypot(x - at.x, y - at.y) > props.pointRadius + DRIFT) clearRow()
 }
-function onPointEnter(i: number, cell: Cell): void {
-  if (liveBrush.value) return
+function onPointEnter(i: number, cell: Cell, event: MouseEvent): void {
+  if (ignored(event)) return
   hoverCell.value = { row: cell.row, col: cell.col }
   if (hoverRow.value === i) return
   hoverRow.value = i
@@ -746,8 +768,9 @@ function onLeave(): void {
   hoverCell.value = null
   clearRow()
 }
-function clearCursor(): void {
+function onBlur(): void {
   cursor.value = null
+  endKeyBox()
 }
 
 // === 框選（滑鼠 / 觸控拖曳） ===
@@ -757,6 +780,7 @@ function localPoint(e: MouseEvent): { x: number; y: number } {
 }
 function onPointerDown(e: PointerEvent, cell: Cell): void {
   if (cell.kind !== 'lower' || e.button > 0) return
+  endKeyBox()
   const p = localPoint(e)
   liveBrush.value = { row: cell.row, col: cell.col, px0: p.x, py0: p.y, px1: p.x, py1: p.y }
   drag.onPointerdown(e)
@@ -787,14 +811,11 @@ function applyBrush(): void {
     if (brushState.value) setBrush(null)
     return
   }
-  setBrush({
-    x: columns.value[b.col].key,
-    y: columns.value[b.row].key,
-    x0: xVal(b.col, Math.min(b.px0, b.px1)),
-    x1: xVal(b.col, Math.max(b.px0, b.px1)),
-    y0: yVal(b.row, Math.max(b.py0, b.py1)),
-    y1: yVal(b.row, Math.min(b.py0, b.py1)),
-  })
+  brushPixels(b, [Math.min(b.px0, b.px1), Math.max(b.px0, b.px1)], [Math.min(b.py0, b.py1), Math.max(b.py0, b.py1)])
+}
+/** 把一格裡的一塊（像素）設成框選範圍 */
+function brushPixels({ row, col }: { row: number; col: number }, x: [number, number], y: [number, number]): void {
+  setBrush({ x: columns.value[col].key, y: columns.value[row].key, x0: xVal(col, x[0]), x1: xVal(col, x[1]), y0: yVal(row, y[1]), y1: yVal(row, y[0]) })
 }
 function setBrush(b: MatrixBrush | null): void {
   brushState.value = b
@@ -812,8 +833,47 @@ function pairClick(cell: Cell): void {
   emit('pair-click', { x: a.key, y: b.key, r, n: count })
 }
 
+// === 鍵盤框選：停在下三角的一格，Shift + 方向鍵只留那一側的點 ===
+let keyRun: KeyRun | null = null
+function endKeyBox(): void {
+  keyBoxing.value = false
+  keyRun = null
+}
+/** 這一格目前框到哪裡（像素，格子的左上角為 0）；還沒框就是整格 */
+function brushedPart({ row, col }: { row: number; col: number }): KeyBox {
+  const b = brushState.value
+  if (!b || b.x !== columns.value[col]?.key || b.y !== columns.value[row]?.key) return { x: [0, cellSize.value], y: [0, cellSize.value] }
+  return { x: [xPx(col, b.x0) - cellX(col), xPx(col, b.x1) - cellX(col)], y: [yPx(row, b.y1) - cellY(row), yPx(row, b.y0) - cellY(row)] }
+}
+function extendBox(cell: { row: number; col: number }, key: string): void {
+  const size = cellSize.value
+  const next = stretchBox(brushedPart(cell), keyRun, key, { x: size, y: size }, boxStep(size, size), true)
+  keyRun = next.run
+  keyBoxing.value = true
+  const { x, y } = next.box
+  // 縮回整格：等於沒有框選
+  if (x[1] - x[0] > size - 0.5 && y[1] - y[0] > size - 0.5) {
+    if (brushState.value) setBrush(null)
+  } else brushPixels(cell, [x[0] + cellX(cell.col), x[1] + cellX(cell.col)], [y[0] + cellY(cell.row), y[1] + cellY(cell.row)])
+}
+
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event) || event.key === 'Shift') return
   if (n.value < 2) return
+  if (event.shiftKey && isArrow(event.key) && cursor.value && cursor.value.row > cursor.value.col) {
+    event.preventDefault()
+    extendBox(cursor.value, event.key)
+    return
+  }
+  if (keyBoxing.value) {
+    endKeyBox()
+    // 框好了：Enter 確定、Esc 取消，都還停在這一格
+    if (['Enter', ' ', 'Escape'].includes(event.key)) {
+      event.preventDefault()
+      if (event.key === 'Escape' && brushState.value) setBrush(null)
+      return
+    }
+  }
   const moves: Record<string, MatrixMove> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Home: 'first', End: 'last' }
   const k = event.key
   if (k in moves) {

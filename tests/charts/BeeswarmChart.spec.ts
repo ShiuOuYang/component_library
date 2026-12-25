@@ -38,7 +38,7 @@ describe('BeeswarmChart', () => {
     expect(w!.find('circle[data-point="5"]').attributes('data-status')).toBe('low')
     expect(w!.find('[data-total]').text()).toBe('6 筆')
     expect(w!.find('[data-out-total]').text()).toContain('超出規格 2 筆')
-    expect(svg().attributes('aria-label')).toBe('週期時間：2 組共 6 筆，超出規格 2 筆。可用方向鍵逐點查看，Enter 選取')
+    expect(svg().attributes('aria-label')).toBe('週期時間：2 組共 6 筆，超出規格 2 筆。可用方向鍵逐點查看，Enter 選取，Shift 加左右鍵選一段數值')
     expect(svg().text()).toContain('時間（秒）')
     // 隱藏統計表
     const rows = w!.findAll('.sr-only tbody tr')
@@ -51,7 +51,7 @@ describe('BeeswarmChart', () => {
   it('沒有規格時不顯示超規；單一組不寫組名；空資料', () => {
     mountIt({ data: [{ value: 1 }, { value: 2 }] })
     expect(w!.find('[data-out-total]').exists()).toBe(false)
-    expect(svg().attributes('aria-label')).toBe('蜂群圖：1 組共 2 筆。可用方向鍵逐點查看，Enter 選取')
+    expect(svg().attributes('aria-label')).toBe('蜂群圖：1 組共 2 筆。可用方向鍵逐點查看，Enter 選取，Shift 加左右鍵選一段數值')
     expect(w!.find('[data-group-label="0"]').text()).toBe('全部')
     w!.unmount()
     mountIt({ data: [{ value: null }], emptyText: '尚無量測' })
@@ -169,7 +169,7 @@ describe('BeeswarmChart', () => {
 
   it('英文', () => {
     w = mount({ render: () => h(ChptConfigProvider, { locale: enUS }, { default: () => h(BeeswarmChart, { data: DATA, usl: 60 }) }) })
-    expect(w.find('[data-plot]').attributes('aria-label')).toBe('Beeswarm chart: 6 records in 2 groups, 1 out of spec. Use arrow keys to step through points, Enter to select')
+    expect(w.find('[data-plot]').attributes('aria-label')).toBe('Beeswarm chart: 6 records in 2 groups, 1 out of spec. Use arrow keys to step through points, Enter to select, Shift with left/right selects a value range')
   })
 })
 

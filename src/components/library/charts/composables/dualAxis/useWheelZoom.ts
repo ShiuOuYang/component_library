@@ -1,5 +1,6 @@
 /**
- * 滾輪縮放（以游標為中心；X、左右 Y 軸、或繪圖區同時縮放）與按住中鍵拖曳平移
+ * 滾輪縮放（以游標為中心；X、左右 Y 軸、或繪圖區同時縮放）、按住中鍵拖曳平移，
+ * 以及鍵盤的縮放（＋ −）與平移（方向鍵走到畫面外面的點）
  * @internal
  */
 import { nextTick, ref } from 'vue'
@@ -8,13 +9,13 @@ import { isBandScale } from '../../types/chart.types'
 import type { XDomain } from '../../types/chart.types'
 import { panContinuousDomain, wheelModifierPressed, zoomBandWindow, zoomContinuousDomain } from '../../utils/largeData'
 import { axisSpace } from '../../utils/layerExtent'
-import { toNumericDomain } from './helpers'
+import { slideXDomain, toNumericDomain, zoomXDomain } from './helpers'
 import { MAX_ZOOM_OUT, WHEEL_ZOOM_SPEED, type WheelTarget } from './types'
 import type { DualAxisContext } from './context'
 import { maxOf, minOf } from '../../utils/extent'
 
 export function useWheelZoom(ctx: DualAxisContext) {
-  const { props, emit, plotRef, xScale, yLeftScale, yRightScale, xZoomBounds, yLeftZoomBounds, yRightZoomBounds, yLeftBaseDomain, yRightBaseDomain, baseXDomain, currentXDomain, currentYLeftDomain, currentYRightDomain, isLocalBrush, resetBtnShow, chartWidth, chartHeight, layout } = ctx
+  const { props, emit, brushEnabled, plotRef, xScale, yLeftScale, yRightScale, xZoomBounds, yLeftZoomBounds, yRightZoomBounds, yLeftBaseDomain, yRightBaseDomain, baseXDomain, currentXDomain, currentYLeftDomain, currentYRightDomain, isLocalBrush, resetBtnShow, chartWidth, chartHeight, layout } = ctx
 
   let wheelZoomAcc = 0;
   let wheelPanAcc = 0;
@@ -394,6 +395,41 @@ export function useWheelZoom(ctx: DualAxisContext) {
       currentXDomain.value !== null || currentYLeftDomain.value !== null || currentYRightDomain.value !== null;
   }
 
+  // === 鍵盤 ===
+
+  /**
+   * ＋ −：以 x 為中心縮放 X 軸（null 用正中間），Y 軸跟框選時一樣
+   * @description 送的事件跟框選一樣；不能框選時跟滾輪一樣。這樣分面圖、自己同步範圍的頁面不用另外接
+   * @returns 範圍有沒有改變；'whole' 是再縮小就是全部了，由呼叫端重設縮放
+   */
+  function zoomByKey(k: number, x: string | number | null): boolean | 'whole' {
+    const xs = xScale.value;
+    const bounds = xZoomBounds.value;
+    if (!xs || !bounds) return false;
+    const now = xs.domain() as XDomain;
+    const next = zoomXDomain(now, x, k, bounds, props.xScaleType, props.maxZoomScale) ?? fullXWindow(bounds);
+    if (!next) return 'whole';
+    if (JSON.stringify(next) === JSON.stringify(now)) return false;
+    isLocalBrush.value = true;
+    currentXDomain.value = next;
+    if (brushEnabled.value) {
+      if (props.brushMode === 'x') currentYLeftDomain.value = currentYRightDomain.value = null;
+      emit('selection-change', { xDomain: next, yLeftDomain: currentYLeftDomain.value, yRightDomain: currentYRightDomain.value, mode: props.brushMode });
+    } else emit('wheel-zoom', { axis: 'x', domain: next });
+    syncZoomedState();
+    nextTick(() => {
+      isLocalBrush.value = false;
+    });
+    return true;
+  }
+
+  /** 平移到剛好看得到這個 X */
+  function revealX(x: string | number): void {
+    const xs = xScale.value;
+    const bounds = xZoomBounds.value;
+    if (xs && bounds) setPannedX(slideXDomain(xs.domain() as XDomain, x, bounds, props.xScaleType));
+  }
+
   /** 卸載時取消還沒套用的滾輪量、結束中鍵平移 */
   function disposeWheelZoom(): void {
     if (wheelFrame !== null) {
@@ -403,5 +439,5 @@ export function useWheelZoom(ctx: DualAxisContext) {
     stopPan();
   }
 
-  return { onWheel, onPanMouseDown, isPanning, disposeWheelZoom }
+  return { onWheel, onPanMouseDown, isPanning, zoomByKey, revealX, disposeWheelZoom }
 }

@@ -175,6 +175,7 @@ import { sankeyLabels, sankeyLayout, sankeyLinkPath, type SankeyLink, type Sanke
 import { numberText } from './utils/numberText'
 import { uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * SankeyChart —— 流向圖（桑基圖）
@@ -497,6 +498,7 @@ function onNodeBlur(): void {
   if (activeAt.value?.kind === 'node') activeAt.value = null
 }
 function onNodeKeydown(event: KeyboardEvent, n: SankeyNode): void {
+  if (isShortcut(event)) return
   const col = layout.value.nodes.filter((x) => x.column === n.column).sort((a, b) => a.y0 - b.y0)
   const i = col.indexOf(n)
   let next: SankeyNode | undefined
@@ -550,6 +552,7 @@ function onLinkBlur(): void {
   if (activeAt.value?.kind === 'link') activeAt.value = null
 }
 function onLinkKeydown(event: KeyboardEvent, l: SankeyLink): void {
+  if (isShortcut(event)) return
   const k = event.key
   if (k === 'Enter' || k === ' ') {
     event.preventDefault()

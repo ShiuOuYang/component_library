@@ -159,10 +159,11 @@ import { placeTitle } from './utils/chartTitle'
 import { bucketHeatmap, heatmapColorScale, heatmapExtent, readCategory, type HeatmapAggregate } from './utils/heatmapData'
 import { heatmapCellKey, summarizeHeatmapCells, type HeatmapCellRef, type HeatmapSelectionStats } from './utils/heatmapSelection'
 import { sortCategoryLabels } from './utils/sortCategories'
+import { slideNames, zoomFactor, zoomNames } from './utils/keyZoom'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { spanDecimals } from './utils/numberText'
-import { isImeKey } from '../shared/typing'
+import { isImeKey, isShortcut } from '../shared/typing'
 
 /**
  * EnterpriseHeatmap —— 熱力圖
@@ -493,7 +494,9 @@ const emptyLabel = computed(() => props.emptyText ?? i18n.value.chart.noData)
 
 const svgAriaLabel = computed(() => {
   const name = props.title || i18n.value.heatmap.title
-  return cells.value.length ? i18n.value.heatmap.ariaLabel(name, view.value.x.length, view.value.y.length) : i18n.value.chart.empty(name)
+  if (!cells.value.length) return i18n.value.chart.empty(name)
+  const text = i18n.value.heatmap.ariaLabel(name, view.value.x.length, view.value.y.length)
+  return props.enableBrush ? text + i18n.value.chart.clauseSeparator + i18n.value.chart.zoomKeys : text
 })
 
 // === 色階 ===
@@ -835,12 +838,15 @@ function onFocusIn(event: FocusEvent): void {
   rovingKey.value = key
   focusedKey.value = isKeyboardFocus(event) ? key : null
   // 用滑鼠點的：提示框已經在游標旁邊了，不要跳走
-  if (key === activeKey.value) return
+  if (key !== activeKey.value) show(cell, spotOf(cell))
+}
+/** 用鍵盤停在一格時提示框放哪裡：格子中間 */
+function spotOf(cell: HeatmapCell): TooltipPosition {
   const box = containerRef.value?.getBoundingClientRect()
   const { x, y, width, height } = layout.value
   const cx = plotMargin.value.left + x(cell) + width / 2
   const cy = plotMargin.value.top + y(cell) + height / 2
-  show(cell, { pageX: (box?.left ?? 0) + cx, pageY: (box?.top ?? 0) + cy, containerX: cx, containerY: cy })
+  return { pageX: (box?.left ?? 0) + cx, pageY: (box?.top ?? 0) + cy, containerX: cx, containerY: cy }
 }
 function onFocusOut(event: FocusEvent): void {
   focusedKey.value = null
@@ -860,20 +866,51 @@ function focusCell(cell: HeatmapCell | null | undefined): void {
   elements.get(keyOf(cell))?.focus()
 }
 
-/** 從一格往某個方向找下一格：沒畫出來的（showMissingValues=false）跳過；找不到就不動 */
-function neighbor(from: HeatmapCell, dx: number, dy: number, start = { x: view.value.x.indexOf(from.x) + dx, y: view.value.y.indexOf(from.y) + dy }): HeatmapCell | null {
-  const { x: xs, y: ys } = view.value
+/** 從一格往某個方向找下一格：沒畫出來的（showMissingValues=false）跳過；找不到就不動。放大時畫面外的也算 */
+function neighbor(from: HeatmapCell, dx: number, dy: number, start = { x: allX.value.indexOf(from.x) + dx, y: allY.value.indexOf(from.y) + dy }): HeatmapCellRef | null {
+  const [xs, ys] = [allX.value, allY.value]
   for (let { x, y } = start; x >= 0 && y >= 0 && x < xs.length && y < ys.length; x += dx, y += dy) {
-    const cell = cellMap.value.get(heatmapCellKey(xs[x], ys[y]))
-    if (cell) return cell
+    if (props.showMissingValues || (buckets.value.get(heatmapCellKey(xs[x], ys[y]))?.value ?? null) !== null) return { x: xs[x], y: ys[y] }
   }
   return null
 }
 
-/** 鍵盤：方向鍵移動，Home、End 到列頭列尾，Enter、空白鍵選取，C、R 選整欄、整列；Esc 先收提示框，再清除選取，再重設縮放 */
+/** 移到一格；在畫面外就平移到剛好看得到它 */
+function goTo(to: HeatmapCellRef | null): void {
+  if (!to) return
+  const { x, y } = view.value
+  if (x.includes(to.x) && y.includes(to.y)) return focusCell(cellMap.value.get(keyOf(to)))
+  // 按著方向鍵一格一格走：直接到位，不用動畫
+  instant = true
+  setZoom(slideNames(allX.value, x, to.x), slideNames(allY.value, y, to.y))
+  void nextTick(() => focusCell(cellMap.value.get(keyOf(to))))
+}
+
+/** 以停著的格子為中心縮放，欄、列一起；看全部時跟按「重設縮放」一樣 */
+function zoomBy(k: number, cell: HeatmapCell): void {
+  const before = view.value
+  const x = zoomNames(allX.value, before.x, cell.x, k, 2)
+  const y = zoomNames(allY.value, before.y, cell.y, k, 2)
+  if (x || y) {
+    if ((x ?? allX.value).length === before.x.length && (y ?? allY.value).length === before.y.length) return
+    setZoom(x ?? allX.value, y ?? allY.value)
+  } else if (before.zoomed) resetZoom()
+  else return
+  void nextTick(() => {
+    const now = cellMap.value.get(keyOf(cell))
+    // 提示框跟著格子走
+    if (now && activeKey.value === keyOf(now)) show(now, spotOf(now))
+    const { x: xs, y: ys, zoomed } = view.value
+    liveText.value = zoomed
+      ? i18n.value.heatmap.zoomedTo(xText(xs[0]), xText(xs[xs.length - 1]), yText(ys[0]), yText(ys[ys.length - 1]))
+      : i18n.value.chart.zoomedOut
+  })
+}
+
+/** 鍵盤：方向鍵移動，Home、End 到列頭列尾，Enter、空白鍵選取，C、R 選整欄、整列，＋ − 縮放；Esc 先收提示框，再清除選取，再重設縮放 */
 function onKeydown(event: KeyboardEvent): void {
   if (isImeKey(event)) return
-  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+  if (event.defaultPrevented || isShortcut(event)) return
   if (event.key === 'Escape') {
     if (tooltipVisible.value || activeLine.value) clearHover()
     else if (hasSelection.value) clearSelection()
@@ -884,17 +921,23 @@ function onKeydown(event: KeyboardEvent): void {
   }
   const cell = cellOf(event.target)
   if (!cell) return
-  const row = view.value.y.indexOf(cell.y)
-  const steps: Record<string, () => HeatmapCell | null> = {
+  const k = props.enableBrush ? zoomFactor(event.key) : null
+  if (k !== null) {
+    event.preventDefault()
+    zoomBy(k, cell)
+    return
+  }
+  const row = allY.value.indexOf(cell.y)
+  const steps: Record<string, () => HeatmapCellRef | null> = {
     ArrowRight: () => neighbor(cell, 1, 0),
     ArrowLeft: () => neighbor(cell, -1, 0),
     ArrowDown: () => neighbor(cell, 0, 1),
     ArrowUp: () => neighbor(cell, 0, -1),
     Home: () => neighbor(cell, 1, 0, { x: 0, y: row }),
-    End: () => neighbor(cell, -1, 0, { x: view.value.x.length - 1, y: row }),
+    End: () => neighbor(cell, -1, 0, { x: allX.value.length - 1, y: row }),
   }
   const letter = event.key.toLowerCase()
-  if (event.key in steps) focusCell(steps[event.key]())
+  if (event.key in steps) goTo(steps[event.key]())
   else if (event.key === 'Enter' || event.key === ' ') clickCell(cell, event)
   else if (props.selectable && letter === 'c') toggleCells(lineCells({ axis: 'x', name: cell.x }))
   else if (props.selectable && letter === 'r') toggleCells(lineCells({ axis: 'y', name: cell.y }))
@@ -1030,6 +1073,10 @@ function onBrushEnd(event: d3.D3BrushEvent<unknown>): void {
   const y = tall ? within(yScale.value, y0, y1) : view.value.y
   // 框到全部等於沒有縮放
   if (!x.length || !y.length || (x.length === view.value.x.length && y.length === view.value.y.length)) return
+  setZoom(x, y)
+}
+
+function setZoom(x: string[], y: string[]): void {
   zoom.value = { x, y }
   emit('selection-change', { xDomain: [...x], yDomain: [...y] })
 }
@@ -1203,10 +1250,13 @@ function nameTicks(axis: d3.Selection<SVGGElement, unknown, null, undefined>, la
 /** 每畫完一次換一個新的；用 watch 通知，外面的處理函式才不會變成重畫的依賴 */
 const rendered = shallowRef({})
 
+/** 下一次重畫不要動畫 */
+let instant = false
 /** 整張圖重畫；沒有改變的部分不會動 */
 function render(): void {
   if (!svgRef.value) return
-  const ms = cells.value.length > MAX_ANIMATED ? 0 : motion(effectiveWidth.value, effectiveHeight.value, props.animationDuration)
+  const ms = cells.value.length > MAX_ANIMATED || instant ? 0 : motion(effectiveWidth.value, effectiveHeight.value, props.animationDuration)
+  instant = false
   // 欄列的先後變了時格子的元素會搬動
   keepFocus(containerRef.value, () => renderCells(ms))
   renderValues(ms)

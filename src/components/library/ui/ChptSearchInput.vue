@@ -127,7 +127,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptKbd from './ChptKbd.vue'
 import { vDisabled } from '../shared/disabled'
-import { AS_TYPED, isImeKey, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, isShortcut, vValue } from '../shared/typing'
 import { useOwnValue } from '../shared/useOwnValue'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useHotkey } from '../shared/useHotkey'
@@ -330,7 +330,7 @@ function onFocusOut(e: FocusEvent): void {
 }
 
 function onKeydown(e: KeyboardEvent): void {
-  if (isImeKey(e)) return
+  if (isImeKey(e) || (isShortcut(e) && e.key !== 'Enter')) return
   const n = visibleRecent.value.length
   switch (e.key) {
     case 'ArrowDown':

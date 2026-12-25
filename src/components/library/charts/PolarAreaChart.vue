@@ -202,6 +202,7 @@ import {
 } from './utils/polarArea'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * PolarAreaChart —— 玫瑰圖（極座標面積圖）
@@ -525,6 +526,7 @@ function clearHover(): void {
   emit('sector-hover', null)
 }
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = sectors.value.length
   if (!n) return
   let i = active.value

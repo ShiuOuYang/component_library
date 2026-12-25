@@ -4,8 +4,9 @@
  */
 import * as d3 from 'd3'
 import { isBandScale } from '../../types/chart.types'
-import type { ChartDatum, ChartLayer, ChartLayerEvent, XAccessor, XDomain, XScale, YAccessor, YScale } from '../../types/chart.types'
+import type { ChartDatum, ChartLayer, ChartLayerEvent, XAccessor, XDomain, XScale, XScaleType, YAccessor, YScale } from '../../types/chart.types'
 import type { TriggerLine } from '../faceChart/useFacetLayout'
+import { slideNames, slideTo, zoomNames, zoomSpan } from '../../utils/keyZoom'
 import { axisSpace, layerData } from '../../utils/layerExtent'
 import type { BoundDatum } from './types'
 
@@ -21,6 +22,41 @@ export function toNumericDomain(domain: XDomain, isTimeScale: boolean): [number,
     return [new Date(a).getTime(), new Date(b).getTime()];
   }
   return [Number(a), Number(b)];
+}
+
+/** 數值、時間軸的範圍換成畫面上等距的數值（由小到大），算完再換回來 */
+function xSpan(domain: XDomain, type: XScaleType) {
+  const { to, from } = axisSpace(type);
+  const [a, b] = toNumericDomain(domain, type === 'time').map(to);
+  return {
+    span: (a <= b ? [a, b] : [b, a]) as [number, number],
+    /** 換回軸上的範圍；原本是反過來的（大在左邊）就照樣反過來 */
+    back: ([lo, hi]: [number, number]): XDomain => {
+      const ends = (a <= b ? [lo, hi] : [hi, lo]).map(from) as [number, number];
+      return type === 'time' ? [new Date(ends[0]), new Date(ends[1])] : ends;
+    },
+    at: (x: string | number) => to(Number(x)),
+  };
+}
+
+/**
+ * 用鍵盤縮放 X 軸：以 at 為中心（沒有給就用正中間），不超出 full
+ * @returns 新的範圍；null 是看全部
+ */
+export function zoomXDomain(domain: XDomain, at: string | number | null, k: number, full: XDomain, type: XScaleType, maxScale = 10000): XDomain | null {
+  if (type === 'band') return zoomNames(full as string[], domain as string[], at === null ? null : String(at), k, 2);
+  const { span, back, at: place } = xSpan(domain, type);
+  const bounds = xSpan(full, type).span;
+  const next = zoomSpan(span, at === null ? (span[0] + span[1]) / 2 : place(at), k, bounds, (bounds[1] - bounds[0]) / Math.max(1, maxScale));
+  return next && back(next);
+}
+
+/** 平移到剛好看得到 x，倍率不變；已經看得到就原樣傳回 */
+export function slideXDomain(domain: XDomain, x: string | number, full: XDomain, type: XScaleType): XDomain {
+  if (type === 'band') return slideNames(full as string[], domain as string[], String(x));
+  const { span, back, at } = xSpan(domain, type);
+  const next = slideTo(span, at(x), at(x), xSpan(full, type).span, (span[1] - span[0]) * 0.04);
+  return next[0] === span[0] ? domain : back(next);
 }
 
 /** 兩段 X 範圍有沒有重疊；類別軸看有沒有共同的類別 */

@@ -113,6 +113,7 @@ import { computeFunnel, funnelWhatIf, type FunnelRow, type FunnelStep } from './
 import { numberText } from './utils/numberText'
 import { uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -314,6 +315,7 @@ function focusIndex(i: number): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = result.value.rows.length
   if (!n || !focusable.value) return
   const i = cur.value ?? -1

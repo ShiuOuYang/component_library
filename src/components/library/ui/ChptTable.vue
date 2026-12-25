@@ -257,8 +257,7 @@
                   @click.stop
                   @pointerdown.stop.prevent="startResize($event, cell.column)"
                   @dblclick.stop="resetWidth(cell.column)"
-                  @keydown.left.stop.prevent="nudgeWidth(cell.column, -10)"
-                  @keydown.right.stop.prevent="nudgeWidth(cell.column, 10)"
+                  @keydown="onResizerKeydown($event, cell.column)"
                 ></span>
               </th>
             </template>
@@ -541,7 +540,7 @@ import ChptPagination from './ChptPagination.vue'
 import ChptSpinner from './ChptSpinner.vue'
 import ChptPopover from './ChptPopover.vue'
 import { vDisabled } from '../shared/disabled'
-import { AS_TYPED, isImeKey, vLive, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, isShortcut, vLive, vValue } from '../shared/typing'
 import { useConfig, useLocale } from '../shared/config'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
 import { useKeepFocus } from '../shared/useKeepFocus'
@@ -1910,9 +1909,13 @@ function startResize(event: PointerEvent, column: Column): void {
   document.body.style.cursor = 'col-resize'
 }
 
-function nudgeWidth(column: Column, delta: number): void {
+function onResizerKeydown(event: KeyboardEvent, column: Column): void {
+  const step = { ArrowLeft: -10, ArrowRight: 10 }[event.key]
+  if (!step || isShortcut(event)) return
+  event.preventDefault()
+  event.stopPropagation()
   const el = document.activeElement?.closest('th') as HTMLElement | null
-  setWidth(column, measuredWidth(el, column) + delta)
+  setWidth(column, measuredWidth(el, column) + step)
   emit('column-resize', { key: colId(column), width: currentWidthOf(column) })
 }
 

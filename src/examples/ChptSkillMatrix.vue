@@ -133,7 +133,7 @@
  * 證照到期提醒、每個技能的合格人數低於需求時標紅、多能工統計；可篩選班別、搜尋人名；點格子或按數字鍵調整等級。
  */
 import { computed, nextTick, ref } from 'vue'
-import { AS_TYPED, vLive } from '@/components/library/shared/typing'
+import { AS_TYPED, isShortcut, vLive } from '@/components/library/shared/typing'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import {
   cellOf,
@@ -275,6 +275,7 @@ function focusCell(r: number, c: number): void {
   void nextTick(() => tableRef.value?.querySelector<HTMLElement>(`[data-cell="${r}:${c}"]`)?.focus())
 }
 function onKeydown(e: KeyboardEvent, p: SkillPerson, s: SkillDef, r: number, c: number): void {
+  if (isShortcut(e)) return
   const rows = visiblePersons.value.length
   const cols = orderedSkills.value.length
   if (/^[0-4]$/.test(e.key)) {

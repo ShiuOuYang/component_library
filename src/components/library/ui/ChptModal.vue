@@ -220,6 +220,7 @@ import { vDisabled } from '../shared/disabled'
 import { vTapGuard } from '../shared/tapGuard'
 import { isTouch } from '../shared/touchDrag'
 import { isCramped, revealField, useVisibleArea, vAboveKeyboard } from '../shared/visibleArea'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ChptModal（CHPT 主題） - 通用模態框 / 多視窗
@@ -549,7 +550,7 @@ function startResize(event: PointerEvent): void {
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 function onHandleKey(event: KeyboardEvent, action: 'move' | 'resize'): void {
   const dir = ARROWS[event.key]
-  if (!dir || event.altKey || event.ctrlKey || event.metaKey || (action === 'move' && !canDrag.value)) return
+  if (!dir || isShortcut(event) || (action === 'move' && !canDrag.value)) return
   event.preventDefault()
   // 按住 Shift 一次移多一點
   const [dx, dy] = dir.map((d) => d * (event.shiftKey ? 100 : 20))

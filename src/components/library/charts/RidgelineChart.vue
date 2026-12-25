@@ -176,6 +176,7 @@ import { axisRoom, tickX } from './utils/axisLabels'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { nameClipper } from '../shared/textClip'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -437,6 +438,7 @@ function onBlur(): void {
   hover.value = null
 }
 function onKey(e: KeyboardEvent, i: number): void {
+  if (isShortcut(e)) return
   const n = ordered.value.length
   let next: number | null = null
   if (e.key === 'ArrowDown') next = Math.min(n - 1, i + 1)

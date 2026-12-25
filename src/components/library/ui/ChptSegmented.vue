@@ -37,6 +37,7 @@ import { computed, nextTick, useTemplateRef } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ChptSegmented（CHPT 主題） - 分段控制器
@@ -140,6 +141,7 @@ function nextEnabled(index: number, dir: 1 | -1): number {
 }
 
 function onKeydown(event: KeyboardEvent, index: number): void {
+  if (isShortcut(event)) return
   let target: number | null = null
   switch (event.key) {
     case 'ArrowRight':

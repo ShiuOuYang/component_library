@@ -110,6 +110,7 @@ import { vDisabled } from '../shared/disabled'
 import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ChptTabs（CHPT 主題） - 選項卡元件
@@ -266,6 +267,7 @@ function focusTab(i: number) {
 }
 
 function onKeydown(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   if (!props.tabs.length) return
   const cur = focusIndex.value
   switch (e.key) {

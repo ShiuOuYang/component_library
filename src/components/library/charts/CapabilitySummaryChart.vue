@@ -111,7 +111,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { AS_TYPED, isImeKey, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, isShortcut, vValue } from '../shared/typing'
 import * as d3 from 'd3'
 import CapabilityHistogram from './CapabilityHistogram.vue'
 import { chartTheme } from './chartTheme'
@@ -379,6 +379,7 @@ function select(id: string | null) {
   emit('update:selected', next)
 }
 function onKey(e: KeyboardEvent) {
+  if (isShortcut(e)) return
   const i = sorted.value.findIndex((r) => r.char.id === focusId.value)
   if (i < 0) return
   let j = i

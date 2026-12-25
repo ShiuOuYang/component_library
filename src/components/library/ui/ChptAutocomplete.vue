@@ -116,7 +116,7 @@
 import { computed, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
-import { AS_TYPED, isImeKey, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, isShortcut, vValue } from '../shared/typing'
 import { useOwnValue } from '../shared/useOwnValue'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
@@ -353,7 +353,9 @@ function clear(): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (isImeKey(event)) return
+  // Alt + ↓ 是打開清單的按法（跟瀏覽器的下拉選單一樣），其他快捷鍵交給瀏覽器
+  const opening = event.altKey && event.key === 'ArrowDown'
+  if (isImeKey(event) || (isShortcut(event) && !opening && event.key !== 'Enter')) return
   switch (event.key) {
     case 'ArrowDown':
       event.preventDefault()

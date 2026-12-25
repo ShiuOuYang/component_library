@@ -344,14 +344,15 @@ describe('ControlChart：選取、縮放、異常點跳轉', () => {
     expect(lastOf<[number, number] | null>(w, 'update:range')).toBeNull()
   })
 
-  it('縮放中方向鍵只在範圍內移動；Esc 依序關提示框、清選取、還原縮放', async () => {
+  it('縮放中方向鍵走到範圍外時畫面跟著平移；Esc 依序關提示框、清選取、還原縮放', async () => {
     const w = await mountChart({ zoomable: true, selectable: true, range: [2, 6], selected: 3 })
+    const index = () => (w.emitted('point-hover')!.at(-1)![0] as ControlChartPoint).index
     await svg(w).trigger('keydown', { key: 'End' })
-    expect((w.emitted('point-hover')!.at(-1)![0] as ControlChartPoint).index).toBe(6)
-    await svg(w).trigger('keydown', { key: 'ArrowRight' })
-    expect((w.emitted('point-hover')!.at(-1)![0] as ControlChartPoint).index).toBe(6)
+    expect(index()).toBe(9)
+    expect(lastOf<[number, number]>(w, 'update:range')).toEqual([5, 9])
     await svg(w).trigger('keydown', { key: 'Home' })
-    expect((w.emitted('point-hover')!.at(-1)![0] as ControlChartPoint).index).toBe(2)
+    expect(index()).toBe(0)
+    expect(lastOf<[number, number]>(w, 'update:range')).toEqual([0, 4])
     await svg(w).trigger('keydown', { key: 'Escape' })
     expect(w.emitted('update:selected')).toBeUndefined()
     await svg(w).trigger('keydown', { key: 'Escape' })

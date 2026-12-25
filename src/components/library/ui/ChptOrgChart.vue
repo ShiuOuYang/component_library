@@ -153,7 +153,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { vDisabled } from '../shared/disabled'
-import { AS_TYPED, isImeKey, isInnerKey, vLive } from '../shared/typing'
+import { AS_TYPED, isImeKey, isInnerKey, isShortcut, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { useViewGestures } from '../shared/viewGestures'
 import { clampPan, fitTransform, zoomAt, type ViewTransform } from '../shared/viewTransform'
@@ -491,7 +491,7 @@ const KEYMAP: Record<'vertical' | 'horizontal', Record<string, OrgDirection>> = 
   horizontal: { ArrowLeft: 'parent', ArrowRight: 'child', ArrowUp: 'prev', ArrowDown: 'next', Home: 'first', End: 'last' },
 }
 function onKey(e: KeyboardEvent, id: string): void {
-  if (isInnerKey(e)) return
+  if (isInnerKey(e) || isShortcut(e)) return
   if (e.key === 'Enter') {
     e.preventDefault()
     select(id)

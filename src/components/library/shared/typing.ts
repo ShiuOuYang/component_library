@@ -3,6 +3,7 @@
  *
  * - isImeKey(event)：這一下按鍵是輸入法在用的（選字、確認、取消），不是要送出、選選項或關掉視窗
  * - isInnerKey(event)：這一下按鍵是放在裡面的輸入框、按鈕要用的，外層不要拿去移動、選取
+ * - isShortcut(event)：這一下是瀏覽器、系統的快捷鍵（按著 Ctrl、⌘ 或 Alt），不是要移動、縮放、改內容
  * - v-value：取代輸入框的 :value
  *   - 組字中（還是注音、拼音）不觸發 @input，選好字才觸發一次
  *   - 內容被改寫時（轉大寫、加千分位）游標留在原來的地方，不跳到最後
@@ -47,6 +48,16 @@ export function isInnerKey(event: KeyboardEvent): boolean {
   const hit = event.target.closest(`${FIELD}, ${PRESS}`)
   if (!hit || hit === outer || !outer.contains(hit)) return false
   return !hit.matches(PRESS) || event.key === 'Enter' || event.key === ' '
+}
+
+/**
+ * 按著 Ctrl、⌘ 或 Alt 的是瀏覽器、系統的快捷鍵：上一頁、列印、全選、複製、放大網頁、切換分頁、回到頁首
+ *
+ * 只看 event.key 的話，Ctrl+A 會被當成 a、Alt+← 會被當成 ←：不只瀏覽器的功能沒有反應，還會改到資料。
+ * 用方向鍵、字母、數字、＋－ 操作的元件，最前面先放行（tests/shared/shortcutRules.spec.ts 會檢查）
+ */
+export function isShortcut(event: Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'altKey'>): boolean {
+  return event.ctrlKey || event.metaKey || event.altKey
 }
 
 /** 注音符號與聲調 */

@@ -136,6 +136,7 @@ import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -806,6 +807,7 @@ function focusSlice(key: string | null): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const list = arcs.value
   if (!list.length || !focusable.value) return
   const cur = list.findIndex((a) => a.slice.key === hoverKey.value)

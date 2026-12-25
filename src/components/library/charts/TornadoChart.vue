@@ -240,6 +240,7 @@ import { numberText, ticksFormat } from './utils/numberText'
 import { rowMark, uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { clipText, nameClipper } from '../shared/textClip'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -584,6 +585,7 @@ watch(() => hoverIndex.value !== null && hoverPos.value === null, (gone) => gone
 
 // === 鍵盤 ===
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = shown.value.length
   if (!n) return
   const k = event.key

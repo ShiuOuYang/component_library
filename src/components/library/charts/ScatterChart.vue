@@ -91,7 +91,7 @@
               <circle v-for="i in selection" :key="`s${i}`" :cx="px[i]" :cy="py[i]" :r="dotR + 1.5" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="1" />
             </g>
             <!-- 十字線：從滑過的點畫到兩軸，軸上標出數值 -->
-            <g v-if="hoverIndex >= 0 && props.showCrosshair" pointer-events="none" data-crosshair>
+            <g v-if="hoverIndex >= 0 && props.showCrosshair && !keyArea" pointer-events="none" data-crosshair>
               <line :x1="px[hoverIndex]" :x2="px[hoverIndex]" :y1="py[hoverIndex]" :y2="plotH" stroke-dasharray="3 3" :style="{ stroke: chartTheme.textMuted }" />
               <line x1="0" :x2="px[hoverIndex]" :y1="py[hoverIndex]" :y2="py[hoverIndex]" stroke-dasharray="3 3" :style="{ stroke: chartTheme.textMuted }" />
               <g :transform="`translate(${px[hoverIndex]},${plotH + 2})`" data-crosshair-x>
@@ -105,13 +105,14 @@
             </g>
             <circle v-if="hoverIndex >= 0" :cx="px[hoverIndex]" :cy="py[hoverIndex]" :r="props.pointRadius + 3" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="1.5" data-hover-ring />
             <rect
-              v-if="brush"
-              :x="Math.min(brush.x0, brush.x1)"
-              :y="Math.min(brush.y0, brush.y1)"
-              :width="Math.abs(brush.x1 - brush.x0)"
-              :height="Math.abs(brush.y1 - brush.y0)"
+              v-if="boxView"
+              :x="boxView.x[0]"
+              :y="boxView.y[0]"
+              :width="boxView.x[1] - boxView.x[0]"
+              :height="boxView.y[1] - boxView.y[0]"
               :style="{ fill: chartTheme.accent, fillOpacity: 0.12, stroke: chartTheme.accent }"
               stroke-dasharray="4 3"
+              data-box
             />
             <rect
               x="0"
@@ -145,7 +146,7 @@
         <p class="sr-only" aria-live="polite">{{ liveText }}</p>
       </template>
     </div>
-    <p v-if="selection.length" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" aria-live="polite" data-selected-text>
+    <p v-if="selection.length" class="flex flex-wrap items-center gap-1 text-xs tabular-nums text-content-secondary pointer-coarse:gap-y-2" data-selected-text>
       {{ selectionText }}
       <button
         type="button"
@@ -221,6 +222,7 @@ import { useHoverKey } from './composables/usePresent'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { boxAround, boxStep, isArrow, mouseMoved, stretchBox, type KeyBox, type KeyRun } from './utils/keyBox'
 import { nearestPointIndex, resolveCanvasColor } from './utils/largeData'
 import { DRAWN_DOTS, dotBatches, dotRadius } from './utils/thin'
 import { bandPoints, formatEquation, indicesInRect, linearRegression, predict, type Regression, type ScatterPoint } from './utils/scatter'
@@ -229,6 +231,7 @@ import { estimateTextWidth } from './utils/chartText'
 import { numberText } from './utils/numberText'
 import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ScatterChart —— 散佈圖與迴歸
@@ -241,7 +244,8 @@ import { useLocale } from '../shared/config'
  *     （觸控時上下滑動仍是捲動頁面，左右拖曳才框選）
  *   - 點多於 canvasThreshold 時改畫在 Canvas（10 萬點也順），滑過仍可看單點
  *   - 滑過的點畫十字線、兩軸標出數值（showCrosshair）；tooltip 可用插槽自訂
- *   - 鍵盤：Tab 進圖後方向鍵移到那個方向最近的點、Home / End 最左 / 最右、Enter 等同點擊、Esc 取消；目前的點會念出
+ *   - 鍵盤：Tab 進圖後方向鍵移到那個方向最近的點、Home / End 最左 / 最右、Enter 等同點擊、Esc 取消；目前的點會念出。
+ *     Shift + 方向鍵從目前的點往那個方向框選，馬上往回按就縮回來
  *   - 滑過圖例只亮那一類；點圖例顯示 / 隱藏（v-model:hidden-categories）
  *   - 隱藏的統計表給螢幕閱讀器（各組的 n、迴歸式、R²）
  */
@@ -495,9 +499,8 @@ const selectedSet = computed(() => new Set(selection.value))
 const dimPoint = (i: number) =>
   (selection.value.length > 0 && !selectedSet.value.has(i)) || (legendFocus.value !== null && cols.value.category[i] !== legendFocus.value)
 function clearSelection(): void {
-  if (!selection.value.length) return
-  selection.value = []
-  emit('select', [])
+  endKeyBox()
+  if (selection.value.length) select([])
 }
 /** 認得出同一點的東西 */
 const samePoint = { items: () => props.data, id: (d: ScatterPoint) => d.id ?? d.label, mark: rowMark }
@@ -507,8 +510,9 @@ useItemMoves({
   current: () => heldSelection.value,
   moved: (move) => {
     const was = heldSelection.value
-    selection.value = move(was).filter((i) => i !== null)
-    if (selection.value.length !== was.length) emit('select', selection.value.map((i) => props.data[i]))
+    const rows = move(was).filter((i) => i !== null)
+    if (rows.length === was.length) selection.value = rows
+    else select(rows)
   },
 })
 const selectionText = computed(() => {
@@ -533,7 +537,8 @@ function hitTest(x: number, y: number): number {
   return k < 0 ? -1 : vis[k]
 }
 function onMove(e: MouseEvent): void {
-  if (brush.value) return
+  if (brush.value || (keyArea.value && !mouseMoved(e))) return
+  endKeyBox()
   const p = local(e)
   hoverIndex.value = hitTest(p.x, p.y)
 }
@@ -553,6 +558,7 @@ const { onPointerdown, consumeClick } = usePointerDrag<{ x: number; y: number; l
   threshold: 5,
   start: (e) => {
     if (!props.brushable) return null
+    endKeyBox()
     const p = local(e)
     return { ...p, left: e.clientX - p.x, top: e.clientY - p.y }
   },
@@ -561,17 +567,23 @@ const { onPointerdown, consumeClick } = usePointerDrag<{ x: number; y: number; l
     brush.value = { x0: x, y0: y, x1: Math.min(plotW.value, Math.max(0, e.clientX - left)), y1: Math.min(plotH.value, Math.max(0, e.clientY - top)) }
   },
   end: () => {
-    const b = brush.value
+    const b = boxView.value
     brush.value = null
-    if (!b) return
-    const vis = visible.value
-    const vx = vis.map((i) => px.value[i])
-    const vy = vis.map((i) => py.value[i])
-    selection.value = indicesInRect(vx, vy, b.x0, b.y0, b.x1, b.y1).map((k) => vis[k])
-    emit('select', selection.value.map((i) => props.data[i]))
+    if (b) select(inBox(b))
   },
   cancel: () => (brush.value = null),
 })
+function inBox({ x, y }: KeyBox): number[] {
+  const vis = visible.value
+  const vx = vis.map((i) => px.value[i])
+  const vy = vis.map((i) => py.value[i])
+  return indicesInRect(vx, vy, x[0], y[0], x[1], y[1]).map((k) => vis[k])
+}
+function select(rows: number[]): void {
+  selection.value = rows
+  liveText.value = rows.length ? selectionText.value : ''
+  emit('select', rows.map((i) => props.data[i]))
+}
 function onClick(e: MouseEvent): void {
   if (consumeClick()) return
   const p = local(e)
@@ -619,9 +631,57 @@ function pointSpeech(i: number): string {
   const head = [d.label, d.category].filter(Boolean).join(' · ') || s.point
   return [head, s.tipLine(props.xLabel || 'X', fmtValue(d.x, 'x')), s.tipLine(props.yLabel || 'Y', fmtValue(d.y, 'y'))].join(s.listSep)
 }
+
+// ---- 鍵盤框選 ----
+/** 用鍵盤框的範圍（資料座標）；按了別的鍵、離開、滑鼠移過來就收起，選到的點留著 */
+const keyArea = shallowRef<KeyBox | null>(null)
+let keyRun: KeyRun | null = null
+function endKeyBox(): void {
+  keyArea.value = null
+  keyRun = null
+}
+/** 畫出來的框（像素）：拖曳中的，或用鍵盤框的 */
+const boxView = computed<KeyBox | null>(() => {
+  const b = brush.value
+  if (b) return { x: [Math.min(b.x0, b.x1), Math.max(b.x0, b.x1)], y: [Math.min(b.y0, b.y1), Math.max(b.y0, b.y1)] }
+  const a = keyArea.value
+  return a && { x: [xScale.value(a.x[0]), xScale.value(a.x[1])], y: [yScale.value(a.y[0]), yScale.value(a.y[1])] }
+})
+function extendBox(key: string): void {
+  const now = boxView.value
+  const size = { x: plotW.value, y: plotH.value }
+  // 剛開始的框：剛好圍住目前的點
+  const from = now ?? boxAround(px.value[hoverIndex.value], py.value[hoverIndex.value], dotR.value + 2, size)
+  const next = stretchBox(from, keyRun, key, size, boxStep(size.x, size.y))
+  keyRun = next.run
+  const { x, y } = next.box
+  keyArea.value = { x: [xScale.value.invert(x[0]), xScale.value.invert(x[1])], y: [yScale.value.invert(y[0]), yScale.value.invert(y[1])] }
+  const rows = inBox(next.box)
+  // 一步只會變多或變少：點數一樣就是同一批，不用再通知
+  if (!now || rows.length !== selection.value.length) select(rows)
+}
+
 function onKeydown(e: KeyboardEvent): void {
+  if (isShortcut(e) || e.key === 'Shift') return
   const vis = visible.value
   if (!vis.length) return
+  if (e.shiftKey && isArrow(e.key) && props.brushable && (keyArea.value || hoverIndex.value >= 0)) {
+    e.preventDefault()
+    extendBox(e.key)
+    return
+  }
+  if (keyArea.value) {
+    endKeyBox()
+    // 框好了：Enter 確定、Esc 取消，都還停在原來的點
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+      e.preventDefault()
+      if (e.key === 'Escape') {
+        clearSelection()
+        if (hoverIndex.value >= 0) liveText.value = pointSpeech(hoverIndex.value)
+      }
+      return
+    }
+  }
   let next = hoverIndex.value
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'ArrowDown') next = stepFrom(next, e.key)
   else if (e.key === 'Home' || e.key === 'End') {
@@ -644,6 +704,7 @@ function onKeydown(e: KeyboardEvent): void {
 }
 function onBlur(): void {
   hoverIndex.value = -1
+  endKeyBox()
 }
 watch(hoverIndex, (i) => emit('point-hover', i >= 0 && props.data[i] ? props.data[i] : null))
 // 資料更新後跟著同一點
@@ -668,8 +729,8 @@ const fmtValue = (v: number, axis: 'x' | 'y', digits = 6) => {
   const u = axis === 'x' ? props.xUnit : props.yUnit
   return u ? `${s} ${u}` : s
 }
-/** tooltip slot 的內容 */
-const tooltipData = computed(() => (hoverIndex.value >= 0 && props.data[hoverIndex.value] ? { point: props.data[hoverIndex.value], index: hoverIndex.value } : null))
+/** tooltip slot 的內容；用鍵盤框選時收起，才不會擋住正在框的地方 */
+const tooltipData = computed(() => (hoverIndex.value >= 0 && !keyArea.value && props.data[hoverIndex.value] ? { point: props.data[hoverIndex.value], index: hoverIndex.value } : null))
 /** 十字線的軸上數值 */
 const crossX = computed(() => (hoverIndex.value >= 0 && props.data[hoverIndex.value] ? fmtValue(props.data[hoverIndex.value].x, 'x') : ''))
 const crossY = computed(() => (hoverIndex.value >= 0 && props.data[hoverIndex.value] ? fmtValue(props.data[hoverIndex.value].y, 'y') : ''))
@@ -677,9 +738,8 @@ const crossW = (s: string) => estimateTextWidth(s, 10) + 8
 const vTip = useTooltipFit()
 useKeepFocus()
 const tip = computed(() => {
-  const i = hoverIndex.value
-  if (i < 0 || !props.data[i]) return null
-  const d = props.data[i]
+  if (!tooltipData.value) return null
+  const { index: i, point: d } = tooltipData.value
   const head = [d.label, d.category].filter(Boolean).join(' · ') || i18n.value.scatter.point
   return {
     lines: [head, i18n.value.scatter.tipLine(props.xLabel || 'X', fmtValue(d.x, 'x')), i18n.value.scatter.tipLine(props.yLabel || 'Y', fmtValue(d.y, 'y'))],
@@ -748,7 +808,9 @@ const ariaLabel = computed(() =>
     props.xLabel || 'X',
     props.yLabel || 'Y',
     fits.value.map((f) => `${f.key === ALL ? '' : `${f.key} `}R² ${f.reg.r2.toFixed(2)}`)
-  ) + i18n.value.scatter.keyHint
+  ) +
+  i18n.value.scatter.keyHint +
+  (props.brushable ? i18n.value.chart.clauseSeparator + i18n.value.chart.boxKeys : '')
 )
 
 defineExpose({

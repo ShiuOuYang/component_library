@@ -80,7 +80,11 @@
           <p class="text-sm text-content-secondary mb-4">
             <strong>框選統計：</strong>按住 Shift 拖曳（手機上在全覽時直接用手指左右拖）框出一塊區域，左上角列出框內各狀態的筆數與比例，框外的點淡化——
             例如框住晶圓邊緣，就能看出邊緣的 FAIL 比例比中心高。框選範圍是資料座標，縮放、平移後仍對得上；
-            <code>v-model:selection</code> 可從外部設定。圖可用 Tab 聚焦：方向鍵平移、+ − 縮放、0 重設、Esc 清除框選。
+            <code>v-model:selection</code> 可從外部設定。
+          </p>
+          <p class="text-sm text-content-secondary mb-4">
+            <strong>鍵盤：</strong>Tab 到圖上，方向鍵移動十字線，旁邊有點時顯示它的提示框並念出來，走到邊緣時畫面跟著移；Enter 等同點那一點。
+            Shift + 方向鍵從十字線往那個方向框選，+ − 以十字線為中心縮放、0 重設，Esc 依序收起十字線、清除框選、回到全覽。
           </p>
           <div class="mb-2 flex flex-wrap items-center gap-2 text-xs text-content-secondary" data-doc-selection>
             <ChptButton size="sm" class="is-outline" @click="waferBox = { x: [60000, 100000], y: [-20000, 20000] }">框選右側邊緣</ChptButton>
@@ -221,10 +225,10 @@ const propsRows = [
   { name: 'tickFormat', type: '(v) => string', def: "d3.format(',')", desc: '一般刻度格式' },
   { name: 'pointRadius / pointOpacity', type: 'number', def: '3.5 / 1', desc: '點的大小與不透明度' },
   { name: 'showLegend / showCounts / showGrid', type: 'boolean', def: 'true / false / true', desc: '圖例、圖例筆數、格線' },
-  { name: 'enableZoom', type: 'boolean', def: 'true', desc: '滾輪縮放、拖曳平移、雙擊重設；已在全覽時往外滾會交還給頁面捲動' },
+  { name: 'enableZoom', type: 'boolean', def: 'true', desc: '滾輪縮放、拖曳平移、雙擊重設，鍵盤 + − 縮放、0 重設；已在全覽時往外滾會交還給頁面捲動' },
   { name: 'wheelZoomModifier', type: "'none' | 'ctrl' | 'alt'", def: "'none'", desc: "按住哪個鍵才用滾輪縮放（'ctrl' 也接受 ⌘）" },
   { name: 'maxZoomScale', type: 'number', def: '50', desc: '最大放大倍率' },
-  { name: 'enableBoxSelect', type: 'boolean', def: 'true', desc: 'Shift + 拖曳框選一塊區域，統計框內各狀態筆數（被隱藏的狀態不計）' },
+  { name: 'enableBoxSelect', type: 'boolean', def: 'true', desc: 'Shift + 拖曳或 Shift + 方向鍵框選一塊區域，統計框內各狀態筆數（被隱藏的狀態不計）' },
   { name: 'selection', type: '{ x: [min, max], y: [min, max] } | null', def: 'null', desc: '框選範圍（資料座標；v-model:selection）；縮放、平移後仍對得上' },
   { name: 'dimOpacity', type: 'number', def: '0.2', desc: '有框選時，框外的點淡化到原本不透明度的幾成' },
   { name: 'highlightKey', type: 'string | number | null', def: 'null', desc: '在圖上標出這個鍵的點（例如表格選取的那一列）' },

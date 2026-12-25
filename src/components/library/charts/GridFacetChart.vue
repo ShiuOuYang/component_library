@@ -6,7 +6,8 @@
     :style="[containerStyle, minSize]"
     role="group"
     :aria-label="title || i18n.chart.gridFaceted"
-    @keydown.esc="onEscape"
+    :aria-description="expandedFacet || gridFacets.length < 2 ? undefined : i18n.chart.facetKeys"
+    @keydown="onKeydown"
   >
     <!-- 其他都是絕對定位，不會把外層撐高：容器沒有固定高度時，由它撐出 height -->
     <div v-if="autoResize" class="max-h-full" :style="{ height: `${height}px` }" aria-hidden="true"></div>
@@ -47,7 +48,7 @@
         <button ref="backRef" type="button" class="gf-link touch-target" data-export-ignore data-facet-back @click="setExpanded(null)">{{ i18n.chart.facetBack }}</button>
       </span>
     </div>
-    <p v-if="expandable" class="sr-only" aria-live="polite">{{ liveText }}</p>
+    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
 
     <!-- 容器比格子的最小寬度窄時，在這個框裡左右捲；標題列與重設按鈕在框外，留在原處 -->
     <div
@@ -95,6 +96,8 @@
           :style="getGridCellStyle(facetData.row, facetData.col)"
           role="group"
           :aria-label="`${headerText(xFacetLabel, facetData.xValue)}，${headerText(yFacetLabel, facetData.yValue)}`"
+          @mousedown.capture="tabCell = facetData.id"
+          @keydown.capture="onCellKeydown"
         >
           <div v-if="stat || expandable" class="cell-tools" :style="{ right: `${cellMargin(facetData).right}px` }">
             <span v-if="statTexts.get(facetData.id)" class="cell-stat" :title="statTexts.get(facetData.id)?.title" data-facet-stat>{{ statTexts.get(facetData.id)?.text }}</span>
@@ -131,16 +134,16 @@
             :trigger-lines="cellContent.get(facetData.id)?.triggerLines"
             :enable-brush="enableBrush"
             :brush-mode="brushMode"
-            :show-reset-button="false"
+            :show-reset-button="showResetButton && !hasAnyZoom()"
             :show-grid="showGrid"
             :animation-duration="300"
             :title="''"
             :enable-axis-drag="enableAxisDrag"
             :enable-wheel-zoom="enableWheelZoom"
-            :keyboard="!!expandedFacet"
+            :keyboard="facetData.id === tabId"
             @selection-change="handleSelectionChange($event, facetData.id)"
             @axis-drag="handleAxisDrag($event, facetData.id)"
-            @zoom-reset="handleResetZoom"
+            @zoom-reset="resetByChart"
           >
             <!-- Tooltip 插槽：payload 型別由子元件的 slot 定義推論而來 -->
             <template #tooltip="{ tooltipData, tooltipVisible }">
@@ -196,7 +199,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComputedRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch, type ComputedRef } from 'vue'
 import DualAxisComboChart from './DualAxisComboChart.vue';
 import { useSideScroll } from './composables/useSideScroll'
 import { createYScale } from './composables/useChartScales'
@@ -224,6 +227,7 @@ import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { yAxisTicks, yTickCountFor } from './composables/dualAxis/frameLayout';
 import { domainsOverlap } from './composables/dualAxis/helpers';
+import { CELL_RELAY, type CellRelay } from './composables/faceChart/cellRelay';
 import { useFacetBrush } from './composables/faceChart/useFacetBrush';
 import { useTooltipFit } from './composables/useTooltipFit';
 import { axisSpace, widestTick } from './utils/axisLabels';
@@ -239,7 +243,8 @@ import {
   tooltipRows,
   type FacetStat,
 } from './composables/faceChart/facetHelpers';
-import { isImeKey } from '../shared/typing';
+import { zoomFactor } from './utils/keyZoom';
+import { isImeKey, isShortcut } from '../shared/typing';
 
 /** 欄列的排列：依名稱、摘要由大到小、由小到大 */
 export type GridFacetSort = 'none' | 'desc' | 'asc'
@@ -557,7 +562,9 @@ const sideRoom = computed(() => {
   }
   return { left: room(true), right: room(false) }
 })
-const cellMargin = (f: GridFacet) => withTools(getCellMargin(f.row, f.col, sideRoom.value))
+/** 每格的留白。存起來：換到別格、讀出文字時網格會重新渲染，不要讓每一格都以為留白變了而重畫 */
+const margins = computed(() => new Map(gridFacets.value.map((f) => [f.id, withTools(getCellMargin(f.row, f.col, sideRoom.value))])))
+const cellMargin = (f: GridFacet): ChartMargin => margins.value.get(f.id)!
 
 const cellName = (f: { xValue: unknown; yValue: unknown }): string => `${String(f.xValue)} · ${String(f.yValue)}`
 
@@ -588,13 +595,57 @@ function showCell(id: string | null): void {
   const s = id === null ? undefined : statTexts.value.get(id)
   liveText.value = id === null ? i18n.value.chart.facetAll : s ? i18n.value.chart.titled(expandedName.value, `${s.title} ${s.text}`) : expandedName.value
 }
-/** 放大一格（null 回到全部）；找不到那一格時不動 */
-function onEscape(event: KeyboardEvent): void {
-  if (isImeKey(event)) return
-  if (!props.expandable || expandedLocal.value === null || event.defaultPrevented) return
+
+// ===== 鍵盤 =====
+
+const hasData = (f: GridFacet): boolean => !!cellContent.value.get(f.id)?.layers.some((l) => l.data?.length)
+/** 整個網格是一個 Tab 停駐點：上次停的那一格，裡面的方向鍵是逐點查看，Shift 加方向鍵才是換格 */
+const tabCell = ref<string | null>(null)
+const tabId = computed(() => {
+  const list = gridFacets.value.filter(hasData)
+  return (list.find((f) => f.id === tabCell.value) ?? list[0])?.id ?? null
+})
+const isChart = (target: EventTarget | null): target is HTMLElement => target instanceof HTMLElement && target.matches('.dual-axis-chart')
+
+const STEPS: Record<string, readonly [row: number, col: number]> = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }
+const relay: CellRelay = { x: null, series: -1, moving: false }
+provide(CELL_RELAY, relay)
+/** Shift 加方向鍵：換到隔壁那一格，接著看同一個 X；沒有資料的格子跳過。要比裡面的圖先收到，不然會變成換一點 */
+function onCellKeydown(event: KeyboardEvent): void {
+  const step = STEPS[event.key]
+  if (!step || !event.shiftKey || isImeKey(event) || isShortcut(event) || !isChart(event.target) || expandedFacet.value) return
   event.preventDefault()
-  setExpanded(null)
+  event.stopPropagation()
+  const from = gridFacets.value.find((f) => f.id === tabId.value)
+  if (!from) return
+  const line = gridFacets.value.filter((f) => hasData(f) && (step[0] ? f.col === from.col : f.row === from.row))
+  const ahead = (f: GridFacet) => (f.row - from.row) * step[0] + (f.col - from.col) * step[1]
+  const next = line.filter((f) => ahead(f) > 0).sort((a, b) => ahead(a) - ahead(b))[0]
+  if (!next) return
+  relay.moving = true
+  tabCell.value = next.id
+  void nextTick(() => {
+    relay.moving = false
+    containerRef.value?.querySelector<HTMLElement>('.dual-axis-chart[tabindex="0"]')?.focus()
+  })
 }
+
+/** Esc 一次只收一層：裡面的圖自己的 → 放大的那一格 → 縮放；0 是縮放。這一格沒有放大，是跟著同一欄、同一列的，也一起回到全覽 */
+function onKeydown(event: KeyboardEvent): void {
+  if (isImeKey(event)) return
+  if (event.key === 'Escape') {
+    if (event.defaultPrevented) return
+    if (props.expandable && expandedLocal.value !== null) setExpanded(null)
+    else if (hasAnyZoom()) resetByChart()
+    else return
+    event.preventDefault()
+  } else if (zoomFactor(event.key) === Infinity && !isShortcut(event) && isChart(event.target) && hasAnyZoom()) {
+    resetByChart()
+    liveText.value = i18n.value.chart.zoomedOut
+  }
+}
+
+/** 放大一格（null 回到全部）；找不到那一格時不動 */
 function setExpanded(id: string | null): void {
   if (id === expandedLocal.value || (id !== null && !props.data.some((d) => idOf(d) === id))) return
   const from = expandedLocal.value
@@ -654,6 +705,10 @@ const handleAxisDrag = (event: FacetAxisDragEvent, facetId: string): void => {
 
 const handleResetZoom = (): void => {
   handleReset(emit as unknown as BrushEmit);
+};
+/** 在圖上按 Esc、0，或按它自己的重設鈕：它已經回到全覽了，一起縮放的跟著回去 */
+const resetByChart = (): void => {
+  handleReset(emit as unknown as BrushEmit, false);
 };
 
 // ===== 預設 tooltip =====
@@ -809,6 +864,11 @@ defineExpose({
       box-shadow: inset 0 0 0 1px rgb(var(--t-stroke-medium));
       pointer-events: none;
     }
+  }
+
+  // 🔧 焦點框畫在格子裡面：畫在外面會被隔壁的格子蓋掉，只剩一個角（圖比格子多出框線的寬度，再往內一點）
+  :deep(.dual-axis-chart:focus-visible) {
+    outline-offset: -4px;
   }
 
   // 只在外圍顯示座標軸標籤

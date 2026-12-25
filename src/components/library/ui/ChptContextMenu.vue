@@ -76,6 +76,7 @@ import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import { isTouch, useLongPress } from '../shared/touchDrag'
 import { visibleArea } from '../shared/visibleArea'
+import { isShortcut } from '../shared/typing'
 import type { DropdownItem } from './ChptDropdown.vue'
 
 /**
@@ -309,6 +310,7 @@ function move(li: number, dir: 1 | -1) {
 }
 
 function onMenuKeydown(e: KeyboardEvent, li: number) {
+  if (isShortcut(e)) return
   const level = levels.value[li]
   const ids = enabled(level.items)
   switch (e.key) {

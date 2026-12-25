@@ -118,7 +118,7 @@ import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, vValue } from '../shared/typing'
+import { isImeKey, isShortcut, vValue } from '../shared/typing'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
@@ -393,7 +393,7 @@ function onInputKeydown(event: KeyboardEvent): void {
     event.preventDefault()
     commitDraft()
     close()
-  } else if (event.key === 'ArrowDown') {
+  } else if (event.key === 'ArrowDown' && (event.altKey || !isShortcut(event))) {
     event.preventDefault()
     commitDraft()
     open(true).then(() => {
@@ -419,6 +419,7 @@ async function moveFocus(ci: number, value: number): Promise<void> {
 }
 
 function onPanelKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const target = event.target as HTMLElement
   if (target.getAttribute('role') !== 'option') return
   const ci = focusCol.value

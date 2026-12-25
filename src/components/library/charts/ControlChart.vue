@@ -187,8 +187,10 @@ import { axisRoom, pointTicks } from './utils/axisLabels'
 import type { ChartMargin } from './types/chart.types'
 import { decimalsIn, numberText, ticksFormat } from './utils/numberText'
 import { MANY_DOTS, dotPath, dotRadius, lineRows } from './utils/thin'
+import { slideTo, zoomFactor, zoomItems } from './utils/keyZoom'
 import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { maxOf, minOf } from './utils/extent'
 
 /**
@@ -788,7 +790,8 @@ const ariaSummary = computed(() => {
   const name = props.title || l.controlChart.title(typeLabels.value[0])
   if (!samples.value.length) return l.chart.empty(name)
   const outCount = violations.value.length + secondaryViolations.value.length
-  return l.chart.titled(name, l.controlChart.summary(samples.value.length, fmt(p.limits.cl), fmt(p.limits.ucl), fmt(p.limits.lcl), outCount))
+  const text = l.controlChart.summary(samples.value.length, fmt(p.limits.cl), fmt(p.limits.ucl), fmt(p.limits.lcl), outCount)
+  return l.chart.titled(name, props.zoomable && samples.value.length > 2 ? text + l.chart.clauseSeparator + l.chart.zoomKeys : text)
 })
 
 // === 互動 ===
@@ -896,16 +899,25 @@ function activate(i: number): void {
   if (props.selectable) setSelected(selState.value === i ? null : i)
 }
 
-/** 方向鍵逐點移動（Home／End 跳到頭尾），Enter 等同點擊 */
+/** 方向鍵逐點移動（Home／End 跳到全部的頭尾），Enter 等同點擊；＋ − 縮放、0 看全部 */
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = samples.value.length
   if (!n) return
   const [s0, s1] = visible.value
   let i = hoverIndex.value
-  if (event.key === 'ArrowRight') i = i < 0 ? s0 : Math.min(s1, i + 1)
-  else if (event.key === 'ArrowLeft') i = i < 0 ? s1 : Math.max(s0, i - 1)
-  else if (event.key === 'Home') i = s0
-  else if (event.key === 'End') i = s1
+  const k = props.zoomable && n > 2 ? zoomFactor(event.key) : null
+  if (k !== null) {
+    event.preventDefault()
+    const next = zoomItems([s0, s1], i < 0 ? (s0 + s1) / 2 : i, k, n)
+    if (String(next) !== String(zoomRange.value)) setRange(next)
+    if (i >= 0) showAt(i)
+    return
+  }
+  if (event.key === 'ArrowRight') i = i < 0 ? s0 : Math.min(n - 1, i + 1)
+  else if (event.key === 'ArrowLeft') i = i < 0 ? s1 : Math.max(0, i - 1)
+  else if (event.key === 'Home') i = 0
+  else if (event.key === 'End') i = n - 1
   else if ((event.key === 'Enter' || event.key === ' ') && i >= 0) {
     event.preventDefault()
     activate(i)
@@ -924,6 +936,8 @@ function onKeydown(event: KeyboardEvent): void {
     return
   } else return
   event.preventDefault()
+  // 走到放大的範圍外面：畫面跟著移過去
+  if (i < s0 || i > s1) setRange(slideTo([s0, s1], i, i))
   showAt(i)
 }
 

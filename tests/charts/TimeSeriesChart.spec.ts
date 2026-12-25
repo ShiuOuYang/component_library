@@ -34,7 +34,7 @@ describe('TimeSeriesChart', () => {
     expect(w!.findAll('path[data-area]')).toHaveLength(0)
     expect(w!.findAll('[data-legend-item]')).toHaveLength(2)
     expect(plot().attributes('tabindex')).toBe('0')
-    expect(plot().attributes('aria-label')).toBe('日產量：SMT 1，SMT 2，從 2026-03-01 到 2026-03-06。數值見下方資料表。可用左右鍵逐點查看、上下鍵切換線條，Enter 選取')
+    expect(plot().attributes('aria-label')).toBe('日產量：SMT 1，SMT 2，從 2026-03-01 到 2026-03-06。數值見下方資料表。可用左右鍵逐點查看、上下鍵切換線條，Enter 選取，+ − 縮放、0 重設')
     const rows = w!.findAll('.sr-only tbody tr').map((r) => r.findAll('th, td').map((c) => c.text()))
     expect(rows[1]).toEqual(['2026-03-02', '120 片', '—'])
   })
@@ -157,7 +157,7 @@ describe('TimeSeriesChart', () => {
   it('英文', () => {
     w = mount({ render: () => h(ChptConfigProvider, { locale: enUS }, { default: () => h(TimeSeriesChart, { series: SERIES.slice(0, 1) }) }) })
     expect(w.find('[data-plot]').attributes('aria-label')).toBe(
-      'Time series chart: SMT 1, from 2026-03-01 to 2026-03-06. Values are in the table below. Use left/right arrow keys to step through points, up/down to switch lines, Enter to select',
+      'Time series chart: SMT 1, from 2026-03-01 to 2026-03-06. Values are in the table below. Use left/right arrow keys to step through points, up/down to switch lines, Enter to select, + / − zooms, 0 resets',
     )
   })
 })

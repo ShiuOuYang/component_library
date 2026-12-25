@@ -246,6 +246,7 @@ import { insideNames } from './utils/chartText'
 import { lineBalanceMax, lineBalanceSummary, moveElement, stationLoads, type LbElement, type LbStation, type LbStationLoad } from './utils/lineBalance'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * LineBalanceChart —— 線平衡圖（山積圖 / Yamazumi）
@@ -524,6 +525,7 @@ function focusSeg(id: string): void {
   void nextTick(() => segEls.get(id)?.focus())
 }
 function onKeydown(e: KeyboardEvent, el: LbElement): void {
+  if (isShortcut(e)) return
   const stIds = props.stations.map((s) => s.id)
   // 拿起中：← → 換站、Enter / 空白放下、Esc 取消
   if (grabbedId.value === el.id) {
@@ -643,6 +645,7 @@ const { onPointerdown: onTaktPointerDown } = usePointerDrag<{ before: number }>(
   },
 })
 function onTaktKeydown(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const cur = taktValue.value
   if (cur === null) return
   const big = props.taktStep * 10

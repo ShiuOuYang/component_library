@@ -120,6 +120,7 @@ import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vStayInView } from '../shared/stayInView'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ChptCascader（CHPT 主題） - 級聯選擇
@@ -394,6 +395,8 @@ function onOptionHover(level: number, index: number): void {
 // ---- 鍵盤 ----
 
 function onTriggerKeydown(event: KeyboardEvent): void {
+  // Alt + ↓ 也是打開清單的按法（跟瀏覽器的下拉選單一樣）
+  if (isShortcut(event) && !event.altKey) return
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
     open()
@@ -409,6 +412,7 @@ function moveWithin(dir: 1 | -1): void {
 }
 
 function onPanelKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const level = focusLevel.value
   switch (event.key) {
     case 'ArrowDown':

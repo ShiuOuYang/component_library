@@ -206,6 +206,7 @@ import { uniqueKeys, type ItemMover } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { extentOf, maxOf } from './utils/extent'
 import { SOLID_SELECTED } from '../shared/toggleClasses'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ProbabilityPlot —— 機率圖（常態 / 對數常態 / Weibull）
@@ -629,6 +630,7 @@ const specTexts = computed(() => {
 /** 鍵盤：← → 逐點、↑ ↓ 換組、Shift + ↑ ↓ 移動百分位線、Enter 選取、Esc 依序關提示、清選取、清百分位線 */
 const PROBE_LADDER = [0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99]
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   if (!fits.value.length) return
   const k = event.key
   if (event.shiftKey && (k === 'ArrowUp' || k === 'ArrowDown')) {

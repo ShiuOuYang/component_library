@@ -338,6 +338,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { analyzeGage, outsideFraction, type GageCell, type GageComponent, type GageResult, type GageRow } from './utils/gageRR'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
+import { isShortcut } from '../shared/typing'
 import { bandNameAttrs, bandNames, axisRoom, pointTicks, strongTicks } from './utils/axisLabels'
 import { numberText, ticksFormat } from './utils/numberText'
 import { maxOf, minOf } from './utils/extent'
@@ -830,6 +831,7 @@ function onPanelFocus(pk: GagePanel, e: FocusEvent): void {
   if (isKeyboardFocus(e)) goTo(pk, markAt(pk))
 }
 function onPanelKey(pk: GagePanel, e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const at = markAt(pk)
   const n = marks.value[pk].length
   if (e.key === 'Enter' || e.key === ' ') {

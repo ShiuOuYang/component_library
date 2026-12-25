@@ -273,6 +273,7 @@ import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { nameClipper } from '../shared/textClip'
+import { isShortcut } from '../shared/typing'
 import { maxOf, minOf } from './utils/extent'
 
 /**
@@ -689,6 +690,7 @@ const stationPanel = computed(() => {
 })
 
 function onKeydown(e: KeyboardEvent, scene: Scene): void {
+  if (isShortcut(e)) return
   const list = scene.stations
   if (!list.length) return
   const curIdx = hover.value?.scene === scene.key && hover.value.kind === 'station' ? list.findIndex((x) => x.id === hover.value!.key) : list.findIndex((x) => x.id === selStation.value)

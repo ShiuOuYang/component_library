@@ -18,7 +18,7 @@
         <code>readout</code> 直接在每個分面寫出那一天的數字；<code>pinnable</code> 點一下釘選，再滑過別天就顯示差多少。
         <code>events</code> 的標籤可以點：比較事件前後各幾天的平均，遇到下一個事件就停。
         沒有滑過時寫的是目前範圍的 <code>stat</code>（這裡是平均），框選縮放後跟著重算。
-        <code>expandable</code> 點左側標題放大那一格。鍵盤：Tab 到圖上，← → 逐天、Enter 釘選、n / p 切換事件、Esc 取消。
+        <code>expandable</code> 點左側標題放大那一格。鍵盤：Tab 到圖上，← → 逐天、+ − 以那一天為中心縮放、0 還原、Enter 釘選、n / p 切換事件、Esc 取消。
       </p>
 
       <div class="mb-3 flex flex-wrap items-center gap-4">
@@ -68,6 +68,7 @@
         <strong>使用時機：</strong>兩個維度交叉比較（廠區 × 產線、機台 × 班別）。每一格是一張小圖，表頭在上方與左側。
         <code>stat</code> 在每格右上角寫合計或平均，<code>sortable</code> 依它排列欄與列；
         <code>expandable</code> 可以把一格放大到整張圖，用 ‹ › 換到隔壁、Esc 回到全部。
+        鍵盤：整張圖按一次 Tab 就到，← → 看這一格的每個 X；<strong>Shift + 方向鍵</strong>換到隔壁那一格，停在同一個 X、同一條線，直接比較兩格同一週的數字；+ − 縮放、0 還原。
       </p>
 
       <div class="mb-3 flex flex-wrap items-center gap-4">
@@ -229,7 +230,7 @@ const facetedBaseProps = [
   { name: 'xScaleType / xDomain', type: 'XScaleType / XDomain | null', def: "'time' / null", desc: '共用 X 軸的比例尺與全覽時的範圍；不給時取所有分面資料的聯集' },
   { name: 'xAxisFormat / xAxisLabelRotate', type: '(v) => string / number', def: 'null / -45', desc: 'X 軸刻度格式與旋轉角度' },
   { name: 'enableBrush / brushMode', type: "boolean / 'x' | 'xy' | 'none'", def: "true / 'x'", desc: '框選縮放' },
-  { name: 'syncBrush', type: 'boolean', def: 'true', desc: '框選、拖曳、滾輪縮放 X 軸時同步到所有分面，各格的 Y 軸也依範圍內的資料重算；readout、pinnable、events、zoom 需要它' },
+  { name: 'syncBrush', type: 'boolean', def: 'true', desc: '框選、拖曳、滾輪縮放 X 軸時同步到所有分面，各格的 Y 軸也依範圍內的資料重算；readout、pinnable、events、zoom 需要它。設為 false 時各格自己縮放，右上角各有自己的「重設縮放」' },
   { name: 'enableAxisDragging', type: 'boolean', def: 'false', desc: '拖曳座標軸平移' },
   { name: 'enableWheelZoom', type: 'boolean', def: 'false', desc: '滾輪縮放：X 同步到所有分面，Y 只縮放游標所在的那一格；預設關閉，分面圖通常很高，滾輪應該捲動頁面' },
   { name: 'showResetButton', type: 'boolean', def: 'true', desc: '縮放後顯示「重設縮放」' },
@@ -317,7 +318,7 @@ const gridBaseProps = [
   { name: 'sortable / sort', type: "boolean / 'none' | 'desc' | 'asc'", def: "false / 'none'", desc: '欄與列依摘要排列的選單（v-model:sort，需要 stat）；一欄有好幾格時取平均' },
   { name: 'expandable / expanded', type: 'boolean / string | null', def: 'false / null', desc: '每格可以放大到整張圖；expanded 是放大的那一格（v-model:expanded），格式為「欄值-列值」，例如 FAB-A-L1' },
   { name: 'enableBrush / brushMode', type: "boolean / 'x' | 'xy' | 'none'", def: "true / 'xy'", desc: '框選縮放' },
-  { name: 'syncMode', type: "'all' | 'row' | 'col' | 'both' | 'none'", def: "'both'", desc: '框選後怎麼同步：全部、同列共用 Y、同欄共用 X、兩者、或各自獨立' },
+  { name: 'syncMode', type: "'all' | 'row' | 'col' | 'both' | 'none'", def: "'both'", desc: '框選後怎麼同步：全部、同列共用 Y、同欄共用 X、兩者、或各自獨立（各格有自己的「重設縮放」）' },
   { name: 'enableAxisDrag', type: 'boolean', def: 'false', desc: '拖曳座標軸平移' },
   { name: 'enableWheelZoom', type: 'boolean', def: 'false', desc: '滾輪縮放（各格獨立）；預設關閉，滾輪預設捲動頁面' },
   { name: 'showResetButton', type: 'boolean', def: 'true', desc: '縮放後顯示「重設縮放」' },

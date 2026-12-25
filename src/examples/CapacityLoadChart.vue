@@ -126,6 +126,7 @@ import { useExampleLocale as useLocale } from '@/examples/locale'
 import { clipText } from '@/components/library/shared/textClip'
 import { SEGMENT_BUTTON as SEG } from '@/components/library/shared/toggleClasses'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { isShortcut } from '@/components/library/shared/typing'
 
 /**
  * CapacityLoadChart —— 產能負荷圖
@@ -268,6 +269,7 @@ function onFocus(i: number) {
   focused.value = true
 }
 function onKey(e: KeyboardEvent) {
+  if (isShortcut(e)) return
   const n = loads.value.length
   let j = focusIndex.value
   if (e.key === 'ArrowRight') j = Math.min(n - 1, j + 1)

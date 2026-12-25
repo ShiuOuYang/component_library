@@ -80,6 +80,7 @@ import ChptDropdown, { type DropdownItem } from './ChptDropdown.vue'
 import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ChptToolbar（CHPT 主題） - 響應式工具列
@@ -268,6 +269,7 @@ function focusSlot(i: number): void {
 
 function onKeydown(event: KeyboardEvent): void {
   // 「更多」選單裡的按鍵（方向鍵、Home / End）歸選單處理
+  if (isShortcut(event)) return
   if ((event.target as HTMLElement).closest('[role="menu"]')) return
   const slots = enabledSlots.value
   if (!slots.length) return

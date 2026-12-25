@@ -13,10 +13,8 @@ import { uniqueKeys } from '../../utils/trackItems'
 import { isBandScale } from '../../types/chart.types'
 import { keepFocus } from '../useKeepFocus'
 import type { DualAxisContext } from './context'
-import { LEGEND_BOX, LEGEND_FONT, LEGEND_SYMBOL, continuousTickText, yAxisTicks } from './frameLayout'
+import { LEGEND_BOX, LEGEND_FONT, LEGEND_SYMBOL, TITLE_FONT, continuousTickText, yAxisTicks } from './frameLayout'
 
-/** 標題文字大小（text-xl） */
-const TITLE_FONT = 20
 /** 軸標題文字大小 */
 const AXIS_TITLE_FONT = 12
 

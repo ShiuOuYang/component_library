@@ -94,7 +94,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
-import { isImeKey, isInnerKey } from '../shared/typing'
+import { isImeKey, isInnerKey, isShortcut } from '../shared/typing'
 
 defineOptions({ name: 'ChptMasterDetail' })
 
@@ -249,7 +249,7 @@ function moveTo(i: number): void {
 }
 
 function onListKeydown(e: KeyboardEvent): void {
-  if (isInnerKey(e)) return
+  if (isInnerKey(e) || isShortcut(e)) return
   const i = focusIndex.value
   switch (e.key) {
     case 'ArrowDown':

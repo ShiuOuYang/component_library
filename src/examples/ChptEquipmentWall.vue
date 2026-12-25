@@ -109,7 +109,7 @@
 
 <script setup lang="ts">
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { AS_TYPED, isInnerKey, vLive } from '@/components/library/shared/typing'
+import { AS_TYPED, isInnerKey, isShortcut, vLive } from '@/components/library/shared/typing'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import {
   EQUIPMENT_STATUSES,
@@ -295,7 +295,7 @@ watch(
 )
 
 function onCardKeydown(event: KeyboardEvent, item: EquipmentItem): void {
-  if (isInnerKey(event)) return
+  if (isInnerKey(event) || isShortcut(event)) return
   const dirs: Record<string, 'left' | 'right' | 'up' | 'down'> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }
   const list = flat.value
   const index = list.findIndex((it) => it.id === item.id)

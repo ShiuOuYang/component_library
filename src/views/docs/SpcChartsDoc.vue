@@ -75,7 +75,7 @@
           <p class="text-sm text-content-secondary mb-4">
             <code>selectable</code>：點一點選取（<code>v-model:selected</code>），上方工具列顯示它的數值與觸發的規則，‹ › 在異常點之間跳轉（鍵盤 n / p）。
             <code>zoomable</code>：在圖上<strong>左右拖曳</strong>放大一段（<code>v-model:range</code>），界限仍以全部資料計算；縮放中跳到範圍外的異常點，範圍會跟著平移。
-            Esc 依序關提示框、清選取、還原縮放。
+            鍵盤：+ − 以目前這一點為中心縮放、0 還原，← → 走到看得到的範圍外時跟著平移，Home／End 是全部資料的第一點與最後一點；Esc 依序關提示框、清選取、還原縮放。
           </p>
           <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
             <div style="height: 440px">
@@ -387,7 +387,7 @@ const ccProps = [
   { name: 'title / emptyText', type: 'string', def: "'' / '沒有資料'", desc: '標題、沒有資料時的提示' },
   { name: 'enableTooltip', type: 'boolean', def: 'true', desc: '滑過或方向鍵選到點時顯示提示框（數值、副圖值、界限、觸發的規則）' },
   { name: 'selectable / selected', type: 'boolean / number | null', def: 'false / null', desc: '點一點選取（v-model:selected，索引）；工具列顯示選取的點與異常點跳轉（‹ ›、鍵盤 n / p）' },
-  { name: 'zoomable / range', type: 'boolean / [number, number] | null', def: 'false / null', desc: '左右拖曳放大一段（v-model:range，索引範圍）；界限仍以全部資料計算' },
+  { name: 'zoomable / range', type: 'boolean / [number, number] | null', def: 'false / null', desc: '左右拖曳或鍵盤 + − 放大一段、0 還原（v-model:range，索引範圍）；界限仍以全部資料計算' },
   { name: 'customRenderers', type: '{ tooltip? }', def: '{}', desc: 'tooltip(point) 回傳每行文字' },
   { name: 'width / height / autoResize', type: 'number / boolean', def: '800 / 440 / false', desc: 'autoResize 時跟著容器；容器沒有固定高度時用 height' },
   { name: 'margin / debounceDelay', type: 'Partial<ChartMargin> / number', def: '自動 / 150', desc: '四周留白，可以只給其中幾邊；沒給時上 20、下 28，左右照刻度與界限數值的長度（至少 56、84）。autoResize 的重畫延遲（ms）' },
@@ -400,7 +400,7 @@ const exploreCode = `<ControlChart
   v-model:range="range"         // 縮放範圍 [起, 迄]（索引），null = 全部
   :data="data"
   :selectable="true"            // 點選、異常點跳轉（‹ › 或 n / p）
-  :zoomable="true"              // 左右拖曳放大
+  :zoomable="true"              // 左右拖曳、鍵盤 + − 放大
 />`
 
 const ccEvents = [

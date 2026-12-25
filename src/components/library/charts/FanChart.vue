@@ -218,6 +218,7 @@ import { DEFAULT_FAN_BANDS, fanCoverage, fanDomain, fanOutside, fanPeriods, fanS
 import { numberText, ticksFormat } from './utils/numberText'
 import { MANY_DOTS, dotPath, dotRadius, lineRows } from './utils/thin'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * FanChart —— 分位數帶狀圖
@@ -605,6 +606,7 @@ function toggleSelect(i: number): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = periods.value.length
   if (!n) return
   const k = event.key
@@ -627,7 +629,7 @@ function onKeydown(event: KeyboardEvent): void {
     show(next)
     return
   }
-  if ((k === 'n' || k === 'p') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+  if (k === 'n' || k === 'p') {
     if (!outside.value.length) return
     event.preventDefault()
     jumpOutside(k === 'n' ? 1 : -1)

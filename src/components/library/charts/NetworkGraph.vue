@@ -32,6 +32,21 @@
           @keydown.enter.prevent="!isImeKey($event) && matches[0] && goToMatch(matches[0])"
           @keydown.esc="onSearchEscape"
         />
+        <!-- 打開後依序點起點、終點，不用按住 Shift（手指也能用） -->
+        <button
+          v-if="graph.links.length"
+          type="button"
+          :class="iconBtn"
+          class="aria-pressed:bg-accent-subtle aria-pressed:text-accent-on-subtle"
+          :aria-pressed="finding"
+          :aria-label="i18n.network.findPath"
+          :title="i18n.network.findPath"
+          data-export-ignore
+          data-find-path
+          @click="toggleFinding"
+        >
+          <span class="material-symbols-outlined text-base" aria-hidden="true">route</span>
+        </button>
         <button v-for="b in zoomButtons" :key="b.icon" type="button" :class="iconBtn" :aria-label="b.label" data-export-ignore @click="b.run()">
           <span class="material-symbols-outlined text-base" aria-hidden="true">{{ b.icon }}</span>
         </button>
@@ -68,7 +83,7 @@
           class="block touch-pinch-zoom select-none"
           :class="[dragging ? 'cursor-grabbing' : 'cursor-grab', { 'touch-pan-y': !userView }]"
           role="group"
-          :aria-label="ariaLabel"
+          :aria-label="svgLabel"
           @pointerdown="onPointerdown"
           @wheel="onWheel"
         >
@@ -180,6 +195,7 @@
       </template>
     </div>
     <p v-if="pathInfo" class="text-xs text-content-secondary" data-path>{{ pathInfo }}</p>
+    <p v-else-if="finding" class="text-xs text-content-secondary" data-export-ignore data-path-hint>{{ findHint }}</p>
 
     <!-- 搜尋結果：點一筆選取並移到畫面中央 -->
     <div v-if="query.trim()" class="flex flex-col gap-1 text-xs" data-match-panel>
@@ -224,7 +240,8 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
-import { AS_TYPED, isImeKey, vValue } from '../shared/typing'
+import { zoomFactor } from './utils/keyZoom'
+import { AS_TYPED, isImeKey, isShortcut, vValue } from '../shared/typing'
 import * as d3 from 'd3'
 import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
@@ -264,7 +281,7 @@ import { useLocale } from '../shared/config'
  * 用途：設備與子系統的相依關係、物料共用、人員協作、警報之間的關聯。節點大小 = 數值（或連線數）、
  * 線寬 = 權重、顏色 = 群組（同群組會聚在一起）。
  *
- * - 滑過 / 點選節點：高亮它與相鄰節點、其他淡化；點選後 Shift + 點另一個節點：顯示兩者間最短路徑
+ * - 滑過 / 點選節點：高亮它與相鄰節點、其他淡化；點選後 Shift + 點另一個節點，或打開「找最短路徑」依序點兩個節點：顯示兩者間最短路徑
  * - 拖曳節點：鄰居跟著調整，放開後釘住（雙擊放開）；拖曳空白處平移、Ctrl + 滾輪縮放、按鈕放大縮小與全覽
  * - 點圖例隱藏某個群組；節點多時（canvasThreshold）改用 Canvas 繪製
  * - 鍵盤：Tab 進入後方向鍵依連線數順序移動、Enter 選取、Escape 取消、Alt + 方向鍵搬動節點（加 Shift 一次多搬一點）、
@@ -429,12 +446,14 @@ function settleFresh(s: NonNullable<typeof sim>, g: NetworkGraphData, kept: Netw
   s.alpha(1).tick(Math.min(120, props.iterations))
   for (const { n, fx, fy } of pins) Object.assign(n, { fx, fy, vx: 0, vy: 0 })
 }
-/** 高亮的路徑斷了（少了節點或連線）：重找一次 */
+/** 高亮的路徑斷了（少了節點或連線），或原本沒有路徑：重找一次 */
 function checkPath(g: NetworkGraphData): void {
   const p = pathIds.value
-  if (!p || p.every((id, i) => (i ? g.neighbors.get(p[i - 1])?.has(id) : g.byId.has(id)))) return
-  pathIds.value = shortestPath(g, p[0], p[p.length - 1])
-  emit('path', pathIds.value)
+  if (!pathEnds.value || p?.every((id, i) => (i ? g.neighbors.get(p[i - 1])?.has(id) : g.byId.has(id)))) return
+  const found = shortestPath(g, ...pathEnds.value)
+  if (!p && !found) return
+  pathIds.value = found
+  emit('path', found)
 }
 onBeforeUnmount(() => sim?.stop())
 
@@ -533,6 +552,13 @@ function goToMatch(n: NetworkNode): void {
 }
 
 const pathIds = ref<string[] | null>(null)
+/** 找的是哪兩個節點之間的路徑 */
+const pathEnds = shallowRef<[string, string] | null>(null)
+function findPath(from: string, to: string): string[] | null {
+  pathEnds.value = [from, to]
+  pathIds.value = shortestPath(graph.value, from, to)
+  return pathIds.value
+}
 const pathSet = computed(() => (pathIds.value ? new Set(pathIds.value) : null))
 const pathLinks = computed(() => {
   const p = pathIds.value
@@ -628,6 +654,8 @@ function nodeLines(n: NetworkNode): string[] {
 }
 const nodeAria = (n: NetworkNode) => [...nodeLines(n), ...(n.fx != null ? [i18n.value.network.pinned] : [])].join(i18n.value.network.separator)
 const ariaLabel = computed(() => i18n.value.network.ariaLabel(props.title || i18n.value.network.title, graph.value.nodes.length, graph.value.links.length))
+/** 節點可以用鍵盤走的那一種（沒有太多節點） */
+const svgLabel = computed(() => ariaLabel.value + i18n.value.chart.clauseSeparator + i18n.value.chart.zoomKeys)
 const vTip = useTooltipFit()
 /** 給螢幕閱讀器的表格 */
 const { list: tableRows, note: tableNote } = useTableRows(() => graph.value.links)
@@ -642,8 +670,9 @@ const tip = computed(() => {
 })
 const pathInfo = computed(() => {
   const p = pathIds.value
-  if (!p) return ''
   const s = i18n.value.network
+  // 🔧 沒有路徑時畫面上原本什麼都沒有，像是沒點到
+  if (!p) return pathEnds.value?.every((id) => graph.value.byId.has(id)) ? s.noPath : ''
   return s.pathText(p.map((id) => graph.value.byId.get(id)?.label ?? id).join(' → '), p.length - 1)
 })
 
@@ -747,17 +776,28 @@ function unpin(n: NetworkNode): void {
 // ---- 選取與路徑 ----
 function select(id: string | null): void {
   selectedId.value = id
-  pathIds.value = null
+  pathIds.value = pathEnds.value = null
   emit('update:selected', id)
 }
+/** 找最短路徑：打開時點節點就等於按住 Shift 點 */
+const finding = ref(false)
+/** 下一步要點什麼 */
+const findHint = computed(() => {
+  const from = selectedId.value === null ? undefined : graph.value.byId.get(selectedId.value)
+  return from ? i18n.value.network.pathEnd(from.label) : i18n.value.network.pathStart
+})
+function toggleFinding(): void {
+  finding.value = !finding.value
+  if (finding.value) announcement.value = pathInfo.value || findHint.value
+}
 function activate(n: NetworkNode, shift: boolean): void {
-  if (shift && selectedId.value && selectedId.value !== n.id) {
-    pathIds.value = shortestPath(graph.value, selectedId.value, n.id)
-    emit('path', pathIds.value)
-    announcement.value = pathInfo.value || i18n.value.network.noPath
+  if ((shift || finding.value) && selectedId.value && selectedId.value !== n.id) {
+    emit('path', findPath(selectedId.value, n.id))
+    announcement.value = pathInfo.value
     return
   }
   select(selectedId.value === n.id ? null : n.id)
+  if (finding.value) announcement.value = findHint.value
   emit('node-click', { id: n.id, label: n.label, group: n.group, value: n.value, degree: n.degree })
 }
 function onNodeClick(e: MouseEvent, n: NetworkNode): void {
@@ -890,9 +930,19 @@ function nudge(n: NetworkNode, [dx, dy]: [number, number], px: number): void {
   announcement.value = nodeAria(n)
 }
 function onNodeKey(e: KeyboardEvent, n: NetworkNode): void {
-  if (e.altKey && MOVES[e.key]) {
+  if (e.altKey && !e.ctrlKey && !e.metaKey && MOVES[e.key]) {
     e.preventDefault()
     nudge(n, MOVES[e.key], e.shiftKey ? 50 : 10)
+    return
+  }
+  if (isShortcut(e)) return
+  const zoom = zoomFactor(e.key)
+  if (zoom !== null) {
+    e.preventDefault()
+    // 以這個節點為中心：縮放後它還在原來的位置
+    if (Number.isFinite(zoom)) zoomBy(1 / zoom, n.x * view.value.k + view.value.x, n.y * view.value.k + view.value.y)
+    else fit()
+    announcement.value = Number.isFinite(zoom) ? `${Math.round(view.value.k * 100)}%` : i18n.value.chart.zoomedOut
     return
   }
   if ((e.key === 'Delete' || e.key === 'Backspace') && n.fx != null) {
@@ -913,9 +963,10 @@ function onNodeKey(e: KeyboardEvent, n: NetworkNode): void {
     activate(n, e.shiftKey)
     return
   } else if (e.key === 'Escape') {
-    if (selectedId.value === null && !pathIds.value) return
+    if (selectedId.value !== null || pathEnds.value) select(null)
+    else if (finding.value) finding.value = false
+    else return
     e.preventDefault()
-    select(null)
     return
   } else return
   e.preventDefault()
@@ -939,10 +990,7 @@ defineExpose({
   /** 放大（> 1）或縮小（< 1） */
   zoomBy,
   /** 兩個節點間最短路徑並高亮；不連通時回傳 null */
-  showPath: (from: string, to: string) => {
-    pathIds.value = shortestPath(graph.value, from, to)
-    return pathIds.value
-  },
+  showPath: findPath,
   /** 重新排版（清掉釘住的位置） */
   relayout: () => {
     placed = new Map()

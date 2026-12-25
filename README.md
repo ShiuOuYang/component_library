@@ -236,6 +236,15 @@ src/views/docs/      組件文檔站（/docs 子頁）
 
 寫法見 [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) 的「鍵盤與焦點」；`tests/shared/keyOnlyRules.spec.ts` 會檢查。
 
+### 瀏覽器的快捷鍵照常能用
+
+只看 `event.key` 的話，全選（Ctrl + A）會被當成 a、上一頁（Alt + ←）會被當成 ←：不只瀏覽器的功能沒有反應，還會改到資料。元件一律：
+
+- 用方向鍵、字母、數字、＋－ 操作的，按鍵處理最前面先寫 `if (isShortcut(event)) return`；樣板裡寫 `@keydown.left` 這類的加 `.exact`
+- 圖表能縮放的，鍵盤一律 ＋－ 縮放、0 看全部（`charts/utils/keyZoom.ts`）；能框選的是 Shift + 方向鍵（`charts/utils/keyBox.ts`），而且要在畫面上或 `aria-label` 裡寫出來
+
+`tests/shared/shortcutRules.spec.ts` 會檢查；圖表另外由 `tests/charts/shortcuts.spec.ts` 把常用的快捷鍵在每一張圖上按一遍。
+
 ---
 
 ## 測試
