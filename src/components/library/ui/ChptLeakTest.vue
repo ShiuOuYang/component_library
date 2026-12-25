@@ -15,7 +15,7 @@
         </div>
 
         <div class="flex flex-col gap-2 rounded-lg border border-stroke-light bg-surface-primary p-3">
-          <ChptInput v-model="serial" size="sm" full-width :label="t.serial" :placeholder="t.serialPh" :disabled="disabled" data-lk-serial />
+          <ChptInput v-model="serial" code size="sm" full-width :label="t.serial" :placeholder="t.serialPh" :disabled="disabled" data-lk-serial />
           <div class="grid grid-cols-2 gap-2">
             <ChptInputNumber v-model="p1" :label="t.p1" unit="kPa" :step="0.001" :controls="false" size="sm" full-width :disabled="disabled" data-lk-p1 />
             <ChptInputNumber v-model="p2" :label="t.p2" unit="kPa" :step="0.001" :controls="false" size="sm" full-width :invalid="result ? result.verdict !== 'pass' : false" :disabled="disabled" data-lk-p2 />

@@ -20,7 +20,7 @@
               :disabled="disabled"
               data-ins-voltage
             />
-            <ChptInputNumber v-model="vals.temp" :label="t.temp" unit="°C" :step="0.1" :controls="false" size="sm" full-width :disabled="disabled" data-ins-reading="temp" />
+            <ChptInputNumber v-model="vals.temp" signed :label="t.temp" unit="°C" :step="0.1" :controls="false" size="sm" full-width :disabled="disabled" data-ins-reading="temp" />
           </div>
           <span v-if="eq" class="text-xs text-content-secondary" data-ins-voltage-hint>{{ t.testVoltageHint(range[0], range[1]) }}</span>
           <div class="grid grid-cols-3 gap-2">

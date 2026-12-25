@@ -158,6 +158,7 @@
 
         <!-- 行內編輯 -->
         <input
+          enterkeyhint="done"
           v-if="editing"
           ref="editorRef"
           v-live

@@ -7,7 +7,7 @@
 
     <form v-if="!disabled" class="grid items-end gap-2 rounded-lg border border-stroke-light bg-surface-secondary p-3 grid-cols-1 sm:grid-cols-[1.4fr_1fr_1fr_auto]" :aria-label="t.start" data-fw-form @submit.prevent="start()">
       <ChptInput v-model="draft.location" size="sm" full-width :label="t.location" :placeholder="t.locationPh" data-fw-location />
-      <ChptInput v-model="draft.permit" size="sm" full-width :label="t.permit" :placeholder="t.permitPh" data-fw-permit />
+      <ChptInput v-model="draft.permit" code size="sm" full-width :label="t.permit" :placeholder="t.permitPh" data-fw-permit />
       <ChptInput v-model="draft.watcher" size="sm" full-width :label="t.watcher" :placeholder="t.watcherPh" data-fw-watcher />
       <ChptButton type="submit" size="sm" color="primary" icon="local_fire_department" data-fw-start>{{ t.start }}</ChptButton>
     </form>

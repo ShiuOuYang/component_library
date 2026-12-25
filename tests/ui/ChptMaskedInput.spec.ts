@@ -282,4 +282,13 @@ describe('ChptMaskedInput', () => {
     await w.find('input').trigger('scroll')
     expect((w.find('[data-ghost]').element as HTMLElement).scrollLeft).toBe(input().scrollLeft)
   })
+
+  it('接了 @enter 時手機鍵盤送出 Enter，不換成「下一個」', () => {
+    const w = mount(ChptMaskedInput, { props: { mask: '####' } })
+    mounted.push(w)
+    expect(w.find('input').attributes('enterkeyhint')).toBeUndefined()
+    const listening = mount(ChptMaskedInput, { props: { mask: '####', onEnter: () => {} } })
+    mounted.push(listening)
+    expect(listening.find('input').attributes('enterkeyhint')).toBe('enter')
+  })
 })

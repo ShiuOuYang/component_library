@@ -88,6 +88,7 @@
                 :model-value="model[item.id]?.value ?? null"
                 :label="item.unit ? `${t.checklist.value} (${item.unit})` : t.checklist.value"
                 :precision="item.precision"
+                :signed="(item.lsl ?? 0) < 0"
                 :controls="false"
                 :readonly="props.readonly"
                 :disabled="props.disabled"

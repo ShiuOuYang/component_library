@@ -10,6 +10,7 @@
           v-live
           v-model="query"
           type="search"
+          v-bind="AS_TYPED"
           :placeholder="t.fmea.search"
           class="h-control-sm w-56 max-w-full rounded-md border border-stroke-default bg-surface-primary pl-8 pr-2 text-sm text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         />
@@ -324,7 +325,7 @@
  * 可依 AP 篩選、依 AP / RPN / 嚴重度排序、搜尋；匯出 CSV。v-model 是 FmeaRow[]。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId } from 'vue'
-import { vLive, vValue } from '@/components/library/shared/typing'
+import { AS_TYPED, vLive, vValue } from '@/components/library/shared/typing'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { csvBlob, downloadBlob, type CsvColumn } from '@/components/library/charts/utils/chartExport'

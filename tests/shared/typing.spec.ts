@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createSSRApp, defineComponent, h, nextTick, vModelText, withDirectives, type PropType } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { isImeKey, isInnerKey, vLive, vValue } from '@/components/library/shared/typing'
+import { AS_TYPED, isImeKey, isInnerKey, plainNumber, useEnterHint, useNumberKeyboard, vLive, vValue } from '@/components/library/shared/typing'
 import { commit, compose, imeKey, type } from './ime'
 
 type Field = HTMLInputElement & HTMLTextAreaElement
@@ -315,5 +315,52 @@ describe('v-live', () => {
     expect(await words(true, 'n', 'ni')).toEqual([])
     android()
     expect(await words(true, 'ㄋ', 'ㄋㄧ')).toEqual([])
+  })
+})
+
+describe('手機的鍵盤', () => {
+  /** 用一次輔助函式，把結果寫在屬性上（functional 沒有 setup，用 render 函式的元件） */
+  function show(setup: () => () => Record<string, unknown>, props: Record<string, unknown> = {}) {
+    const Field = { setup: () => { const attrs = setup(); return () => h('input', attrs()) } }
+    w = mount(Field as never, { props })
+    return w.element as HTMLInputElement
+  }
+
+  it('AS_TYPED：不改字、不記住', () => {
+    const el = show(() => () => AS_TYPED)
+    expect(['autocomplete', 'autocapitalize', 'autocorrect', 'spellcheck'].map((name) => el.getAttribute(name))).toEqual(['off', 'none', 'off', 'false'])
+  })
+
+  it('useEnterHint：外面接了按鍵才是 enter', () => {
+    const hint = (props: Record<string, unknown>) => {
+      const el = show(() => { const enterHint = useEnterHint(); return () => ({ enterkeyhint: enterHint() }) }, props)
+      w.unmount()
+      return el.getAttribute('enterkeyhint')
+    }
+    expect(hint({})).toBeNull()
+    expect(hint({ onInput: () => {}, onChange: () => {} })).toBeNull()
+    for (const on of ['onKeydown', 'onKeyup', 'onKeypress', 'onEnter', 'onKeydownCapture']) expect(hint({ [on]: () => {} }), on).toBe('enter')
+  })
+
+  it('useNumberKeyboard：會是負的時候，iPhone、Android 都打得出負號', async () => {
+    const mode = async (agent: string, negative: boolean, decimal: boolean) => {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(agent)
+      const el = show(() => { const keyboard = useNumberKeyboard(() => ({ negative, decimal })); return () => ({ inputmode: keyboard.value }) })
+      await nextTick()
+      const found = el.getAttribute('inputmode')
+      w.unmount()
+      vi.restoreAllMocks()
+      return found
+    }
+    expect(await mode('Mozilla/5.0 (Windows NT 10.0)', true, true)).toBe('decimal')
+    expect(await mode('Mozilla/5.0 (Windows NT 10.0)', false, false)).toBe('numeric')
+    expect(await mode('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)', true, false)).toBe('text')
+    expect(await mode('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)', false, true)).toBe('decimal')
+    expect(await mode('Mozilla/5.0 (Linux; Android 15)', true, true)).toBe('numeric')
+    expect(await mode('Mozilla/5.0 (Linux; Android 15)', false, true)).toBe('decimal')
+  })
+
+  it('plainNumber：全形數字、句號、各種負號', () => {
+    expect(['１２．５', '12\u30025', '－５', '\u22125', '\u20135', '1，200', '12.5'].map(plainNumber)).toEqual(['12.5', '12.5', '-5', '-5', '-5', '1,200', '12.5'])
   })
 })

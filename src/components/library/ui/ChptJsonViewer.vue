@@ -11,6 +11,7 @@
             v-live
             v-model="query"
             type="search"
+            v-bind="AS_TYPED"
             :placeholder="t.jsonViewer.search"
             class="h-control-sm w-full rounded-md border border-stroke-default bg-surface-primary pl-8 pr-2 text-sm text-content-primary placeholder:text-content-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           />
@@ -104,7 +105,7 @@
  * 很長的陣列分段顯示、很長的字串截斷；給 compare 時標出新增、刪除、變更。
  */
 import { computed, nextTick, ref, watch } from 'vue'
-import { vLive } from '../shared/typing'
+import { AS_TYPED, vLive } from '../shared/typing'
 import ChptButton from './ChptButton.vue'
 import { useLocale } from '../shared/config'
 import { copyToClipboard } from '../shared/useClipboard'

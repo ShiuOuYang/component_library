@@ -23,6 +23,8 @@
               v-live
               v-model="query"
               type="text"
+              v-bind="AS_TYPED"
+              enterkeyhint="go"
               role="combobox"
               aria-autocomplete="list"
               :aria-expanded="true"
@@ -30,8 +32,6 @@
               :aria-activedescendant="activeId"
               :aria-label="props.title ?? t.commandPalette.title"
               :placeholder="props.placeholder ?? t.commandPalette.placeholder"
-              autocomplete="off"
-              spellcheck="false"
               class="h-12 min-w-0 flex-1 bg-transparent text-base text-content-primary placeholder:text-content-tertiary focus:outline-none"
               @keydown="onKey"
             />
@@ -90,7 +90,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
-import { isImeKey, vLive } from '../shared/typing'
+import { AS_TYPED, isImeKey, vLive } from '../shared/typing'
 import ChptIcon from './ChptIcon.vue'
 import { vTapGuard } from '../shared/tapGuard'
 import { useOverlay } from '../shared/useOverlay'

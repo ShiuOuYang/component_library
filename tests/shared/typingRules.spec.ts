@@ -1,23 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { attr, directives, files, has, modifiersOf, nameOf, sources, treeOf, trees, walk, type Node } from './templates'
+import { attr, directives, files, handlerOf, has, isText, isTyped, modifiersOf, nameOf, sources, treeOf, trees, walk, type Node } from './templates'
 
 /**
  * 打字不會被中文輸入法、畫面更新打斷，也不會誤觸（shared/typing.ts）。
  * 新的元件忘了寫時，在這裡就看得出來
  */
-/** 不是用打字的 */
-const PICKED = new Set(['checkbox', 'radio', 'range', 'color', 'file', 'hidden', 'button', 'submit', 'reset', 'image'])
-/** 打字、但是不能用中文輸入法的 */
-const LATIN = new Set(['password', 'number', 'date', 'time', 'month', 'week', 'datetime-local'])
-/** 輸入框的型別；:type 是算出來的時候，看裡面寫了哪幾種 */
-function kindsOf(node: Node): string[] {
-  if (node.tag === 'textarea') return ['text']
-  if (node.tag !== 'input') return []
-  const dynamic = directives(node, 'bind', 'type')[0]?.exp?.loc.source.match(/'[^']*'/g)
-  return dynamic ? dynamic.map((kind) => kind.slice(1, -1)) : [attr(node, 'type') ?? 'text']
-}
-const isTyped = (node: Node) => attr(node, 'readonly') === undefined && kindsOf(node).some((kind) => !PICKED.has(kind))
-const isText = (node: Node) => isTyped(node) && kindsOf(node).some((kind) => !PICKED.has(kind) && !LATIN.has(kind))
 
 /** 打字的輸入框直接綁 :value */
 function rawValue(tree: Node | undefined): string[] {
@@ -46,19 +33,6 @@ function typingComponents(all: Map<string, Node | undefined>): Set<string> {
     for (const [name, tree] of all) walk(tree, (node) => void ((isText(node) || found.has(node.tag!)) && found.add(name)))
   }
   return found
-}
-
-/** 處理函式的內容；直接寫在模板裡的就是那一段 */
-function handlerOf(expression: string, script: string): string {
-  const name = /^\w+$/.test(expression) ? expression : /(?:^|[^.\w])(\w+)\((?=[^)]*\$event)/.exec(expression)?.[1]
-  const at = name ? new RegExp(`(?:function ${name}\\b|const ${name}\\s*=)`).exec(script) : null
-  if (!at) return expression
-  let depth = 0
-  for (let i = script.indexOf('{', script.indexOf(')', at.index)); i < script.length; i++) {
-    if (script[i] === '{') depth++
-    else if (script[i] === '}' && --depth === 0) return expression + script.slice(at.index, i + 1)
-  }
-  return expression
 }
 
 /** 掛在輸入框（或裡面有輸入框、有插槽）上的按鍵處理，沒有分辨是不是輸入法、是不是裡面要用的 */

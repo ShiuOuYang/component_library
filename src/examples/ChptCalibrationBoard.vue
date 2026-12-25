@@ -8,7 +8,7 @@
         </button>
       </div>
       <div class="ml-auto w-full sm:w-56">
-        <ChptInput v-model="query" size="sm" :label="t.search" :placeholder="t.searchPlaceholder" prefix-icon="search" clearable full-width data-search />
+        <ChptInput v-model="query" code size="sm" :label="t.search" :placeholder="t.searchPlaceholder" prefix-icon="search" clearable full-width data-search />
       </div>
     </div>
 
@@ -96,8 +96,8 @@
                   <div v-if="!props.readonly && !g.retired" class="flex flex-col gap-2 rounded-md border border-stroke-light bg-surface-primary p-3" data-record-form>
                     <h4 class="text-xs font-semibold text-content-secondary">{{ t.record }}</h4>
                     <div class="grid grid-cols-2 gap-2">
-                      <ChptInput v-model="form.date" size="sm" :label="t.date" placeholder="YYYY-MM-DD" :error-text="dateError ? t.badDate : undefined" full-width data-record-date />
-                      <ChptInput v-model="form.certNo" size="sm" :label="t.certNo" full-width data-record-cert />
+                      <ChptInput v-model="form.date" code size="sm" :label="t.date" placeholder="YYYY-MM-DD" :error-text="dateError ? t.badDate : undefined" full-width data-record-date />
+                      <ChptInput v-model="form.certNo" code size="sm" :label="t.certNo" full-width data-record-cert />
                     </div>
                     <div class="flex flex-wrap items-center gap-2" role="group" :aria-label="t.asFound">
                       <span class="w-16 text-xs text-content-secondary">{{ t.asFound }}</span>

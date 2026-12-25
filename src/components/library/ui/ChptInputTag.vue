@@ -44,6 +44,8 @@
         v-live
         v-model="draft"
         type="text"
+        v-bind="AS_TYPED"
+        enterkeyhint="enter"
         class="min-w-[6rem] flex-1 bg-transparent px-1 text-content-primary outline-none placeholder:text-content-disabled disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
         :class="textSizeClass"
         :placeholder="model.length ? '' : (props.placeholder ?? t.inputTag.placeholder)"
@@ -73,7 +75,7 @@
 import { computed, nextTick, ref, useId } from 'vue'
 import { vDisabled } from '../shared/disabled'
 import { vTapGuard } from '../shared/tapGuard'
-import { isImeKey, vLive } from '../shared/typing'
+import { AS_TYPED, isImeKey, vLive } from '../shared/typing'
 import { useOwnValue } from '../shared/useOwnValue'
 import { useFormField } from '../shared/formContext'
 import { resolveSize, useConfig, useLocale } from '../shared/config'

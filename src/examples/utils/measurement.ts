@@ -64,7 +64,8 @@ export function parseMeasure(c: MeasureChar, raw: string): number | string | nul
     const u = s.toUpperCase()
     return u === 'OK' || u === 'NG' ? u : s
   }
-  const n = Number(s.replace(/,/g, ''))
+  // 中文鍵盤打的全形數字、「12。5」也收
+  const n = Number(s.normalize('NFKC').replace(/,/g, '').replace(/\u3002/g, '.').replace(/\u2212/g, '-'))
   return Number.isFinite(n) ? n : s
 }
 

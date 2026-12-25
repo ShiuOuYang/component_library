@@ -37,7 +37,7 @@
         <ChptSegmented v-model="mode" size="sm" :options="modeOptions" :aria-label="t.mode" data-cse-mode />
         <form v-if="manual" class="flex min-w-[12rem] flex-1 gap-2" @submit.prevent="submitManual">
           <div class="min-w-0 flex-1">
-            <ChptInput v-model="manualCode" size="sm" full-width prefix-icon="badge" :placeholder="t.manual" :aria-label="t.manual" data-cse-manual />
+            <ChptInput v-model="manualCode" code size="sm" full-width prefix-icon="badge" :placeholder="t.manual" :aria-label="t.manual" data-cse-manual />
           </div>
           <ChptButton size="sm" is-outline type="submit" :disabled="!manualCode.trim()">{{ t.go }}</ChptButton>
         </form>

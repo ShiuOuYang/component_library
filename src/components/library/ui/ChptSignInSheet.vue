@@ -28,7 +28,7 @@
 
     <form v-if="manual && !disabled" class="flex gap-2" @submit.prevent="submitManual">
       <div class="min-w-0 flex-1">
-        <ChptInput v-model="manualCode" size="sm" full-width prefix-icon="badge" :placeholder="t.manual" :aria-label="t.manual" data-signin-manual />
+        <ChptInput v-model="manualCode" code size="sm" full-width prefix-icon="badge" :placeholder="t.manual" :aria-label="t.manual" data-signin-manual />
       </div>
       <ChptButton size="sm" is-outline type="submit" :disabled="!manualCode.trim()">{{ t.submit }}</ChptButton>
     </form>

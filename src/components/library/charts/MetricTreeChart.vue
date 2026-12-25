@@ -81,6 +81,7 @@
           :id="`${uid}-sim`"
           :key="selectedNode.id"
           type="number"
+          :inputmode="(selectedNode.value ?? 0) < 0 ? undefined : 'decimal'"
           step="any"
           v-value.lazy="simInputValue"
           class="w-28 rounded border border-stroke-medium bg-surface-primary px-2 py-0.5 tabular-nums text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"

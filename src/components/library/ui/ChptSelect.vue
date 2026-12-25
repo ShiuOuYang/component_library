@@ -79,8 +79,8 @@
           :id="id"
           ref="inputRef"
           type="text"
+          v-bind="AS_TYPED"
           role="combobox"
-          autocomplete="off"
           aria-autocomplete="list"
           :aria-expanded="open"
           :aria-controls="listId"
@@ -199,7 +199,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
 import { vTapGuard } from '../shared/tapGuard'
-import { isImeKey, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, vValue } from '../shared/typing'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize, Recordable, SelectOption } from '../shared/types/ui.types'

@@ -10,7 +10,7 @@
         <ChptSelect v-model="partnerId" :options="partnerOptions" :label="t.partner" :placeholder="t.choosePartner" size="sm" full-width :disabled="disabled" data-ledger-partner />
       </div>
       <div class="min-w-[10rem] flex-1">
-        <ChptInput v-model="doc" size="sm" full-width :label="t.doc" :placeholder="t.docPlaceholder" :disabled="disabled" data-ledger-doc />
+        <ChptInput v-model="doc" code size="sm" full-width :label="t.doc" :placeholder="t.docPlaceholder" :disabled="disabled" data-ledger-doc />
       </div>
     </div>
 

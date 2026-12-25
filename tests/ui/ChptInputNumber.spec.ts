@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import ChptInputNumber from '@/components/library/ui/ChptInputNumber.vue'
@@ -173,5 +173,42 @@ describe('ChptInputNumber', () => {
     const w = mountModel({ unit: '%', controls: false })
     expect(w.text()).toContain('%')
     expect(w.findAll('button')).toHaveLength(0)
+  })
+
+  it('中文鍵盤打的數字照收：全形、句號當小數點', async () => {
+    for (const [typed, want] of [['１２．５', 12.5], ['12。5', 12.5], ['－３', -3], ['\u22123', -3], ['１，２００', 1200]] as const) {
+      const w = mountModel()
+      await input(w).setValue(typed)
+      await input(w).trigger('blur')
+      expect(emitted(w), typed).toEqual([want])
+      w.unmount()
+    }
+  })
+
+  describe('手機的鍵盤', () => {
+    afterEach(() => vi.restoreAllMocks())
+    async function keyboard(agent: string, props: Record<string, unknown>) {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(agent)
+      const w = mountModel(props)
+      await nextTick()
+      const mode = input(w).attributes('inputmode')
+      w.unmount()
+      return mode
+    }
+
+    it('只有整數的沒有小數點', async () => {
+      expect(await keyboard('iPhone', {})).toBe('decimal')
+      expect(await keyboard('iPhone', { precision: 2 })).toBe('decimal')
+      expect(await keyboard('iPhone', { precision: 0 })).toBe('numeric')
+    })
+
+    it('會有負數的打得出負號：iPhone 用一般鍵盤、Android 用 numeric', async () => {
+      for (const props of [{ min: -20 }, { signed: true }, { modelValue: -5 }]) {
+        expect(await keyboard('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)', props)).toBe('text')
+        expect(await keyboard('Mozilla/5.0 (Linux; Android 15)', props)).toBe('numeric')
+        expect(await keyboard('Mozilla/5.0 (Macintosh)', props)).toBe('decimal')
+      }
+      expect(await keyboard('iPhone', { min: 0 })).toBe('decimal')
+    })
   })
 })

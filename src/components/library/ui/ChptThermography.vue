@@ -9,8 +9,8 @@
           <span v-if="point" class="text-xs text-content-secondary" data-thg-spec>{{ pointSpec(point) }}</span>
           <ChptSegmented :model-value="refKind" :options="refOptions" size="sm" :aria-label="t.refKind" data-thg-refkind @update:model-value="(v: string | number | boolean) => (refKind = v === 'ambient' ? 'ambient' : 'similar')" />
           <div class="grid grid-cols-3 gap-2">
-            <ChptInputNumber v-model="hot" :label="t.hot" unit="°C" :step="0.1" :controls="false" size="sm" full-width data-thg-hot />
-            <ChptInputNumber v-model="refTemp" :label="refKind === 'similar' ? t.refSimilar : t.refAmbient" unit="°C" :step="0.1" :controls="false" size="sm" full-width data-thg-ref />
+            <ChptInputNumber v-model="hot" signed :label="t.hot" unit="°C" :step="0.1" :controls="false" size="sm" full-width data-thg-hot />
+            <ChptInputNumber v-model="refTemp" signed :label="refKind === 'similar' ? t.refSimilar : t.refAmbient" unit="°C" :step="0.1" :controls="false" size="sm" full-width data-thg-ref />
             <ChptInputNumber v-model="load" :label="t.load" unit="%" :min="1" :max="200" :step="1" :controls="false" size="sm" full-width data-thg-load />
           </div>
           <ChptInput v-model="note" size="sm" full-width :label="t.note" :placeholder="t.notePh" data-thg-note />

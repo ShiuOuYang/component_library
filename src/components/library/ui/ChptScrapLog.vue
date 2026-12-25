@@ -39,7 +39,7 @@
         <p v-if="previewCost !== null" class="text-sm" :class="approvalNeeded ? 'font-medium text-warning-on-subtle' : 'text-content-primary'" data-scrap-preview>
           {{ t.cost(money(previewCost)) }}<template v-if="approvalNeeded"> · {{ t.needApprovalHint(money(approvalThreshold)) }}</template>
         </p>
-        <ChptInput v-if="approvalNeeded" v-model="approver" size="sm" full-width prefix-icon="badge" :placeholder="t.approver" :aria-label="t.approver" data-scrap-approver />
+        <ChptInput v-if="approvalNeeded" v-model="approver" code size="sm" full-width prefix-icon="badge" :placeholder="t.approver" :aria-label="t.approver" data-scrap-approver />
         <div class="flex flex-wrap gap-2">
           <ChptButton type="submit" size="sm" color="primary" icon="check" :disabled="!canSubmit" data-scrap-submit>{{ t.submit }}</ChptButton>
           <ChptButton size="sm" is-outline color="secondary" icon="close" data-scrap-cancel @click="cancel()">{{ t.cancel }}</ChptButton>
@@ -49,7 +49,7 @@
 
     <form v-if="manual && !disabled && !pending" class="flex gap-2" @submit.prevent="submitManual">
       <div class="min-w-0 flex-1">
-        <ChptInput v-model="manualCode" size="sm" full-width prefix-icon="qr_code_scanner" :placeholder="t.manual" :aria-label="t.manual" data-scrap-manual />
+        <ChptInput v-model="manualCode" code size="sm" full-width prefix-icon="qr_code_scanner" :placeholder="t.manual" :aria-label="t.manual" data-scrap-manual />
       </div>
       <ChptButton size="sm" is-outline type="submit" :disabled="!manualCode.trim()">{{ t.start }}</ChptButton>
     </form>

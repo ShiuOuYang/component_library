@@ -4,7 +4,7 @@
 
     <div class="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <div class="flex flex-col gap-3 rounded-lg border border-stroke-light bg-surface-secondary p-3">
-        <ChptInput v-model="sku" size="sm" full-width :label="t.sku" :placeholder="t.skuPh" :disabled="disabled" data-ss-sku />
+        <ChptInput v-model="sku" code size="sm" full-width :label="t.sku" :placeholder="t.skuPh" :disabled="disabled" data-ss-sku />
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span class="text-sm text-content-secondary">{{ t.source }}</span>
           <ChptSegmented v-model="source" size="sm" :options="sourceOptions" :aria-label="t.source" :disabled="disabled" data-ss-source />

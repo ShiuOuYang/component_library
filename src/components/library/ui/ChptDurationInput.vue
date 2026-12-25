@@ -44,7 +44,7 @@ import { useLocale } from '../shared/config'
 import { DURATION_SECONDS, formatDuration, parseDuration, roundDuration, type DurationUnit } from '../shared/duration'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
-import { isImeKey } from '../shared/typing'
+import { AS_TYPED, isImeKey } from '../shared/typing'
 
 /**
  * ChptDurationInput（CHPT 主題） - 時長輸入
@@ -266,8 +266,7 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 const inputAttrs = computed(() => ({
-  autocomplete: 'off',
-  spellcheck: false,
+  ...AS_TYPED,
   'aria-describedby': preview.value ? previewId : undefined,
   'data-duration-field': '',
   onKeydown,

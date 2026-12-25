@@ -70,6 +70,7 @@
             v-live
             v-model="query"
             type="search"
+            v-bind="AS_TYPED"
             :placeholder="props.filterPlaceholder ?? t.common.search"
             :aria-label="t.common.search"
             class="h-control-sm w-full rounded-md border border-stroke-default bg-surface-primary pl-8 pr-2 text-sm text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus"
@@ -110,7 +111,7 @@ import { onClickOutside } from '@vueuse/core'
 import ChptIcon from './ChptIcon.vue'
 import ChptTree, { type TreeNode } from './ChptTree.vue'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, vLive } from '../shared/typing'
+import { AS_TYPED, isImeKey, vLive } from '../shared/typing'
 import { useFormField } from '../shared/formContext'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'

@@ -59,8 +59,9 @@
             <input
               v-value="hexDraft"
               type="text"
+              v-bind="AS_TYPED"
+              enterkeyhint="done"
               inputmode="text"
-              spellcheck="false"
               maxlength="7"
               placeholder="#RRGGBB"
               :aria-invalid="hexError ? 'true' : undefined"
@@ -117,7 +118,7 @@ import { computed, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptPopover from './ChptPopover.vue'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, vValue } from '../shared/typing'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'

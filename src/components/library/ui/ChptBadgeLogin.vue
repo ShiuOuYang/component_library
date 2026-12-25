@@ -65,7 +65,8 @@
           :label="t.manualLabel"
           :placeholder="t.manualPlaceholder"
           :disabled="props.disabled || looking"
-          :input-attrs="{ autocomplete: 'off', 'data-badge-input': '' }"
+          code
+          :input-attrs="{ 'data-badge-input': '' }"
         />
         <ChptButton type="submit" size="sm" icon="login" :disabled="props.disabled || looking || !manualCode.trim()" data-badge-submit>{{ t.login }}</ChptButton>
       </form>

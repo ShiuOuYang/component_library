@@ -170,4 +170,13 @@ describe('ChptSerialCollector', () => {
     await scan('SN2')
     expect(list.value).toEqual(['SN1'])
   })
+
+  it('手機鍵盤：會轉大寫的直接切大寫；uppercase=false 時打什麼就是什麼', () => {
+    mountCollector()
+    const input = () => wrapper!.find('input')
+    expect(input().attributes()).toMatchObject({ autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false' })
+    wrapper!.unmount()
+    mountCollector({ uppercase: false })
+    expect(input().attributes('autocapitalize')).toBe('none')
+  })
 })

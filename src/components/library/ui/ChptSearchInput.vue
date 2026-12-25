@@ -13,8 +13,8 @@
         :id="id"
         ref="inputRef"
         type="search"
+        v-bind="AS_TYPED"
         :role="hasRecent ? 'combobox' : undefined"
-        autocomplete="off"
         enterkeyhint="search"
         :aria-label="props.label || t.label"
         :aria-autocomplete="hasRecent ? 'list' : undefined"
@@ -127,7 +127,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptKbd from './ChptKbd.vue'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, vValue } from '../shared/typing'
 import { useOwnValue } from '../shared/useOwnValue'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useHotkey } from '../shared/useHotkey'

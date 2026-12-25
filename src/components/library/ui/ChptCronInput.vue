@@ -83,8 +83,7 @@
       <input
         v-value="draft"
         type="text"
-        spellcheck="false"
-        autocomplete="off"
+        v-bind="AS_TYPED"
         class="h-control-sm w-full max-w-xs rounded-md border bg-surface-primary px-2 font-mono text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70 aria-disabled:opacity-70"
         :class="error ? 'border-danger' : 'border-stroke-default'"
         v-disabled="props.readonly"
@@ -124,7 +123,7 @@
  */
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, vValue } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import {
   DEFAULT_SIMPLE,

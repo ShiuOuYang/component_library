@@ -51,7 +51,7 @@
 
     <div v-if="showPageSize" class="flex items-center gap-1 text-xs text-content-primary border border-stroke-default rounded px-2 h-control-sm" :class="bgColor">
       <span>{{ t.perPageBefore }}</span>
-      <input type="number" v-value.lazy="itemsPerPage" min="1" max="1000" :aria-label="t.perPageLabel" class="w-12 h-control-xs border border-stroke-default rounded-sm text-center px-1 text-xs bg-surface-primary focus:outline-none focus:border-stroke-focus" @change="handlePageSizeInput" />
+      <input type="number" inputmode="numeric" v-value.lazy="itemsPerPage" min="1" max="1000" :aria-label="t.perPageLabel" class="w-12 h-control-xs border border-stroke-default rounded-sm text-center px-1 text-xs bg-surface-primary focus:outline-none focus:border-stroke-focus" @change="handlePageSizeInput" />
       <span>{{ t.perPageAfter }}</span>
     </div>
 
@@ -59,7 +59,7 @@
       <button type="button" :class="btnClass" class="border-r" @click="changePage(1)" v-disabled="currentPage === 1" :title="t.first" :aria-label="t.first"><span aria-hidden="true" class="text-xs">«</span></button>
       <button type="button" :class="btnClass" class="border-r" @click="changePage(currentPage - 1)" v-disabled="currentPage === 1" :title="t.prev" :aria-label="t.prev"><span aria-hidden="true" class="text-xs">‹</span></button>
       <div class="flex items-center h-control-sm px-1 bg-surface-primary border-r border-stroke-default">
-        <input type="number" v-value.lazy="currentPage" min="1" :max="totalPages" :aria-label="t.current" class="w-10 h-control-xs text-center border border-stroke-default rounded-sm text-xs px-1 focus:outline-none focus:border-stroke-focus" @change="handlePageInput" />
+        <input type="number" inputmode="numeric" v-value.lazy="currentPage" min="1" :max="totalPages" :aria-label="t.current" class="w-10 h-control-xs text-center border border-stroke-default rounded-sm text-xs px-1 focus:outline-none focus:border-stroke-focus" @change="handlePageInput" />
         <span class="mx-1 text-content-primary text-xs">/</span>
         <span class="text-xs text-content-primary">{{ totalPages || 0 }}</span>
       </div>

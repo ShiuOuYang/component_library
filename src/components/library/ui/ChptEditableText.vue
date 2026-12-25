@@ -48,6 +48,7 @@
           v-live
           v-model="draft"
           type="text"
+          enterkeyhint="done"
           :maxlength="props.maxlength"
           :aria-label="t.edit(props.label)"
           :aria-invalid="error ? 'true' : undefined"

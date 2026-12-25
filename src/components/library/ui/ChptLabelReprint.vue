@@ -87,7 +87,7 @@
 
     <form v-if="manual && !disabled && (phase === 'idle' || phase === 'return' || phase === 'unknown')" class="flex gap-2" @submit.prevent="submitManual">
       <div class="min-w-0 flex-1">
-        <ChptInput v-model="manualCode" size="sm" full-width prefix-icon="qr_code_scanner" :placeholder="phase === 'return' ? t.returnPlaceholder : t.manualPlaceholder" :aria-label="phase === 'return' ? t.returnPlaceholder : t.manualPlaceholder" data-reprint-manual />
+        <ChptInput v-model="manualCode" code size="sm" full-width prefix-icon="qr_code_scanner" :placeholder="phase === 'return' ? t.returnPlaceholder : t.manualPlaceholder" :aria-label="phase === 'return' ? t.returnPlaceholder : t.manualPlaceholder" data-reprint-manual />
       </div>
       <ChptButton size="sm" is-outline type="submit" :disabled="!manualCode.trim()">{{ t.submit }}</ChptButton>
     </form>

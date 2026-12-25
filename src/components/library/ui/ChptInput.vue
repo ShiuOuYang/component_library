@@ -14,7 +14,7 @@
       </div>
 
       <input
-        v-bind="props.inputAttrs"
+        v-bind="nativeAttrs()"
         :id="id"
         ref="inputRef"
         :type="nativeType"
@@ -88,7 +88,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useSlots, watch } from 'vue'
 import { vDisabled } from '../shared/disabled'
-import { vValue } from '../shared/typing'
+import { AS_TYPED, useEnterHint, vValue } from '../shared/typing'
 import { useOwnValue } from '../shared/useOwnValue'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import ChptIcon from './ChptIcon.vue'
@@ -107,6 +107,7 @@ import { useKeepFocus } from '../shared/useKeepFocus'
  * - showPassword：type="password" 時顯示「顯示 / 隱藏密碼」切換鈕（aria-pressed）
  * - showCount：右側顯示字數（有 maxlength 時「n / max」），並以 aria-describedby 讓報讀器讀到
  * - #prefix / #suffix 插槽、suffixIcon；左右留白依實際寬度計算，內容多寬都不會壓到文字
+ * - code：批號、工號、條碼這類代碼，手機鍵盤打什麼就是什麼（不自動改大寫、不換字）
  * - inputAttrs：直接加在 <input> 上的原生屬性（name、autocomplete、inputmode…）。
  *   一般的 attrs 仍放在外框上（維持原本行為）
  */
@@ -142,6 +143,8 @@ interface ChptInputProps {
   showCount?: boolean
   /** 後方圖示（Material Symbols）；有 #suffix 時以插槽為準 */
   suffixIcon?: string
+  /** 編號、代碼（批號、工號、條碼、單號）：手機鍵盤打什麼就是什麼，不改大寫、不換字、不記住打過的。type="search" 一律如此 */
+  code?: boolean
   /** 加在 <input> 上的原生屬性，例如 { name: 'password', autocomplete: 'current-password' } */
   inputAttrs?: Record<string, unknown>
 }
@@ -165,6 +168,7 @@ const props = withDefaults(defineProps<ChptInputProps>(), {
   showPassword: false,
   showCount: false,
   suffixIcon: '',
+  code: false,
   inputAttrs: () => ({}),
 })
 
@@ -183,6 +187,10 @@ const model = useOwnValue<string | number | undefined, string>(() => props.model
 useKeepFocus()
 
 const inputRef = ref<HTMLInputElement | null>(null)
+
+const enterHint = useEnterHint()
+/** 手機鍵盤用的屬性；inputAttrs 給的優先 */
+const nativeAttrs = () => ({ ...(props.code || props.type === 'search' ? AS_TYPED : {}), enterkeyhint: enterHint(), ...props.inputAttrs })
 
 /** 唯一 id */
 /**

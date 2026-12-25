@@ -90,7 +90,7 @@
 
     <form v-if="manual && !disabled && phase === 'idle'" class="flex gap-2" @submit.prevent="submitManual">
       <div class="min-w-0 flex-1">
-        <ChptInput v-model="manualCode" size="sm" full-width prefix-icon="badge" :placeholder="t.manualPlaceholder" :aria-label="t.manualPlaceholder" data-esd-manual />
+        <ChptInput v-model="manualCode" code size="sm" full-width prefix-icon="badge" :placeholder="t.manualPlaceholder" :aria-label="t.manualPlaceholder" data-esd-manual />
       </div>
       <ChptButton size="sm" is-outline type="submit" :disabled="!manualCode.trim()">{{ t.confirm }}</ChptButton>
     </form>

@@ -89,7 +89,8 @@
         :label="t.manualLabel"
         :placeholder="t.manualPlaceholder"
         :disabled="props.disabled"
-        :input-attrs="{ autocomplete: 'off', 'data-scan-input': '' }"
+        code
+        :input-attrs="{ 'data-scan-input': '' }"
       />
       <ChptButton type="submit" size="sm" icon="keyboard_return" :disabled="props.disabled || !manualCode.trim()" data-scan-submit>{{ t.submit }}</ChptButton>
     </form>

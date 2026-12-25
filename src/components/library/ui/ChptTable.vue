@@ -8,6 +8,8 @@
         <div class="relative flex items-center">
           <input
             type="text"
+            v-bind="AS_TYPED"
+            enterkeyhint="search"
             ref="searchInput"
             v-live
             v-model="searchQuery"
@@ -394,7 +396,8 @@
                         data-cell-editor
                         class="cell-editor-input"
                         :type="column.editor === 'number' ? 'number' : 'text'"
-                        :inputmode="column.editor === 'number' ? 'decimal' : undefined"
+                        enterkeyhint="done"
+                        :inputmode="column.editor !== 'number' || Number(item[column.key!]) < 0 ? undefined : 'decimal'"
                         v-value="editDraft"
                         :aria-label="column.title"
                         :aria-invalid="editError ? 'true' : undefined"
@@ -525,7 +528,7 @@ import ChptPagination from './ChptPagination.vue'
 import ChptSpinner from './ChptSpinner.vue'
 import ChptPopover from './ChptPopover.vue'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, vLive, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, vLive, vValue } from '../shared/typing'
 import { useConfig, useLocale } from '../shared/config'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
 import { useKeepFocus } from '../shared/useKeepFocus'

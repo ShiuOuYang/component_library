@@ -99,7 +99,8 @@
             :label="f.unit ? `${f.label}（${f.unit}）` : f.label"
             full-width
             :disabled="busy || disabled"
-            :input-attrs="{ inputmode: (f.type ?? 'number') === 'number' ? 'decimal' : 'text', autocomplete: 'off', spellcheck: 'false' }"
+            code
+            :input-attrs="{ inputmode: (f.type ?? 'number') === 'number' ? 'decimal' : 'text' }"
           />
           <span v-if="step === 'check' && !blind" class="text-xs text-content-tertiary" data-dual-performer-value>{{ t.performerValue(performerValues[f.id] ?? '') }}</span>
         </div>

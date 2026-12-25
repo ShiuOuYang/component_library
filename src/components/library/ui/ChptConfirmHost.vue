@@ -36,8 +36,8 @@
               v-live
               v-model="typedText"
               type="text"
-              autocomplete="off"
-              spellcheck="false"
+              v-bind="AS_TYPED"
+              enterkeyhint="done"
               class="h-control-sm rounded-md border border-stroke-default bg-surface-primary px-3 font-mono text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus"
               @keydown.enter.prevent="!isImeKey($event) && canConfirm && confirm()"
             />
@@ -66,7 +66,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { vTapGuard } from '../shared/tapGuard'
-import { isImeKey, vLive } from '../shared/typing'
+import { AS_TYPED, isImeKey, vLive } from '../shared/typing'
 import ChptIcon from './ChptIcon.vue'
 import ChptButton from './ChptButton.vue'
 import { registerConfirmHost, settleConfirm, useConfirm } from '../shared/useConfirm'

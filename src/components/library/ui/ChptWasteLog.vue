@@ -46,7 +46,7 @@
           <ChptSelect :model-value="source" :options="sources" size="sm" :label="t.source" :placeholder="t.source" data-waste-source @update:model-value="(v) => emit('update:source', String(v ?? ''))" />
         </div>
         <div v-if="current.hazardous" class="w-52">
-          <ChptInput v-model="manifestInput" size="sm" full-width :label="t.manifest" :placeholder="t.manifestHint" data-waste-manifest />
+          <ChptInput v-model="manifestInput" code size="sm" full-width :label="t.manifest" :placeholder="t.manifestHint" data-waste-manifest />
         </div>
         <div class="flex gap-2">
           <ChptButton type="submit" size="sm" color="primary" icon="check" :disabled="!weightInput" data-waste-submit>{{ t.submit }}</ChptButton>

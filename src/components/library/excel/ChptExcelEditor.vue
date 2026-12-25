@@ -102,6 +102,8 @@
           fx
         </button>
         <input
+          v-bind="AS_TYPED"
+          enterkeyhint="done"
           v-live
           v-model="formulaBarValue"
           ref="formulaInputRef"
@@ -235,6 +237,8 @@
               @dblclick="startEditing(r, c)"
             >
               <input
+                v-bind="AS_TYPED"
+                enterkeyhint="enter"
                 v-if="isEditingCell(r, c)"
                 v-live
                 v-model="editValue"
@@ -272,6 +276,7 @@
         @dblclick="startRenameSheet(idx)"
       >
         <input
+          enterkeyhint="done"
           v-if="renameSheetIndex === idx"
           v-live
           v-model="renameSheetValue"
@@ -316,7 +321,7 @@ import { extendSeries } from './autofill'
 import { formatValue, generalAlign, impliedFormat, sortCompare, type CellAlign } from './values'
 import { shiftFormula } from './formula/refRewrite'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, vLive } from '../shared/typing'
+import { AS_TYPED, isImeKey, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { downloadBlob } from '../shared/download'
 import { useEdgeScroll, useTouchHold } from '../shared/touchDrag'

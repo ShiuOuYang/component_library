@@ -97,6 +97,7 @@
                 <input
                   v-else
                   :type="inputType(f)"
+                  v-bind="AS_TYPED"
                   :class="inputClass"
                   v-value.lazy="(row.node as QbRule).value ?? ''"
                   v-disabled="props.readonly"
@@ -110,6 +111,7 @@
                   v-for="k in [0, 1]"
                   :key="k"
                   :type="inputType(f)"
+                  v-bind="AS_TYPED"
                   :class="inputClass"
                   v-value.lazy="rangeOf(row.node as QbRule)[k] ?? ''"
                   v-disabled="props.readonly"
@@ -171,7 +173,7 @@
 import { computed, ref } from 'vue'
 import ChptButton from './ChptButton.vue'
 import { vDisabled } from '../shared/disabled'
-import { vValue } from '../shared/typing'
+import { AS_TYPED, vValue } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import {
   appendNode,

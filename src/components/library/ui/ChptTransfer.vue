@@ -33,6 +33,7 @@
             v-live
             v-model="query[side.key]"
             type="search"
+            v-bind="AS_TYPED"
             :placeholder="props.filterPlaceholder ?? t.common.search"
             :aria-label="t.transfer.search(side.title)"
             v-disabled="props.disabled"
@@ -109,7 +110,7 @@
 import { computed, reactive, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
-import { vLive } from '../shared/typing'
+import { AS_TYPED, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
