@@ -134,7 +134,7 @@
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptCarousel 輪播</h2>
         <p class="text-sm text-content-secondary mb-4">
-          <strong>使用時機：</strong>看板首頁的公告、產線畫面輪播。自動播放時左上角有暫停鈕，滑鼠停留或焦點在裡面時自動暫停。
+          <strong>使用時機：</strong>看板首頁的公告、產線畫面輪播。自動播放時左上角有暫停鈕，滑鼠停留、手指按著、或用鍵盤移到裡面時自動暫停。
         </p>
         <ChptCarousel :items="notices" aria-label="廠區公告" autoplay :interval="4000" height="12rem">
           <template #default="{ item }">

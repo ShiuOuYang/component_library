@@ -155,6 +155,43 @@
       </p>
     </section>
 
+    <!-- ============ 沒有滑鼠 ============ -->
+    <section id="no-mouse" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">沒有滑鼠也看得到、點得到</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        手機、平板、機台旁的觸控螢幕沒有「滑過去」，手指也比游標粗。組件庫的元件都處理好了，不用另外設定。
+      </p>
+      <dl class="divide-y divide-stroke-light rounded-lg border border-stroke-light text-sm">
+        <div v-for="g in noMouseRules" :key="g.name" class="px-4 py-3 sm:flex sm:gap-4">
+          <dt class="shrink-0 font-semibold text-content-primary sm:w-32">{{ g.name }}</dt>
+          <dd class="text-content-secondary">{{ g.desc }}</dd>
+        </div>
+      </dl>
+
+      <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">自己寫的按鈕與版面</h3>
+      <ul class="mb-3 list-disc pl-5 text-sm text-content-secondary space-y-1.5">
+        <li>
+          小圖示按鈕加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">touch-target</code>（24px）或 <code class="bg-surface-tertiary px-1 py-0.5 rounded">touch-target-sm</code>（32px）：看起來一樣大，手指能按的範圍往外多一圈。左右貼得很近的用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">touch-target-y-sm</code>，只加高度，才不會蓋到旁邊那一顆。
+        </li>
+        <li>
+          滑過才出現的，加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">no-hover:opacity-100</code> 與 <code class="bg-surface-tertiary px-1 py-0.5 rounded">focus-visible:opacity-100</code>，沒有滑鼠、用鍵盤時才看得到。
+        </li>
+        <li>
+          <code class="bg-surface-tertiary px-1 py-0.5 rounded">hover:</code> 只在有滑鼠時生效（<code class="bg-surface-tertiary px-1 py-0.5 rounded">tailwind.config.js</code> 的 <code class="bg-surface-tertiary px-1 py-0.5 rounded">future: { hoverOnlyWhenSupported: true }</code>）。自己寫的 CSS，把 <code class="bg-surface-tertiary px-1 py-0.5 rounded">:hover</code> 放進 <code class="bg-surface-tertiary px-1 py-0.5 rounded">@media (hover: hover) and (pointer: fine)</code>，手指點過的按鈕才不會卡在滑過的顏色。
+        </li>
+        <li>
+          裡面有 <code class="bg-surface-tertiary px-1 py-0.5 rounded">sr-only</code> 的那一層要加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">relative</code>。沒加的話，藏起來的 checkbox、檔案選擇框一得到焦點，瀏覽器會把整頁捲走，畫面變成一片空白。
+        </li>
+        <li>
+          <code class="bg-surface-tertiary px-1 py-0.5 rounded">grid</code> 除了 <code class="bg-surface-tertiary px-1 py-0.5 rounded">md:grid-cols-2</code> 也要寫 <code class="bg-surface-tertiary px-1 py-0.5 rounded">grid-cols-1</code>，不然手機上那一欄會被裡面最寬的東西撐開。
+        </li>
+      </ul>
+      <ChptCodeBlock language="html" :code="noMouseCode" />
+      <p class="text-sm text-content-secondary mt-4">
+        在組件庫裡新增元件時照同樣的規則做，<code class="bg-surface-tertiary px-1 py-0.5 rounded">tests/shared/noMouseRules.spec.ts</code> 會檢查。
+      </p>
+    </section>
+
     <!-- ============ 圖表的觸控 ============ -->
     <section id="touch" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">圖表：手機與平板</h2>
@@ -525,6 +562,32 @@ function cancel(e: PointerEvent) {
   drag = null
 }
 <\/script>`
+
+const noMouseRules = [
+  { name: '小按鈕', desc: '清除、移除、翻頁、排序這些小圖示，用手指時能按的範圍往外多一圈，至少 24px；畫面上看起來一樣大。' },
+  { name: '滑過才出現的', desc: '複製、固定欄位、標示為已讀這些平常藏起來的按鈕，沒有滑鼠時一直看得到，用鍵盤移到時也會出現。' },
+  { name: '滑過的顏色', desc: '只有用滑鼠時才變色。手指點完就恢復原本的樣子，不會看起來還按著。' },
+  { name: '浮出的面板', desc: '下拉選單、階層選單、確認泡泡、時間選擇靠近畫面邊緣時會推回來，不會有一半在外面。' },
+  { name: '點選之後', desc: '表格、魚骨圖、原因代碼選了一項，上方多出工具列或已選筆數時，手指底下的內容留在原位，接著點下一項不會點錯。' },
+  { name: '窄畫面的表格', desc: '固定欄留給其他欄位不到 100px 時暫時放開，中間的欄位才捲得到；變寬後自動恢復。' },
+]
+
+const noMouseCode = `<li class="group flex items-center">
+  <span class="flex-1">批號 A2041</span>
+  <!-- 滑過才出現；沒有滑鼠時一直看得到。圖示 16px，手指按得到 32px -->
+  <button
+    type="button"
+    aria-label="移除 A2041"
+    class="touch-target-sm size-4 opacity-0 group-hover:opacity-100
+           focus-visible:opacity-100 no-hover:opacity-100"
+  >×</button>
+</li>
+
+<!-- 藏起來的 checkbox：外層要有定位 -->
+<label class="relative cursor-pointer">
+  <input v-model="night" type="checkbox" class="peer sr-only" />
+  <span class="rounded-full border px-3 py-1 peer-checked:bg-accent-subtle">夜班</span>
+</label>`
 
 const gestures = [
   { name: '點一下', desc: '顯示那一筆的提示框；點圖上的空白處或圖外面收起。可以選取的圖同時選取它。' },
