@@ -110,6 +110,14 @@ describe('ChptNotificationBell', () => {
     expect(trigger(w).attributes('aria-label')).toBe('通知，1 則未讀')
   })
 
+  it('標示已讀的按鈕：平常是未讀的藍點，滑過才換成打勾；沒有滑鼠時直接是打勾', async () => {
+    const { w } = mountHost()
+    await openPanel(w)
+    const [dot, check] = rows(w)[0].find('[data-notification-mark]').findAll('span')
+    expect(dot.classes()).toEqual(expect.arrayContaining(['bg-accent-solid', 'group-hover:hidden', 'no-hover:hidden']))
+    expect(check.classes()).toEqual(expect.arrayContaining(['hidden', 'group-hover:inline-flex', 'no-hover:inline-flex']))
+  })
+
   it('在「未讀」頁籤標示已讀：該則消失，焦點移到原位置的下一則', async () => {
     const { w } = mountHost(base(), { tab: 'unread' })
     await openPanel(w)

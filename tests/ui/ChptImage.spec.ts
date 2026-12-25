@@ -62,6 +62,16 @@ describe('ChptImage', () => {
     expect(w.emitted('preview')?.[0]).toEqual([0])
   })
 
+  it('可以放大的圖：滑過才出現放大鏡；沒有滑鼠時載入完就一直在角落', async () => {
+    const w = mount(ChptImage, { props: { src: 'a.png', alt: '焊點橋接', preview: true } })
+    wrapper = w
+    const zoom = () => w.find('[data-image-zoom]').classes()
+    expect(zoom()).toEqual(expect.arrayContaining(['opacity-0', 'group-hover:opacity-100', 'group-focus-visible:opacity-100']))
+    expect(zoom()).not.toContain('no-hover:opacity-100')
+    await w.find('img').trigger('load')
+    expect(zoom()).toEqual(expect.arrayContaining(['no-hover:opacity-100', 'no-hover:bottom-1', 'no-hover:right-1']))
+  })
+
   it('previewSrcList：從自己的位置開始', async () => {
     const w = mount(ChptImage, {
       props: { src: 'b.png', alt: 'B', preview: true, previewSrcList: ['a.png', 'b.png', 'c.png'] },

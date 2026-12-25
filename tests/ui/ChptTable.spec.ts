@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptTable from '@/components/library/ui/ChptTable.vue'
@@ -421,6 +421,35 @@ describe('ChptTable：欄寬', () => {
     expect(w.emitted('column-resize')).toBeUndefined()
   })
 
+  it('🔧 多層表頭：子欄的寬度寫在 <col> 上（只寫在第二列的 <th> 上不算數，子欄會被壓到剩幾 px）', async () => {
+    const w = mountTable({
+      resizable: true,
+      selectable: true,
+      columns: [
+        { key: 'name', title: '工單', width: 120 },
+        { title: '每小時', children: [{ key: 'h8', title: '08', width: 76 }, { key: 'h9', title: '09' }] },
+      ],
+    })
+    const cols = () => w.findAll('colgroup col').map((c) => (c.element as HTMLElement).style.width)
+    // 勾選欄、三個葉欄（沒給寬度的用預設）、最後是吃掉剩餘寬度的填充欄
+    expect(cols()).toEqual(['2.5rem', '120px', '76px', '140px', ''])
+    await w.findAll('[role="separator"]').find((h) => h.attributes('aria-label') === '調整「08」欄寬')!.trigger('keydown', { key: 'ArrowRight' })
+    expect(cols()[2]).toBe('86px')
+    // 不能調欄寬的表格照內容決定寬度，不需要
+    await w.setProps({ resizable: false } as never)
+    expect(w.find('colgroup').exists()).toBe(false)
+  })
+
+  it('左側固定的表頭：前一格疊在後一格上面，欄界上的把手才不會有一半被蓋住', () => {
+    const w = mountTable({
+      resizable: true,
+      columns: [{ key: 'name', title: '工單', fixed: 'start' }, { key: 'qty', title: '數量', fixed: 'start' }, { key: 'closed', title: '結案' }],
+    })
+    const [first, second, third] = w.findAll('thead th[data-leaf]').map((th) => Number((th.element as HTMLElement).style.zIndex))
+    expect(first).toBeGreaterThan(second)
+    expect(second).toBeGreaterThan(third)
+  })
+
   it('點把手不會觸發排序', async () => {
     const w = mountTable({ resizable: true })
     await w.find('[role="separator"]').trigger('click')
@@ -452,6 +481,41 @@ describe('ChptTable：上下都有分頁', () => {
     expect(mountTable({ paginationLabel: '工單分頁' }).find('nav').attributes('aria-label')).toBe('工單分頁')
     const w = mountTable({ paginationLabel: '工單分頁', paginationPosition: 'both' })
     expect(w.findAll('nav').map((n) => n.attributes('aria-label'))).toEqual(['工單分頁（上方分頁導航）', '工單分頁（下方分頁導航）'])
+  })
+})
+
+describe('ChptTable：用手指勾選', () => {
+  it('勾選框包在 label 裡（手指點整格都算）：點到旁邊也是勾選，不會變成點整列', async () => {
+    const w = mountTable({ selectable: true })
+    ;(w.findAll('tbody .check-hit')[1].element as HTMLElement).click()
+    await nextTick()
+    expect(w.emitted('update:selectedKeys')!.at(-1)).toEqual([[2]])
+    expect(w.emitted('row-click')).toBeUndefined()
+    ;(w.find('thead .check-hit').element as HTMLElement).click()
+    await nextTick()
+    expect(w.emitted('update:selectedKeys')!.at(-1)).toEqual([[2, 1, 3, 4, 5]])
+  })
+
+  it('🔧 勾了之後上面多一行「已選」：把捲動補回來，下一個要勾的還在手指底下', async () => {
+    const w = mountTable({ selectable: true })
+    await nextTick()
+    const box = w.find('table').element.parentElement as HTMLElement
+    // 窄版面：有選取時上方多一行，表格往下 42px
+    vi.spyOn(box, 'getBoundingClientRect').mockImplementation(() => ({ top: headerCheck(w).exists() && w.text().includes('已選') ? 142 : 100, width: 300, height: 400 }) as DOMRect)
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {})
+    ;(rowChecks(w)[0].element as HTMLElement).click()
+    await nextTick()
+    expect(scrollBy.mock.calls).toEqual([[{ top: 42, behavior: 'instant' }]])
+    // 第二個：那一行已經在了，不用補
+    ;(rowChecks(w)[1].element as HTMLElement).click()
+    await nextTick()
+    expect(scrollBy).toHaveBeenCalledTimes(1)
+    // 過一會兒，從別的地方清掉選取：正在看的不是表格，不要動
+    await new Promise((r) => setTimeout(r, 5))
+    await w.setProps({ selectedKeys: [] } as never)
+    await nextTick()
+    expect(scrollBy).toHaveBeenCalledTimes(1)
+    vi.restoreAllMocks()
   })
 })
 

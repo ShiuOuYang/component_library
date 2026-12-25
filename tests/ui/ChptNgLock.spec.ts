@@ -62,6 +62,22 @@ describe('ChptNgLock', () => {
     expect(wrapper!.get('[data-ng-stat="run"]').text()).toContain('1 / 3')
   })
 
+  it('🔧 還沒有紀錄時，最近幾件與良率的位置先留著：記下第一件後按鈕不移位', async () => {
+    mountLock({ recentCount: 12 })
+    expect(wrapper!.get('[data-ng-recent]').classes()).toEqual(expect.arrayContaining(['min-h-4']))
+    expect(wrapper!.get('[data-ng-recent]').classes()).not.toContain('flex-wrap')
+    expect(wrapper!.get('[data-ng-stat="run"] dd').classes()).toContain('min-h-12')
+    await wrapper!.get('[data-ng-ok]').trigger('click')
+    expect(wrapper!.get('[data-ng-stat="run"] dd').text()).toContain('100')
+    wrapper!.unmount()
+    // 顯示的件數多：本來就會好幾行
+    mountLock({ recentCount: 60 })
+    expect(wrapper!.get('[data-ng-recent]').classes()).toContain('flex-wrap')
+    wrapper!.unmount()
+    mountLock({ recentCount: 0 })
+    expect(wrapper!.find('[data-ng-recent]').exists()).toBe(false)
+  })
+
   it('locks after N consecutive NG and blocks further results', async () => {
     const { records, events, api } = mountLock()
     // 同一個 tick 連續記錄也不會掉

@@ -145,10 +145,14 @@ describe('ChptCountingScale', () => {
 
   it('tares the container and warns about light samples and in-between weights', async () => {
     const { reading, tare } = mountScale({ decimals: 2 })
+    // 還沒扣重時寫「—」，不是整行不見：扣重之後下面的按鈕不移位
+    expect(wrapper!.get('[data-counting-tare-value]').text()).toBe('\u2014')
     reading.value = r(0.3)
     await nextTick()
     await wrapper!.get('[data-counting-tare]').trigger('click')
     expect(tare.value).toBe(0.3)
+    await nextTick()
+    expect(wrapper!.get('[data-counting-tare-value]').text()).toBe('0.30')
     reading.value = r(0.35) // 樣品只有 0.05 kg = 5 個刻度
     await nextTick()
     expect(wrapper!.get('[data-counting-net]').text()).toBe('0.05')

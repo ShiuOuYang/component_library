@@ -24,6 +24,18 @@ async function type(w: VueWrapper, index: number, text: string) {
   await input.trigger('blur')
 }
 
+describe('ChptNumberRange：窄欄位', () => {
+  it('每一格有最小寬度，排不下就換行，不會縮到看不到數字；有 −、＋ 按鈕時再寬一點', async () => {
+    const w = mountIt({ label: '重量' })
+    const halves = () => [...w.find('.flex-wrap').element.querySelectorAll(':scope > .flex-1')].map((half) => [...half.classList].find((c) => c.startsWith('min-w-')))
+    expect(halves()).toEqual(['min-w-16', 'min-w-16'])
+    await w.setProps({ controls: true } as never)
+    expect(halves()).toEqual(['min-w-[7.5rem]', 'min-w-[7.5rem]'])
+    await w.setProps({ size: 'lg' } as never)
+    expect(halves()).toEqual(['min-w-[9rem]', 'min-w-[9rem]'])
+  })
+})
+
 describe('numberInRange', () => {
   it('null 端不設限；沒有條件一律 true', () => {
     expect(numberInRange(5, null)).toBe(true)

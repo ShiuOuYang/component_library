@@ -144,6 +144,27 @@ describe('ChptPopover：v-model:open 與其他觸發方式', () => {
     expect(panel(w).exists()).toBe(false)
   })
 
+  it('hover 觸發，用手指：點一下打開，再點一下收起（手指沒有「移開」）', async () => {
+    vi.useFakeTimers()
+    const w = mountPopover({ trigger: 'hover' })
+    const button = w.find('.trigger')
+    /** 瀏覽器點一下送的事件：按下 → 模擬的滑鼠移入 → 焦點 → click */
+    const tap = async () => {
+      button.element.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }))
+      await w.trigger('mouseenter')
+      await button.trigger('focusin')
+      await button.trigger('click')
+      vi.advanceTimersByTime(300)
+      await nextTick()
+    }
+    await tap()
+    expect(panel(w).exists()).toBe(true)
+    await tap()
+    expect(panel(w).exists()).toBe(false)
+    await tap()
+    expect(panel(w).exists()).toBe(true)
+  })
+
   it('manual：只由 v-model 控制', async () => {
     const w = mountPopover({ trigger: 'manual', open: true })
     await w.find('.trigger').trigger('click')

@@ -82,10 +82,26 @@ describe('ChptCarousel', () => {
     expect(w.find('[aria-live]').attributes('aria-live')).toBe('polite')
     await w.trigger('pointerleave')
 
+    // 點箭頭、指示點焦點也會進到輪播裡，但那是要看下一張：繼續播。用鍵盤移進來才停
+    const next = w.find('button[aria-label="下一張"]').element as HTMLElement
+    const byKeyboard = vi.spyOn(next, 'matches').mockReturnValue(false)
+    next.focus()
+    vi.advanceTimersByTime(1000)
+    await nextTick()
+    expect(w.props('modelValue')).toBe(2)
+    next.blur()
+    byKeyboard.mockReturnValue(true)
+    next.focus()
+    await nextTick()
+    vi.advanceTimersByTime(3000)
+    await nextTick()
+    expect(w.props('modelValue')).toBe(2)
+    next.blur()
+
     await first.trigger('click')
     expect(w.find('button').attributes('aria-label')).toBe('開始自動播放')
     vi.advanceTimersByTime(5000)
-    expect(w.props('modelValue')).toBe(1)
+    expect(w.props('modelValue')).toBe(2)
   })
 })
 

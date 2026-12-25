@@ -285,10 +285,7 @@ const cellFontSizeClass = computed(() =>
 const innerColumns = ref<ChptFixedTableColumn[]>(props.columns)
 
 // 欄位於原始 columns 中的位置（用於取消固定時的還原）
-const tempObj = ref<Record<string, number>>({})
-props.columns.forEach((column, index) => {
-  tempObj.value[column.dataIndex] = index
-})
+const orderOf = computed(() => new Map(props.columns.map((column, index) => [column.dataIndex, index])))
 
 // ===== fixedColumns 雙向綁定 =====
 const fixedColumns = computed({
@@ -390,10 +387,8 @@ function unFixedColumn(currentColumn: ChptFixedTableColumn): void {
   const target = innerColumns.value.find((c) => c.dataIndex === currentColumn.dataIndex)
   if (target) target.defaultFixed = false
 
-  const unfixed = Object.entries(tempObj.value)
-    .sort((a, b) => a[1] - b[1])
-    .map(([dataIndex]) => innerColumns.value.find((c) => c.dataIndex === dataIndex))
-    .filter((c): c is ChptFixedTableColumn => c !== undefined && !c.defaultFixed)
+  const place = (c: ChptFixedTableColumn) => orderOf.value.get(c.dataIndex) ?? innerColumns.value.length
+  const unfixed = innerColumns.value.filter((c) => !c.defaultFixed).sort((a, b) => place(a) - place(b))
 
   innerColumns.value = [...innerColumns.value.filter((c) => c.defaultFixed), ...unfixed]
   fixedColumns.value = getFixedColumnIds()
@@ -404,6 +399,20 @@ function getFixedColumnIds(): string[] {
     .filter((c) => c.defaultFixed)
     .map((c) => c.dataIndex)
 }
+
+// 🔧 欄位晚到（跟資料一起載入）或換掉：原本一直停在掛載時的那幾欄。固定著的留在原位
+watch(
+  () => props.columns,
+  (columns) => {
+    const before = new Map(innerColumns.value.map((c) => [c.dataIndex, c.defaultFixed]))
+    const fixedNow = getFixedColumnIds()
+    innerColumns.value = [...columns]
+    for (const column of innerColumns.value) if (before.has(column.dataIndex)) column.defaultFixed = before.get(column.dataIndex)
+    const rank = (c: ChptFixedTableColumn) => (fixedNow.includes(c.dataIndex) ? fixedNow.indexOf(c.dataIndex) : fixedNow.length)
+    innerColumns.value = [...innerColumns.value.filter((c) => c.defaultFixed).sort((a, b) => rank(a) - rank(b)), ...innerColumns.value.filter((c) => !c.defaultFixed)]
+    if (getFixedColumnIds().join() !== fixedNow.join()) fixedColumns.value = getFixedColumnIds()
+  }
+)
 
 // 監聽外部 fixedColumns 變化以重排欄位
 watch(
@@ -505,9 +514,7 @@ interface TooltipInfo {
 }
 
 const tooltipInfo = ref<TooltipInfo>({ x: 0, y: 0, opacity: 0, column: null })
-const uniqueColumnValueArray = ref<ColumnFilterOption[]>([])
 const filterColumnValueArray = ref<Array<string | number | boolean>>([])
-const originalData = ref<ChptFixedTableRow[]>([])
 const filterSearchText = ref('')
 
 /** 欄位篩選用的選項。label 必須是 string —— ChptCheckbox 的 items 要求如此 */
@@ -532,36 +539,14 @@ function normalizeCellValue(value: unknown): string | number | boolean {
   return String(value)
 }
 
-/** 由儲存格值建立篩選選項 */
-function toFilterOption(value: unknown): ColumnFilterOption {
-  const v = normalizeCellValue(value)
-  return { value: v, label: String(v) }
-}
-
-watch(
-  () => tooltipInfo.value.column,
-  (newValue) => {
-    if (newValue) {
-      uniqueColumnValueArray.value = [
-        ...new Set(originalData.value.map((item) => item[newValue.dataIndex])),
-      ].map(toFilterOption)
-    }
-  }
-)
-
-watch(filterSearchText, (newValue) => {
+/** 這一欄現在有的值，依搜尋文字過濾。🔧 原本只記掛載時的資料：資料晚到的話，選單一直是空的 */
+const uniqueColumnValueArray = computed<ColumnFilterOption[]>(() => {
   const column = tooltipInfo.value.column
-  if (!column) return
-  if (newValue) {
-    const all = [...new Set(originalData.value.map((item) => item[column.dataIndex]))]
-    uniqueColumnValueArray.value = all
-      .filter((value) => String(value).toLowerCase().includes(newValue.toLowerCase()))
-      .map(toFilterOption)
-  } else {
-    uniqueColumnValueArray.value = [
-      ...new Set(originalData.value.map((item) => item[column.dataIndex])),
-    ].map(toFilterOption)
-  }
+  if (!column) return []
+  const word = filterSearchText.value.toLowerCase()
+  return [...new Set(props.data.map((item) => normalizeCellValue(item[column.dataIndex])))]
+    .map((value) => ({ value, label: String(value) }))
+    .filter((option) => option.label.toLowerCase().includes(word))
 })
 
 watch(filterColumnValueArray, (newValue) => {
@@ -635,7 +620,6 @@ function hasActiveFilter(columnKey: string): boolean {
 }
 
 onMounted(() => {
-  originalData.value = [...props.data]
   fixedColumns.value = getFixedColumnIds()
 })
 </script>

@@ -1,5 +1,4 @@
 <template>
-  <!-- 左側邊緣的細長條：滑鼠移上去就打開；鍵盤、手指按一下打開 -->
   <div
     ref="root"
     class="fixed left-0 top-1/2 -translate-y-1/2 z-50 transition-all duration-300"
