@@ -15,7 +15,7 @@
           回焊峰溫與空焊率，三條線各一個分類。<code>regression="category"</code> 每條線各一條迴歸線（看得出二線的斜率特別陡），
           <code>"all"</code> 全部一條虛線。陰影是迴歸線的 95% 信賴帶：資料越少、越靠兩端越寬 —— 不是個別點的範圍。
           拖曳框出一群點 → <code>select</code> 事件；點一下空白處取消。點圖例可隱藏分類（<code>v-model:hidden-categories</code>），迴歸會跟著重算；滑過圖例只亮那一類。
-          滑過的點畫十字線、兩軸標出數值。Tab 進圖後方向鍵移到那個方向最近的點、Home / End 最左 / 最右，Enter 等同點擊。
+          滑過的點畫十字線、兩軸標出數值。Tab 進圖後方向鍵移到那個方向最近的點、Home / End 最左 / 最右，Enter 等同點擊；<strong>Shift + 方向鍵</strong>從這一點往那個方向框選，Enter 確定、Esc 取消。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="regression" :options="regressionOptions" aria-label="迴歸線" size="xs" />
@@ -175,7 +175,7 @@ const props = [
   { name: 'categoryColors', type: 'Record<string, string>', def: '—', desc: '分類顏色；不給時依出現順序用圖表色' },
   { name: 'regression', type: "'none' | 'all' | 'category'", def: "'all'", desc: '迴歸線：不畫、全部一條（虛線）、每個分類一條' },
   { name: 'showBand', type: 'boolean', def: 'true', desc: '迴歸的 95% 信賴帶（平均反應）' },
-  { name: 'brushable', type: 'boolean', def: 'true', desc: '拖曳框選' },
+  { name: 'brushable', type: 'boolean', def: 'true', desc: '拖曳框選，鍵盤是 Shift + 方向鍵' },
   { name: 'pointRadius', type: 'number', def: '3.5', desc: '點的半徑（px）；畫在 Canvas 時點越多越小（最小 1.5）' },
   { name: 'canvasThreshold', type: 'number', def: '3000', desc: '點數超過時改用 Canvas' },
   { name: 'showLegend', type: 'boolean', def: 'true', desc: '分類圖例（點了顯示 / 隱藏）' },

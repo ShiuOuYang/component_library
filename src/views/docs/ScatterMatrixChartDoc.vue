@@ -15,7 +15,7 @@
         <p class="text-sm text-content-secondary mb-4">
           <strong>在任一張散佈圖上拖曳框選</strong>（例如厚度偏高的那幾批）：選到的批次在所有格子與對角線分布同時強調、其他變灰，
           立刻看出它們的溫度、壓力是不是也偏（<code>v-model:brush</code>）。<strong>滑過一點</strong>，同一批在所有格子一起放大。
-          點上三角的格子送出 <code>pair-click</code>。Tab 進圖後方向鍵在格子之間移動、Enter 選這一對、Esc 清除框選。
+          點上三角的格子送出 <code>pair-click</code>。Tab 進圖後方向鍵在格子之間移動、Enter 選這一對、Esc 清除框選；停在左下的散佈圖時，按 <strong>Shift + 方向鍵</strong>框選：從整格開始，按哪一邊就只留那一側的點。
         </p>
         <p class="text-sm text-content-secondary mb-4">
           <code>show-comparison</code>：框選後直接列出選到的與其他的在每個參數差幾個標準差，差最多的排前面；上三角另外寫框選範圍內的相關係數。

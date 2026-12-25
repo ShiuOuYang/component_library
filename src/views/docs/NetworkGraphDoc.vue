@@ -13,8 +13,8 @@
         <h2 class="text-2xl font-semibold text-content-primary mb-2">設備相依關係</h2>
         <p class="text-sm text-content-secondary mb-4">
           箭頭表示「依賴」（<code>directed</code>）：空壓機停了會影響哪些設備？滑過或點一個節點，高亮它與相鄰的節點；
-          點選一個節點後 <strong>Shift + 點</strong>另一個，顯示兩者之間的最短路徑。拖曳節點會釘住（鄰居跟著調整，雙擊放開）；
-          拖曳空白處平移、Ctrl + 滾輪縮放；點上方圖例隱藏某個群組。鍵盤：Tab 進入後方向鍵依連線數順序移動、Enter 選取、Escape 取消、Alt + 方向鍵搬動節點（加 Shift 一次搬多一點）、Delete 放開釘住的節點。
+          點選一個節點後 <strong>Shift + 點</strong>另一個，顯示兩者之間的最短路徑；沒有鍵盤時按工具列的「找最短路徑」，再依序點起點與終點。拖曳節點會釘住（鄰居跟著調整，雙擊放開）；
+          拖曳空白處平移、Ctrl + 滾輪縮放；點上方圖例隱藏某個群組。鍵盤：Tab 進入後方向鍵依連線數順序移動、Enter 選取、Shift + Enter 找最短路徑、+ − 以目前的節點為中心縮放、0 看到全部、Escape 取消、Alt + 方向鍵搬動節點（加 Shift 一次搬多一點）、Delete 放開釘住的節點。
           手機上用右邊的 ＋ － 縮放，放大以後一指平移；還沒縮放時，在空白處往上下滑是捲動頁面。
           右上的搜尋框找節點名稱（<code>v-model:highlight</code>）：符合的節點加框、其他淡化，下方列出結果；點一筆（或在搜尋框按 Enter 跳到第一筆）選取它並移到畫面中央。
         </p>
@@ -193,7 +193,7 @@ const events = [
   { name: 'node-click', params: '({ id, label, group, value, degree })', desc: '點擊或 Enter 一個節點' },
   { name: 'update:selected', params: '(id: string | null)', desc: '選取改變（再點一次或 Escape 取消）' },
   { name: 'update:highlight', params: '(query: string)', desc: '搜尋關鍵字改變（輸入、清除、Esc）' },
-  { name: 'path', params: '(ids: string[] | null)', desc: 'Shift + 點選找到的最短路徑；不連通為 null' },
+  { name: 'path', params: '(ids: string[] | null)', desc: 'Shift + 點選，或按「找最短路徑」選了起點與終點後，找到的最短路徑；不連通為 null' },
   { name: 'dropped-links', params: '(links: NetworkLinkInput[])', desc: '端點不存在或自己連自己而略過的連線' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]

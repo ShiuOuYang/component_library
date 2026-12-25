@@ -14,7 +14,8 @@
         <h2 class="text-2xl font-semibold text-content-primary mb-2">機台排程</h2>
         <p class="text-sm text-content-secondary mb-4">
           每台機台一列，一列排多張工單。滾輪捲動列；<kbd>Ctrl</kbd>（Mac 為 <kbd>⌘</kbd>）+ 滾輪或觸控板捏合縮放時間軸，
-          拖曳或左右滑動平移，雙擊回到預設範圍。手機上左右滑平移時間、兩指縮放，往上下滑是捲動。時間軸依縮放程度在「月／日」與「日／時」之間切換。
+          拖曳或左右滑動平移，雙擊回到預設範圍。手機上左右滑平移時間、兩指縮放，往上下滑是捲動。鍵盤：<kbd>Tab</kbd> 到任務，方向鍵走到旁邊的任務，<kbd>+</kbd> <kbd>−</kbd> 以它為中心縮放、<kbd>0</kbd> 或 <kbd>Esc</kbd> 回到預設範圍。
+          時間軸依縮放程度在「月／日」與「日／時」之間切換。
         </p>
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
           <div style="height: 380px">
@@ -441,7 +442,7 @@ const propsRows = [
   { name: 'showProgress', type: 'boolean', def: 'true', desc: '在長條底部畫出進度；0% 與 100% 不畫（狀態已經說明了）' },
   { name: 'showToday / today', type: 'boolean / Date | number | string | null', def: 'true / null', desc: '標出今天；today 未指定時用現在時間（每分鐘更新）' },
   { name: 'showLegend / showCounts / showGrid', type: 'boolean', def: 'true / false / true', desc: '圖例、圖例筆數、格線' },
-  { name: 'enableZoom', type: 'boolean', def: 'true', desc: '縮放時間軸、拖曳與左右滑動平移、雙擊重設' },
+  { name: 'enableZoom', type: 'boolean', def: 'true', desc: '縮放時間軸、拖曳與左右滑動平移、雙擊重設；停在任務上時鍵盤 + − 縮放、0 重設' },
   { name: 'wheelZoomModifier', type: "'none' | 'ctrl' | 'alt'", def: "'ctrl'", desc: "按住哪個鍵才用滾輪縮放；預設 'ctrl'（也接受 ⌘ 與觸控板捏合），一般滾輪留給列的捲動" },
   { name: 'maxZoomScale', type: 'number', def: '500', desc: '最大放大倍率' },
   { name: 'showResetButton', type: 'boolean', def: 'true', desc: '縮放或平移後顯示「重設縮放」' },

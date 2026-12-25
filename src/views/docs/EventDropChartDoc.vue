@@ -15,7 +15,7 @@
         <p class="text-sm text-content-secondary mb-4">
           六台機台、四種警報。第二天下午貼片機 M3 的真空不足警報密集出現，密度條上那一段標成橘色，<strong>點那一根</strong>直接放大。
           <strong>滑過事件</strong>看時間與距同一台上一筆的間隔，<strong>點事件</strong>選取（<code>v-model:selected</code>），範圍可以 <code>v-model:range</code>。
-          Tab 進圖後 ← → 逐筆、↑ ↓ 換機台、Enter 選取、+ − 縮放、0 顯示全部、Esc 依序關閉提示、清選取、回到全部時間。
+          Tab 進圖後 ← → 逐筆、↑ ↓ 換機台、Enter 選取、+ − 以目前這一筆為中心縮放、0 顯示全部、Esc 依序關閉提示、清選取、回到全部時間。
           橘色膠囊是<strong>連續密集</strong>的警報（<code>burst</code>：同一台 30 分鐘內 4 筆以上），‹ › 或 n / p 逐段放大；
           放大後比較這段與其他時間的發生頻率（<code>show-rate</code>）；選取一筆後標出前後 60 分鐘還發生了什麼、
           別台最近的前一筆是什麼（<code>related-minutes</code>）；「筆數」把警報最多的機台排到最上面（<code>sortable</code>）。

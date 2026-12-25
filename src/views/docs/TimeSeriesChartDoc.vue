@@ -17,7 +17,7 @@
           一開始選的是換線之後。「放大這段」放大、「重設縮放」還原。沒開 <code>range-selectable</code> 時，拖曳就是直接放大。
           「移動平均」切到 7 點，抹平每天的起伏看趨勢（<code>smooth-options</code>）。點圖例隱藏一條線、滑過圖例只亮那一條。
           切到「堆疊」看總產量與組成、「百分比」只看組成。虛線是日目標，直線是事件標記（換線、保養）。
-          Tab 進圖後 ← → 逐日、↑ ↓ 切換線條，Enter 選取，Shift + ← → 選一段，Esc 逐步取消。
+          Tab 進圖後 ← → 逐日、↑ ↓ 切換線條，Enter 選取，Shift + ← → 選一段，+ − 以目前這一天為中心縮放、0 還原，Esc 逐步取消。放大後走到邊緣再往外，看的範圍跟著移。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="mode" :options="modeOptions" aria-label="模式" size="xs" />
@@ -175,7 +175,7 @@ const props = [
   { name: 'curve', type: "'linear' | 'monotone' | 'step'", def: "'linear'", desc: '直線、平滑（不超過資料）、階梯' },
   { name: 'showPoints', type: "'auto' | 'always' | 'never'", def: "'auto'", desc: '資料點；auto 在範圍內 40 點以內才畫' },
   { name: 'hiddenSeries', type: 'string[]', def: '[]', desc: '隱藏的線（v-model:hidden-series）；至少留一條' },
-  { name: 'zoomable', type: 'boolean', def: 'true', desc: '拖曳框選放大（觸控時上下滑動仍是捲動）' },
+  { name: 'zoomable', type: 'boolean', def: 'true', desc: '拖曳框選放大（觸控時上下滑動仍是捲動）；鍵盤 + − 縮放、0 還原' },
   { name: 'rangeSelectable', type: 'boolean', def: 'false', desc: '拖曳改為選一段（不直接放大）：列出每條線在這段的平均與其他時間的差，可再放大；鍵盤 Shift + ← →' },
   { name: 'range', type: '[x, x] | null', def: 'null', desc: '選取的一段（v-model:range，需要 rangeSelectable）；送出的是毫秒（時間）或數字' },
   { name: 'smooth', type: 'number', def: '0', desc: '移動平均的點數（自己與之前共幾點，v-model:smooth）；0 或 1 不平均。原始線變細變淡。只用在 line、area' },

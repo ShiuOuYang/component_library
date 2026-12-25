@@ -81,7 +81,7 @@
             軸太多（超過 8 條）時線會糊成一片，先挑重要的參數。框選也可以用 <code>v-model:brushes</code> 由表單輸入。
           </p>
           <p class="text-sm text-content-secondary mt-2">
-            <strong>鍵盤：</strong>Tab 到圖上，↑ ↓ 照這條軸上的高低一條一條看（框選後只看符合的），← → 換一條軸、還是同一筆，Enter 等同點擊、Esc 放開。Tab 到軸名稱，← → 換位置、Delete 清除那條軸的框選。
+            <strong>鍵盤：</strong>Tab 到圖上，↑ ↓ 照這條軸上的高低一條一條看（框選後只看符合的），← → 換一條軸、還是同一筆，Enter 等同點擊、Esc 放開。Tab 到軸名稱，↑ ↓ 調整框選的下緣、Shift + ↑ ↓ 調整上緣、Delete 清除那條軸的框選、← → 換位置。
           </p>
         </DocLazy>
       </section>

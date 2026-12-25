@@ -66,6 +66,8 @@
 
 ### 新增
 
+- **`isShortcut(event)` 瀏覽器的快捷鍵不要攔**：自己寫的按鍵處理，最前面先問一次。按著 Ctrl、⌘、Alt 時，`event.key` 跟單獨按那個鍵一樣，不分開的話，全選（Ctrl + A）會被當成 a、上一頁（Alt + ←）會被當成 ←。
+  組件庫的元件都已經分開了，見下方「修正」。用法見〈主題與工具元件〉的「打字不會被打斷」與〈最佳實踐：無障礙〉。
 - **`v-uncover-focus` 固定的表頭不蓋住焦點**：自己寫的頁面有固定住的表頭、首欄、頁首、底部按鈕列時加上。用鍵盤走到被它們蓋住的按鈕、輸入框，會捲到看得到的地方；用滑鼠、手指點的不會捲。
   加在會捲的那一層（管裡面固定的），或固定的那一列上（管它自己）；`v-uncover-focus="false"` 不管。組件庫的表格、頁首、底部按鈕列都已經有了，見下方「變更」。用法與示範見〈主題與工具元件〉。
 - **`.focus-cover` 不會被內容蓋住的焦點框**：跟著 `tokensPlugin` 一起提供的 class。會捲的框、滿版的圖片，畫在裡面的焦點框會被內容蓋住；
@@ -1249,6 +1251,20 @@
 
 ### 變更
 
+- **圖表用鍵盤也能縮放**，不用另外設定：＋ － 以目前這一點為中心縮放、0 看全部；放大後方向鍵走到看得到的範圍外時，畫面跟著移。那張圖本來就能縮放時才有。
+  - `ControlChart`、`TimeSeriesChart`、`StateTimeline`、`GanttChart`、`EnterpriseHeatmap`、`NetworkGraph`、`DualAxisComboChart`、`FacetedChart`、`GridFacetChart`：以前只能用滑鼠、手指或工具列的按鈕。
+  - `EventDropChart` 本來就可以，現在縮放後目前這一筆留在原來的位置，不會跳到正中間。
+  - Home、End 是全部資料的第一點、最後一點：放大時以前只到看得到的那一段（`ControlChart`、`TimeSeriesChart`、`EventDropChart`、`DualAxisComboChart`、`FacetedChart`）。
+  - `StateTimeline`、`GanttChart`、`StatusScatterMap`：提示框與選取都收起來之後，再按 Esc 回到全覽，跟其他能縮放的圖一樣。
+- **圖表用鍵盤也能框選**：Shift + 方向鍵從目前這一點往那個方向框，按反方向縮回來；Enter 確定、Esc 取消，都還停在原來的點。結果與送出的事件跟拖曳框選一樣。
+  - `ScatterChart`、`MarginalScatterChart`、`StatusScatterMap`；`ScatterMatrixChart` 停在左下的散佈圖時，從整格開始，按哪一邊就只留那一側的點。
+  - `BeeswarmChart`：按住 Shift 移動，選從起點到目前這一點的數值。`ParallelCoordinatesChart`：Tab 到軸名稱，↑ ↓ 調整框選的下緣、Shift + ↑ ↓ 調整上緣。
+  - `HexbinChart`、`BoxPlotChart`、`CapabilityHistogram`、`CalendarHeatmap` 本來就可以按 Shift 選一段，但是沒有寫出來；現在螢幕報讀停到圖上時會念。
+- **`GridFacetChart`、`FacetedChart` 不用設定就能用鍵盤看**：
+  - `GridFacetChart`：以前要先放大一格。現在按一次 Tab 就到圖上，← → 看這一格；Shift + 方向鍵換到隔壁那一格，停在同一個 X、同一條線，直接比較兩格同一天的數字。
+  - `FacetedChart`：以前要開 `readout`、`pinnable` 或 `events`。
+- **`StatusScatterMap` 的方向鍵改成移動十字線**：以前是平移整張圖，看不到任何一點的內容。現在旁邊有點時顯示它的提示框並念出來，Enter 等同點那一點；放大後走到邊緣，畫面跟著移。
+- **`NetworkGraph` 工具列新增「找最短路徑」**：按了以後依序點起點與終點。以前只能 Shift + 點，用手指做不到。兩個節點之間沒有路徑時，圖下方也會寫出來，以前只有螢幕報讀念得到。
 - **只用鍵盤也做得完**（不方便用滑鼠的人、接了鍵盤的工作站），不用另外設定。以前這些只能用滑鼠或手指：
   - `ChptModal` 視窗模式：Tab 到標題列的移動圖示、右下角的把手，用方向鍵移動、縮放（加 Shift 一次多一點）。
   - `ChptScheduler`：Tab 到時間格會出現一格虛線框，方向鍵選時段、Enter 送出 `create`。
@@ -1770,6 +1786,14 @@
 
 ### 修正
 
+- **焦點停在元件上時，瀏覽器的快捷鍵照常能用**：以前只看按了哪個鍵，沒有看是不是按著 Ctrl、⌘、Alt。
+  - 會改到資料的：`ChptScheduler`、`ChptRate`、`ChptSegmented` 按上一頁（Alt + ←）會搬動事件、改掉分數與選項；`ChptTrayMap` 切換分頁（Ctrl + 1～9）會標記穴位；
+    `ChptInputNumber` 按 Ctrl + Home／End 或 Shift + Home／End 會變成下限、上限，現在是捲動與選取文字；`ReliabilityGrowthChart` 按 Ctrl + C 會加上或取消改善點，`MarimekkoChart` 會選取一欄。
+  - 按了沒有反應的：八十幾張圖裡有七十幾張，上一頁、列印、放大網頁、回到頁首這些至少有一個；`ChptImageViewer`、`ChptImageCompare`、`ChptImageCropper` 的放大網頁。
+  - 範例元件（在 `src/examples`，已經複製到專案的要自己更新）：`ChptAlarmCenter` 按全選、存檔（Ctrl + A、Ctrl + S）會確認、擱置警報；`ChptHeijunkaBox`、`ChptChecklist` 按上一頁會搬動卡片、改掉答案；`ChptFloorPlan` 的放大網頁。
+- **各格自己縮放的分面圖，放大之後回得去**：`FacetedChart` 的 `:sync-brush="false"`、`GridFacetChart` 的 `sync-mode="none"`（`brush-mode="x"` 時還有 `"row"`），以前框選放大之後沒有「重設縮放」可以按，只能重新整理頁面。現在每一格各有自己的按鈕。
+- **窄畫面上「重設縮放」不會蓋住標題與圖例**：`GanttChart`、`StatusScatterMap` 的圖例以前被蓋住、點不到，`DualAxisComboChart` 的標題被遮住一截。放不下時，按鈕改放在圖裡。
+- **`TimeSeriesChart` 放大後，← → 不會停在圖外面**：以前左右兩邊各會多停一點，十字線畫到座標軸外。
 - **用鍵盤離得開 `ChptPinInput`、`ChptExcelEditor`**：
   - `ChptPinInput`：以前還沒填完時按 Tab，一直被送回第一個空格，走不到後面的欄位。現在整組只停一次，再按就到下一個欄位。
   - `ChptExcelEditor`：以前 Tab 一直在格子之間移動，出不去。現在按 Esc 再按 Tab 就離開，走進表格就按 Tab 時會提示怎麼離開；一打開也不會把頁面上別的欄位的焦點搶走。
@@ -2083,6 +2107,8 @@
 
 ### 文件與工具
 
+- 最佳實踐新增「圖表：鍵盤」（每張圖都一樣的按法）與無障礙裡的快捷鍵，〈主題與工具元件〉新增 `isShortcut()`，`docs/DESIGN_SYSTEM.md` 新增「瀏覽器的快捷鍵」。各圖的說明頁補上縮放與框選的按鍵。
+- `tests/shared/shortcutRules.spec.ts` 檢查所有元件與範例：用方向鍵、字母、數字、＋－ 操作的，要先放行按著 Ctrl、⌘、Alt 的。`tests/charts/shortcuts.spec.ts` 把常用的快捷鍵在每一張圖上按一遍；`tests/charts/keyBox.spec.ts` 檢查用到 Shift 的功能有寫出來。
 - 〈主題與工具元件〉新增「固定的表頭不蓋住焦點」與可以比較的示範；最佳實踐的無障礙新增焦點框畫在哪裡、固定的表頭；`docs/DESIGN_SYSTEM.md` 新增「鍵盤與焦點」。
 - `tests/shared/keyOnlyRules.spec.ts` 檢查所有元件與範例：按鈕不能只聽按下、點得到的東西鍵盤也停得到、拿掉外框的要自己畫、記住焦點的離開時要清掉、會捲的框與藍底的按鈕不用看不見的畫法、有固定的表頭或按鈕列就要有 `v-uncover-focus`。
 - 〈主題與工具元件〉新增「連點兩下不按錯」與「手機的螢幕鍵盤」，各有一個可以用手機打開比較的示範；最佳實踐新增「在手機上打字、連點」，`docs/DESIGN_SYSTEM.md` 新增「螢幕鍵盤」與「連點兩下」。

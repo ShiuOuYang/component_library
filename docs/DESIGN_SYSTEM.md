@@ -318,7 +318,33 @@ selection.transition().duration(duration.chartUpdate)
 
 - 一整排、一整張圖的東西只佔一個 Tab 停靠點，方向鍵逐一看，Enter 等同點擊；停在哪一個要看得出來，也要念得出來（`aria-label`、`aria-live`）。
 - 拖曳做得到的，鍵盤也要做得到：方向鍵移動，加 Shift 一次多一點，Alt + 方向鍵改大小。
+- 圖表能縮放的：＋－ 以目前的點為中心縮放、0 看全部，方向鍵走到看得到的範圍外時跟著平移（`charts/utils/keyZoom.ts`）。能框選的：Shift + 方向鍵，Enter 確定、Esc 取消（`charts/utils/keyBox.ts`）。
+- 要按著 Shift 才有的功能，寫在畫面上或 `aria-label` 裡，沒寫就沒有人知道（`tests/charts/keyBox.spec.ts` 會檢查）。
 - SVG 裡自己畫焦點框的，用 `isKeyboardFocus(event)` 判斷是不是鍵盤停過來的，`blur` 時清掉。
+
+### 瀏覽器的快捷鍵
+
+按著 Ctrl、⌘ 或 Alt 的是瀏覽器的，不要攔：
+
+| 按鍵 | 瀏覽器做什麼 | 只看 `event.key` 會變成 |
+|---|---|---|
+| Alt + ←／→（Mac 是 ⌘ + ←／→） | 上一頁、下一頁 | 換一筆、改數值、移動項目 |
+| Ctrl + Home／End | 捲到頁首、頁尾 | 跳到第一筆、最後一筆，設成最小、最大 |
+| Ctrl + ＋／－／0 | 放大、縮小網頁 | 縮放圖、調整大小 |
+| Ctrl + A／C／P／S／1～9 | 全選、複製、列印、存檔、切換分頁 | 按字母、數字的快速操作 |
+
+```ts
+function onKeydown(event: KeyboardEvent) {
+  if (isShortcut(event)) return // shared/typing.ts
+  …
+}
+```
+
+- 只按著 Shift 不算：＋ 在有些鍵盤上要按 Shift，Shift + 方向鍵是框選。
+- 自己要用 Alt、Ctrl 的（Alt + 方向鍵改大小、Ctrl + C 複製選取的格子），先處理完那幾個，剩下的再放行。
+- Alt + ↓ 打開下拉選單是系統的慣例，選單類的元件照收。
+
+由 `tests/shared/shortcutRules.spec.ts` 檢查。
 
 ## 深色模式
 

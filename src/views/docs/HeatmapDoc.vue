@@ -128,7 +128,7 @@
             <code>v-model:selected</code> 綁定選了哪些格子（框選放大後看不到的格子仍算在內）。開著框選時，點一下沒拖就是點那一格。
           </p>
           <p class="text-sm text-content-secondary mb-4">
-            鍵盤：Tab 進到圖裡，方向鍵移動、Home／End 到列頭列尾，停在哪一格就顯示它的數值；Enter 或空白鍵選取，C 選整欄、R 選整列；Esc 依序收提示框、清除選取、重設縮放。
+            鍵盤：Tab 進到圖裡，方向鍵移動、Home／End 到列頭列尾，停在哪一格就顯示它的數值；Enter 或空白鍵選取，C 選整欄、R 選整列；+ − 以這一格為中心縮放、0 重設，放大後走到邊緣再往外，看的範圍跟著移；Esc 依序收提示框、清除選取、重設縮放。
           </p>
           <div class="flex flex-wrap items-center gap-3 mb-3 text-xs text-content-secondary">
             <button type="button" class="rounded px-1 text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" @click="picked = ['W3', 'W4', 'W5'].map((x) => ({ x, y: '曝光站' }))">選曝光站 W3–W5</button>
@@ -351,7 +351,7 @@ const colorProps = [
   { name: 'colorLegendTitle / colorLegendFormat', type: 'string / (v: number) => string', def: "'數值' / null", desc: '圖例標題（也是提示框裡數值的名稱，給空字串就不顯示標題）與刻度的寫法' },
 ]
 const interactionProps = [
-  { name: 'enableBrush', type: 'boolean', def: 'true', desc: '拖曳框選放大；放大後右上角出現「重設縮放」。用手指時左右拖是框選，上下滑是捲動頁面' },
+  { name: 'enableBrush', type: 'boolean', def: 'true', desc: '拖曳框選放大，或用鍵盤 + − 縮放、0 重設；放大後右上角出現「重設縮放」。用手指時左右拖是框選，上下滑是捲動頁面' },
   { name: 'enableTooltip', type: 'boolean', def: '自動', desc: '內建提示框。沒給時：用了 #tooltip 或監聽 tooltip-show 就不顯示，其他情況顯示；true 一定顯示；false 不顯示，也不發 tooltip-show' },
   { name: 'highlightMode', type: "'cell' | 'row' | 'column' | 'both'", def: "'cell'", desc: '滑過時只框出那一格，或留亮整列、整欄、十字，其他地方變淡' },
   { name: 'selectable', type: 'boolean', def: 'false', desc: '點格子（或 Enter）選取／取消，可複選；點座標軸上的名稱（或 C、R 鍵）選整欄、整列。右上角顯示合計、平均、最小、最大' },
