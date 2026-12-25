@@ -22,7 +22,7 @@
       </div>
     </div>
 
-    <div class="relative overflow-auto rounded-md border border-stroke-light bg-surface-primary" :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }">
+    <div ref="frame" class="relative overflow-auto rounded-md border border-stroke-light bg-surface-primary" :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }">
       <div class="relative" :style="{ width: `${L.width}px`, height: `${L.height}px` }" data-canvas>
         <!-- 線 -->
         <svg class="pointer-events-none absolute left-0 top-0" :width="L.width" :height="L.height" aria-hidden="true">
@@ -186,7 +186,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { vDisabled } from '../shared/disabled'
 import { isImeKey, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
@@ -207,6 +207,7 @@ import {
   type FishboneData,
 } from '../shared/fishbone'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useSteadyPlace } from '../shared/useSteadyPlace'
 
 /**
  * ChptFishbone - 魚骨圖（特性要因圖）
@@ -293,6 +294,9 @@ function causeAria(c: FishCause): string {
 
 // ---- 選取 ----
 const selected = ref<string | null>(null)
+// 🔧 選取後上方才出現工具列，版面窄時佔好幾行，整張圖往下推，連點兩下的第二下就點到別的原因
+const frame = useTemplateRef<HTMLElement>('frame')
+useSteadyPlace(() => frame.value, selected)
 const selectedCause = computed(() => (selected.value ? (findCause(data.value, selected.value)?.cause ?? null) : null))
 const selectedText = computed(() => {
   const id = selected.value

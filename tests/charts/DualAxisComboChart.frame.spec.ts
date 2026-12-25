@@ -96,7 +96,7 @@ describe('圖例', () => {
     expect(margins(w).top + rows.at(-1)! + 15).toBeLessThanOrEqual(400)
   })
 
-  it('自己給的下方留白放不下的列不畫，不會只露出上半截；圖層設了 legend.show 時照畫', async () => {
+  it('自己給的下方留白放不下的列不畫，不會只露出上半截；圖層設了 legend.show 時照畫，整列在圖外的不畫', async () => {
     const w = await mountChart({ layers: many, xScaleType: 'linear', margin: { bottom: 60 } })
     expect(w.findAll('.legend-item'), '兩列都放得下').toHaveLength(8)
     await w.setProps({ margin: { bottom: 40 } } as never)
@@ -104,8 +104,11 @@ describe('圖例', () => {
     expect(new Set(legendY(w)).size).toBe(1)
     await w.setProps({ margin: { bottom: 20 } } as never)
     expect(w.findAll('.legend-item')).toHaveLength(0)
+    // 🔧 原本整列畫在圖外（看不到），鍵盤 Tab 卻會停在上面
     await w.setProps({ layers: [{ ...many[0], legend: { show: true } }] } as never)
-    expect(w.findAll('.legend-item')).toHaveLength(1)
+    expect(w.findAll('.legend-item'), '整列都在圖外').toHaveLength(0)
+    await w.setProps({ margin: { bottom: 30 } } as never)
+    expect(w.findAll('.legend-item'), '露得出一部分').toHaveLength(1)
   })
 })
 

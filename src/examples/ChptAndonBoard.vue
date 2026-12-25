@@ -70,7 +70,7 @@
             :class="tv ? 'text-base' : 'text-xs'"
             v-disabled="s.active.some((c) => c.type === ty.key)"
             :aria-label="t.andon.raise(s.station.name, ty.label)"
-            @click="raise(s.station.id, ty.key)"
+            @click="raise(s.station.id, ty.key, $event)"
           >
             <span class="material-symbols-outlined text-base" aria-hidden="true">{{ ty.icon ?? 'notifications' }}</span>{{ ty.label }}
           </button>
@@ -82,7 +82,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { playAlarmTone } from '@/examples/utils/alarm'
@@ -105,6 +105,7 @@ import {
 } from '@/examples/utils/andon'
 import { vDisabled } from '@/components/library/shared/disabled'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { holdPlace } from '@/components/library/shared/useSteadyPlace'
 
 /**
  * ChptAndonBoard（CHPT 主題） - 安東看板
@@ -226,11 +227,14 @@ const announcement = ref('')
 function update(next: AndonCall[]): void {
   emit('update:modelValue', next)
 }
-function raise(stationId: string, type: string): void {
+function raise(stationId: string, type: string, event: MouseEvent): void {
   if (props.readonly) return
   const next = raiseCall(props.modelValue, stationId, type, nowMs.value, props.operator || undefined)
   if (next === props.modelValue) return
+  // 新的呼叫排在按鈕上方：按鈕留在原位，連點兩下才不會按到「回應」
+  const settle = holdPlace(event.currentTarget as Element)
   update(next)
+  void nextTick(settle)
   emit('raise', next[next.length - 1])
 }
 function respond(c: AndonCall): void {

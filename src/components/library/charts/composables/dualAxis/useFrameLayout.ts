@@ -88,13 +88,18 @@ export function useFrameLayout({ props, i18n, effectiveWidth, effectiveHeight, b
 
   /**
    * 圖例以繪圖區為中心，左右兩邊都不超出圖外。
-   * 給的下方留白放不下的列不畫，不要只露出上半截；圖層明確設了 legend.show 時照畫
+   * 給的下方留白放不下的列不畫，不要只露出上半截；圖層明確設了 legend.show 時照畫，
+   * 🔧 但整列都落在圖外的還是不畫（分面圖上面幾格的下緣只有 10px）：看不到，鍵盤卻會停在上面
    */
   const legendRows = computed<LegendRow[]>(() => {
     const rows = layoutLegend(legendItems.value, chartWidth.value + 2 * Math.min(left.value, right.value) - 8)
     const bottom = props.margin?.bottom
-    if (bottom === undefined || props.layers.some((l) => l.legend?.show === true)) return rows
-    return rows.slice(0, Math.max(0, Math.floor((bottom - TICK_HEIGHT - legendHeight(1)) / legendRowHeight.value) + 1))
+    if (bottom === undefined) return rows
+    const shown = props.layers.some((l) => l.legend?.show === true)
+    const fits = shown
+      ? Math.ceil((bottom - TICK_HEIGHT) / legendRowHeight.value)
+      : Math.floor((bottom - TICK_HEIGHT - legendHeight(1)) / legendRowHeight.value) + 1
+    return rows.slice(0, Math.max(0, fits))
   })
   const legendH = computed(() => legendHeight(legendRows.value.length, legendRowHeight.value))
 

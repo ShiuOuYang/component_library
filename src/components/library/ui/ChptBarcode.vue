@@ -1,5 +1,4 @@
 <template>
-  <!-- 比容器寬時自己左右捲，不把版面撐開；不縮小：線條寬度變了可能就掃不到。列印時照舊 -->
   <div class="chpt-barcode inline-block max-w-full shrink-0 overflow-x-auto print:max-w-none print:overflow-visible" :style="{ backgroundColor: props.background, padding: `${props.padding}px` }">
     <svg
       v-if="result"
@@ -46,6 +45,7 @@ import { useLocale } from '../shared/config'
  * - SVG 繪製、模組寬度取整數像素（crispEdges）：列印不糊、掃描槍讀得到
  * - 預設白底黑條、左右各留 10 個模組的靜區 —— 深色模式也不反轉（掃描槍讀不了反白的條碼）
  * - 內容含無法編碼的字元時顯示錯誤，而不是畫出一個掃不出來的條碼
+ * - 比容器寬時自己左右捲，不把版面撐開；不縮小：線條寬度變了可能就掃不到（列印時照原樣）
  */
 
 interface ChptBarcodeProps {

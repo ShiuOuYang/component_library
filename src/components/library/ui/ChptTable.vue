@@ -529,6 +529,7 @@ import { isImeKey, vLive, vValue } from '../shared/typing'
 import { useConfig, useLocale } from '../shared/config'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useSteadyPlace } from '../shared/useSteadyPlace'
 
 // === 型別定義 ===
 export type DataRow = Record<string, unknown>
@@ -2095,6 +2096,8 @@ const summaryLabelIndex = computed(() => displayColumns.value.findIndex((c) => !
 // 虛擬捲動
 // ===================================================================
 const scroller = ref<HTMLElement | null>(null)
+// 🔧 勾了第一列，上方的「已選 1 筆」在窄版面會換到新的一行，整張表往下推，接著要勾的那一列就點錯
+useSteadyPlace(() => scroller.value, () => selectedKeySet.value.size)
 
 /** 捲動區是否真的會捲（左右超出，或虛擬捲動固定高度） */
 const scrollable = ref(false)

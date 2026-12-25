@@ -33,16 +33,19 @@
         data-weigh-value
       />
       <div class="flex min-w-0 flex-col items-end gap-1 text-sm">
-        <span
-          v-if="hasSpec && verdict !== 'none'"
-          class="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-base font-bold"
-          :class="VERDICT_CHIP[verdict]"
-          data-weigh-verdict-chip
-        >
-          <ChptIcon :size="20" :fill="1" color="current" aria-hidden="true">{{ VERDICT_ICON[verdict] }}</ChptIcon>{{ t.verdict[verdict] }}
+        <!-- 一件接一件地秤：判定、扣重那兩行沒內容時位置也留著，下面的按鈕才不會每秤一次就跳一次 -->
+        <span v-if="hasSpec" class="flex min-h-[2.125rem] items-center">
+          <span
+            v-if="verdict !== 'none'"
+            class="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-base font-bold"
+            :class="VERDICT_CHIP[verdict]"
+            data-weigh-verdict-chip
+          >
+            <ChptIcon :size="20" :fill="1" color="current" aria-hidden="true">{{ VERDICT_ICON[verdict] }}</ChptIcon>{{ t.verdict[verdict] }}
+          </span>
         </span>
         <span v-if="hasSpec" class="text-content-secondary" data-weigh-spec>{{ t.spec(specLabel) }}</span>
-        <span v-if="tareValue" class="tabular-nums text-content-tertiary" data-weigh-tare>{{ t.tareValue(fmt(tareValue), unit) }}</span>
+        <span class="min-h-5 tabular-nums text-content-tertiary" :class="{ 'sm:hidden': !tareValue }"><span v-if="tareValue" data-weigh-tare>{{ t.tareValue(fmt(tareValue), unit) }}</span></span>
       </div>
     </div>
 

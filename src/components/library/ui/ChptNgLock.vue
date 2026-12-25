@@ -24,11 +24,13 @@
       </div>
       <div class="rounded-md bg-surface-secondary px-3 py-2" data-ng-stat="run">
         <dt class="text-xs text-content-tertiary">{{ t.run }}</dt>
-        <dd class="font-mono text-xl font-bold tabular-nums text-content-primary">{{ okCount }} / {{ list.length }}<span v-if="yieldText" class="ml-1 text-sm font-medium text-content-secondary">{{ yieldText }}</span></dd>
+        <!-- 窄畫面：良率固定在第二行（還沒有紀錄時先留著），下面的按鈕不移位 -->
+        <dd class="min-h-12 font-mono text-xl font-bold tabular-nums text-content-primary sm:min-h-0">{{ okCount }} / {{ list.length }}<span v-if="yieldText" class="block text-sm font-medium text-content-secondary sm:ml-1 sm:inline">{{ yieldText }}</span></dd>
       </div>
     </dl>
 
-    <ol v-if="recent.length" class="flex flex-wrap gap-1" :aria-label="t.recent" data-ng-recent>
+    <!-- 整天都在按下面兩顆按鈕，按鈕不能移位：沒有紀錄時也留一行；窄畫面放不下時方塊變窄，不換行 -->
+    <ol v-if="recentCount > 0" class="flex min-h-4 gap-1" :class="{ 'flex-wrap': recentCount > 30 }" :aria-label="t.recent" data-ng-recent>
       <li
         v-for="(r, i) in recent"
         :key="i"
