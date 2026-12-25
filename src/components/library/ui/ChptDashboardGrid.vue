@@ -23,7 +23,7 @@
         <button
           v-if="canEdit(item)"
           type="button"
-          class="grid-drag-handle -ml-1 inline-flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-content-tertiary hover:bg-surface-tertiary hover:text-content-primary active:cursor-grabbing"
+          class="grid-drag-handle -ml-1 inline-flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-content-tertiary hover:bg-surface-tertiary hover:text-content-primary active:cursor-grabbing"
           :aria-label="t.dashboardGrid.drag(titleOf(item))"
           :title="t.dashboardGrid.drag(titleOf(item))"
           @pointerdown="startDrag($event, item, 'move')"
@@ -42,7 +42,7 @@
       </div>
       <span
         v-if="canEdit(item)"
-        class="grid-resize-handle absolute bottom-0 right-0 size-4 cursor-se-resize"
+        class="grid-resize-handle absolute bottom-0 right-0 size-4 cursor-se-resize touch-none [@media(pointer:coarse)]:size-8"
         :title="t.dashboardGrid.resize(titleOf(item))"
         aria-hidden="true"
         @pointerdown="startDrag($event, item, 'resize')"
@@ -59,6 +59,7 @@ import ChptIcon from './ChptIcon.vue'
 import { bottom, clampItem, compact as compactLayout, moveItem, sameLayout, sortLayout, type GridCompact, type GridItem } from '../shared/gridLayout'
 import { readStoredJSON, removeStored, writeStoredJSON } from '../shared/safeStorage'
 import { useLocale } from '../shared/config'
+import { useEdgeScroll } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
@@ -67,7 +68,7 @@ import { useKeepFocus } from '../shared/useKeepFocus'
  * 戰情室、產線看板這類「每個人想看的東西不一樣」的頁面：使用者可以自己拖動區塊、調整大小，
  * 版面可以記在 localStorage（persistKey）或由你存到後端（v-model）。
  *
- * - 拖標題列左側的把手移動、拖右下角調整大小；別的區塊會被推開，放開後全部往上靠攏
+ * - 拖標題列左側的把手移動、拖右下角調整大小（滑鼠、手指都可以）；別的區塊會被推開，放開後全部往上靠攏；拖到畫面上下緣會自己捲
  * - 鍵盤：Tab 到把手，方向鍵移動一格、Shift + 方向鍵調整大小，結果以 aria-live 念出；Escape 取消拖曳
  * - 寬度小於 stackBelow（預設 640px）時改成一欄由上到下排列（手機），這時不能編輯
  * - static 的區塊固定不動
@@ -217,6 +218,7 @@ interface DragState {
   mode: 'move' | 'resize'
   origin: DashboardItem
   base: DashboardItem[]
+  /** 按下的位置，從格線的左上角算（拖曳中頁面會自己捲，不能從畫面算） */
   startX: number
   startY: number
   colWidth: number
@@ -226,14 +228,24 @@ interface DragState {
 const drag = ref<DragState | null>(null)
 const placeholder = computed(() => (drag.value ? current.value.find((it) => it.id === drag.value!.id) ?? null : null))
 
+/** 只往上下捲：區塊不會超出左右 */
+const edge = useEdgeScroll(() => root.value, ['y'])
+/** 游標從格線左上角算的位置 */
+function fromCorner(e: PointerEvent): [x: number, y: number] {
+  const rect = root.value?.getBoundingClientRect()
+  return [e.clientX - (rect?.left ?? 0), e.clientY - (rect?.top ?? 0)]
+}
+
 function startDrag(e: PointerEvent, item: DashboardItem, mode: 'move' | 'resize'): void {
   if (!canEdit(item) || e.button !== 0) return
+  // 拖到一半又碰到第二根手指：不理它
+  if (drag.value && drag.value.pointerId !== e.pointerId) return
   e.preventDefault()
-  const rect = root.value?.getBoundingClientRect()
-  const total = rect?.width || width.value || props.cols * 80
+  const total = root.value?.getBoundingClientRect().width || width.value || props.cols * 80
   const colWidth = (total - props.gap * (props.cols - 1)) / props.cols
   const origin = committed.value.find((it) => it.id === item.id)!
-  drag.value = { id: item.id, mode, origin, base: committed.value, startX: e.clientX, startY: e.clientY, colWidth, pointerId: e.pointerId, live: null }
+  const [startX, startY] = fromCorner(e)
+  drag.value = { id: item.id, mode, origin, base: committed.value, startX, startY, colWidth, pointerId: e.pointerId, live: null }
   window.addEventListener('pointermove', onPointerMove)
   window.addEventListener('pointerup', onPointerUp)
   window.addEventListener('pointercancel', cancelDrag)
@@ -243,19 +255,22 @@ function startDrag(e: PointerEvent, item: DashboardItem, mode: 'move' | 'resize'
 function onPointerMove(e: PointerEvent): void {
   const d = drag.value
   if (!d || e.pointerId !== d.pointerId) return
-  const dx = e.clientX - d.startX
-  const dy = e.clientY - d.startY
+  const [x, y] = fromCorner(e)
+  const dx = x - d.startX
+  const dy = y - d.startY
   const stepX = d.colWidth + props.gap
   const stepY = props.rowHeight + props.gap
   const o = d.origin
   if (d.mode === 'move') {
     preview.value = moveItem(d.base, d.id, { x: o.x + Math.round(dx / stepX), y: o.y + Math.round(dy / stepY) }, props.cols, props.compact)
-    d.live = { transform: `translate(${dx}px, ${dy}px)` }
+    // 拖過最下面就停在那裡：再跟下去會把頁面越撐越長，邊緣捲動永遠捲不到底
+    d.live = { transform: `translate(${dx}px, ${Math.min(dy, containerHeight.value - o.y * stepY)}px)` }
   } else {
     preview.value = moveItem(d.base, d.id, { w: o.w + Math.round(dx / stepX), h: o.h + Math.round(dy / stepY) }, props.cols, props.compact)
     const box = boxStyle(o)
     d.live = { width: `calc(${box.width} + ${dx}px)`, height: `${o.h * props.rowHeight + (o.h - 1) * props.gap + dy}px` }
   }
+  edge.track(e, onPointerMove)
 }
 
 function onPointerUp(e: PointerEvent): void {
@@ -284,6 +299,7 @@ function onDragKey(e: KeyboardEvent): void {
 function stopDrag(): void {
   drag.value = null
   preview.value = null
+  edge.stop()
   window.removeEventListener('pointermove', onPointerMove)
   window.removeEventListener('pointerup', onPointerUp)
   window.removeEventListener('pointercancel', cancelDrag)
@@ -360,7 +376,8 @@ defineExpose({
 }
 
 .grid-resize-handle {
-  background: linear-gradient(135deg, transparent 50%, rgb(var(--t-content-tertiary) / 0.5) 50%, rgb(var(--t-content-tertiary) / 0.5) 60%, transparent 60%, transparent 70%, rgb(var(--t-content-tertiary) / 0.5) 70%, rgb(var(--t-content-tertiary) / 0.5) 80%, transparent 80%);
+  /* 圖樣固定 16px 靠右下角：用手指時可以抓的範圍比較大，看起來一樣 */
+  background: right bottom / 1rem 1rem no-repeat linear-gradient(135deg, transparent 50%, rgb(var(--t-content-tertiary) / 0.5) 50%, rgb(var(--t-content-tertiary) / 0.5) 60%, transparent 60%, transparent 70%, rgb(var(--t-content-tertiary) / 0.5) 70%, rgb(var(--t-content-tertiary) / 0.5) 80%, transparent 80%);
 }
 
 .grid-drag-handle:focus-visible {

@@ -36,9 +36,9 @@ const resizeHandle = () => panel().querySelector('.cursor-se-resize') as HTMLEle
 const buttonTitled = (title: string) => panel().querySelector(`button[title="${title}"]`) as HTMLButtonElement
 const px = (v: string) => Number.parseFloat(v)
 
-/** 送出滑鼠事件並等畫面更新 */
-async function mouse(target: EventTarget, type: string, x: number, y: number) {
-  target.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true }))
+/** 送出指標事件（預設是滑鼠）並等畫面更新 */
+async function pointer(target: EventTarget, type: string, x: number, y: number, init: PointerEventInit = {}) {
+  target.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', bubbles: true, cancelable: true, ...init }))
   await nextTick()
 }
 
@@ -105,47 +105,47 @@ describe('ChptModal：window 模式', () => {
 
   it('拖曳標題列移動視窗；放開後不再跟著滑鼠', async () => {
     await mountModal({ mode: 'window', width: 400, height: 300, x: 100, y: 100 })
-    await mouse(header(), 'mousedown', 200, 120)
-    await mouse(document, 'mousemove', 250, 150)
+    await pointer(header(), 'pointerdown', 200, 120)
+    await pointer(document, 'pointermove', 250, 150)
     expect(panel().style.left).toBe('150px')
     expect(panel().style.top).toBe('130px')
 
-    await mouse(document, 'mouseup', 250, 150)
-    await mouse(document, 'mousemove', 400, 400)
+    await pointer(document, 'pointerup', 250, 150)
+    await pointer(document, 'pointermove', 400, 400)
     expect(panel().style.left).toBe('150px')
     expect(document.body.style.cursor).toBe('')
   })
 
   it('拖到視窗外會被限制在視窗內', async () => {
     await mountModal({ mode: 'window', width: 400, height: 300, x: 100, y: 100 })
-    await mouse(header(), 'mousedown', 200, 120)
-    await mouse(document, 'mousemove', 5000, -5000)
+    await pointer(header(), 'pointerdown', 200, 120)
+    await pointer(document, 'pointermove', 5000, -5000)
     expect(panel().style.left).toBe(`${1024 - 400}px`)
     expect(panel().style.top).toBe('0px')
-    await mouse(document, 'mouseup', 0, 0)
+    await pointer(document, 'pointerup', 0, 0)
   })
 
   it('draggable=false 時拖曳無效', async () => {
     await mountModal({ mode: 'window', width: 400, height: 300, x: 100, y: 100, draggable: false })
-    await mouse(header(), 'mousedown', 200, 120)
-    await mouse(document, 'mousemove', 300, 300)
+    await pointer(header(), 'pointerdown', 200, 120)
+    await pointer(document, 'pointermove', 300, 300)
     expect(panel().style.left).toBe('100px')
   })
 
   it('拖曳右下角縮放；不會小於 minWidth / minHeight，也不會超過 maxWidth', async () => {
     await mountModal({ mode: 'window', width: 400, height: 300, x: 0, y: 0, minWidth: 350, minHeight: 250, maxWidth: 500 })
-    await mouse(resizeHandle(), 'mousedown', 400, 300)
-    await mouse(document, 'mousemove', 450, 340)
+    await pointer(resizeHandle(), 'pointerdown', 400, 300)
+    await pointer(document, 'pointermove', 450, 340)
     expect(panel().style.width).toBe('450px')
     expect(panel().style.height).toBe('340px')
 
-    await mouse(document, 'mousemove', 100, 100)
+    await pointer(document, 'pointermove', 100, 100)
     expect(panel().style.width).toBe('350px')
     expect(panel().style.height).toBe('250px')
 
-    await mouse(document, 'mousemove', 900, 340)
+    await pointer(document, 'pointermove', 900, 340)
     expect(panel().style.width).toBe('500px')
-    await mouse(document, 'mouseup', 0, 0)
+    await pointer(document, 'pointerup', 0, 0)
   })
 
   it('最大化撐滿視窗，再按一次回到原本的位置與大小', async () => {
@@ -216,7 +216,7 @@ describe('ChptModal：window 模式', () => {
     const z = (el: HTMLElement) => Number((el.closest('.fixed') as HTMLElement).style.zIndex)
     expect(z(b)).toBeGreaterThan(z(a))
 
-    await mouse(a, 'mousedown', 10, 10)
+    await pointer(a, 'pointerdown', 10, 10)
     await nextTick()
     expect(z(a)).toBeGreaterThan(z(b))
   })
@@ -241,7 +241,7 @@ describe('ChptModal：window 模式', () => {
     ['縮放', () => resizeHandle()],
   ])('%s中卸載：還原 body 的游標與文字選取，不再跟著滑鼠', async (_, handle) => {
     const w = await mountModal({ mode: 'window', width: 400, height: 300, x: 100, y: 100 })
-    await mouse(handle(), 'mousedown', 200, 120)
+    await pointer(handle(), 'pointerdown', 200, 120)
     expect(document.body.style.userSelect).toBe('none')
 
     w.unmount()

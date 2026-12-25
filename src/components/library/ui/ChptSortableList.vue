@@ -25,7 +25,7 @@
           :class="[
             dragId === row.item.id || draggingSubtree.has(row.item.id) ? 'opacity-40' : '',
             grabbedId === row.item.id ? 'border-accent bg-accent-subtle shadow-md' : 'border-stroke-default bg-surface-primary',
-            !props.handle && canDrag(row.item) ? 'cursor-grab touch-none select-none' : '',
+            !props.handle && canDrag(row.item) ? 'cursor-grab touch-manipulation select-none [-webkit-touch-callout:none]' : '',
           ]"
           :tabindex="props.handle ? undefined : i === tabStop ? 0 : -1"
           :aria-label="props.handle ? undefined : gripLabel(row)"
@@ -139,11 +139,13 @@ const registry = new Set<ListApi>()
 /**
  * ChptSortableList 拖曳排序清單 —— 製程步驟順序、點檢項目、選單設定。
  * 拖曳把手排序；maxDepth > 1 時可以巢狀（往右拖成為上一項的子項）；同一個 group 的清單之間可以互相拖曳。
- * 鍵盤：空白鍵拿起、方向鍵移動（←→ 調整層級）、空白鍵放下、Esc 取消。觸控也能拖。
+ * 手指：把手直接拖；整列可拖（handle 為 false）時按住一下再拖，直接滑是捲動頁面。拖到邊緣會自己捲。
+ * 鍵盤：空白鍵拿起、方向鍵移動（←→ 調整層級）、空白鍵放下、Esc 取消。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId } from 'vue'
 import { useLocale } from '../shared/config'
 import { countItems, findItem, flattenTree, insertItem, isDescendant, keyboardMove, moveItem, projectDrop, removeItem, sameStructure, type SortRow } from '../shared/sortableList'
+import { isTouch, useEdgeScroll, useTouchHold } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isInnerKey } from '../shared/typing'
 
@@ -272,7 +274,7 @@ const api: ListApi = {
 onMounted(() => registry.add(api))
 onBeforeUnmount(() => {
   registry.delete(api)
-  unlisten()
+  finish()
 })
 
 /** 游標在這個清單上時的放置位置；不在範圍內或不允許時為 null */
@@ -302,28 +304,46 @@ function project(x: number, y: number, d: DragInfo): Projection | null {
   return { target, depth, y: lineY }
 }
 
+const hold = useTouchHold(() => rootEl.value)
+// 拖到別的清單上時，捲的是那個清單外面的捲動區
+const edge = useEdgeScroll(() => over?.list.el() ?? rootEl.value)
+
 function onDown(e: PointerEvent, row: SortRow): void {
   if (!canDrag(row.item) || (e.pointerType === 'mouse' && e.button !== 0) || working.value) return
+  // 拖到一半又碰到第二根手指：不理它
+  if (pending && isTouch(e) && e.pointerId !== pending.pointerId) return
+  // 整列可拖時，列裡的按鈕、輸入框照常操作（在輸入框裡按著選字，不會把整列拖走）
+  const inner = (e.target as HTMLElement).closest('button, a, input, select, textarea, [contenteditable]')
+  if (inner && inner !== e.currentTarget) return
   pending = { row, x: e.clientX, y: e.clientY, pointerId: e.pointerId }
+  // 把手很小，手指放上去就是要拖；整列可拖的要按住一下，直接滑是捲動頁面
+  if (!props.handle) hold.press(e, () => lift(e), finish)
   listen()
 }
+/** 拿起來：跟著游標走的名稱。手指會擋住，放在手指上方 */
+function showGhost(e: PointerEvent, d: DragInfo): void {
+  ghost.value = { x: e.clientX + 12, y: e.clientY + (isTouch(e) ? -52 : 8), label: d.item.label, count: 1 + countItems(d.item.children ?? []) }
+}
+function lift(e: PointerEvent): DragInfo {
+  const { row: r, x } = pending!
+  drag = { id: r.item.id, item: r.item, source: api, startX: x, startDepth: r.depth }
+  dragId.value = r.item.id
+  // 拖曳中不要選到頁面文字
+  document.body.style.userSelect = 'none'
+  window.getSelection?.()?.removeAllRanges()
+  showGhost(e, drag)
+  return drag
+}
 function onMove(e: PointerEvent): void {
-  if (!pending) return
-  if (!drag) {
-    if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) < 4) return
-    const r = pending.row
-    drag = { id: r.item.id, item: r.item, source: api, startX: pending.x, startDepth: r.depth }
-    dragId.value = r.item.id
-    // 拖曳中不要選到頁面文字
-    document.body.style.userSelect = 'none'
-    window.getSelection?.()?.removeAllRanges()
-  }
+  if (!pending || e.pointerId !== pending.pointerId || !hold.ready(e)) return
+  if (!drag && Math.hypot(e.clientX - pending.x, e.clientY - pending.y) < 4) return
+  const d = drag ?? lift(e)
   e.preventDefault?.()
-  ghost.value = { x: e.clientX + 12, y: e.clientY + 8, label: drag.item.label, count: 1 + countItems(drag.item.children ?? []) }
+  showGhost(e, d)
   let hit: { list: ListApi; p: Projection } | null = null
   for (const l of registry) {
     if (l !== api && (!props.group || l.group !== props.group)) continue
-    const p = l.project(e.clientX, e.clientY, drag)
+    const p = l.project(e.clientX, e.clientY, d)
     if (p) {
       hit = { list: l, p }
       break
@@ -332,8 +352,10 @@ function onMove(e: PointerEvent): void {
   if (over && over.list !== hit?.list) over.list.setIndicator(null)
   over = hit
   hit?.list.setIndicator(hit.p)
+  edge.track(e, onMove)
 }
-function onUp(): void {
+function onUp(e: PointerEvent): void {
+  if (e.pointerId !== pending?.pointerId) return
   const d = drag
   const o = over
   finish()
@@ -360,6 +382,8 @@ function finish(): void {
   pending = null
   dragId.value = null
   ghost.value = null
+  hold.release()
+  edge.stop()
   unlisten()
 }
 function onCancelKey(e: KeyboardEvent): void {

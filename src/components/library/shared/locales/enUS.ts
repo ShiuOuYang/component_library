@@ -444,7 +444,7 @@ export const enUS: ChptLocale = {
     conflict: 'Conflict',
     locked: 'Locked',
     separator: ', ',
-    hint: 'Drag on empty space to create; drag an event to move, drag its bottom edge to resize. Keyboard: arrows move, Shift + Up/Down resizes, Delete removes.',
+    hint: 'Drag on empty space to create; drag an event to move, drag its bottom edge to resize (on touch, press and hold before dragging). Keyboard: arrows move, Shift + Up/Down resizes, Delete removes.',
     readonlyHint: 'Read-only: click an event for details.',
   },
   cron: {

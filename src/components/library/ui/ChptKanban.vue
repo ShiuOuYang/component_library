@@ -34,7 +34,7 @@
             class="kanban-card rounded-md border bg-surface-primary p-2.5 text-sm text-content-primary shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--t-stroke-focus))]"
             :class="[
               keyOf(card) === activeKey ? 'is-moving border-dashed border-[rgb(var(--t-accent))] opacity-60' : 'border-stroke-light',
-              props.disabled || isLocked(card) ? '' : 'cursor-grab select-none touch-none',
+              props.disabled || isLocked(card) ? '' : 'cursor-grab touch-manipulation select-none [-webkit-touch-callout:none]',
             ]"
             :data-card-key="keyOf(card)"
             tabindex="0"
@@ -52,7 +52,7 @@
       <slot name="column-footer" :column="col" :cards="columnCards(col.id)"></slot>
     </section>
 
-    <!-- 滑鼠拖曳中的卡片（跟著游標） -->
+    <!-- 拖曳中的卡片（跟著游標、手指） -->
     <div
       v-if="ghost"
       class="kanban-ghost pointer-events-none fixed z-50 rotate-2 rounded-md border border-stroke-default bg-surface-primary p-2.5 text-sm text-content-primary shadow-xl"
@@ -70,6 +70,7 @@
 <script setup lang="ts" generic="T extends Record<string, unknown>">
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef } from 'vue'
 import { dropIndex, groupCards, indexInColumn, moveCard } from '../shared/kanban'
+import { isTouch, useEdgeScroll, useTouchHold } from '../shared/touchDrag'
 import { useLocale } from '../shared/config'
 
 /**
@@ -79,6 +80,7 @@ import { useLocale } from '../shared/config'
  *
  * - 卡片是一個扁平陣列（v-model），每張卡片的 columnField 記錄它在哪一欄；同一欄的順序就是陣列順序
  * - 滑鼠：拖曳卡片換欄、調整順序；目標位置即時預覽
+ * - 手指：按住卡片一下再拖；直接滑是捲動頁面或左右看其他欄。拖到邊緣會自己捲（滑鼠也會）
  * - 鍵盤：空白鍵拿起卡片 → 方向鍵（左右換欄、上下換位置）→ 空白鍵放下；Escape 取消；每一步以 aria-live 念出
  * - 欄的 limit 是在製上限（WIP）：超過時欄框與數字變紅；enforceLimit 時不能放進已滿的欄
  * - canMove(card, from, to) 自訂規則（例如不能跳過品檢直接結案）；不允許的欄拖過去時顯示禁止
@@ -192,7 +194,7 @@ function commit(card: T, from: string, to: string, index: number): void {
   emit('move', { card: next.find((c) => keyOf(c) === keyOf(card))!, from, to, index })
 }
 
-// === 滑鼠拖曳 ===
+// === 滑鼠、手指拖曳 ===
 
 interface PointerState {
   card: T
@@ -207,18 +209,27 @@ interface PointerState {
   index: number
   /** 原本的位置（拖到不允許的欄時預覽回到這裡） */
   origIndex: number
+  /** 真的移動過；手指按住拿起來、沒移動就放開的算點一下 */
+  moved: boolean
 }
 let pointer: PointerState | null = null
 const ghost = shallowRef<{ card: T; x: number; y: number; width: number } | null>(null)
+const hold = useTouchHold(() => root.value)
+const edge = useEdgeScroll(() => root.value)
 
 function onPointerDown(e: PointerEvent, card: T): void {
   if (e.button !== 0 || props.disabled || kbd.value) return
+  // 拖到一半又碰到第二根手指：不理它
+  if (pointer && isTouch(e) && e.pointerId !== pointer.pointerId) return
   const el = e.currentTarget as HTMLElement
   // 卡片裡的按鈕、連結、輸入框照常運作，不開始拖曳
   if ((e.target as HTMLElement).closest('button, a, input, select, textarea') && e.target !== el) return
-  // 擋掉瀏覽器原生的選取文字與拖曳（否則會中斷 pointer 事件）；焦點自己給
-  e.preventDefault()
-  el.focus({ preventScroll: true })
+  // 滑鼠：擋掉瀏覽器原生的選取文字與拖曳（否則會中斷 pointer 事件）；焦點自己給。
+  // 手指：還不知道是要拖、要點、還是要捲動頁面，先不動焦點
+  if (!isTouch(e)) {
+    e.preventDefault()
+    el.focus({ preventScroll: true })
+  }
   const rect = el.getBoundingClientRect()
   const from = String(card[props.columnField])
   const origIndex = indexInColumn(props.modelValue, keyOf(card), opts.value)
@@ -234,22 +245,34 @@ function onPointerDown(e: PointerEvent, card: T): void {
     to: from,
     index: origIndex,
     origIndex,
+    moved: false,
   }
+  if (!isLocked(card)) hold.press(e, lift, cancelPointer)
   window.addEventListener('pointermove', onPointerMove)
   window.addEventListener('pointerup', onPointerUp)
   window.addEventListener('pointercancel', cancelPointer)
   window.addEventListener('keydown', onPointerKey, true)
 }
 
+/** 拿起卡片。手指按住一下還沒移動時就先顯示，看得出已經拿起來了 */
+function lift(): void {
+  const p = pointer
+  if (!p) return
+  dragging.value = true
+  activeKey.value = keyOf(p.card)
+  ghost.value = { card: p.card, x: p.startX - p.offsetX, y: p.startY - p.offsetY, width: p.width }
+}
+
 function onPointerMove(e: PointerEvent): void {
   const p = pointer
   if (!p || e.pointerId !== p.pointerId) return
-  if (!dragging.value) {
-    // 移動超過 5px 才算拖曳（否則是點擊）；鎖住的卡片不能拖
-    if (Math.hypot(e.clientX - p.startX, e.clientY - p.startY) < 5 || isLocked(p.card)) return
-    dragging.value = true
-    activeKey.value = keyOf(p.card)
-  }
+  // 鎖住的卡片不能拖；手指還沒按住夠久的不算
+  if (isLocked(p.card) || !hold.ready(e)) return
+  // 移動超過 5px 才算拖曳（否則是點擊）
+  if (!p.moved && Math.hypot(e.clientX - p.startX, e.clientY - p.startY) < 5) return
+  p.moved = true
+  if (!dragging.value) lift()
+  edge.track(e, onPointerMove)
   ghost.value = { card: p.card, x: e.clientX - p.offsetX, y: e.clientY - p.offsetY, width: p.width }
 
   // 游標在哪一欄（只看水平位置）、該欄的哪個位置
@@ -285,7 +308,7 @@ function onPointerMove(e: PointerEvent): void {
 function onPointerUp(e: PointerEvent): void {
   const p = pointer
   if (!p || e.pointerId !== p.pointerId) return
-  const wasDragging = dragging.value
+  const wasDragging = p.moved
   const ok = targetAllowed.value
   const target = targetColumn.value ?? p.to
   stopPointer()
@@ -317,6 +340,8 @@ function cancelPointer(): void {
 }
 
 function stopPointer(): void {
+  hold.release()
+  edge.stop()
   pointer = null
   dragging.value = false
   ghost.value = null

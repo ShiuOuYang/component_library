@@ -56,12 +56,12 @@
     <div
       ref="frame"
       class="relative select-none overflow-hidden rounded-md border border-stroke-light bg-surface-secondary"
-      :class="panning ? 'cursor-grabbing' : 'cursor-grab'"
-      :style="{ height: `${props.height}px`, touchAction: 'none' }"
-      @pointerdown="onPointerDown"
-      @pointermove="onPointerMove"
-      @pointerup="onPointerUp"
-      @pointercancel="onPointerUp"
+      :class="gestures.dragging.value ? 'cursor-grabbing' : 'cursor-grab'"
+      :style="{ height: `${props.height}px`, touchAction: userMoved ? 'none' : 'pan-y' }"
+      @pointerdown="gestures.down"
+      @pointermove="gestures.move"
+      @pointerup="gestures.up"
+      @pointercancel="gestures.cancel"
       @wheel="onWheel"
       @click.capture="onClickCapture"
     >
@@ -157,6 +157,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } fro
 import { vDisabled } from '../shared/disabled'
 import { isImeKey, isInnerKey, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
+import { useViewGestures } from '../shared/viewGestures'
 import { clampPan, fitTransform, zoomAt, type ViewTransform } from '../shared/viewTransform'
 import {
   ancestorsOf,
@@ -294,7 +295,6 @@ const selectedPath = computed(() => {
 const pathActive = (l: OrgLink) => selectedPath.value.has(l.from) && selectedPath.value.has(l.to)
 
 function select(id: string): void {
-  if (suppressClick) return
   const entry = index.value.get(id)!
   selectedKey.value = id
   emit('update:selected', entry.node.id)
@@ -364,6 +364,8 @@ onMounted(() => {
 onBeforeUnmount(() => observer?.disconnect())
 
 const userView = ref<ViewTransform | null>(null)
+/** 使用者自己移動、縮放過：之後手指上下滑也是移動圖；按「顯示整張」再還給頁面捲動 */
+const userMoved = ref(false)
 /** 預設檢視：放得下就置中；放不下時縮小（最多到 75%，再小字就看不清楚），根節點置中、貼上緣 */
 const autoView = computed<ViewTransform>(() => {
   const L = layout.value
@@ -385,9 +387,11 @@ function setView(v: ViewTransform): void {
   userView.value = clampPan(v, layout.value.width, layout.value.height, size.value.w || 1, size.value.h, 60)
 }
 function zoomBy(factor: number, cx = size.value.w / 2, cy = size.value.h / 2): void {
+  userMoved.value = true
   setView(zoomAt(view.value, factor, cx, cy, props.minZoom, props.maxZoom))
 }
 function fitAll(): void {
+  userMoved.value = false
   const L = layout.value
   const f = fitTransform(L.width, L.height, size.value.w || 1, size.value.h, 16)
   const k = Math.min(props.maxZoom, Math.max(props.minZoom, Math.min(1, f.k)))
@@ -419,67 +423,34 @@ function ensureVisible(id: string): void {
 }
 
 // ---- 拖曳平移、雙指縮放、Ctrl + 滾輪 ----
-const pointers = new Map<number, { x: number; y: number }>()
-const panning = ref(false)
-let pinchDist = 0
-let moved = 0
-let suppressClick = false
-function local(e: { clientX: number; clientY: number }) {
-  const r = frame.value!.getBoundingClientRect()
-  return { x: e.clientX - r.left, y: e.clientY - r.top }
-}
-function onPointerDown(e: PointerEvent): void {
-  if (e.pointerType === 'mouse' && e.button !== 0) return
-  pointers.set(e.pointerId, local(e))
-  moved = 0
-  suppressClick = false
-  if (pointers.size === 2) {
-    const [a, b] = [...pointers.values()]
-    pinchDist = Math.hypot(a.x - b.x, a.y - b.y)
-  }
-}
-function onPointerMove(e: PointerEvent): void {
-  const prev = pointers.get(e.pointerId)
-  if (!prev) return
-  const p = local(e)
-  pointers.set(e.pointerId, p)
-  moved += Math.abs(p.x - prev.x) + Math.abs(p.y - prev.y)
-  if (pointers.size === 2) {
-    const [a, b] = [...pointers.values()]
-    const d = Math.hypot(a.x - b.x, a.y - b.y)
-    if (pinchDist > 0) zoomBy(d / pinchDist, (a.x + b.x) / 2, (a.y + b.y) / 2)
-    pinchDist = d
-    return
-  }
-  if (moved < 4) return
-  if (!panning.value) {
-    panning.value = true
-    ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
-  }
+const gestures = useViewGestures({
+  scrolls: () => !userMoved.value,
+  save: () => ({ view: userView.value, moved: userMoved.value }),
+  restore: (s) => {
+    userView.value = s.view
+    userMoved.value = s.moved
+  },
+  drag: (dx, dy) => moveBy(dx, dy),
+  pinch: (factor, at, dx, dy) => {
+    moveBy(dx, dy)
+    zoomBy(factor, at.x, at.y)
+  },
+})
+function moveBy(dx: number, dy: number): void {
   const v = view.value
-  setView({ k: v.k, tx: v.tx + p.x - prev.x, ty: v.ty + p.y - prev.y })
-}
-function onPointerUp(e: PointerEvent): void {
-  pointers.delete(e.pointerId)
-  if (pointers.size < 2) pinchDist = 0
-  if (!pointers.size) {
-    // 拖曳過就不算點擊（避免放開時選到節點）
-    suppressClick = moved >= 4
-    panning.value = false
-  }
+  userMoved.value = true
+  setView({ k: v.k, tx: v.tx + dx, ty: v.ty + dy })
 }
 function onClickCapture(e: MouseEvent): void {
-  if (suppressClick) {
-    e.stopPropagation()
-    suppressClick = false
-  }
+  // 拖曳過就不算點擊（避免放開時選到節點）
+  if (gestures.consumeClick()) e.stopPropagation()
 }
 function onWheel(e: WheelEvent): void {
   // 不按 Ctrl / ⌘ 時讓頁面照常捲動
   if (!e.ctrlKey && !e.metaKey) return
   e.preventDefault()
-  const p = local(e)
-  zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, p.x, p.y)
+  const r = frame.value!.getBoundingClientRect()
+  zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top)
 }
 
 // ---- 搜尋 ----

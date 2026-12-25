@@ -121,7 +121,7 @@ describe('ChptFloorPlan', () => {
     await fire(w.find('svg').element, 'wheel', { deltaY: 100, metaKey: true, clientX: 200, clientY: 100 })
   })
 
-  it('拖曳平移；兩指縮放；右鍵不拖；點機台不會開始拖曳', async () => {
+  it('拖曳平移；兩指縮放；右鍵不拖；從機台上也能開始拖，沒拖才是點它', async () => {
     const { w, tf, item } = mountIt()
     await nextTick()
     const svg = w.find('svg').element
@@ -144,8 +144,20 @@ describe('ChptFloorPlan', () => {
     await fire(svg, 'pointerup', { pointerId: 2 })
     await fire(svg, 'pointerup', { pointerId: 1 })
     await fire(svg, 'pointermove', { pointerId: 1, clientX: 0, clientY: 0 }) // 放開後不動
+    // 按在機台上：沒移動就是點它，移動了才是平移（放開時不會選到它）
+    const still = tf()
     await fire(item('AOI-01').element, 'pointerdown', { clientX: 10, clientY: 10 })
-    expect(w.find('svg').classes()).toContain('cursor-grab')
+    await fire(item('AOI-01').element, 'pointerup', { clientX: 11, clientY: 10 })
+    expect(tf()).toBe(still)
+    await item('AOI-01').trigger('click')
+    expect(w.find('[role="dialog"]').exists()).toBe(true)
+    await w.find('[role="dialog"] button').trigger('click')
+    await fire(item('AOI-01').element, 'pointerdown', { clientX: 10, clientY: 10 })
+    await fire(svg, 'pointermove', { clientX: 40, clientY: 10 })
+    await fire(svg, 'pointerup', { clientX: 40, clientY: 10 })
+    expect(tf()).not.toBe(still)
+    await item('AOI-01').trigger('click')
+    expect(w.find('[role="dialog"]').exists()).toBe(false)
   })
 
   it('圖例：只突顯某個狀態，其他變淡；再點取消', async () => {

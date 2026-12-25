@@ -1,0 +1,209 @@
+/**
+ * 用手指拖東西：直接滑是捲動頁面，按住一下才是拿起來拖；拖到邊緣會自己捲
+ *
+ * 看板的卡片、清單的列、行事曆的格子，在手機上常常佔滿整個畫面。設 touch-action: none 的話，手指放在上面怎麼滑頁面都不動；
+ * 不設的話，手指一動瀏覽器就改成捲動（送 pointercancel），根本拖不起來。所以照手機系統的習慣分開：
+ * 滑過去是捲動，按住一下再動是拖曳。滑鼠照舊，按下去就能拖。
+ *
+ * 小小的把手（改欄寬、調整大小、拖曳用的六個點）不用按住：手指放上去就是要拖，設 touch-action: none 就好。
+ */
+import { onBeforeUnmount, onMounted } from 'vue'
+
+/** 手指按住這麼久（毫秒）才拿起來；比這短的是點一下 */
+const HOLD = 250
+/** 拿起來之前移動超過這麼多（px）就是要捲動 */
+const SLIP = 10
+
+/** 現在用手指按住的：長按打開選單時要一起放掉 */
+const HELD = new Set<() => void>()
+
+/** 手指、觸控筆：直接滑會捲動頁面的 */
+export const isTouch = (event: PointerEvent): boolean => event.pointerType === 'touch' || event.pointerType === 'pen'
+
+/** 放掉所有按住的東西（長按打開了選單，不是要拖） */
+export function dropHeld(): void {
+  for (const drop of [...HELD]) drop()
+}
+
+export interface TouchHold {
+  /**
+   * pointerdown 時呼叫。滑鼠回傳 false：現在就能拖。
+   * 手指、觸控筆回傳 true：按住一下之後呼叫 lift；還沒拿起來就滑走、或長按打開了選單，呼叫 drop（這次不算）
+   */
+  press: (event: PointerEvent, lift: () => void, drop: () => void) => boolean
+  /** pointermove 時先問：拿起來了沒 */
+  ready: (event: PointerEvent) => boolean
+  /** 放開、取消時呼叫 */
+  release: () => void
+}
+
+/**
+ * 按住才拖。能拖的元素用 touch-manipulation（照常捲動），並且 select-none（長按才不會選到文字）
+ * @param root 元件最外層：觸控開始之前就要有擋得住捲動的監聽，iOS 才會照做
+ */
+export function useTouchHold(root: () => HTMLElement | null): TouchHold {
+  let held: { x: number; y: number; up: boolean; target: EventTarget | null; drop: () => void } | null = null
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let watched: HTMLElement | null = null
+
+  /** 拿起來之後，頁面不跟著手指捲 */
+  function still(event: Event): void {
+    if (held?.up && event.cancelable) event.preventDefault()
+  }
+  /** Android 長按會送 contextmenu。有人打開自己的選單就不拖了；沒有的話擋掉瀏覽器的選單，不然會中斷拖曳 */
+  function onMenu(event: Event): void {
+    if (event.defaultPrevented) held?.drop()
+    else event.preventDefault()
+  }
+
+  function release(): void {
+    if (!held) return
+    clearTimeout(timer)
+    held.target?.removeEventListener('touchmove', still)
+    window.removeEventListener('contextmenu', onMenu)
+    HELD.delete(held.drop)
+    held = null
+  }
+
+  function press(event: PointerEvent, lift: () => void, drop: () => void): boolean {
+    release()
+    if (!isTouch(event)) return false
+    held = { x: event.clientX, y: event.clientY, up: false, target: event.target, drop }
+    // 拖到別欄時原本的元素會被移掉，之後的 touchmove 只送到那個元素，外層收不到：兩個地方都要擋
+    held.target?.addEventListener('touchmove', still, { passive: false })
+    window.addEventListener('contextmenu', onMenu)
+    HELD.add(drop)
+    timer = setTimeout(() => {
+      if (!held) return
+      held.up = true
+      // 震一下表示拿起來了；使用者還沒碰過頁面時瀏覽器不准震
+      if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(10)
+      lift()
+    }, HOLD)
+    return true
+  }
+
+  function ready(event: PointerEvent): boolean {
+    if (!held || held.up) return true
+    if (Math.hypot(event.clientX - held.x, event.clientY - held.y) > SLIP) held.drop()
+    return false
+  }
+
+  onMounted(() => {
+    watched = root()
+    watched?.addEventListener('touchmove', still, { passive: false })
+  })
+  onBeforeUnmount(() => {
+    release()
+    watched?.removeEventListener('touchmove', still)
+  })
+  return { press, ready, release }
+}
+
+/** 離看得見的邊緣這麼近（px）時開始捲 */
+const EDGE = 48
+/** 貼著邊緣時最快的速度（px／毫秒） */
+const PACE = 0.7
+/** 剛開始捲時慢一點，過這麼久（毫秒）才到最快：看板一欄一欄過去才不會衝過頭 */
+const WARM = 1600
+
+export interface EdgeScroll {
+  /** 拖曳中每次移動時呼叫；捲動之後底下的東西換了位置，會用同一個事件再呼叫一次 again */
+  track: (event: PointerEvent, again: (event: PointerEvent) => void) => void
+  /** 放開、取消時呼叫 */
+  stop: () => void
+}
+
+type Axis = 'x' | 'y'
+
+/** 往這個方向捲一點；捲不動（到底了、不能捲）回傳 false */
+function nudge(el: Element, axis: Axis, by: number): boolean {
+  const key = axis === 'x' ? 'scrollLeft' : 'scrollTop'
+  const before = el[key]
+  // 有設平滑捲動的容器也要馬上到
+  el.scrollBy({ [axis === 'x' ? 'left' : 'top']: by, behavior: 'instant' })
+  return el[key] !== before
+}
+
+/** 這個方向能不能捲：內容比框大，而且不是被鎖住的 */
+function canScroll(el: Element, axis: Axis, page: boolean): boolean {
+  const [size, full] = axis === 'x' ? [el.clientWidth, el.scrollWidth] : [el.clientHeight, el.scrollHeight]
+  if (full <= size + 1) return false
+  const overflow = (node: Element) => getComputedStyle(node)[axis === 'x' ? 'overflowX' : 'overflowY']
+  // 頁面本身沒設 overflow 也能捲；打開對話框時會鎖住（body 設 hidden）
+  if (page) return ![el, document.body].some((node) => /hidden|clip/.test(overflow(node)))
+  return /auto|scroll/.test(overflow(el))
+}
+
+/**
+ * 拖到邊緣時自己捲：從游標底下最裡面的捲動區開始找，捲到底了換外面一層（最後是頁面）
+ *
+ * 手機上看板一次只看得到一欄，清單也比畫面長；沒有這個就拖不到看不見的地方。
+ * @param axes 往哪些方向捲（預設上下左右都捲）
+ */
+export function useEdgeScroll(root: () => HTMLElement | null, axes: Axis[] = ['x', 'y']): EdgeScroll {
+  let first: { x: number; y: number } | null = null
+  let last: PointerEvent | null = null
+  let redo: ((event: PointerEvent) => void) | null = null
+  let frame = 0
+  let clock = 0
+  /** 這次連續捲了多久 */
+  let run = 0
+
+  function scroll(axis: Axis, ms: number): boolean {
+    if (!first || !last) return false
+    const at = axis === 'x' ? last.clientX : last.clientY
+    const moved = at - first[axis]
+    const page = document.scrollingElement
+    const view = axis === 'x' ? document.documentElement.clientWidth : document.documentElement.clientHeight
+    const hit = document.elementFromPoint?.(last.clientX, last.clientY) ?? null
+    let el: Element | null = root()?.contains(hit) ? hit : root()
+    while (el) {
+      const isPage = el === page || el === document.body
+      const box = isPage ? null : el.getBoundingClientRect()
+      const lo = Math.max(0, box ? (axis === 'x' ? box.left : box.top) : 0)
+      const hi = Math.min(view, box ? (axis === 'x' ? box.right : box.bottom) : view)
+      // 小小一塊不能整塊都算邊緣
+      const edge = Math.min(EDGE, (hi - lo) / 4)
+      // 往那一邊拖才捲：一開始就按在邊緣上的，拿起來不能馬上跑掉
+      let speed = 0
+      if (edge > 0 && moved > SLIP && at > hi - edge) speed = Math.min(1, (at - (hi - edge)) / edge)
+      else if (edge > 0 && moved < -SLIP && at < lo + edge) speed = -Math.min(1, (lo + edge - at) / edge)
+      const target = isPage ? page : el
+      if (speed && target && canScroll(target, axis, isPage) && nudge(target, axis, speed * PACE * ms)) return true
+      // 固定在畫面上的（對話框）：後面的頁面不要跟著捲
+      if (isPage || getComputedStyle(el).position === 'fixed') return false
+      el = el.parentElement
+    }
+    return false
+  }
+
+  function tick(now: number): void {
+    const ms = Math.min(50, Math.max(0, now - clock))
+    clock = now
+    const pace = ms * Math.min(1, 0.2 + run / WARM)
+    const moved = axes.filter((axis) => scroll(axis, pace)).length > 0
+    run = moved ? run + ms : 0
+    if (moved && last) redo?.(last)
+    frame = last ? requestAnimationFrame(tick) : 0
+  }
+
+  function track(event: PointerEvent, again: (event: PointerEvent) => void): void {
+    first ??= { x: event.clientX, y: event.clientY }
+    last = event
+    redo = again
+    if (frame) return
+    clock = performance.now()
+    frame = requestAnimationFrame(tick)
+  }
+  function stop(): void {
+    cancelAnimationFrame(frame)
+    frame = 0
+    run = 0
+    first = null
+    last = null
+    redo = null
+  }
+  onBeforeUnmount(stop)
+  return { track, stop }
+}
