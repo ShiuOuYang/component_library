@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import ChptPopover from '@/components/library/ui/ChptPopover.vue'
+import { fakeLayout } from '../shared/fakeLayout'
 
 let wrapper: ReturnType<typeof mount> | null = null
 afterEach(() => {
@@ -188,58 +189,45 @@ describe('ChptPopover：v-model:open 與其他觸發方式', () => {
   })
 })
 
-describe('ChptPopover：碰撞處理', () => {
-  const rect = (left: number, top: number, width: number, height: number) =>
-    ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON() {} }) as DOMRect
-
-  function stubRects(panelRect: DOMRect, anchorRect: DOMRect) {
-    return vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      if (this.getAttribute('role') === 'dialog') return panelRect
-      return anchorRect
-    })
+describe('ChptPopover：打開後整塊看得到', () => {
+  let layout: ReturnType<typeof fakeLayout>
+  beforeEach(() => {
+    // 畫面 800×600，卡片 200×160
+    layout = fakeLayout()
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+  /** 觸發元素 80×32；卡片打開後在畫面上的左、上 */
+  async function openAt(left: number, top: number, placement: string) {
+    const w = mountPopover({ placement })
+    layout.place(w.element, { left, top, width: 80, height: 32 })
+    await w.find('.trigger').trigger('click')
+    await nextTick()
+    const box = panel(w).element.getBoundingClientRect()
+    w.unmount()
+    wrapper = null
+    return [box.left, box.top]
   }
 
-  it('卡片超出左緣時往右推', async () => {
-    const spy = stubRects(rect(-100, 50, 300, 100), rect(20, 10, 80, 32))
-    const w = mountPopover()
-    await w.find('.trigger').trigger('click')
-    await nextTick()
-    await nextTick()
-    expect((panel(w).element as HTMLElement).style.marginLeft).toBe('108px')
-    spy.mockRestore()
+  it('放得下時照 placement', async () => {
+    expect(await openAt(300, 200, 'bottom')).toEqual([240, 240])
+    expect(await openAt(300, 200, 'top-start')).toEqual([300, 32])
+    expect(await openAt(300, 200, 'bottom-end')).toEqual([180, 240])
+    expect(await openAt(300, 200, 'right')).toEqual([388, 136])
   })
 
-  it('bottom-end 超出左緣時用負的 margin-right 往右推（right: 0 定位時 margin-left 無效）', async () => {
-    const spy = stubRects(rect(-100, 50, 300, 100), rect(150, 10, 40, 32))
-    const w = mountPopover({ placement: 'bottom-end' })
-    await w.find('.trigger').trigger('click')
-    await nextTick()
-    await nextTick()
-    const style = (panel(w).element as HTMLElement).style
-    expect(style.marginRight).toBe('-108px')
-    expect(style.marginLeft).toBe('')
-    spy.mockRestore()
+  it('左右超出畫面就往回移，離邊緣 8px：置中、靠左、靠右的都一樣', async () => {
+    expect(await openAt(20, 200, 'bottom')).toEqual([8, 240])
+    expect(await openAt(20, 200, 'bottom-end')).toEqual([8, 240])
+    expect(await openAt(700, 200, 'bottom')).toEqual([592, 240])
+    expect(await openAt(700, 200, 'bottom-start')).toEqual([592, 240])
   })
 
-  it('卡片超出右緣時往左推', async () => {
-    const spy = stubRects(rect(900, 50, 300, 100), rect(950, 10, 80, 32))
-    const w = mountPopover()
-    await w.find('.trigger').trigger('click')
-    await nextTick()
-    await nextTick()
-    expect((panel(w).element as HTMLElement).style.marginLeft).toBe(`${window.innerWidth - 8 - 1200}px`)
-    spy.mockRestore()
-  })
-
-  it('下方放不下、上方放得下時翻到上面', async () => {
-    const h = window.innerHeight
-    const spy = stubRects(rect(100, h - 50, 200, 150), rect(100, h - 100, 80, 32))
-    const w = mountPopover()
-    await w.find('.trigger').trigger('click')
-    await nextTick()
-    await nextTick()
-    expect(panel(w).classes()).toContain('bottom-full')
-    spy.mockRestore()
+  it('放不下就換到對面：下換上、上換下、右換左', async () => {
+    expect(await openAt(300, 500, 'bottom')).toEqual([240, 332])
+    expect(await openAt(300, 40, 'top')).toEqual([240, 80])
+    expect(await openAt(600, 200, 'right')).toEqual([392, 136])
   })
 })
-

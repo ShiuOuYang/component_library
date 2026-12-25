@@ -209,9 +209,19 @@ src/views/docs/      組件文檔站（/docs 子頁）
 - 矮的小按鈕加 `touch-target`、`touch-target-sm`：看起來一樣大，手指能按的範圍往外多一圈
 - 滑過才出現的加 `no-hover:opacity-100` 與 `focus-visible:opacity-100`；`<style>` 裡的 `:hover` 放進 `@media (hover: hover) and (pointer: fine)`
 - 裡面有 `sr-only` 的那一層加 `sr-only-parent`，不然藏起來的 checkbox 一得到焦點，整頁會被捲走
-- 只寫了 `md:grid-cols-2` 的 `grid` 補上 `grid-cols-1`；用 `absolute` 定位的浮出面板加 `v-stay-in-view`
+- 只寫了 `md:grid-cols-2` 的 `grid` 補上 `grid-cols-1`
 
 原因與用法見 [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) 的「手機、平板與觸控螢幕」；`tests/shared/noMouseRules.spec.ts` 會檢查。
+
+### 浮出的面板不被切掉
+
+選單放在表格最後一列、對話框、有圓角的卡片裡，會被外面的框切掉，只看得到第一項。元件一律：
+
+- 跟著按鈕、欄位的面板加 `v-stay-in-view`：放不下換到另一邊、縮矮；外面的框會切掉時，由瀏覽器畫在最上層，跟著按鈕走
+- `<Teleport>` 到 `<body>` 的對話框、訊息、提示加 `v-top-layer`：從這種選單打開時，才不會被選單蓋住
+- 面板裡有自己捲的清單時，面板用 `flex flex-col`、清單加 `min-h-0`（`ChptPopover` 的內容加 `data-fill`），不會有兩條捲軸
+
+寫法見 [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) 的「浮出的面板」；`tests/shared/floatingRules.spec.ts` 會檢查。
 
 ### 在手機上打字、連點
 

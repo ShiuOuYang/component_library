@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { parse } from '@vue/compiler-sfc'
 import postcss, { type AtRule, type Rule } from 'postcss'
 import { describe, expect, it } from 'vitest'
-import { attr, directives, files, has, sources, treeOf, trees, walk, type Node } from './templates'
+import { attr, directives, files, sources, treeOf, trees, walk, type Node } from './templates'
 
 /**
  * 沒有滑鼠也看得到、點得到（docs/DESIGN_SYSTEM.md「手指按得到」「只給螢幕閱讀器的文字」）。
@@ -67,16 +67,6 @@ function looseSrOnly(tree: Node | undefined, css: string): string[] {
   return found
 }
 
-/** 用 CSS 定位的浮出面板：靠近畫面邊緣時要推回來，手機上才不會有一半在畫面外 */
-function loosePanels(tree: Node | undefined): string[] {
-  const found: string[] = []
-  walk(tree, (node) => {
-    const words = wordsOf(node)
-    if (words.includes('absolute') && words.some((w) => w === 'z-dropdown' || w === 'z-popover') && !has(node, 'stay-in-view')) found.push(`${node.loc.start.line}`)
-  })
-  return found
-}
-
 /** 只寫了 sm:/md: 欄數的 grid：手機上是一欄 auto，會被裡面最寬的東西撐開 */
 function stretchyGrids(tree: Node | undefined): string[] {
   const found: string[] = []
@@ -125,11 +115,6 @@ describe('沒有滑鼠也看得到、點得到', () => {
     expect(scan(looseSrOnly, ['ChartHiddenTable.vue'])).toEqual([])
   })
 
-  it('浮出面板會留在畫面裡', () => {
-    // ChptPopover 自己量位置
-    expect(scan(loosePanels, ['ChptPopover.vue'])).toEqual([])
-  })
-
   it('grid 有手機的欄數', () => {
     expect(scan(stretchyGrids)).toEqual([])
   })
@@ -157,9 +142,7 @@ describe('檢查的方法有效', () => {
     expect(run(looseSrOnly, '<div class="box"><i class="sr-only" /></div>', '.box { position: relative }')).toEqual([])
     expect(run(looseSrOnly, '<i class="sr-only fixed" />')).toEqual([])
   })
-  it('浮出面板、grid', () => {
-    expect(run(loosePanels, '<div class="absolute z-dropdown" />')).toEqual(['2'])
-    expect(run(loosePanels, '<div v-stay-in-view class="absolute z-dropdown" />')).toEqual([])
+  it('grid', () => {
     expect(run(stretchyGrids, '<div class="grid md:grid-cols-2" />')).toEqual(['2'])
     expect(run(stretchyGrids, '<div class="grid grid-cols-1 md:grid-cols-2" />')).toEqual([])
   })

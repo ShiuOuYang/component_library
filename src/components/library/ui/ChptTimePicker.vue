@@ -54,58 +54,58 @@
           <ChptIcon :size="18" color="current">schedule</ChptIcon>
         </button>
       </div>
-    </div>
 
-    <div
-      v-if="isOpen"
-      :id="panelId"
-      ref="panel"
-      role="dialog"
-      :aria-label="nameFor ? t.timePicker.choose(nameFor) : t.timePicker.chooseTime"
-      v-stay-in-view
-      class="absolute left-0 top-full z-dropdown mt-1 flex flex-col rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
-      @keydown="onPanelKeydown"
-    >
-      <div class="flex divide-x divide-stroke-light">
-        <ul
-          v-for="(col, ci) in columns"
-          :key="col.unit"
-          :ref="(el) => setColumnRef(ci, el as HTMLElement | null)"
-          role="listbox"
-          :aria-label="col.label"
-          class="chpt-time-column h-56 w-14 overflow-y-auto py-1"
-        >
-          <li
-            v-for="opt in col.options"
-            :key="opt.value"
-            role="option"
-            :data-value="opt.value"
-            :tabindex="focusCol === ci && opt.value === focusValue(ci) ? 0 : -1"
-            :aria-selected="opt.value === parts[col.unit]"
-            :aria-disabled="opt.disabled || undefined"
-            class="mx-1 flex h-control-xs cursor-pointer items-center justify-center rounded font-mono text-sm tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
-            :class="
-              opt.disabled
-                ? 'cursor-not-allowed text-content-disabled'
-                : opt.value === parts[col.unit]
-                  ? 'bg-accent-subtle font-semibold text-accent-on-subtle'
-                  : 'text-content-primary hover:bg-surface-tertiary'
-            "
-            @click="pick(ci, opt.value, opt.disabled)"
-          >{{ pad(opt.value) }}</li>
-        </ul>
-      </div>
-      <div class="flex items-center justify-between gap-2 border-t border-stroke-light px-2 py-1.5">
-        <button
-          type="button"
-          class="h-control-xs rounded px-2 text-xs text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-          @click="setNow"
-        >{{ t.timePicker.now }}</button>
-        <button
-          type="button"
-          class="h-control-xs rounded bg-accent-solid px-3 text-xs font-medium text-content-on-solid hover:bg-accent-solid-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus focus-visible:ring-offset-1"
-          @click="close(true)"
-        >{{ t.common.confirm }}</button>
+      <div
+        v-if="isOpen"
+        :id="panelId"
+        ref="panel"
+        role="dialog"
+        :aria-label="nameFor ? t.timePicker.choose(nameFor) : t.timePicker.chooseTime"
+        v-stay-in-view
+        class="absolute left-0 top-full z-dropdown mt-1 flex flex-col rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
+        @keydown="onPanelKeydown"
+      >
+        <div class="flex min-h-0 divide-x divide-stroke-light">
+          <ul
+            v-for="(col, ci) in columns"
+            :key="col.unit"
+            :ref="(el) => setColumnRef(ci, el as HTMLElement | null)"
+            role="listbox"
+            :aria-label="col.label"
+            class="chpt-time-column max-h-56 w-14 overflow-y-auto py-1"
+          >
+            <li
+              v-for="opt in col.options"
+              :key="opt.value"
+              role="option"
+              :data-value="opt.value"
+              :tabindex="focusCol === ci && opt.value === focusValue(ci) ? 0 : -1"
+              :aria-selected="opt.value === parts[col.unit]"
+              :aria-disabled="opt.disabled || undefined"
+              class="mx-1 flex h-control-xs cursor-pointer items-center justify-center rounded font-mono text-sm tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+              :class="
+                opt.disabled
+                  ? 'cursor-not-allowed text-content-disabled'
+                  : opt.value === parts[col.unit]
+                    ? 'bg-accent-subtle font-semibold text-accent-on-subtle'
+                    : 'text-content-primary hover:bg-surface-tertiary'
+              "
+              @click="pick(ci, opt.value, opt.disabled)"
+            >{{ pad(opt.value) }}</li>
+          </ul>
+        </div>
+        <div class="flex shrink-0 items-center justify-between gap-2 border-t border-stroke-light px-2 py-1.5">
+          <button
+            type="button"
+            class="h-control-xs rounded px-2 text-xs text-accent hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            @click="setNow"
+          >{{ t.timePicker.now }}</button>
+          <button
+            type="button"
+            class="h-control-xs rounded bg-accent-solid px-3 text-xs font-medium text-content-on-solid hover:bg-accent-solid-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus focus-visible:ring-offset-1"
+            @click="close(true)"
+          >{{ t.common.confirm }}</button>
+        </div>
       </div>
     </div>
 

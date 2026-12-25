@@ -11,6 +11,7 @@
       <div
         v-if="minimizedCount > 0"
         ref="dock"
+        v-top-layer
         class="fixed bottom-4 right-4 flex flex-col items-end gap-2"
         :style="{ zIndex: props.zIndex }"
       >
@@ -128,6 +129,7 @@ import { ref, useId, useTemplateRef } from 'vue'
 import { useModalManager } from '../shared/useModalManager'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vTopLayer } from '../shared/topLayer'
 
 /**
  * ChptModalDock（CHPT 主題） - 視窗口袋列

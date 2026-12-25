@@ -2,6 +2,7 @@
   <Teleport to="body">
     <section
       ref="region"
+      v-top-layer="newest"
       v-above-keyboard
       :aria-label="props.ariaLabel ?? t.notification.label"
       class="pointer-events-none fixed z-[9998] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-3"
@@ -66,6 +67,7 @@ import {
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vAboveKeyboard } from '../shared/visibleArea'
+import { vTopLayer } from '../shared/topLayer'
 
 /**
  * ChptNotificationHost（CHPT 主題） - useNotification() 的顯示端
@@ -95,6 +97,8 @@ const props = withDefaults(defineProps<ChptNotificationHostProps>(), {
 const { items, close } = useNotification()
 const region = useTemplateRef<HTMLElement>('region')
 useKeepFocus(() => region.value, { back: true })
+/** 最新的一則：多了一則就再看一次有沒有被最上層的清單蓋住；沒有通知時不用留在最上層 */
+const newest = computed(() => items[items.length - 1]?.id ?? false)
 
 /** 底部的位置時，新的通知在最下面（離角落最近） */
 const ordered = computed(() => (props.placement.startsWith('bottom') ? items : [...items].reverse()))

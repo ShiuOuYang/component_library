@@ -394,11 +394,11 @@
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="text-sm font-semibold text-content-primary mb-2">dropdown（多選）</p>
-            <ChptFilter v-model="filterDropdown" type="dropdown" placeholder="請選擇狀態" :options="statusOptions" />
+            <ChptFilter v-model="filterDropdown" type="dropdown" label="狀態" placeholder="請選擇狀態" :options="statusOptions" />
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="text-sm font-semibold text-content-primary mb-2">tag（帶搜尋多選）</p>
-            <ChptFilter v-model="filterTag" type="tag" label="標籤" placeholder="搜尋..." :options="tagOptions" />
+            <ChptFilter v-model="filterTag" type="tag" label="標籤" :options="tagOptions" />
           </div>
         </div>
 
@@ -412,7 +412,10 @@
         <p class="text-sm text-content-secondary mt-4">
           <strong>注意：</strong><code>type="select"</code> 的 modelValue 為單一值；<code>dropdown</code>／
           <code>tag</code> 為陣列。選項可傳 primitive 或 <code>{ label, value }</code>，並以 <code>valueKey</code>／
-          <code>labelKey</code> 指定鍵名。
+          <code>labelKey</code> 指定鍵名。送出來的是選項原本的值，數字還是數字。
+        </p>
+        <p class="text-sm text-content-secondary mt-2">
+          <strong>鍵盤（dropdown）：</strong>↓ 打開並移到第一項，↑ ↓ 換項、空白鍵勾選，Esc 收起、焦點回到按鈕。焦點移到別的欄位時自己收起來。
         </p>
       </DocLazy>
     </section>
@@ -1063,9 +1066,9 @@ const paginationSample = `<ChptPagination
 
 const filterSample = `<ChptFilter v-model="value" type="select" label="部門" :options="options" />
 
-<ChptFilter v-model="multi" type="dropdown" :options="options" />
+<ChptFilter v-model="multi" type="dropdown" label="狀態" :options="options" />
 
-<ChptFilter v-model="multi" type="tag" placeholder="搜尋..." :options="options" />`
+<ChptFilter v-model="multi" type="tag" label="標籤" :options="options" />`
 
 const filterBarSample = `<ChptFilterBar
   v-model="state"
@@ -1176,15 +1179,15 @@ const filterProps = [
   { name: 'type', type: "'select'|'dropdown'|'tag'", def: "'select'", desc: '過濾器樣式' },
   { name: 'modelValue', type: 'string|number|Array', def: "''", desc: '選取值（select 單值；多選為陣列）' },
   { name: 'options', type: 'Array<string|number|{label,value}>', def: '[]', desc: '選項' },
-  { name: 'label', type: 'string', def: "''", desc: '前置標籤' },
-  { name: 'placeholder', type: 'string', def: "''", desc: '提示文字' },
+  { name: 'label', type: 'string', def: "''", desc: '標籤；螢幕閱讀器也用它念出這是哪一個篩選' },
+  { name: 'placeholder', type: 'string', def: "'全部'；tag 是 '搜尋'", desc: '沒選時顯示的字；tag 模式是搜尋框的提示' },
   { name: 'valueKey / labelKey', type: 'string', def: "'value' / 'label'", desc: '物件選項鍵名' },
   { name: 'showAllOption / allValue', type: 'boolean / string | number', def: "true / ''", desc: '是否顯示「全部」選項與它代表的值（select 模式）' },
   { name: 'showClearAll', type: 'boolean', def: 'true', desc: 'tag 模式是否顯示「清空」' },
   { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
-  { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", def: "'sm'", desc: '尺寸' },
-  { name: 'fullWidth', type: 'boolean', def: 'false', desc: '撐滿容器寬度' },
-  { name: 'selectClass / labelClass', type: 'string', def: "''", desc: '附加在下拉框（select 模式）／標籤（select、tag 模式）上的 class' },
+  { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", def: "'sm'", desc: '尺寸（select、dropdown 模式）' },
+  { name: 'fullWidth', type: 'boolean', def: 'false', desc: '撐滿容器寬度（select 模式；dropdown 本來就撐滿）' },
+  { name: 'selectClass / labelClass', type: 'string', def: "''", desc: '附加在下拉框（select 模式）／標籤上的 class' },
 ]
 const filterEvents = [
   { name: 'update:modelValue', params: '(value)', desc: '選取值變更' },

@@ -10,6 +10,7 @@
     >
       <div
         v-if="modelValue"
+        v-top-layer
         v-tap-guard
         v-above-keyboard
         class="fixed inset-0 z-50 flex items-center justify-center p-4"
@@ -81,6 +82,7 @@
       <div
         v-if="modelValue"
         v-show="!isMinimized"
+        v-top-layer="!isMinimized && currentZIndex"
         v-tap-guard
         class="fixed inset-0"
         :class="{ 'pointer-events-none': props.backdropOpacity === 0 }"
@@ -221,6 +223,7 @@ import { vTapGuard } from '../shared/tapGuard'
 import { isTouch } from '../shared/touchDrag'
 import { isCramped, revealField, useVisibleArea, vAboveKeyboard } from '../shared/visibleArea'
 import { isShortcut } from '../shared/typing'
+import { vTopLayer } from '../shared/topLayer'
 
 /**
  * ChptModal（CHPT 主題） - 通用模態框 / 多視窗

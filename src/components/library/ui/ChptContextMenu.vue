@@ -17,6 +17,7 @@
       :id="`${uid}-menu-${li}`"
       :key="li"
       :ref="(el) => setMenuEl(li, el as HTMLElement | null)"
+      v-top-layer
       v-tap-guard
       role="menu"
       tabindex="-1"
@@ -78,6 +79,7 @@ import { isTouch, useLongPress } from '../shared/touchDrag'
 import { visibleArea } from '../shared/visibleArea'
 import { isShortcut } from '../shared/typing'
 import type { DropdownItem } from './ChptDropdown.vue'
+import { vTopLayer } from '../shared/topLayer'
 
 /**
  * ChptContextMenu（CHPT 主題） - 右鍵選單

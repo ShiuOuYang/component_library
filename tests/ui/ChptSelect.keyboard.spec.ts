@@ -3,6 +3,7 @@ import { h, nextTick, ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptSelect from '@/components/library/ui/ChptSelect.vue'
 import type { SelectModelValue } from '@/components/library/ui/ChptSelect.vue'
+import { fakeLayout } from '../shared/fakeLayout'
 
 /** 目前項目捲進可視範圍、不能搜尋時打字跳選項、下方空間不夠時往上開 */
 
@@ -23,6 +24,7 @@ afterEach(() => {
   w = null
   vi.useRealTimers()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 function mountIt(props: Record<string, unknown> = {}) {
   const model = ref<SelectModelValue>('')
@@ -90,19 +92,19 @@ describe('ChptSelect 鍵盤', () => {
     expect(active()).toBe(before)
   })
 
-  it('下方空間不夠、上方比較寬時選單往上開', async () => {
+  it('下方空間不夠、上方比較寬時選單往上開；跟欄位一樣寬', async () => {
+    const layout = fakeLayout()
     mountIt()
-    const box = w!.find('[data-select-custom]').element as HTMLElement
-    vi.spyOn(box, 'getBoundingClientRect').mockReturnValue({ top: 700, bottom: 732, left: 0, right: 200, width: 200, height: 32, x: 0, y: 700, toJSON: () => ({}) })
-    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 768 })
+    const box = { left: 20, top: 540, width: 240, height: 32 }
+    layout.place(w!.find('[data-select-custom]').element, () => box)
+    const list = () => w!.find('[role="listbox"]').element.getBoundingClientRect()
     await key('ArrowDown')
     await nextTick()
-    const list = w!.find('[role="listbox"]')
-    expect(list.classes()).toContain('bottom-full')
+    expect([list().left, list().bottom, list().width]).toEqual([20, 536, 240])
     await key('Escape')
-    vi.mocked(box.getBoundingClientRect).mockReturnValue({ top: 100, bottom: 132, left: 0, right: 200, width: 200, height: 32, x: 0, y: 100, toJSON: () => ({}) })
+    box.top = 100
     await key('ArrowDown')
     await nextTick()
-    expect(list.classes()).toContain('top-full')
+    expect(list().top).toBe(136)
   })
 })

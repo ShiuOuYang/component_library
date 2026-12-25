@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { nextTick } from 'vue'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { h, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import ChptFilter from '@/components/library/ui/ChptFilter.vue'
 
@@ -170,11 +170,37 @@ describe('ChptFilter', () => {
       expect(last(w)).toBe('b')
     })
 
+    it('select：數字選項送出來的還是數字；「全部」是 allValue；選項裡沒有的照字串', async () => {
+      const options = [{ label: '早班', value: 1 }, { label: '夜班', value: 2 }]
+      const w = mount(ChptFilter, { props: { type: 'select', options, modelValue: 1, allValue: 0 } })
+      expect((w.find('select').element as HTMLSelectElement).value).toBe('1')
+      await w.find('select').setValue('2')
+      expect(last(w)).toBe(2)
+      await w.find('select').setValue('0')
+      expect(last(w)).toBe(0)
+      await w.setProps({ options: [] })
+      const select = w.find('select')
+      ;(select.element as HTMLSelectElement).add(new Option('以前的班別', '9'))
+      await select.setValue('9')
+      expect(last(w)).toBe('9')
+    })
+
+    it('select：底色跟主題走；停用時是灰的；selectClass 自己寫了底色就用它的', async () => {
+      const w = mount(ChptFilter, { props: { type: 'select', options: OPTIONS, selectClass: 'w-40' } })
+      const look = () => w.find('select').classes().filter((c) => c.startsWith('bg-'))
+      expect(look()).toEqual(['bg-surface-primary'])
+      await w.setProps({ selectClass: 'w-40 bg-warning-subtle' })
+      expect(look()).toEqual(['bg-warning-subtle'])
+      await w.setProps({ selectClass: '', disabled: true })
+      expect(look()).toEqual(['bg-surface-tertiary'])
+    })
+
     it('dropdown：開關、單選、全選 / 全不選、半選狀態、點外面關閉', async () => {
       const w = mount(ChptFilter, { props: { type: 'dropdown', options: OPTIONS, modelValue: ['a'] }, attachTo: document.body })
-      const panel = () => w.find('.absolute.z-50')
+      const panel = () => w.find('[role="dialog"]')
       expect(panel().isVisible()).toBe(false)
-      expect(w.find('button').text()).toContain('a')
+      // 看到的是選項的名稱，不是值
+      expect(w.find('button').text()).toContain('甲')
       await w.find('button').trigger('click')
       expect(panel().isVisible()).toBe(true)
 
@@ -193,8 +219,9 @@ describe('ChptFilter', () => {
       expect(last(w)).toEqual([])
 
       // 面板內點擊不關；外面點擊才關
-      document.body.querySelector('.absolute.z-50')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      await nextTick()
+      panel().element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      // 同一下按下去的 click 只算一次
+      await new Promise((done) => setTimeout(done))
       expect(panel().isVisible()).toBe(true)
       document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))
       await nextTick()
@@ -229,6 +256,143 @@ describe('ChptFilter', () => {
       expect(w.text()).toContain('x')
       await w.findAll('input[type="checkbox"]')[1].trigger('change')
       expect(last(w)).toEqual(['x'])
+    })
+  })
+
+  describe('dropdown 的標籤、停用、鍵盤', () => {
+    let w: ReturnType<typeof mount>
+    const outerEsc = vi.fn()
+    /** 外面是對話框，後面還有一個按鈕 */
+    function open(props: Record<string, unknown> = {}) {
+      w = mount({
+        render: () => h('div', { onKeydown: (e: KeyboardEvent) => e.key === 'Escape' && outerEsc() }, [h(ChptFilter, { type: 'dropdown', label: '機台', options: OPTIONS, modelValue: [], ...props }), h('button', { type: 'button', id: 'next' }, '查詢')]),
+      } as never, { attachTo: document.body })
+    }
+    afterEach(() => {
+      w.unmount()
+      outerEsc.mockClear()
+    })
+    const trigger = () => w.find<HTMLButtonElement>('button[aria-haspopup]')
+    const isOpen = () => w.find<HTMLElement>('[role="dialog"]').element.style.display !== 'none'
+    /** 焦點在哪一項 */
+    const at = () => document.activeElement?.closest('label')?.textContent?.trim()
+    const press = async (key: string, extra: Record<string, unknown> = {}) => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...extra }))
+      await nextTick()
+      await nextTick()
+    }
+
+    it('有標籤，名稱是「標籤＋現在選了什麼」；選項還沒載入時先顯示值', () => {
+      open({ modelValue: ['b'] })
+      const label = w.find('label')
+      expect(label.text()).toBe('機台')
+      expect(label.attributes('for')).toBe(trigger().attributes('id'))
+      const names = trigger().attributes('aria-labelledby')!.split(' ').map((id) => document.getElementById(id)!.textContent)
+      expect(names).toEqual(['機台', '乙'])
+      expect(w.find('[role="dialog"]').attributes('aria-label')).toBe('機台')
+      w.unmount()
+      open({ modelValue: ['zz'], options: [], label: '' })
+      expect(trigger().text()).toContain('zz')
+      expect(trigger().attributes('aria-labelledby')).toBeUndefined()
+    })
+
+    it('↓ 打開並移到第一項，↑ ↓ 頭尾循環；Esc 收起、焦點回到按鈕，外面的對話框不關', async () => {
+      open()
+      trigger().element.focus()
+      await press('Enter')
+      await press('ArrowRight')
+      expect(isOpen()).toBe(false)
+      await press('ArrowDown')
+      expect(isOpen()).toBe(true)
+      expect(at()).toBe('全部')
+      await press('ArrowDown')
+      expect(at()).toBe('甲')
+      await press('ArrowUp')
+      await press('ArrowUp')
+      expect(at()).toBe('丙')
+      await press('ArrowDown')
+      expect(at()).toBe('全部')
+      await press('Home')
+      expect(at()).toBe('全部')
+      await press('Escape')
+      expect(isOpen()).toBe(false)
+      expect(document.activeElement).toBe(trigger().element)
+      expect(outerEsc).not.toHaveBeenCalled()
+      // 沒打開時 Esc 是外面的
+      await press('Escape')
+      expect(outerEsc).toHaveBeenCalledTimes(1)
+    })
+
+    it('Alt + ↓ 也打開；Ctrl + ↓ 是瀏覽器的', async () => {
+      open()
+      trigger().element.focus()
+      await press('ArrowDown', { ctrlKey: true })
+      expect(isOpen()).toBe(false)
+      await press('ArrowDown', { altKey: true })
+      expect(isOpen()).toBe(true)
+      await press('ArrowDown', { ctrlKey: true })
+      expect(at()).toBe('全部')
+    })
+
+    it('焦點移到別的欄位就收起來；在清單裡移動、切到別的視窗不會', async () => {
+      open()
+      trigger().element.focus()
+      await press('ArrowDown')
+      await press('ArrowDown')
+      expect(isOpen()).toBe(true)
+      document.activeElement!.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+      await nextTick()
+      expect(isOpen()).toBe(true)
+      document.getElementById('next')!.focus()
+      await nextTick()
+      expect(isOpen()).toBe(false)
+    })
+
+    it('停用：打不開；打開著的時候停用會收起來', async () => {
+      const disabled = ref(false)
+      w = mount({ render: () => h(ChptFilter, { type: 'dropdown', options: OPTIONS, modelValue: [], disabled: disabled.value }) } as never, { attachTo: document.body })
+      await trigger().trigger('click')
+      expect(isOpen()).toBe(true)
+      disabled.value = true
+      await nextTick()
+      await nextTick()
+      expect(isOpen()).toBe(false)
+      expect(trigger().element.disabled || trigger().attributes('aria-disabled') === 'true').toBe(true)
+      trigger().element.click()
+      await nextTick()
+      expect(isOpen()).toBe(false)
+    })
+
+    it('沒有選項：說沒有，不留一個勾了也沒用的「全部」', async () => {
+      open({ options: [] })
+      await trigger().trigger('click')
+      expect(w.findAll('input')).toHaveLength(0)
+      expect(w.find('[role="dialog"]').text()).toMatch(/無|沒有/)
+      trigger().element.focus()
+      await press('ArrowDown')
+      expect(document.activeElement).toBe(trigger().element)
+    })
+  })
+
+  describe('tag 的搜尋、停用', () => {
+    it('搜尋框寫「搜尋」，可以改；整塊用標籤命名', async () => {
+      const w = mount(ChptFilter, { props: { type: 'tag', label: '製程', options: OPTIONS, modelValue: [] } })
+      const search = w.find('input')
+      expect(search.attributes()).toMatchObject({ placeholder: '搜尋', 'aria-label': '搜尋' })
+      const group = w.find('[role="group"]')
+      expect(w.find(`#${group.attributes('aria-labelledby')}`).text()).toBe('製程')
+      await w.setProps({ placeholder: '找製程' })
+      expect(search.attributes('placeholder')).toBe('找製程')
+    })
+
+    it('停用：搜尋、選項都不能用，沒有清空與全選', async () => {
+      const w = mount(ChptFilter, { props: { type: 'tag', options: OPTIONS, modelValue: ['a'], disabled: true } })
+      expect(w.find('input').element.disabled).toBe(true)
+      const buttons = w.findAll('button')
+      expect(buttons.map((b) => b.text())).toEqual(['甲', '乙', '丙'])
+      expect(buttons.every((b) => b.element.disabled)).toBe(true)
+      buttons[1].element.click()
+      expect(w.emitted('update:modelValue')).toBeUndefined()
     })
   })
 })

@@ -6,7 +6,7 @@
          離場時外層的 v-if 直接拿掉整塊，面板的滑出動畫根本沒機會跑。
     -->
     <!-- 滑出動畫期間不擋住背後的點擊 -->
-    <div v-if="rendered" v-tap-guard v-above-keyboard class="fixed inset-0 z-50" :class="modelValue ? '' : 'pointer-events-none'">
+    <div v-if="rendered" v-top-layer v-tap-guard v-above-keyboard class="fixed inset-0 z-50" :class="modelValue ? '' : 'pointer-events-none'">
       <!-- 遮罩 -->
       <Transition
         appear
@@ -81,6 +81,7 @@ import { vTapGuard } from '../shared/tapGuard'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
 import { vAboveKeyboard } from '../shared/visibleArea'
+import { vTopLayer } from '../shared/topLayer'
 
 /**
  * ChptDrawer（CHPT 主題） - 抽屜 / 側滑面板

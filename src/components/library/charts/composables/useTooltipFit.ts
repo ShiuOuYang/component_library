@@ -1,4 +1,5 @@
 import { onBeforeUnmount, onMounted, type ObjectDirective } from 'vue'
+import { clipsFrom, cross, innerBox } from '../../shared/clipBox'
 import { fitTooltip, isFar, isMisplaced, type TipArea, type TipPointer, type TooltipFitInput } from '../utils/tooltipFit'
 import { isTouch } from './useTouchHover'
 
@@ -30,22 +31,6 @@ let users = 0
 
 const MODIFIERS = ['Shift', 'Control', 'Alt', 'Meta']
 
-/** 內容區（不含捲軸）在視窗裡的位置 */
-function innerBox(el: HTMLElement): TipArea {
-  const r = el.getBoundingClientRect()
-  const k = el.offsetWidth ? r.width / el.offsetWidth : 1
-  const left = r.left + el.clientLeft * k
-  const top = r.top + el.clientTop * k
-  return { left, top, right: left + el.clientWidth * k, bottom: top + el.clientHeight * k }
-}
-
-const cross = (a: TipArea, b: TipArea): TipArea => ({
-  left: Math.max(a.left, b.left),
-  top: Math.max(a.top, b.top),
-  right: Math.min(a.right, b.right),
-  bottom: Math.min(a.bottom, b.bottom),
-})
-
 const contains = (a: TipArea, x: number, y: number) => x >= a.left && x <= a.right && y >= a.top && y <= a.bottom
 
 /** 手機放大網頁、叫出鍵盤時，看得到的只有一部分 */
@@ -54,32 +39,6 @@ function screenBox(): TipArea {
   if (v) return { left: v.offsetLeft + 4, top: v.offsetTop + 4, right: v.offsetLeft + v.width - 4, bottom: v.offsetTop + v.height - 4 }
   const root = document.documentElement
   return { left: 4, top: 4, right: root.clientWidth - 4, bottom: root.clientHeight - 4 }
-}
-
-const clipsContent = ({ overflowX, overflowY }: CSSStyleDeclaration) => overflowX !== 'visible' || overflowY !== 'visible'
-
-function findClips(el: HTMLElement): HTMLElement[] {
-  const found: HTMLElement[] = []
-  for (let p = el.offsetParent as HTMLElement | null; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
-    if (clipsContent(getComputedStyle(p))) found.push(p)
-  }
-  return found
-}
-/** 有這些樣式的外層會把 position: fixed 關在裡面，包著它的框照樣會切掉提示框 */
-const holdsFixed = (s: CSSStyleDeclaration) =>
-  [s.transform, s.translate, s.scale, s.rotate, s.perspective, s.filter, s.backdropFilter].some((v) => v && v !== 'none') ||
-  /transform|perspective|filter/.test(s.willChange) ||
-  /paint|layout|strict|content/.test(s.contain) ||
-  !!(s.containerType && s.containerType !== 'normal')
-function findOuterClips(el: HTMLElement): HTMLElement[] {
-  const found: HTMLElement[] = []
-  let held = false
-  for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
-    const s = getComputedStyle(p)
-    held ||= holdsFixed(s)
-    if (held && clipsContent(s)) found.push(p)
-  }
-  return found
 }
 
 function place(el: HTMLElement, tip: OpenTip): void {
@@ -130,7 +89,7 @@ function place(el: HTMLElement, tip: OpenTip): void {
   tip.fixed = false
   // 左右捲動的框、小卡片裡放不下：跳出去，固定在畫面上
   if (!at?.fits && !away && tip.clips.length) {
-    tip.outerClips ??= findOuterClips(el)
+    tip.outerClips ??= clipsFrom(el.parentElement, true)
     const outer = tip.outerClips.reduce((area, clip) => cross(area, innerBox(clip)), screenBox())
     wrap(outer)
     const out = fit([outer])
@@ -215,7 +174,7 @@ export function useTooltipFit(): ObjectDirective<HTMLElement, void, 'left' | 'ou
       const tip: OpenTip = {
         outside: !!modifiers.outside,
         prefer: modifiers.outside ? 'above' : modifiers.left ? 'left' : 'right',
-        clips: findClips(el),
+        clips: clipsFrom(el.offsetParent),
         fixed: false,
         key: '',
         follow: false,

@@ -13,7 +13,7 @@
           {{ t.range(startItem, endItem, totalItems) }}
         </p>
         <div v-if="showPageSize" class="flex items-center gap-2">
-          <select :value="itemsPerPage" :aria-label="t.perPageLabel" @change="updateItemsPerPage" class="block w-full rounded-md border-0 py-1 pl-2 pr-8 text-content-primary ring-1 ring-inset ring-stroke-default focus:ring-2 focus:ring-stroke-focus sm:text-sm sm:leading-6 cursor-pointer">
+          <select :value="itemsPerPage" :aria-label="t.perPageLabel" @change="updateItemsPerPage" class="block w-full rounded-md border-0 bg-surface-primary py-1 pl-2 pr-8 text-content-primary ring-1 ring-inset ring-stroke-default focus:ring-2 focus:ring-stroke-focus sm:text-sm sm:leading-6 cursor-pointer">
             <option v-for="option in pageSizeOptions" :key="option" :value="option">{{ t.pageSizeOption(option) }}</option>
           </select>
         </div>
@@ -59,7 +59,7 @@
       <button type="button" :class="btnClass" class="border-r" @click="changePage(1)" v-disabled="currentPage === 1" :title="t.first" :aria-label="t.first"><span aria-hidden="true" class="text-xs">«</span></button>
       <button type="button" :class="btnClass" class="border-r" @click="changePage(currentPage - 1)" v-disabled="currentPage === 1" :title="t.prev" :aria-label="t.prev"><span aria-hidden="true" class="text-xs">‹</span></button>
       <div class="flex items-center h-control-sm px-1 bg-surface-primary border-r border-stroke-default">
-        <input type="number" inputmode="numeric" v-value.lazy="currentPage" min="1" :max="totalPages" :aria-label="t.current" class="w-10 h-control-xs text-center border border-stroke-default rounded-sm text-xs px-1 focus:outline-none focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus" @change="handlePageInput" />
+        <input type="number" inputmode="numeric" v-value.lazy="currentPage" min="1" :max="totalPages" :aria-label="t.current" class="w-10 h-control-xs text-center border border-stroke-default rounded-sm text-xs px-1 bg-surface-primary focus:outline-none focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus" @change="handlePageInput" />
         <span class="mx-1 text-content-primary text-xs">/</span>
         <span class="text-xs text-content-primary">{{ totalPages || 0 }}</span>
       </div>

@@ -9,6 +9,7 @@
       <div
         v-if="props.open && images.length"
         ref="panel"
+        v-top-layer
         v-tap-guard
         role="dialog"
         aria-modal="true"
@@ -128,6 +129,7 @@ import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
 import { useViewGestures, type Spot } from '../shared/viewGestures'
 import { isShortcut } from '../shared/typing'
+import { vTopLayer } from '../shared/topLayer'
 
 /**
  * ChptImageViewer（CHPT 主題） - 全螢幕圖片檢視

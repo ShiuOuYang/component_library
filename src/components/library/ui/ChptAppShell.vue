@@ -70,7 +70,7 @@
 
     <!-- 手機：側欄變抽屜 -->
     <Teleport to="body" :disabled="props.contained">
-      <div v-if="hasSidebar && isMobile && drawerOpen" v-tap-guard v-above-keyboard class="inset-0 z-modal" :class="props.contained ? 'absolute' : 'fixed'" data-app-shell-drawer>
+      <div v-if="hasSidebar && isMobile && drawerOpen" v-top-layer="!props.contained" v-tap-guard v-above-keyboard class="inset-0 z-modal" :class="props.contained ? 'absolute' : 'fixed'" data-app-shell-drawer>
         <div class="inset-0 bg-black/40" :class="props.contained ? 'absolute' : 'fixed'" aria-hidden="true" @click="closeDrawer"></div>
         <div
           :id="sidebarId"
@@ -113,6 +113,7 @@ import { vAboveKeyboard } from '../shared/visibleArea'
 import { readStoredString, writeStoredString } from '../shared/safeStorage'
 import { useLocale } from '../shared/config'
 import { vUncoverFocus } from '../shared/uncoverFocus'
+import { vTopLayer } from '../shared/topLayer'
 
 /**
  * ChptAppShell（CHPT 主題） - 應用程式版面骨架

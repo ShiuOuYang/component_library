@@ -33,7 +33,7 @@
     </template>
 
     <template #content>
-      <div ref="panel" class="flex flex-col" data-sync-panel>
+      <div ref="panel" class="flex flex-col" data-fill data-sync-panel>
         <div class="border-b border-stroke-light px-3 py-2">
           <p class="text-sm font-semibold text-content-primary">{{ t.title }}</p>
           <p

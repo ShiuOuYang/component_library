@@ -6,7 +6,7 @@
       leave-active-class="transition-opacity duration-100 motion-reduce:transition-none"
       leave-to-class="opacity-0"
     >
-      <div v-if="open" v-tap-guard class="fixed inset-0 z-modal flex items-center justify-center p-4" data-idle-timeout>
+      <div v-if="open" v-top-layer v-tap-guard class="fixed inset-0 z-modal flex items-center justify-center p-4" data-idle-timeout>
         <div class="absolute inset-0 bg-black/50" aria-hidden="true"></div>
         <div
           ref="panel"
@@ -49,6 +49,7 @@ import { vTapGuard } from '../shared/tapGuard'
 import { useIdle, type UseIdleReturn } from '../shared/useIdle'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
+import { vTopLayer } from '../shared/topLayer'
 
 /**
  * ChptIdleTimeout（CHPT 主題） - 閒置自動登出提醒

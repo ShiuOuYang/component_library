@@ -44,7 +44,7 @@
     </template>
 
     <template #content>
-      <div ref="panelBody" class="flex flex-col" data-job-panel>
+      <div ref="panelBody" class="flex flex-col" data-fill data-job-panel>
         <div class="flex items-center gap-2 border-b border-stroke-light px-3 py-2">
           <p ref="heading" tabindex="-1" class="flex-1 text-sm font-semibold text-content-primary focus:outline-none">{{ t.title }}</p>
           <button

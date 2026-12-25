@@ -35,7 +35,7 @@
             </button>
           </template>
           <template #content>
-            <ul class="flex max-h-60 flex-wrap gap-1 overflow-y-auto" role="list" :aria-label="t.rest" :tabindex="hidden.length > 12 ? 0 : undefined" data-tag-rest>
+            <ul class="flex max-h-60 flex-wrap gap-1 overflow-y-auto" role="list" :aria-label="t.rest" :tabindex="hidden.length > 12 ? 0 : undefined" data-fill data-tag-rest>
               <li v-for="(item, j) in hidden" :key="keyOf(item, visible.length + j)" class="flex max-w-full">
                 <ChptTag
                   :label="item.label"

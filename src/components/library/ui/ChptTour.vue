@@ -4,6 +4,7 @@
       <!-- 遮罩：用超大的 box-shadow 在目標周圍挖一個洞（洞本身不擋點擊，但遮罩擋住其餘地方） -->
       <div
         v-if="props.mask"
+        v-top-layer
         v-tap-guard
         class="fixed inset-0 z-modal"
         aria-hidden="true"
@@ -11,18 +12,21 @@
       ></div>
       <div
         v-if="props.mask && hole"
+        v-top-layer
         class="chpt-tour-hole pointer-events-none fixed z-modal rounded-lg"
         :style="{ left: `${hole.left}px`, top: `${hole.top}px`, width: `${hole.width}px`, height: `${hole.height}px` }"
         aria-hidden="true"
       ></div>
       <div
         v-else-if="props.mask"
+        v-top-layer
         class="chpt-tour-backdrop pointer-events-none fixed inset-0 z-modal"
         aria-hidden="true"
       ></div>
 
       <div
         ref="panelRef"
+        v-top-layer="hole ? 'hole' : 'whole'"
         v-tap-guard
         role="dialog"
         aria-modal="true"
@@ -82,6 +86,7 @@ import { useKeepFocus } from '../shared/useKeepFocus'
 import { vTapGuard } from '../shared/tapGuard'
 import { isImeKey, isInnerKey, isShortcut } from '../shared/typing'
 import { useVisibleArea, visibleArea } from '../shared/visibleArea'
+import { vTopLayer } from '../shared/topLayer'
 
 /**
  * ChptTour —— 新功能導覽（一步一步指出畫面上的元素）

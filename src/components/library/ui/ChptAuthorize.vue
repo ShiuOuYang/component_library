@@ -6,7 +6,7 @@
       leave-active-class="transition-opacity duration-100"
       leave-to-class="opacity-0"
     >
-      <div v-if="isOpen" v-tap-guard v-above-keyboard class="fixed inset-0 z-modal flex items-center justify-center p-4" data-chpt-authorize>
+      <div v-if="isOpen" v-top-layer v-tap-guard v-above-keyboard class="fixed inset-0 z-modal flex items-center justify-center p-4" data-chpt-authorize>
         <div class="fixed inset-0 bg-black/50" aria-hidden="true"></div>
         <form
           ref="panel"
@@ -118,6 +118,7 @@ import { useScanListener } from '../shared/useScanListener'
 import { useBeep } from '../shared/useBeep'
 import { announce as speak } from '../shared/useAnnouncer'
 import type { Operator } from '../shared/useOperator'
+import { vTopLayer } from '../shared/topLayer'
 
 /**
  * ChptAuthorize（CHPT 主題） - 主管授權（第二人確認）

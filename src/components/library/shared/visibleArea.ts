@@ -94,7 +94,8 @@ function scrollersAround(el: Element): (Element | Window)[] {
   const found: (Element | Window)[] = []
   for (let node: Element | null = el; node && node !== document.body; node = node.parentElement) {
     if (node !== el && canScroll(node, 'y', false)) found.push(node)
-    if (getComputedStyle(node).position === 'fixed') return found
+    // 最上層的面板也是 fixed，但它跟著觸發的輸入框走
+    if (getComputedStyle(node).position === 'fixed' && !(node === el && el.hasAttribute('data-top-layer'))) return found
   }
   // 打開對話框時頁面是鎖住的
   if (!/hidden|clip/.test(getComputedStyle(document.body).overflowY)) found.push(window)
@@ -108,13 +109,17 @@ function edgesIn(scroller: Element | Window, { top, bottom }: VisibleArea): [num
   return [Math.max(top, box.top), Math.min(bottom, box.bottom)]
 }
 
-/** 跟著輸入框的清單被鍵盤蓋住：捲上來，旁邊的輸入框也留在看得到的地方 */
-export function bringAboveKeyboard(panel: HTMLElement): void {
+/**
+ * 跟著輸入框的清單被鍵盤蓋住：捲上來，旁邊的輸入框也留在看得到的地方
+ *
+ * `boxOf`：清單整張攤開時在畫面上的哪裡；已經縮矮、或還沒跟著捲動的，用量的不準
+ */
+export function bringAboveKeyboard(panel: HTMLElement, boxOf: () => { top: number; bottom: number } = () => panel.getBoundingClientRect()): void {
   const area = visibleArea()
   if (!area.keyboard || !panel.offsetHeight) return
   for (const scroller of scrollersAround(panel)) {
     const [top, bottom] = edgesIn(scroller, area)
-    const list = panel.getBoundingClientRect()
+    const list = boxOf()
     const host = panel.parentElement!.getBoundingClientRect()
     const below = list.bottom + GAP - bottom
     const above = top + GAP - list.top
@@ -123,16 +128,6 @@ export function bringAboveKeyboard(panel: HTMLElement): void {
     else if (above > 0) by = -Math.max(0, Math.min(above, bottom - GAP - Math.min(host.bottom, list.bottom + FIELD)))
     if (by) scroller.scrollBy({ top: by, behavior: 'instant' })
   }
-}
-
-/** 鍵盤打開時（或清單打開時鍵盤已經開著）把清單捲上來；回傳停止的函式 */
-export function keepAboveKeyboard(panel: HTMLElement): () => void {
-  const update = (area: VisibleArea, resized: boolean) => {
-    // 等外面的對話框縮到鍵盤上面、清單排好之後才量得準
-    if (resized && area.keyboard) requestAnimationFrame(() => bringAboveKeyboard(panel))
-  }
-  update(visibleArea(), true)
-  return onVisibleArea(update)
 }
 
 /** 對話框變矮以後，正在打的那一格可能捲到看不到的地方 */

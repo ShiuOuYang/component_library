@@ -97,6 +97,17 @@ describe('ChptMentionInput', () => {
     expect((emitted.change.at(-1) as { text: string; mentions: unknown[] }).mentions).toHaveLength(1)
   })
 
+  it('候選很多時，↑ ↓ 移到看不到的會捲出來', async () => {
+    const { w, type, key } = mountIt()
+    const seen: string[] = []
+    await type('@')
+    for (const li of w.findAll('[role="option"]')) li.element.scrollIntoView = ((options: ScrollIntoViewOptions) => seen.push(`${li.find('.block').text()} ${options.block}`)) as never
+    await key('ArrowDown')
+    await key('ArrowUp')
+    await key('ArrowUp')
+    expect(seen).toEqual(['王大同 nearest', '王小明 nearest', '林志豪 nearest'])
+  })
+
   it('Tab 選取、點選候選、Esc 關閉後同一個位置不再打開、找不到', async () => {
     const { w, value, type, isOpen, key, opts } = mountIt()
     await type('@林')

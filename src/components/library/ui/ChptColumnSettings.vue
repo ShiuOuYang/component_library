@@ -256,7 +256,7 @@ const Panel = defineComponent({
   name: 'ChptColumnSettingsPanel',
   setup() {
     return () =>
-      h('div', { ref: panelEl, class: 'text-sm sr-only-parent', 'data-column-settings-panel': '' }, [
+      h('div', { ref: panelEl, class: 'flex flex-col text-sm sr-only-parent', 'data-fill': '', 'data-column-settings-panel': '' }, [
         h('div', { class: 'mb-2 flex items-center justify-between gap-2' }, [
           h('span', { class: 'text-xs text-content-secondary', 'data-column-settings-summary': '' }, t.value.shown(visibleCount.value, props.columns.length)),
           withDirectives(

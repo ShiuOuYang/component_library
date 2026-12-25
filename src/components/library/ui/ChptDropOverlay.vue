@@ -5,6 +5,7 @@
       class="pointer-events-none"
       :class="props.contained ? 'absolute inset-0 z-10' : 'fixed inset-0 z-modal'"
       :hidden="!isOver"
+      v-top-layer="isOver && !props.contained"
       data-drop-overlay
     >
       <div class="flex h-full w-full items-center justify-center bg-surface-primary/80 p-4 backdrop-blur-sm">
@@ -29,6 +30,7 @@ import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
 import { formatFileSize } from '../shared/fileType'
 import { useDropZone, type DropRejectedFile } from '../shared/useDropZone'
+import { vTopLayer } from '../shared/topLayer'
 
 /**
  * ChptDropOverlay（CHPT 主題） - 拖放檔案覆蓋層

@@ -238,7 +238,7 @@ selection.transition().duration(duration.chartUpdate)
 
 - `grid` 除了 `md:grid-cols-2` 也要寫 `grid-cols-1`。沒寫的話手機上是一欄 `auto`，會被裡面最寬的東西撐開。
 - `<fieldset>` 加 `min-w-0`：瀏覽器預設它不會比內容窄。
-- 用 `absolute` 定位的浮出面板加 `v-stay-in-view`（`shared/stayInView.ts`，寫在 `v-show` 後面），靠近畫面邊緣時會推回來。
+- 跟著按鈕浮出來的面板加 `v-stay-in-view`，靠近畫面邊緣時會移回來，見下方「浮出的面板」。
 - 點選之後上方會多出一行的（工具列、已選筆數），用 `useSteadyPlace`（`shared/useSteadyPlace.ts`）讓手指底下的內容留在原位；
   整天按同一顆按鈕的（碼錶、計數、秤重），直接把那一行的位置留著。
 
@@ -443,6 +443,36 @@ function onKeydown(event: KeyboardEvent) {
 **Tailwind 預設的 opacity 階沒有 98。** `bg-surface-primary/98` 不會產出任何
 規則。可用的階是 0/5/10/20/25/30/40/50/60/70/75/80/90/95/100。
 
+## 浮出的面板
+
+下拉選單、泡泡、右鍵選單、對話框。以下由 `tests/shared/floatingRules.spec.ts` 檢查。
+
+| 種類 | 會怎樣 | 寫法 |
+|---|---|---|
+| 跟著按鈕、欄位的（`absolute top-full`） | 表格、對話框、`overflow-hidden` 的卡片把它切掉，或多出一條捲軸；在畫面底部時有一截在外面 | `v-stay-in-view`（`shared/stayInView.ts`），外面一層 `relative` |
+| 放到 `<body>` 的（`<Teleport>` + `fixed`） | 打開它的選單畫在瀏覽器的最上層，`z-index` 再大也蓋不過 | 最外層 `v-top-layer`（`shared/topLayer.ts`） |
+
+```html
+<div class="relative">
+  <button type="button">…</button>
+  <!-- 跟欄位一樣寬的加 .full；v-show 寫在前面 -->
+  <div v-show="open" v-stay-in-view.full class="absolute left-0 top-full z-dropdown mt-1 flex max-h-64 w-full flex-col …">
+    <p class="shrink-0">最近使用</p>
+    <ul class="min-h-0 overflow-y-auto">…</ul>
+  </div>
+</div>
+
+<Teleport to="body">
+  <div v-if="editing" v-top-layer class="fixed inset-0 z-modal">…</div>
+</Teleport>
+```
+
+- 位置寫成 class，那是第一選擇：放得下就照寫的。放不下換到對面，還是放不下就縮矮。`:style` 不要寫位置與高度，會被蓋掉。
+- 會被外面的框切掉、或被固定欄蓋住時才進最上層：元素不搬家，焦點、Tab 的順序、`contains()`、事件冒泡都不變。沒有最上層的瀏覽器（Chrome 114、Safari 17、Firefox 125 以前）改用 `position: fixed`。
+- 面板裡還有自己捲的清單時，面板用 `flex flex-col`、清單加 `min-h-0`，畫面太矮時縮的才是清單，標題與按鈕留著。`ChptPopover` 的內容在最外面那一層加 `data-fill`。
+- 一直留在頁面上的訊息區給 `v-top-layer` 一個值（最新一則的 id），來了新的就再看一次；沒有訊息時給 `false`。
+- 面板裡的文字不會跟著表格置中、不換行（`styles/base.css` 的 `[data-floating]`）；表格、工具列用 `:deep()` 改按鈕時，排除 `[data-floating]` 裡面的。
+
 ## z-index 層級（已修正衝突）
 
 舊版 `tailwind.config.js` 與 `designTokens.js` 兩份 z-index 順序互相矛盾（前者 `dropdown(90) > tooltip(60)`，後者相反）。統一為：
@@ -458,6 +488,8 @@ function onKeydown(event: KeyboardEvent) {
 | `toast` | 700 | — |
 
 用法：`class="z-modal"`、`z-index: var(--z-tooltip)`。
+
+這些只在一般的層裡比大小。瀏覽器的最上層（全螢幕的元素、`<dialog>`、`v-stay-in-view` 抬上去的面板）永遠在它們前面，後打開的蓋在先打開的上面，見「浮出的面板」。
 
 ## 從舊寫法遷移
 
@@ -516,6 +548,12 @@ CSS 變數名稱**全數保持不變**，既有元件的 scoped CSS 不需修改
 ```html
 <span class="text-primary-600 dark:text-primary-400">連結</span>
 <div class="bg-neutral-100 dark:bg-neutral-800">卡片</div>
+```
+
+自己寫的 `<input>`、`<textarea>`、`<select>` 要寫底色與框線顏色，不然底色是瀏覽器預設的灰、框線是亮白色，深色模式下跟旁邊的欄位不一樣。少寫底色會被 `tests/design/nativeFields.spec.ts` 擋下來：
+
+```html
+<select class="rounded-md border border-stroke-default bg-surface-primary text-content-primary">…</select>
 ```
 
 會自動翻轉的變數：`--color-text-*`、`--color-bg-*`、`--color-border-*`、

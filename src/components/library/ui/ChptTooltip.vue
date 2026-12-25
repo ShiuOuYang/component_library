@@ -22,6 +22,7 @@
           v-if="visible"
           :id="tooltipId"
           ref="tooltipEl"
+          v-top-layer
           role="tooltip"
           class="fixed z-tooltip"
           :style="{ left: left + 'px', top: top + 'px' }"
@@ -51,6 +52,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, useId } from 'vue'
 import { isImeKey } from '../shared/typing'
 import { useVisibleArea, visibleArea } from '../shared/visibleArea'
+import { vTopLayer } from '../shared/topLayer'
 
 /**
  * ChptTooltip（CHPT 主題）- 通用提示框

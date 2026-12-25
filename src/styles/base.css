@@ -86,6 +86,40 @@
   }
 
   /**
+   * 瀏覽器畫在最上層的浮層（shared/topLayer.ts）：popover 自帶的置中、留白、底色、捲軸都不要，照元件自己的 class。
+   * :where 的特指度是 0，任何一個 class 都蓋得過
+   */
+  :where([data-top-layer]) {
+    inset: auto;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    color: inherit;
+    background: none;
+  }
+
+  /* 跟著按鈕浮出的面板（v-stay-in-view）放在表格裡時，不要跟著那一格置中、不換行 */
+  :where([data-floating]) {
+    text-align: start;
+    white-space: normal;
+  }
+
+  /**
+   * 畫面放不下、面板縮矮時：內容最外層標了 data-fill 的，縮的是裡面那張自己捲的清單，標題與按鈕留在原地。
+   * 沒標的由面板自己捲，裡面又有清單時會變成兩層捲軸
+   */
+  :where([data-floating]:has(> [data-fill])) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  :where([data-fill]) {
+    min-height: 0;
+  }
+
+  /**
    * iPhone：點進字小於 16px 的輸入框，整頁會被放大、左右晃，打完也不縮回來（iPad、Android、電腦不會）。
    * 只在 iPhone 把要打字的地方放大到 16px，本來就比較大的不動。
    *

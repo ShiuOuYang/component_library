@@ -133,6 +133,17 @@ describe('ChptSearchInput', () => {
     expect(terms(w)).toEqual(['AOI', 'DIP'])
   })
 
+  it('最近搜尋：↑ ↓ 移到看不到的那一筆會捲出來', async () => {
+    localStorage.setItem('t-recent', JSON.stringify(['A1', 'B2', 'C3']))
+    const w = mountIt({ recentKey: 't-recent' })
+    await input(w).trigger('focus')
+    const seen: string[] = []
+    for (const li of w.findAll('[role="option"]')) li.element.scrollIntoView = (() => seen.push(li.find('[data-search-term]').text())) as never
+    await input(w).trigger('keydown', { key: 'ArrowUp' })
+    await input(w).trigger('keydown', { key: 'ArrowDown' })
+    expect(seen).toEqual(['C3', 'A1'])
+  })
+
   it('最近搜尋：Delete 移除並報讀、滑鼠移除、清除紀錄、Esc 先關清單', async () => {
     localStorage.setItem('t-recent', JSON.stringify(['A1', 'B2', 'C3']))
     const w = mountIt({ recentKey: 't-recent' })

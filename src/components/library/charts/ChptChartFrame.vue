@@ -10,6 +10,7 @@
     <Teleport :to="layer ?? 'body'" :disabled="!open">
       <div
         ref="panel"
+        v-top-layer="open"
         v-tap-guard
         :class="open ? 'fixed inset-0 flex flex-col bg-surface-primary focus:outline-none' : 'contents'"
         :style="open ? { zIndex } : undefined"
@@ -165,6 +166,7 @@ import { useKeepFocus } from './composables/useKeepFocus'
 import { csvBlob, downloadBlob, exportChart } from './utils/chartExport'
 import { describeColumns, matrixHtml, sortRows, tableMatrix, type ChartFrameColumn, type DataTableColumn, type DataTableSort } from './utils/dataTable'
 import { maxOf } from './utils/extent'
+import { vTopLayer } from '../shared/topLayer'
 
 /**
  * ChptChartFrame（CHPT 主題） - 圖表外框
