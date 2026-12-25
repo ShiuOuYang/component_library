@@ -146,6 +146,7 @@ import { axisRoom } from './utils/axisLabels'
 import { clusterOrder, correlationMatrix, correlationPairs, toNum, type CorrelationMethod, type CorrelationPair } from './utils/correlation'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
+import { isShortcut } from '../shared/typing'
 
 /**
  * CorrelationMatrix —— 相關矩陣
@@ -382,6 +383,7 @@ function setCellEl(i: number, j: number, el: HTMLElement | null): void {
   else cellEls.delete(`${i},${j}`)
 }
 function onKeydown(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const k = props.fields.length
   let { row, col } = active.value
   if (e.key === 'ArrowRight') col++

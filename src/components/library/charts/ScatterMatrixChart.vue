@@ -310,6 +310,7 @@ import { numberText, ticksFormat } from './utils/numberText'
 import { DRAWN_DOTS, MANY_DOTS, dotLayers, dotRadius } from './utils/thin'
 import { useLocale } from '../shared/config'
 import { clipNames } from '../shared/textClip'
+import { isShortcut } from '../shared/typing'
 import { maxOf, minOf } from './utils/extent'
 
 /**
@@ -813,6 +814,7 @@ function pairClick(cell: Cell): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   if (n.value < 2) return
   const moves: Record<string, MatrixMove> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Home: 'first', End: 'last' }
   const k = event.key

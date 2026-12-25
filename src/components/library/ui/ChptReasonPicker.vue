@@ -97,7 +97,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
-import { AS_TYPED, vLive } from '../shared/typing'
+import { AS_TYPED, isShortcut, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { useStorage } from '../shared/useStorage'
 import { announce as speak } from '../shared/useAnnouncer'
@@ -245,7 +245,7 @@ function toggle(reason: ReasonCode): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (!props.hotkeys || props.disabled || event.ctrlKey || event.metaKey || event.altKey) return
+  if (!props.hotkeys || props.disabled || isShortcut(event)) return
   if (!/^[1-9]$/.test(event.key) || isEditableTarget(event.target)) return
   const reason = visible.value[Number(event.key) - 1]
   if (!reason) return

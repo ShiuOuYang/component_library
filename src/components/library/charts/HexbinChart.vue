@@ -266,6 +266,7 @@ import { axisRoom, tickX } from './utils/axisLabels'
 import { numberText } from './utils/numberText'
 import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * HexbinChart —— 六角密度圖
@@ -829,6 +830,7 @@ function showAt(k: number): void {
 }
 const KEY_DIR: Record<string, HexDirection> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = bins.value.length
   if (!n) return
   let k = active.value ?? -1

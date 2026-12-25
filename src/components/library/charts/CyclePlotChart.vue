@@ -209,6 +209,7 @@ import { estimateTextWidth } from './utils/chartText'
 import { cycleCompare, cycleDomain, cycleExtremes, cycleIndexes, cycleOrders, cyclePanels, cycleStep, cycleTrends, type CycleMove, type CyclePanel } from './utils/cyclePlot'
 import { countTicks, decimalsIn, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * CyclePlotChart —— 週期子序列圖
@@ -558,6 +559,7 @@ function toggleSelect(p: number): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   if (empty.value) return
   const moves: Record<string, CycleMove> = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'prevPanel', ArrowDown: 'nextPanel', Home: 'first', End: 'last' }
   const k = event.key

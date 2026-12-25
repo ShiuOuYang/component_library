@@ -104,7 +104,7 @@ import Placeholder from '@tiptap/extension-placeholder'
 import ChptIcon from './ChptIcon.vue'
 import ChptButton from './ChptButton.vue'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, vLive } from '../shared/typing'
+import { isImeKey, isShortcut, vLive } from '../shared/typing'
 import { useFormField } from '../shared/formContext'
 import { isSafeUrl } from '../shared/safeUrl'
 import { useLocale } from '../shared/config'
@@ -418,6 +418,7 @@ function run(tool: Tool): void {
 const toolbarEl = useTemplateRef<HTMLElement>('toolbarEl')
 const focusIndex = ref(0)
 function onToolbarKey(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const n = buttons.value.length
   if (!n) return
   let next = focusIndex.value

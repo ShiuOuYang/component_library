@@ -172,6 +172,7 @@ import {
 } from './utils/statusScatter'
 import { spanDecimals } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { maxOf, minOf } from './utils/extent'
 
 /**
@@ -1110,6 +1111,7 @@ watch(zoomTransform, stopBox)
 
 /** 鍵盤：方向鍵平移、+ − 縮放、0 重設、Esc 清除選取 */
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   if (event.key === 'Escape') {
     if (sel.value) {
       event.preventDefault()

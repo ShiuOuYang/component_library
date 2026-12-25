@@ -207,6 +207,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { decimalsIn, numberText, ticksFormat } from './utils/numberText'
 import { findItem, rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * BoxPlotChart —— 箱型圖（可加小提琴圖）
@@ -773,6 +774,7 @@ function pointBeside(index: number, dir: 1 | -1): number | null {
 
 /** 鍵盤：左右逐組、上下看這一組畫出來的點、Home／End、Enter 等同點擊 */
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = groups.value.length
   if (!n) return
   const cur = hoverIndex.value

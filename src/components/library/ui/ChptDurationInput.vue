@@ -44,7 +44,7 @@ import { useLocale } from '../shared/config'
 import { DURATION_SECONDS, formatDuration, parseDuration, roundDuration, type DurationUnit } from '../shared/duration'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
-import { AS_TYPED, isImeKey } from '../shared/typing'
+import { AS_TYPED, isImeKey, isShortcut } from '../shared/typing'
 
 /**
  * ChptDurationInput（CHPT 主題） - 時長輸入
@@ -251,6 +251,7 @@ function onKeydown(event: KeyboardEvent): void {
     }
     return
   }
+  if (isShortcut(event)) return
   let delta = 0
   const stepSec = props.step !== undefined ? props.step * UNIT_SECONDS[props.unit] : DURATION_SECONDS[props.smallestUnit]
   const bigger = ORDER[Math.max(0, ORDER.indexOf(props.smallestUnit) - 1)]

@@ -569,7 +569,7 @@ function onWheel(e: WheelEvent): void {
 
 // ---- 鍵盤：方向鍵移動（Shift ×10）、Alt + 方向鍵拉右邊與下邊、+ / − 整個框縮放 ----
 function onBoxKey(e: KeyboardEvent): void {
-  if (disabled.value || !rect.value) return
+  if (disabled.value || !rect.value || e.ctrlKey || e.metaKey) return
   const step = (e.shiftKey ? 10 : 1) / view.value.k
   const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }
   const opts = { bounds: bounds.value, aspect: aspectNow.value, min: props.minSize }

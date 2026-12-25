@@ -103,6 +103,7 @@ import { announce as speak } from '../shared/useAnnouncer'
 import { cyclesNeeded, standardTime, suggestOutliers, type StudyElement, type StudyReading, type StudyResult } from '../shared/timeStudy'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vUncoverFocus } from '../shared/uncoverFocus'
+import { isShortcut } from '../shared/typing'
 
 const props = withDefaults(
   defineProps<{
@@ -245,7 +246,7 @@ function reset(): void {
 }
 
 function onKey(e: KeyboardEvent): void {
-  if (!props.hotkey || props.disabled || e.code !== 'Space' || e.repeat || isEditableTarget(e.target)) return
+  if (!props.hotkey || props.disabled || e.code !== 'Space' || e.repeat || isShortcut(e) || isEditableTarget(e.target)) return
   if (e.target instanceof HTMLElement && e.target.closest('button, a, [role="button"]')) return
   e.preventDefault()
   if (running.value) next()

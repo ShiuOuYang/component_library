@@ -112,6 +112,7 @@ import { useLiveTooltip } from './composables/useLiveTooltip'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { numberText } from './utils/numberText'
 import { lineRows } from './utils/thin'
 import { rowMark } from './utils/trackItems'
@@ -539,6 +540,7 @@ useLiveTooltip(tooltipData, tooltipVisible, () => (points.value[hoverIndex.value
 const valuedIndices = computed(() => points.value.filter((p) => p.value !== null).map((p) => p.index))
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   if (!props.keyboard) return
   const list = valuedIndices.value
   if (!list.length) return

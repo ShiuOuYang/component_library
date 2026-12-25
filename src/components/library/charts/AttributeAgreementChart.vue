@@ -260,6 +260,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { analyzeAgreement, kappaLevel, type AgreementRate, type AppraiserAgreement, type PartAgreement } from './utils/attributeAgreement'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
+import { isShortcut } from '../shared/typing'
 import { minOf } from './utils/extent'
 
 /**
@@ -480,6 +481,7 @@ function toggleSelectedName(name: string): void {
   toggleSelected(a.value.appraisers.indexOf(name))
 }
 function onKeydown(e: KeyboardEvent, panel: string): void {
+  if (isShortcut(e)) return
   const n = a.value.appraisers.length
   if (!n) return
   const cur = hover.value?.panel === panel ? hover.value.index : selIndex.value

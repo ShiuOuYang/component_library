@@ -162,7 +162,7 @@ import { sortCategoryLabels } from './utils/sortCategories'
 import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { spanDecimals } from './utils/numberText'
-import { isImeKey } from '../shared/typing'
+import { isImeKey, isShortcut } from '../shared/typing'
 
 /**
  * EnterpriseHeatmap —— 熱力圖
@@ -873,7 +873,7 @@ function neighbor(from: HeatmapCell, dx: number, dy: number, start = { x: view.v
 /** 鍵盤：方向鍵移動，Home、End 到列頭列尾，Enter、空白鍵選取，C、R 選整欄、整列；Esc 先收提示框，再清除選取，再重設縮放 */
 function onKeydown(event: KeyboardEvent): void {
   if (isImeKey(event)) return
-  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+  if (event.defaultPrevented || isShortcut(event)) return
   if (event.key === 'Escape') {
     if (tooltipVisible.value || activeLine.value) clearHover()
     else if (hasSelection.value) clearSelection()

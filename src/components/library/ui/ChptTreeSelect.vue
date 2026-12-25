@@ -112,7 +112,7 @@ import { onClickOutside } from '@vueuse/core'
 import ChptIcon from './ChptIcon.vue'
 import ChptTree, { type TreeNode } from './ChptTree.vue'
 import { vDisabled } from '../shared/disabled'
-import { AS_TYPED, isImeKey, vLive } from '../shared/typing'
+import { AS_TYPED, isImeKey, isShortcut, vLive } from '../shared/typing'
 import { useFormField } from '../shared/formContext'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
@@ -382,6 +382,8 @@ function clear(): void {
 }
 
 function onTriggerKeydown(event: KeyboardEvent): void {
+  // Alt + ↓ 也是打開清單的按法（跟瀏覽器的下拉選單一樣）
+  if (isShortcut(event) && !event.altKey) return
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
     open()

@@ -105,7 +105,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from 'vue'
-import { vValue } from '../shared/typing'
+import { isShortcut, vValue } from '../shared/typing'
 import * as d3 from 'd3'
 import ChptButton from '../ui/ChptButton.vue'
 import ChptIcon from '../ui/ChptIcon.vue'
@@ -380,6 +380,7 @@ function parentOf(id: string): ResolvedMetric | null {
 }
 
 function onKeydown(e: KeyboardEvent) {
+  if (isShortcut(e)) return
   const list = placed.value.map((p) => p.node)
   const i = list.findIndex((n) => n.id === focusId.value)
   const cur = list[i]

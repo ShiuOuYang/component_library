@@ -188,6 +188,7 @@ import { numberText } from './utils/numberText'
 import { uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { clipNames } from '../shared/textClip'
+import { isShortcut } from '../shared/typing'
 
 /**
  * SlopeChart —— 斜率圖
@@ -503,6 +504,7 @@ function toggleSelect(index: number): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const order = keyOrder.value
   if (!order.length) return
   const cur = tooltipVisible.value && active.value !== null ? order.indexOf(active.value) : -1

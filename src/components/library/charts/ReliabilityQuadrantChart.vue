@@ -214,6 +214,7 @@ import {
 } from './utils/reliability'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -485,6 +486,7 @@ function commitTarget(kind: 'mtbf' | 'mttr'): void {
 }
 /** 方向鍵：每次乘或除 1.1（取兩位有效數字） */
 function onHandleKey(kind: 'mtbf' | 'mttr', e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const cur = kind === 'mtbf' ? targets.value.mtbf : targets.value.mttr
   if (cur === null) return
   const up = e.key === 'ArrowRight' || e.key === 'ArrowUp'

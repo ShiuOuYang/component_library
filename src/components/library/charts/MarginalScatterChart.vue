@@ -224,6 +224,7 @@ import { numberText, ticksFormat } from './utils/numberText'
 import { MANY_DOTS, dotLayers, dotPath, dotRadius } from './utils/thin'
 import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -734,6 +735,7 @@ function finishDrag(): void {
 const byX = computed(() => [...points.value].filter((p) => activeGroup.value === null || p.group === activeGroup.value).sort((a, b) => a.x - b.x || a.y - b.y))
 const byY = computed(() => [...byX.value].sort((a, b) => a.y - b.y || a.x - b.x))
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const k = event.key
   const isX = k === 'ArrowRight' || k === 'ArrowLeft' || k === 'Home' || k === 'End'
   const isY = k === 'ArrowUp' || k === 'ArrowDown'
@@ -752,7 +754,7 @@ function onKeydown(event: KeyboardEvent): void {
     show(list[i])
     return
   }
-  if ((k === 'n' || k === 'p') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+  if (k === 'n' || k === 'p') {
     if (!outPoints.value.length) return
     event.preventDefault()
     jumpOut(k === 'n' ? 1 : -1)

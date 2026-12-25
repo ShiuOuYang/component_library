@@ -183,7 +183,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, vLive } from '../shared/typing'
+import { isImeKey, isShortcut, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import {
   FISHBONE_5M1E,
@@ -424,6 +424,7 @@ function move(to: string | null | undefined): void {
   void nextTick(() => itemEls.get(to)?.focus())
 }
 function onKey(e: KeyboardEvent, id: string): void {
+  if (isShortcut(e)) return
   if (editing.value) return
   const o = order.value
   const i = o.indexOf(id)

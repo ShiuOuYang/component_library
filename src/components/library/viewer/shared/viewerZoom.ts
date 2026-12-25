@@ -11,6 +11,7 @@ import * as d3 from 'd3'
 import { isTouch } from '../../shared/touchDrag'
 import { useViewGestures, type Spot, type ViewGestures } from '../../shared/viewGestures'
 import type { Bounds, FitTransform } from './viewportFit'
+import { isShortcut } from '../../shared/typing'
 
 type SvgSelection = d3.Selection<SVGSVGElement, unknown, null, undefined>
 type GroupSelection = d3.Selection<SVGGElement, unknown, null, undefined>
@@ -142,8 +143,7 @@ export function useViewerZoom({ range, change }: ViewerZoomOptions): ViewerZoom 
     if (finger) gestures.down(event)
   }
   function key(event: KeyboardEvent): void {
-    // Ctrl + ＋－0 是瀏覽器自己的縮放
-    if (event.ctrlKey || event.metaKey || event.altKey) return
+    if (isShortcut(event)) return
     const look = LOOK[event.key]
     if (event.key === '+' || event.key === '=') by(1.5)
     else if (event.key === '-' || event.key === '_') by(0.67)

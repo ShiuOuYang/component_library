@@ -148,7 +148,7 @@
  * 搜尋料號 / 品名 / 位置號並反查用在哪裡；給舊版次時標出新增、刪除、用量變更。
  */
 import { computed, nextTick, ref, watch } from 'vue'
-import { AS_TYPED, vLive, vValue } from '@/components/library/shared/typing'
+import { AS_TYPED, isShortcut, vLive, vValue } from '@/components/library/shared/typing'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { csvBlob, downloadBlob } from '@/components/library/charts/utils/chartExport'
@@ -319,6 +319,7 @@ function onRowClick(r: ViewRow, i: number): void {
   if (!r.removed) emit('row-click', r.item, r.key)
 }
 function onKeydown(e: KeyboardEvent, r: ViewRow, i: number): void {
+  if (isShortcut(e)) return
   const parentIndex = () => visibleRows.value.findIndex((x) => x.key === r.parentKey && !x.removed)
   switch (e.key) {
     case 'ArrowDown':

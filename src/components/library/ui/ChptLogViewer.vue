@@ -120,7 +120,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
-import { AS_TYPED, vLive } from '../shared/typing'
+import { AS_TYPED, isShortcut, vLive } from '../shared/typing'
 import ChptButton from './ChptButton.vue'
 import ChptSwitch from './ChptSwitch.vue'
 import { useLocale } from '../shared/config'
@@ -322,6 +322,7 @@ function reveal(i: number): void {
   atBottom.value = measureBottom()
 }
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = visible.value.length
   if (!n) return
   const page = Math.max(1, Math.floor(props.height / props.rowHeight) - 1)

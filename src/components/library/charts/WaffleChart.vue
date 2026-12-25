@@ -134,6 +134,7 @@ import { uniqueKeys } from './utils/trackItems'
 import { waffleCellOwners, waffleCellPosition, waffleItems, type WaffleDatum, type WaffleDirection, type WaffleItem } from './utils/waffle'
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * WaffleChart —— 格子圖
@@ -390,6 +391,7 @@ const tooltipRank = computed(() => {
 
 // === 鍵盤 ===
 function onKeydown(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const n = result.value.items.length
   if (!n) return
   const cur = highlight.value

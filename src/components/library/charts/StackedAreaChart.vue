@@ -209,6 +209,7 @@ import { averageShare, stackKeys, peakShare, stackSeries, stackSpanSummary, type
 import { baseFirst } from './utils/stackedBar'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 import { MANY_DOTS, lineRows } from './utils/thin'
 
@@ -587,6 +588,7 @@ function toggleSelect(key: string): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   if (!n.value) return
   const k = event.key
   if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Home' || k === 'End') {

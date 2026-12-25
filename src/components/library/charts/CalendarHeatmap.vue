@@ -145,6 +145,7 @@ import { useTouchHover } from './composables/useTouchHover'
 import { useKeepFocus } from './composables/useKeepFocus'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
+import { isShortcut } from '../shared/typing'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import {
   buildCalendar,
@@ -519,6 +520,7 @@ const shortDate = (key: string) => {
 const rangeLabel = (s: CalendarRangeSummary) => (s.start === s.end ? shortDate(s.start) : t.value.dateRange(shortDate(s.start), shortDate(s.end)))
 
 function onKey(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const cells = calendar.value.cells
   if (!cells.length) return
   const cur = cursor.value

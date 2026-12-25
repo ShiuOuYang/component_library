@@ -221,6 +221,7 @@ import {
 } from './utils/stateTimeline'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { wheelModifierPressed } from './utils/largeData'
 import { maxOf } from './utils/extent'
 
@@ -1027,6 +1028,7 @@ const breakdown = computed(() => (selectedSummary.value ? rowStateBreakdown(sele
 
 /** 鍵盤：上下切換機台、左右逐段、Home／End 第一段與最後一段、Enter 等同點擊 */
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const rows = order.value
   if (!rows.length) return
   const byRow = normalized.value.byRow

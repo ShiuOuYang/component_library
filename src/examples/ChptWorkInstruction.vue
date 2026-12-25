@@ -171,7 +171,7 @@ import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { blockers, formatClock, inSpec, patchRecord, summarize, type WiCheck, type WiRecord, type WiStep, type WiSummary } from '@/examples/utils/workInstruction'
 import { vDisabled } from '@/components/library/shared/disabled'
-import { vValue } from '@/components/library/shared/typing'
+import { isShortcut, vValue } from '@/components/library/shared/typing'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 
 /**
@@ -363,6 +363,7 @@ function onSwipeEnd(e: PointerEvent): void {
   else go(index.value - 1)
 }
 function onKeydown(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   if ((e.target as HTMLElement).closest('input, textarea, select')) return
   if (e.key === 'ArrowRight' || e.key === 'PageDown') {
     e.preventDefault()

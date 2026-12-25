@@ -361,6 +361,7 @@ import { axisRoom } from './utils/axisLabels'
 import { countTicks, numberText, spanDecimals, ticksFormat } from './utils/numberText'
 import { MANY_DOTS, dotPath, lineRows } from './utils/thin'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * TimeSeriesChart —— 時間序列圖（折線 / 面積 / 堆疊）
@@ -954,6 +955,7 @@ function showK(k: number): void {
   setHover(k, { x: sx(xs.value[k]) + M.value.l, y: y + M.value.t })
 }
 function onKeydown(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const [a, b] = slice.value
   if (!xs.value.length) return
   let k = hoverK.value
@@ -971,7 +973,7 @@ function onKeydown(e: KeyboardEvent): void {
     return
   }
   if (e.key !== 'Shift') rangeAnchor = null
-  if ((e.key === 'n' || e.key === 'p') && breaches.value.length && !e.ctrlKey && !e.metaKey && !e.altKey) {
+  if ((e.key === 'n' || e.key === 'p') && breaches.value.length) {
     e.preventDefault()
     jumpOut(e.key === 'n' ? 1 : -1)
     return

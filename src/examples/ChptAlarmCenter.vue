@@ -140,7 +140,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { AS_TYPED, vLive } from '@/components/library/shared/typing'
+import { AS_TYPED, isShortcut, vLive } from '@/components/library/shared/typing'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import ChptSegmented from '@/components/library/ui/ChptSegmented.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
@@ -355,6 +355,7 @@ function keepFocus(index: number): void {
   })
 }
 function onRowKeydown(e: KeyboardEvent, a: AlarmItem): void {
+  if (isShortcut(e)) return
   if (e.target !== e.currentTarget) return // 按鈕上的按鍵交給按鈕
   const list = visible.value
   const i = list.findIndex((x) => x.id === a.id)

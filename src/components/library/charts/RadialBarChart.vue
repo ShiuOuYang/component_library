@@ -200,6 +200,7 @@ import { uniqueKeys } from './utils/trackItems'
 import { usePrefersReducedMotion } from '../shared/useMediaQuery'
 import { useLocale } from '../shared/config'
 import { clipNames } from '../shared/textClip'
+import { isShortcut } from '../shared/typing'
 
 /**
  * RadialBarChart —— 環形長條圖（達成率圈）
@@ -578,6 +579,7 @@ const detailLines = computed<string[]>(() => {
 })
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const filter = filterActive.value
   const list = filter ? items.value.filter((x) => x.status === filter) : items.value
   if (!list.length) return

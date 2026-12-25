@@ -177,6 +177,7 @@ import { chordGroupStats, chordLinksBelow, chordMatrix, chordMaxLink, chordTotal
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { nameClipper } from '../shared/textClip'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ChordDiagram —— 和弦圖
@@ -531,6 +532,7 @@ function chordAnchor(ci: number): { x: number; y: number } {
   return { x: center.value + ((Math.sin(a) + Math.sin(b)) / 2) * r, y: center.value - ((Math.cos(a) + Math.cos(b)) / 2) * r }
 }
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = groups.value.length
   if (!n) return
   const k = event.key

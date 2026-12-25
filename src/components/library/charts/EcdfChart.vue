@@ -204,6 +204,7 @@ import { dkwEpsilon, ecdfAt, ecdfBetween, ecdfGroups, ecdfQuantile, ecdfSteps, k
 import { numberText, ticksFormat, tidyNumber } from './utils/numberText'
 import { lineRows } from './utils/thin'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { extentOf, maxOf, minOf } from './utils/extent'
 
 /**
@@ -672,6 +673,7 @@ const walkValues = computed(() => {
   return g ? [...new Set(g.values)] : []
 })
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const list = walkValues.value
   if (!list.length) return
   const k = event.key

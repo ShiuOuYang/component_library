@@ -61,7 +61,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, ref } from 'vue'
 import { vDisabled } from '../shared/disabled'
-import { isImeKey, vValue } from '../shared/typing'
+import { isImeKey, isShortcut, vValue } from '../shared/typing'
 import { useOwnValue } from '../shared/useOwnValue'
 import { FORM_ITEM_KEY, useFormField } from '../shared/formContext'
 import { useLocale } from '../shared/config'
@@ -216,7 +216,8 @@ function onPaste(index: number, event: ClipboardEvent): void {
 }
 
 function onKeydown(index: number, event: KeyboardEvent): void {
-  if (isImeKey(event)) return
+  // Ctrl + Backspace 照樣刪字；Alt + ←（上一頁）這些交給瀏覽器
+  if (isImeKey(event) || (isShortcut(event) && event.key !== 'Backspace' && event.key !== 'Delete')) return
   const v = value.value
   switch (event.key) {
     case 'Backspace': {

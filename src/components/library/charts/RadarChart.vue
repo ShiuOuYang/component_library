@@ -184,6 +184,7 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { labelAnchor, radarPoint, radarRatio, radarScales, seriesPolygon, type RadarAxis, type RadarSeries } from './utils/radar'
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * RadarChart —— 雷達圖
@@ -424,6 +425,7 @@ function emitPoint(series: string, axisKey: string): void {
 /** 鍵盤：目前的軸與突顯的系列分開記，← → 換軸時保留系列 */
 const kbSeries = ref<string | null>(null)
 function onKeydown(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const n = props.axes.length
   if (!n) return
   const cur = activeAxis.value >= 0 ? activeAxis.value : hover.value?.axis ? props.axes.findIndex((a) => a.key === hover.value!.axis) : -1

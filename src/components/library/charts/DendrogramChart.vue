@@ -237,6 +237,7 @@ import {
 } from './utils/dendrogram'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * DendrogramChart —— 樹狀分群圖（階層分群）
@@ -784,6 +785,7 @@ const { onPointerdown: onCutDown } = usePointerDrag<{ before: number | null }>({
 })
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = leaves.value.length
   if (!n) return
   const k = event.key

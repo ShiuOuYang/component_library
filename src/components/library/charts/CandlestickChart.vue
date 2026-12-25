@@ -254,6 +254,7 @@ import {
 } from './utils/candlestick'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -610,6 +611,7 @@ function toggleSelect(i: number): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = candles.value.length
   if (!n) return
   const k = event.key
@@ -632,7 +634,7 @@ function onKeydown(event: KeyboardEvent): void {
     show(next)
     return
   }
-  if ((k === 'n' || k === 'p') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+  if (k === 'n' || k === 'p') {
     if (!breachText.value) return
     event.preventDefault()
     jumpBreach(k === 'n' ? 1 : -1)

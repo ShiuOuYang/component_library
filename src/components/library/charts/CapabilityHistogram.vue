@@ -146,6 +146,7 @@ import { capabilityRangeStats, computeCapability, normalPdf, snapToStep, type Ca
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { maxOf, minOf } from './utils/extent'
 
 /**
@@ -748,6 +749,7 @@ function commitSpec(key: 'lsl' | 'usl'): void {
   liveText.value = i18n.value.capability.specSet(key === 'lsl' ? 'LSL' : 'USL', fmt(v), fmtIndex(capability.value.cpk))
 }
 function onSpecKey(key: 'lsl' | 'usl', e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   if (e.key !== 'Escape') e.stopPropagation() // Esc 交給圖表：先收提示、清範圍，都沒有就放行給外面的對話框
   const cur = key === 'lsl' ? lslLocal.value : uslLocal.value
   if (cur === null || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
@@ -758,6 +760,7 @@ function onSpecKey(key: 'lsl' | 'usl', e: KeyboardEvent): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = bins.value.length
   if (!n) return
   let i = hoverIndex.value

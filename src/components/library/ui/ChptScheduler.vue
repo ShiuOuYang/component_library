@@ -190,6 +190,7 @@ import { isTouch, useEdgeScroll, useTouchHold } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vUncoverFocus } from '../shared/uncoverFocus'
 import { SOLID_SELECTED } from '../shared/toggleClasses'
+import { isShortcut } from '../shared/typing'
 
 export type SchedulerView = 'week' | 'day'
 
@@ -580,6 +581,7 @@ onBeforeUnmount(onCancel)
 
 // ---- 鍵盤：上下移動、Shift + 上下調整長度、左右換天 / 換資源、Delete ----
 function onEventKey(e: KeyboardEvent, ev: SchedEvent, ci: number): void {
+  if (isShortcut(e)) return
   if (e.key === 'Delete' || e.key === 'Backspace') {
     if (!canEdit(ev)) return
     e.preventDefault()
@@ -659,7 +661,7 @@ function createAtSlot(): void {
   emit('create', resource === undefined ? { start, end } : { start, end, resource })
 }
 function onSlotKey(e: KeyboardEvent): void {
-  if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (isShortcut(e)) return
   const { col, at, length } = slot.value
   const next = { col, at, length }
   const step = props.snapMinutes

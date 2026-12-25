@@ -262,6 +262,7 @@ import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { clipNames } from '../shared/textClip'
+import { isShortcut } from '../shared/typing'
 
 /**
  * MultiVariChart —— 多變異圖
@@ -602,6 +603,7 @@ function onFocus(e: FocusEvent): void {
   if (kbFocus.value && activePos.value === null) selectPos(startFrom(Math.min(kbPos.value, positions.value.length - 1), positions.value.length, flatX))
 }
 function onKey(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const n = positions.value.length
   const map: Record<string, number> = { ArrowRight: kbPos.value + 1, ArrowLeft: kbPos.value - 1, Home: 0, End: n - 1 }
   if (e.key === 'Enter' || e.key === ' ') {

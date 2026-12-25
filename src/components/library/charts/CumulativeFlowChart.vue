@@ -151,6 +151,7 @@ import { axisRoom } from './utils/axisLabels'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 import { MANY_DOTS, lineRows } from './utils/thin'
 
@@ -409,6 +410,7 @@ const rangeView = computed(() => {
 /** Shift + ←→ 延伸區間的起點 */
 let anchor: number | null = null
 function onKey(e: KeyboardEvent) {
+  if (isShortcut(e)) return
   const n = points.value.length
   let j = cursor.value
   if (e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {

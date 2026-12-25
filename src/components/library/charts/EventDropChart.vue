@@ -277,6 +277,7 @@ import { MANY_DOTS, dotLayers } from './utils/thin'
 import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { nameClipper } from '../shared/textClip'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -795,6 +796,7 @@ function zoomBy(factor: number): void {
   setRange([lo, hi])
 }
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   if (!visible.value.length && !['-', '0', 'n', 'p', 'Escape'].includes(event.key)) return
   const k = event.key
   const cur = hoverItem.value
@@ -844,7 +846,7 @@ function onKeydown(event: KeyboardEvent): void {
     zoomBy(2)
     return
   }
-  if ((k === 'n' || k === 'p') && bursts.value.length && !event.ctrlKey && !event.metaKey && !event.altKey) {
+  if ((k === 'n' || k === 'p') && bursts.value.length) {
     event.preventDefault()
     jumpBurst(k === 'n' ? 1 : -1)
     return

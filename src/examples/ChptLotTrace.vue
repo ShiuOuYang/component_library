@@ -144,7 +144,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { AS_TYPED, vLive } from '@/components/library/shared/typing'
+import { AS_TYPED, isShortcut, vLive } from '@/components/library/shared/typing'
 import ChptSegmented from '@/components/library/ui/ChptSegmented.vue'
 import ChptTree, { type TreeNode } from '@/components/library/ui/ChptTree.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
@@ -371,6 +371,7 @@ watch(
   }
 )
 function onNodeKeydown(event: KeyboardEvent, id: string): void {
+  if (isShortcut(event)) return
   const p = layout.value.pos.get(id)!
   const col = (k: number) => layout.value.columns.get(k) ?? []
   let next: string | undefined

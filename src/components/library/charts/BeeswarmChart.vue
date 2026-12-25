@@ -293,6 +293,7 @@ import { DRAWN_DOTS, MANY_DOTS, dotLayers } from './utils/thin'
 import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { nameClipper } from '../shared/textClip'
+import { isShortcut } from '../shared/typing'
 
 /**
  * BeeswarmChart —— 蜂群圖
@@ -739,6 +740,7 @@ function onLabelBlur(): void {
   hoverGroup.value = null
 }
 function onLabelKey(event: KeyboardEvent, gi: number): void {
+  if (isShortcut(event)) return
   const last = groups.value.length - 1
   const to = { ArrowUp: gi - 1, ArrowLeft: gi - 1, ArrowDown: gi + 1, ArrowRight: gi + 1, Home: 0, End: last }[event.key]
   if (event.key === 'Enter' || event.key === ' ') emitGroup(gi)
@@ -766,6 +768,7 @@ function nextGroup(from: number, dir: 1 | -1): number | null {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const gs = groups.value
   const first = gs.findIndex((g) => g.points.length)
   if (first < 0) return

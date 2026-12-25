@@ -354,7 +354,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { vDisabled } from '@/components/library/shared/disabled'
-import { AS_TYPED, vValue } from '@/components/library/shared/typing'
+import { AS_TYPED, isShortcut, vValue } from '@/components/library/shared/typing'
 import type { BarcodeFormat } from '@/components/library/shared/barcode'
 import {
   alignElements,
@@ -818,6 +818,8 @@ function onKey(e: KeyboardEvent): void {
     duplicate()
     return
   }
+  // ⌘ + ← 是上一頁
+  if (mod) return
   if (e.key === 'Escape') {
     if (selection.value.length) e.preventDefault()
     setSelection([])
@@ -839,6 +841,7 @@ function onKey(e: KeyboardEvent): void {
   }
 }
 function onLayerKey(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const order = [...doc.value.elements].reverse().map((x) => x.id)
   if (!order.length) return
   const cur = selection.value[selection.value.length - 1]

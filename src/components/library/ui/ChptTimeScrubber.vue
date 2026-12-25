@@ -109,6 +109,7 @@ import { useLocale } from '../shared/config'
 import { adjacentEvent, advance, clampTime, niceStep, snap, toMs, type TimelineEvent } from '../shared/timeScrubber'
 import { isTouch } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isShortcut } from '../shared/typing'
 import type { ChartSync } from '../charts/composables/useChartSync'
 
 /**
@@ -382,6 +383,7 @@ function onHandleUp(e: PointerEvent): void {
 // ---- 鍵盤 ----
 const stepMs = computed(() => props.step ?? niceStep(span.value))
 function onHeadKeydown(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const big = e.shiftKey ? 10 : 1
   let target: number | null = null
   if (e.key === 'ArrowRight' || e.key === 'ArrowUp') target = snap(cursor.value, stepMs.value, startMs.value) + stepMs.value * big
@@ -399,6 +401,7 @@ function onHeadKeydown(e: KeyboardEvent): void {
   if (target !== null) seek(target)
 }
 function onRangeKeydown(e: KeyboardEvent, side: 'start' | 'end'): void {
+  if (isShortcut(e)) return
   const cur = side === 'start' ? lo.value : hi.value
   const step = stepMs.value * (e.shiftKey ? 10 : 1)
   const map: Record<string, number> = { ArrowLeft: cur - step, ArrowDown: cur - step, ArrowRight: cur + step, ArrowUp: cur + step, Home: startMs.value, End: endMs.value }

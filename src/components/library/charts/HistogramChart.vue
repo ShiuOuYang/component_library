@@ -204,6 +204,7 @@ import { numberText, ticksFormat, wholeTicks } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { SEGMENT_BUTTON as SEG } from '../shared/toggleClasses'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -529,6 +530,7 @@ function onBinClick(i: number): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = result.value.bins.length
   if (!n) return
   let i = hoverIndex.value

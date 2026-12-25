@@ -86,7 +86,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { vDisabled } from '../shared/disabled'
-import { AS_TYPED, isImeKey, plainNumber, useEnterHint, useNumberKeyboard, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, isShortcut, plainNumber, useEnterHint, useNumberKeyboard, vValue } from '../shared/typing'
 import { useOwnValue } from '../shared/useOwnValue'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
@@ -313,7 +313,9 @@ function onBlur(event: FocusEvent): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (isImeKey(event)) return
+  if (isImeKey(event) || (isShortcut(event) && event.key !== 'Enter')) return
+  // 🔧 Shift + Home／End 是選字（以前直接變成最小值、最大值）
+  if (event.shiftKey && (event.key === 'Home' || event.key === 'End')) return
   switch (event.key) {
     case 'ArrowUp':
       event.preventDefault()

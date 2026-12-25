@@ -224,7 +224,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
-import { AS_TYPED, isImeKey, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, isShortcut, vValue } from '../shared/typing'
 import * as d3 from 'd3'
 import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
@@ -890,11 +890,12 @@ function nudge(n: NetworkNode, [dx, dy]: [number, number], px: number): void {
   announcement.value = nodeAria(n)
 }
 function onNodeKey(e: KeyboardEvent, n: NetworkNode): void {
-  if (e.altKey && MOVES[e.key]) {
+  if (e.altKey && !e.ctrlKey && !e.metaKey && MOVES[e.key]) {
     e.preventDefault()
     nudge(n, MOVES[e.key], e.shiftKey ? 50 : 10)
     return
   }
+  if (isShortcut(e)) return
   if ((e.key === 'Delete' || e.key === 'Backspace') && n.fx != null) {
     e.preventDefault()
     unpin(n)

@@ -154,6 +154,7 @@ import {
 import { isTouch, useEdgeScroll, useTouchHold } from '@/components/library/shared/touchDrag'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
+import { isShortcut } from '@/components/library/shared/typing'
 
 /**
  * ChptShiftRoster（CHPT 主題） - 排班表
@@ -456,6 +457,7 @@ function pickUp(row: number, col: number): void {
   announcement.value = t.value.shiftRoster.picked(props.people[row].name, shortDate(dates.value[col]))
 }
 function onCellKeydown(e: KeyboardEvent, ri: number, ci: number): void {
+  if (isShortcut(e)) return
   const k = e.key
   if (k === 'ArrowRight' || k === 'ArrowLeft') {
     e.preventDefault()
@@ -505,7 +507,7 @@ function onCellKeydown(e: KeyboardEvent, ri: number, ci: number): void {
     return
   }
   // 班別快捷鍵：直接填入（兩種模式都可以）
-  const s = k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey ? props.shifts.find((x) => keyOf(x) === k.toUpperCase()) : undefined
+  const s = k.length === 1 ? props.shifts.find((x) => keyOf(x) === k.toUpperCase()) : undefined
   if (s) {
     e.preventDefault()
     typeInto(ri, ci, s.code)

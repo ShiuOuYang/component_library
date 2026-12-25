@@ -230,6 +230,7 @@ import { numberText, ticksFormat } from './utils/numberText'
 import { MANY_DOTS, dotLayers, dotRadius } from './utils/thin'
 import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { maxOf, minOf } from './utils/extent'
 
 /**
@@ -683,6 +684,7 @@ function toggleGroup(g: string): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const list = order.value.filter((p) => activeGroup.value === null || groupOf(p) === activeGroup.value)
   if (!list.length) return
   const k = event.key
@@ -706,7 +708,7 @@ function onKeydown(event: KeyboardEvent): void {
     show(list[next])
     return
   }
-  if (k === 'x' && props.excludable && !event.ctrlKey && !event.metaKey && !event.altKey) {
+  if (k === 'x' && props.excludable) {
     const p = hoverPoint.value ?? selectedPoint.value
     if (p) {
       event.preventDefault()

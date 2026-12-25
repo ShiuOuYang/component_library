@@ -241,6 +241,7 @@ import {
 } from './utils/stackedBar'
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * StackedBarChart —— 堆疊長條圖（直立）
@@ -644,6 +645,7 @@ function toggleSeries(key: string): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const l = layout.value
   if (!l.length) return
   const moves: Record<string, StackMove> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Home: 'first', End: 'last' }

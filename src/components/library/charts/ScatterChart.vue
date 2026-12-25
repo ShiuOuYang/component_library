@@ -229,6 +229,7 @@ import { estimateTextWidth } from './utils/chartText'
 import { numberText } from './utils/numberText'
 import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ScatterChart —— 散佈圖與迴歸
@@ -620,6 +621,7 @@ function pointSpeech(i: number): string {
   return [head, s.tipLine(props.xLabel || 'X', fmtValue(d.x, 'x')), s.tipLine(props.yLabel || 'Y', fmtValue(d.y, 'y'))].join(s.listSep)
 }
 function onKeydown(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const vis = visible.value
   if (!vis.length) return
   let next = hoverIndex.value

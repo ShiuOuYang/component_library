@@ -193,6 +193,7 @@ import { axisRoom } from './utils/axisLabels'
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { prefersReducedMotion } from '../shared/scroll'
+import { isShortcut } from '../shared/typing'
 import { extentOf, maxOf, minOf } from './utils/extent'
 
 /**
@@ -620,6 +621,7 @@ function setOrder(next: string[]): void {
 }
 const focusAxis = ref<string | null>(null)
 function onTitleKeydown(e: KeyboardEvent, a: ParallelAxis, i: number): void {
+  if (isShortcut(e)) return
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.preventDefault()
     const to = i + (e.key === 'ArrowLeft' ? -1 : 1)
@@ -627,7 +629,7 @@ function onTitleKeydown(e: KeyboardEvent, a: ParallelAxis, i: number): void {
     setOrder(moveAxis(order.value, i, to))
     const target = e.currentTarget as SVGGElement
     void nextTick(() => target.focus())
-  } else if ((e.key === 'r' || e.key === 'R') && props.reversible && !e.ctrlKey && !e.metaKey && !e.altKey) {
+  } else if ((e.key === 'r' || e.key === 'R') && props.reversible) {
     e.preventDefault()
     toggleReverse(a)
   } else if (['Delete', 'Backspace', 'Escape'].includes(e.key) && brushOf(a.key)) {
@@ -687,6 +689,7 @@ function onLinesBlur(): void {
   linesFocus.value = false
 }
 function onLinesKeydown(e: KeyboardEvent): void {
+  if (isShortcut(e)) return
   const now = hoverIdx.value
   if ((e.key === 'Enter' || e.key === ' ') && now >= 0) {
     e.preventDefault()

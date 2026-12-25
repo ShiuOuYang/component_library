@@ -189,6 +189,7 @@ import { decimalsIn, numberText, ticksFormat } from './utils/numberText'
 import { MANY_DOTS, dotPath, dotRadius, lineRows } from './utils/thin'
 import { rowMark } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { maxOf, minOf } from './utils/extent'
 
 /**
@@ -898,6 +899,7 @@ function activate(i: number): void {
 
 /** 方向鍵逐點移動（Home／End 跳到頭尾），Enter 等同點擊 */
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const n = samples.value.length
   if (!n) return
   const [s0, s1] = visible.value

@@ -280,6 +280,7 @@ import {
   type SwimNodeType,
 } from '../shared/swimlane'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { isShortcut } from '../shared/typing'
 
 export interface ChptSwimlaneProps {
   lanes: SwimLane[]
@@ -630,6 +631,7 @@ function neighbor(id: string, key: string): string | null {
   return null
 }
 function onKey(e: KeyboardEvent) {
+  if (isShortcut(e)) return
   const id = focusId.value
   if (!id || !layout.value.placed.has(id)) return
   if (e.key === 'Enter' || e.key === ' ') {

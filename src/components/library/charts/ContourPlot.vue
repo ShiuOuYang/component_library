@@ -211,6 +211,7 @@ import { axisRoom } from './utils/axisLabels'
 import { numberText, ticksFormat } from './utils/numberText'
 import { MANY_DOTS, dotPath } from './utils/thin'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { extentOf } from './utils/extent'
 
 /**
@@ -512,6 +513,7 @@ function onPlotClick(e: MouseEvent) {
   addPin(pointFromEvent(e))
 }
 function onKey(e: KeyboardEvent) {
+  if (isShortcut(e)) return
   const dirs: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }
   // 🔧 Esc 分層：先收游標，再清除釘選點
   if (e.key === 'Escape') {

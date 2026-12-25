@@ -278,7 +278,7 @@ import {
   type FacetXKey,
 } from './composables/faceChart/facetCursor';
 import { useKeepFocus } from './composables/useKeepFocus'
-import { isImeKey } from '../shared/typing';
+import { isImeKey, isShortcut } from '../shared/typing';
 
 // ===== 型別 =====
 
@@ -967,7 +967,7 @@ function onKeydown(event: KeyboardEvent): void {
     }
     return;
   }
-  if (!cursorOn.value || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (!cursorOn.value || isShortcut(event)) return;
   if ((event.key === 'n' || event.key === 'p') && props.events.length) {
     event.preventDefault();
     stepEvent(event.key === 'n' ? 1 : -1);

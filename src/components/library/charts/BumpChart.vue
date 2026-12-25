@@ -256,6 +256,7 @@ import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { MANY_DOTS } from './utils/thin'
 import { uniqueKeys } from './utils/trackItems'
 import { nameClipper } from '../shared/textClip'
+import { isShortcut } from '../shared/typing'
 
 /**
  * BumpChart —— 排名變化圖
@@ -707,6 +708,7 @@ function onBlur(): void {
   hoverPoint.value = null
 }
 function onKey(e: KeyboardEvent, r: BumpRow): void {
+  if (isShortcut(e)) return
   const list = byLast.value
   const i = list.findIndex((x) => x.name === r.name)
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

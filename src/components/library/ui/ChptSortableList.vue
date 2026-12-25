@@ -147,7 +147,7 @@ import { useLocale } from '../shared/config'
 import { countItems, findItem, flattenTree, insertItem, isDescendant, keyboardMove, moveItem, projectDrop, removeItem, sameStructure, type SortRow } from '../shared/sortableList'
 import { isTouch, useEdgeScroll, useTouchHold } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
-import { isInnerKey } from '../shared/typing'
+import { isInnerKey, isShortcut } from '../shared/typing'
 
 export interface SortChange {
   item: SortItem
@@ -418,7 +418,7 @@ function focusItem(id: string): void {
   void nextTick(() => rootEl.value?.querySelector<HTMLElement>(`[data-grip="${CSS.escape(id)}"]`)?.focus())
 }
 function onKey(e: KeyboardEvent, row: SortRow, i: number): void {
-  if (isInnerKey(e)) return
+  if (isInnerKey(e) || isShortcut(e)) return
   const id = row.item.id
   if (grabbedId.value) {
     const g = grabbedId.value

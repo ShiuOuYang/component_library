@@ -72,6 +72,7 @@ import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, useTemplat
 import { dropIndex, groupCards, indexInColumn, moveCard } from '../shared/kanban'
 import { isTouch, useEdgeScroll, useTouchHold } from '../shared/touchDrag'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * ChptKanban（CHPT 主題） - 看板
@@ -372,6 +373,7 @@ function announceMove(prefix: 'grabbed' | 'moved'): void {
 }
 
 function onCardKey(e: KeyboardEvent, card: T): void {
+  if (isShortcut(e)) return
   if (e.target !== e.currentTarget) return // 卡片裡的按鈕、連結自己處理
   const k = kbd.value
   if (e.key === 'Enter' && !k) {

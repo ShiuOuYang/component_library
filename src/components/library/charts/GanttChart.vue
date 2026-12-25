@@ -385,6 +385,7 @@ import {
   type GanttTask,
 } from './utils/gantt'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -1383,6 +1384,7 @@ const rowStop = computed(() => {
   return rowAt.value >= first && rowAt.value <= last ? rowAt.value : topRow.value
 })
 function onRowKeydown(r: number, event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const last = rowDefs.value.length - 1
   const to = { ArrowUp: r - 1, ArrowDown: r + 1, Home: 0, End: last }[event.key]
   if (to === undefined) return
@@ -1686,7 +1688,9 @@ function emitChange(i: number, type: GanttChangeType, start: number, end: number
  */
 function onBarKeydown(i: number, event: KeyboardEvent): void {
   const t = tasks.value[i]
-  if (!t) return
+  // Alt + ← 平常是上一頁；可以編輯時是調整開始時間
+  const resizing = props.editable && event.altKey && !event.ctrlKey && !event.metaKey
+  if (!t || (isShortcut(event) && !resizing)) return
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault()
     clearJump()

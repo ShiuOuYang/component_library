@@ -109,6 +109,7 @@ import { useExampleLocale as useLocale } from '@/examples/locale'
 import { levelSequence, mixDeviation, moveCard, slotCounts, slotPlan, type HeijunkaProduct } from '@/examples/utils/heijunka'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
+import { isShortcut } from '@/components/library/shared/typing'
 
 /**
  * ChptHeijunkaBox —— 平準化箱
@@ -190,6 +191,7 @@ function autoLevel() {
   announcement.value = t.value.leveled
 }
 function onCardKey(e: KeyboardEvent, productId: string, slot: number) {
+  if (isShortcut(e)) return
   const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
   if (!step) return
   e.preventDefault()

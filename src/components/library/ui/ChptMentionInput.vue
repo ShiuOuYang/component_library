@@ -111,7 +111,7 @@ import {
   type MentionOption,
   type MentionQuery,
 } from '../shared/mention'
-import { isImeKey, isUnfinished } from '../shared/typing'
+import { isImeKey, isShortcut, isUnfinished } from '../shared/typing'
 
 export interface MentionTrigger {
   /** 觸發字元（例如 @、#） */
@@ -366,12 +366,13 @@ function onKeydown(e: KeyboardEvent): void {
   if (isImeKey(e)) return
   if (open.value) {
     const n = options.value.length
-    if (e.key === 'ArrowDown' && n) {
+    const plain = !isShortcut(e)
+    if (e.key === 'ArrowDown' && n && plain) {
       e.preventDefault()
       active.value = (active.value + 1) % n
       return
     }
-    if (e.key === 'ArrowUp' && n) {
+    if (e.key === 'ArrowUp' && n && plain) {
       e.preventDefault()
       active.value = (active.value - 1 + n) % n
       return

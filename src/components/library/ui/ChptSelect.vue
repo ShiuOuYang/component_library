@@ -199,7 +199,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
 import { vTapGuard } from '../shared/tapGuard'
-import { AS_TYPED, isImeKey, vValue } from '../shared/typing'
+import { AS_TYPED, isImeKey, isShortcut, vValue } from '../shared/typing'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize, Recordable, SelectOption } from '../shared/types/ui.types'
@@ -723,7 +723,9 @@ watch(rows, (rs) => {
 })
 
 function onKeydown(e: KeyboardEvent) {
-  if (isImeKey(e)) return
+  // Alt + ↓ 是打開清單的按法（跟瀏覽器的下拉選單一樣），其他快捷鍵交給瀏覽器
+  const opening = e.altKey && e.key === 'ArrowDown'
+  if (isImeKey(e) || (isShortcut(e) && !opening && e.key !== 'Backspace')) return
   switch (e.key) {
     case 'ArrowDown':
       e.preventDefault()
@@ -774,7 +776,7 @@ function onKeydown(e: KeyboardEvent) {
       }
       return
     default:
-      if (!searchable.value && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (!searchable.value && e.key.length === 1 && e.key !== ' ') {
         e.preventDefault()
         typeahead(e.key)
       }

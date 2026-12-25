@@ -308,6 +308,7 @@ import { numberText } from './utils/numberText'
 import { MANY_DOTS, dotLayers, dotRadius } from './utils/thin'
 import { uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * TernaryChart —— 三元圖
@@ -711,6 +712,7 @@ function toggleGroup(key: string): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (isShortcut(event)) return
   const l = points.value
   if (!l.length) return
   const moves: Record<string, TernaryMove> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Home: 'first', End: 'last' }

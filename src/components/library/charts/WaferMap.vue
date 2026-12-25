@@ -205,6 +205,7 @@ import {
 } from './utils/waferMap'
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
+import { isShortcut } from '../shared/typing'
 
 /**
  * WaferMap —— 晶圓圖／面板圖
@@ -672,7 +673,7 @@ function moveCursorTo(d: Die): void {
 
 function onKey(e: KeyboardEvent): void {
   const g = grid.value
-  if (!g) return
+  if (!g || isShortcut(e)) return
   if (e.key in KEYS) {
     e.preventDefault()
     // Shift + 方向鍵：以按下 Shift 時的游標為一角框選

@@ -172,7 +172,7 @@
  * 拖曳（或按「移動」再點目的儲位）移庫，檢查停用與容量；快到期 / 已過期標示。
  */
 import { computed, nextTick, ref, watch } from 'vue'
-import { AS_TYPED, isImeKey, vLive } from '@/components/library/shared/typing'
+import { AS_TYPED, isImeKey, isShortcut, vLive } from '@/components/library/shared/typing'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { chartPalette } from '@/components/library/charts/chartTheme'
@@ -504,6 +504,7 @@ function endDrag(): void {
 
 // ---- 鍵盤：方向鍵在同一個料架裡移動 ----
 function onCellKey(e: KeyboardEvent, r: RackLayout, lv: number, pos: number): void {
+  if (isShortcut(e)) return
   const step: Record<string, [number, number]> = { ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
   const d = step[e.key]
   if (!d) return
