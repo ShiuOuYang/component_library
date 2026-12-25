@@ -25,8 +25,8 @@ src/design/tokens.js        ← 唯一手動維護的檔案
 | `src/design/tokensPlugin.js` | 把 tokens 轉成 CSS 變數注入 `:root` |
 | `src/design/index.js` | 對外入口 + D3 色階輔助函式 |
 | `src/styles/index.css` | 樣式進入點（在 `main.js` 引入） |
-| `src/styles/base.css` | 全域 reset / 捲軸 / 連結 / focus |
-| `src/styles/components.css` | `.card` `.panel` 等全域 class（過渡期） |
+| `src/styles/base.css` | 全域 reset / 捲軸 / 連結 / focus / iPhone 的輸入框字級 |
+| `src/styles/components.css` | `.card` `.panel` 等全域 class（過渡期）、橫拿手機打字時的對話框 |
 | `tailwind.config.js` | Tailwind theme |
 | `postcss.config.js` | 需含 `postcss-import` |
 
@@ -241,6 +241,44 @@ selection.transition().duration(duration.chartUpdate)
 - 用 `absolute` 定位的浮出面板加 `v-stay-in-view`（`shared/stayInView.ts`，寫在 `v-show` 後面），靠近畫面邊緣時會推回來。
 - 點選之後上方會多出一行的（工具列、已選筆數），用 `useSteadyPlace`（`shared/useSteadyPlace.ts`）讓手指底下的內容留在原位；
   整天按同一顆按鈕的（碼錶、計數、秤重），直接把那一行的位置留著。
+
+### 螢幕鍵盤
+
+以下由 `tests/shared/keyboardRules.spec.ts` 檢查。
+
+| 情況 | 手機預設會怎樣 | 寫法 |
+|---|---|---|
+| 編號、代碼、搜尋字 | iPhone 第一個字母改成大寫、不認得的字換成字典裡的 | `v-bind="AS_TYPED"`；`ChptInput` 加 `code` |
+| 按 Enter 要查詢、新增 | 後面還有輸入框時，Android 的 Enter 變成「下一個」，收不到 `keydown` | `enterkeyhint="search"`（`send`、`done`、`enter`） |
+| 可能是負的數字 | iPhone 的 `numeric`、`decimal` 鍵盤沒有負號 | `:inputmode="keyboard"`，`keyboard = useNumberKeyboard(…)`；`ChptInputNumber` 加 `signed` |
+| 蓋滿畫面的對話框 | `position: fixed`、`100vh` 不會變矮，「確定」在鍵盤後面 | 最外層 `v-above-keyboard`，遮罩 `fixed`，面板 `max-h-full` |
+
+```html
+<!-- ✅ -->
+<div v-above-keyboard class="fixed inset-0 flex items-center justify-center p-4">
+  <div class="fixed inset-0 bg-black/50" />
+  <form class="relative max-h-full overflow-y-auto">…</form>
+</div>
+```
+
+**輸入框的字級寫成 class。** iPhone 上點進字小於 16px 的輸入框，整頁會放大到字剛好 16px，左右超出畫面，打完也不縮回來。
+`base.css` 在 iPhone 上把輸入框放大到 16px，只認得到 `text-sm`、`text-xs` 與沒寫字級（跟著外面）的：
+
+```html
+<input class="text-sm …" />                      <!-- ✅ -->
+<input class="search-box" />                     <!-- ❌ .search-box { font-size: 13px } 比 base.css 優先 -->
+```
+
+- 疊在輸入框上、要跟打的字對齊的那一層（遮罩的格式、提及的底色）加 `typed-text`，字級才會一起變。
+- 下拉選單、日期、時間不會被放大，維持原本的字級。
+
+### 連點兩下
+
+按了之後同一個位置會換成別的東西（刪除後往上補、「上鎖」換成「解鎖」、跳出來的「確定」），0.3 秒內在同一個地方的第二下不算。
+`tests/shared/tapRules.spec.ts` 檢查。
+
+- 呼叫 `useKeepFocus()` 的元件、`ChptButton` 已經有了。傳送到別處的浮層（`<Teleport>`）、沒有呼叫的，在最外層加 `v-tap-guard`。
+- 同一顆按鈕換字的（開始 → 停止）用 `v-tap-guard.text`；本來就會一個接一個按的（標籤的 ×）用 `v-tap-guard="false"`。
 
 ## 深色模式
 

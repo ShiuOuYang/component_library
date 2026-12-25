@@ -192,6 +192,43 @@
       </p>
     </section>
 
+    <!-- ============ 手機上打字、連點 ============ -->
+    <section id="phone-typing" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">在手機上打字、連點</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        手機的鍵盤會蓋住下半個畫面，還會自動改字；戴著手套，常常多點了一下。組件庫的元件都處理好了，不用另外設定。
+      </p>
+      <dl class="divide-y divide-stroke-light rounded-lg border border-stroke-light text-sm">
+        <div v-for="g in phoneRules" :key="g.name" class="px-4 py-3 sm:flex sm:gap-4">
+          <dt class="shrink-0 font-semibold text-content-primary sm:w-32">{{ g.name }}</dt>
+          <dd class="text-content-secondary">{{ g.desc }}</dd>
+        </div>
+      </dl>
+
+      <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">自己的頁面</h3>
+      <ul class="mb-3 list-disc pl-5 text-sm text-content-secondary space-y-1.5">
+        <li>
+          料號、序號、工號這類照打的編號，<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptInput</code> 加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">code</code>，自己寫的 <code class="bg-surface-tertiary px-1 py-0.5 rounded">&lt;input&gt;</code> 加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-bind="AS_TYPED"</code>。可能是負的數字，<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptInputNumber</code> 加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">signed</code>。
+        </li>
+        <li>
+          自己寫的輸入框，按 Enter 要做事的都寫上 <code class="bg-surface-tertiary px-1 py-0.5 rounded">enterkeyhint</code>，不然 Android 的鍵盤只會跳到下一格。
+        </li>
+        <li>
+          自己寫的對話框，最外層加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-above-keyboard</code>：<code class="bg-surface-tertiary px-1 py-0.5 rounded">position: fixed</code> 與 <code class="bg-surface-tertiary px-1 py-0.5 rounded">100vh</code> 都不會因為鍵盤打開而變矮。
+        </li>
+        <li>
+          輸入框的字級寫成 class（<code class="bg-surface-tertiary px-1 py-0.5 rounded">text-sm</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">text-xs</code>，或不寫跟著外面），全域樣式在 iPhone 上才放大得到 16px。小於 16px 時，一點進去整頁就被放大。
+        </li>
+        <li>
+          按了之後會換成別的按鈕、會往上補的清單，加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-tap-guard</code>；頁面呼叫過 <code class="bg-surface-tertiary px-1 py-0.5 rounded">useKeepFocus()</code> 的整頁都有了。
+        </li>
+      </ul>
+      <ChptCodeBlock language="html" :code="phoneCode" />
+      <p class="text-sm text-content-secondary mt-4">
+        說明與示範在<router-link class="text-accent underline" to="/docs/components/theme-tools#soft-keyboard">手機的螢幕鍵盤</router-link>與<router-link class="text-accent underline" to="/docs/components/theme-tools#tap-guard">連點兩下不按錯</router-link>。在組件庫裡新增元件時照同樣的規則做，<code class="bg-surface-tertiary px-1 py-0.5 rounded">tests/shared/keyboardRules.spec.ts</code> 與 <code class="bg-surface-tertiary px-1 py-0.5 rounded">tests/shared/tapRules.spec.ts</code> 會檢查。
+      </p>
+    </section>
+
     <!-- ============ 圖表的觸控 ============ -->
     <section id="touch" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">圖表：手機與平板</h2>
@@ -571,6 +608,26 @@ const noMouseRules = [
   { name: '點選之後', desc: '表格、魚骨圖、原因代碼選了一項，上方多出工具列或已選筆數時，手指底下的內容留在原位，接著點下一項不會點錯。' },
   { name: '窄畫面的表格', desc: '固定欄留給其他欄位不到 100px 時暫時放開，中間的欄位才捲得到；變寬後自動恢復。' },
 ]
+
+const phoneRules = [
+  { name: '鍵盤蓋住畫面', desc: '對話框、抽屜、選單、提示都讓到鍵盤上面，「確定」看得到也按得到，正在打的那一格留在看得到的地方。橫拿手機只剩一小條時，標題與按鈕跟內容一起捲。' },
+  { name: '編號', desc: '掃描框、搜尋框、料號與序號：打什麼就是什麼，不會把第一個字母改成大寫，也不會換成字典裡的字。' },
+  { name: 'Enter', desc: '按 Enter 會查詢、新增的輸入框，鍵盤上就是 Enter，不會變成「下一個」。' },
+  { name: '數字', desc: '數量跳出數字鍵盤，會有負數的打得出負號。中文鍵盤打的全形數字、「12。5」照收。' },
+  { name: '頁面不放大', desc: '在 iPhone 上點進輸入框，整頁不會放大、左右晃。' },
+  { name: '連點兩下', desc: '第二下不會按到剛換上來的東西：刪除之後往上補的下一筆、「上鎖」換成的「解鎖」、跳出來的「確定」。一直按同一顆（＋、－）照常。' },
+]
+
+const phoneCode = `<ChptInput v-model="partNo" code label="料號" @keydown.enter="search" />
+<ChptInputNumber v-model="temperature" signed unit="℃" label="溫度" />
+
+<!-- 自己寫的 -->
+<input v-model="partNo" v-live v-bind="AS_TYPED" enterkeyhint="search" class="text-sm …" @keydown.enter="…" />
+
+<div v-if="open" v-above-keyboard class="fixed inset-0 flex items-center justify-center p-4">
+  <div class="fixed inset-0 bg-black/50" @click="open = false" />
+  <form role="dialog" aria-modal="true" class="relative max-h-full overflow-y-auto …">…</form>
+</div>`
 
 const noMouseCode = `<li class="group flex items-center">
   <span class="flex-1">批號 A2041</span>

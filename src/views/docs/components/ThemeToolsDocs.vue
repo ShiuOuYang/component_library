@@ -256,6 +256,29 @@
       </DocLazy>
     </section>
 
+    <!-- ============ v-tap-guard ============ -->
+    <section id="tap-guard" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">v-tap-guard 連點兩下不按錯</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>按了之後同一個位置會換成別的東西：刪除一筆後面的往上補、「上鎖」換成「解鎖」、跳出來的確認視窗剛好在手指底下。戴手套、手抖多點了一下，第二下就按到剛換上來的，畫面一閃而過，看不出來。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>組件庫的元件、<code>ChptButton</code>、對話框與選單都已經有了，呼叫 <code>useKeepFocus()</code> 的頁面整頁都算；這是給沒有呼叫的頁面、自己寫的按鈕用的</li>
+          <li>放開之後 0.3 秒內又按在同一個地方，而那裡已經換成別的東西：這一下不算，不會按到、不會勾選，也不會跳出螢幕鍵盤</li>
+          <li>一直按同一顆（＋、－、下一頁）、很快地按旁邊的另一顆（數字鍵盤）照常。用滑鼠時，系統認定是連點兩下的才算</li>
+          <li>鍵盤、掃描槍、程式呼叫的 <code>click()</code> 不受影響</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { vTapGuard } from '@/components/library'</code>
+        </p>
+        <TapGuardDemo />
+        <ChptCodeBlock class="mt-6" :code="tapGuardSample" />
+        <ApiTable of="-" title="v-tap-guard" :rows="tapGuardApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>模擬手指的自動化測試，在同一個位置接著按兩顆不同的按鈕時要隔 0.3 秒以上。<code>element.click()</code> 與單元測試不受影響。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ v-value ============ -->
     <section id="typing" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -277,6 +300,30 @@
         <ChptCodeBlock class="mt-6" :code="typingSample" />
         <ApiTable of="-" title="v-value / v-live / isImeKey(event) / isInnerKey(event)" :rows="typingApi" />
         <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>同一個輸入框會換成另一筆資料時（切換工單、切換機台），加上 <code>:key="record.id"</code>，打到一半的字才不會帶到下一筆。<code>:key</code> 要寫在真的元素上，<code>&lt;template v-if&gt;</code> 上的沒有作用。</p>
+      </DocLazy>
+    </section>
+
+    <!-- ============ 螢幕鍵盤 ============ -->
+    <section id="soft-keyboard" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">AS_TYPED / useNumberKeyboard / v-above-keyboard 手機的螢幕鍵盤</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>會在手機、平板上用的頁面，有自己寫的輸入框或對話框。螢幕鍵盤會自動改字、少了要用的鍵，還會蓋住畫面的下半部，在電腦上開發時看不出來。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li><strong>編號、代碼、搜尋字</strong>：iPhone 會把第一個字母改成大寫、把不認得的字換成字典裡的，多半在離開那一格時才換，打的人不會發現。加上 <code>v-bind="AS_TYPED"</code> 就照打的送出；<code>ChptInput</code> 加 <code>code</code>。<code>ChptScanInput</code>、<code>ChptMaskedInput</code>、搜尋框已經有了</li>
+          <li><strong>按 Enter 要做事的</strong>：寫上 <code>enterkeyhint</code>（<code>search</code>、<code>send</code>、<code>done</code>、<code>enter</code>）。沒寫時，後面還有別的輸入框的話，Android 的鍵盤把 Enter 換成「下一個」，按了只跳到下一格，收不到 <code>keydown</code>。<code>@keydown</code> 直接寫在 <code>ChptInput</code> 上的會自己加；寫在外層的 <code>div</code> 上時，用 <code>:input-attrs="{ enterkeyhint: 'done' }"</code></li>
+          <li><strong>可能是負的數字</strong>：iPhone 的數字鍵盤沒有負號。自己寫的用 <code>useNumberKeyboard()</code>；<code>ChptInputNumber</code> 的 <code>min</code> 是負的就會換成打得出負號的鍵盤，沒有設 <code>min</code> 的加 <code>signed</code></li>
+          <li><strong>自己寫的對話框</strong>：鍵盤打開時，<code>position: fixed</code> 不會跟著變矮，下半截的「確定」在鍵盤後面。最外層加 <code>v-above-keyboard</code>，組件庫的對話框、選單、提示已經有了</li>
+          <li><strong>字級</strong>：iPhone 上點進字小於 16px 的輸入框，整頁會被放大。全域樣式（<code>src/styles/base.css</code>）在 iPhone 上放大到 16px；字級請寫成 class（<code>text-sm</code>、<code>text-xs</code>，或不寫跟著外面），寫在 <code>&lt;style&gt;</code> 或 <code>style</code> 裡的它管不到</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { AS_TYPED, useNumberKeyboard, vAboveKeyboard } from '@/components/library'</code>
+        </p>
+        <SoftKeyboardDemo />
+        <ChptCodeBlock class="mt-6" :code="softKeyboardSample" />
+        <ApiTable of="-" title="AS_TYPED / useNumberKeyboard(needs) / v-above-keyboard" :rows="softKeyboardApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>瀏覽器開發者工具的手機模擬沒有螢幕鍵盤，要用真的手機看。對話框打開時焦點在第一個輸入框，手機會跟著跳出鍵盤；不想要的話，在別的按鈕或標題上加 <code>data-autofocus</code>（標題要有 <code>tabindex="-1"</code>）。</p>
       </DocLazy>
     </section>
 
@@ -592,7 +639,9 @@ import HistoryDemo from './_HistoryDemo.vue'
 import PermissionDemo from './_PermissionDemo.vue'
 import AnnouncerDemo from './_AnnouncerDemo.vue'
 import KeepFocusDemo from './_KeepFocusDemo.vue'
+import TapGuardDemo from './_TapGuardDemo.vue'
 import TypingDemo from './_TypingDemo.vue'
+import SoftKeyboardDemo from './_SoftKeyboardDemo.vue'
 import FullscreenDemo from './_FullscreenDemo.vue'
 import KioskModeDemo from './_KioskModeDemo.vue'
 import SpeechDemo from './_SpeechDemo.vue'
@@ -982,6 +1031,31 @@ const keepFocusApi = [
   { name: 'v-disabled="條件"', type: 'boolean', def: '—', desc: '跟 :disabled 一樣，但有焦點時先標成 aria-disabled：按了、打字都沒有反應，焦點離開後才真的停用。可用在 button、input、select、textarea、fieldset' },
 ]
 
+// ---- v-tap-guard ----
+const tapGuardSample = `<script setup>
+import { vTapGuard } from '@/components/library'
+</` + `script>
+
+<template>
+  <!-- 裡面的按鈕按了會不見、會換位置 -->
+  <ul v-tap-guard>
+    <li v-for="row in rows" :key="row.id">
+      {{ row.name }} <button type="button" @click="remove(row)">刪除</button>
+    </li>
+  </ul>
+
+  <!-- 還是同一顆，字變了也算換掉：開始 → 停止 -->
+  <button v-tap-guard.text type="button" @click="running = !running">{{ running ? '停止' : '開始' }}</button>
+
+  <!-- 本來就會一個接一個按的：不管 -->
+  <button v-tap-guard="false" type="button" aria-label="移除標籤" @click="removeTag">✕</button>
+</template>`
+const tapGuardApi = [
+  { name: 'v-tap-guard', type: '—', def: '—', desc: '加在外層或按鈕上。裡面的東西按了之後換成別的，0.3 秒內在同一個地方的第二下不算' },
+  { name: 'v-tap-guard.text', type: '—', def: '—', desc: '同一顆按鈕，按了之後字（或 aria-label）變了也算換掉。只有數字變了不算（完成第 3 件 → 第 4 件）' },
+  { name: 'v-tap-guard="條件"', type: 'boolean', def: 'true', desc: 'false 時不管：關閉標籤、分頁這種本來就會很快地一個接一個按的。離按鈕最近的那一層為準' },
+]
+
 // ---- v-value ----
 const typingSample = `<script setup>
 import { isImeKey, vLive, vValue } from '@/components/library'
@@ -1007,6 +1081,35 @@ const typingApi = [
   { name: 'v-live', type: '—', def: '—', desc: '加在 v-model 的文字輸入框上，不用給值。v-model.lazy、數字、密碼不需要' },
   { name: 'isImeKey(event)', type: '(event: KeyboardEvent) => boolean', def: '—', desc: '這一下按鍵是輸入法在用的（選字、確認、取消），不要當成送出或關閉。Safari 確認選字的 Enter 也認得' },
   { name: 'isInnerKey(event)', type: '(event: KeyboardEvent) => boolean', def: '—', desc: '按鍵掛在清單、卡片的外層時用：這一下是裡面的輸入框、按鈕要用的，外層不要拿去移動或選取。按鈕只算 Enter 和空白鍵' },
+]
+
+// ---- 螢幕鍵盤 ----
+const softKeyboardSample = `<script setup>
+import { AS_TYPED, isImeKey, useNumberKeyboard, vAboveKeyboard, vLive } from '@/components/library'
+
+// 冷凍庫溫度：會有負的、有小數
+const keyboard = useNumberKeyboard(() => ({ negative: true, decimal: true }))
+</` + `script>
+
+<template>
+  <!-- 編號：不自動改字；鍵盤的 Enter 是「搜尋」 -->
+  <input v-model="partNo" v-live v-bind="AS_TYPED" enterkeyhint="search" @keydown.enter="!isImeKey($event) && search()" />
+  <input v-model="temperature" type="text" :inputmode="keyboard" />
+
+  <!-- 用組件庫的元件 -->
+  <ChptInput v-model="partNo" code label="料號" @keydown.enter="search" />
+  <ChptInputNumber v-model="temperature" signed :precision="1" unit="℃" label="溫度" />
+
+  <!-- 自己寫的對話框：遮罩用 fixed，面板不超過 100% 高、內容自己捲 -->
+  <div v-if="open" v-above-keyboard class="fixed inset-0 z-modal flex items-center justify-center p-4">
+    <div class="fixed inset-0 bg-black/50" @click="open = false" />
+    <form role="dialog" aria-modal="true" class="relative max-h-full overflow-y-auto rounded-lg bg-surface-primary p-4">…</form>
+  </div>
+</template>`
+const softKeyboardApi = [
+  { name: 'AS_TYPED', type: '{ autocomplete, autocapitalize, autocorrect, spellcheck }', def: '—', desc: '用 v-bind 加在編號、代碼、搜尋字的輸入框上：不自動大寫、不換字、不記住打過的。人名、備註這種一般的文字不要加' },
+  { name: 'useNumberKeyboard(needs)', type: "(needs: () => { negative: boolean, decimal: boolean }) => ComputedRef<'numeric' | 'decimal' | 'text'>", def: '—', desc: '綁到 inputmode。整數 numeric、有小數 decimal；可能是負的時候，依手機換成打得出負號的（iPhone 是一般鍵盤）' },
+  { name: 'v-above-keyboard', type: '—', def: '—', desc: '加在 position: fixed 的元素上：鍵盤打開時縮到（移到）鍵盤上面，正在打的那一格留在看得到的地方，鍵盤收起來就還原' },
 ]
 
 // ---- useFullscreen ----
