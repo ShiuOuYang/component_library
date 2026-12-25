@@ -6,6 +6,7 @@ import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import { useChartSync } from '@/components/library/charts/composables/useChartSync'
 import type { TimelineEvent } from '@/components/library/shared/timeScrubber'
+import { finger } from '../shared/finger'
 
 const START = new Date(2026, 10, 23, 8, 0).getTime()
 const MIN = 60_000
@@ -289,5 +290,74 @@ describe('ChptTimeScrubber', () => {
     const { w } = mountIt({}, (n) => h(ChptConfigProvider, { locale: enUS }, () => n))
     expect(w.find('[role="slider"][aria-label="Current time"]').exists()).toBe(true)
     expect(w.findAll('button').some((b) => b.attributes('aria-label') === 'Play')).toBe(true)
+  })
+})
+
+describe('ChptTimeScrubber：手指', () => {
+  it('軌道上：上下滑是捲動頁面，時間不動；點一下跳過去；左右滑才是拖', async () => {
+    const { track, minutes, emitted } = mountIt()
+    expect(track().classes()).toContain('touch-pan-y')
+    const f = finger(track().element)
+    f.down(300, 30)
+    f.move(302, 60)
+    f.cancel(302, 60)
+    expect(emitted.time).toBeUndefined()
+    f.down(300, 30)
+    f.up(300, 32)
+    await nextTick()
+    expect(minutes()).toBe(30)
+    f.down(300, 30)
+    f.move(305, 30)
+    expect(emitted.time).toHaveLength(1)
+    f.move(400, 32)
+    f.move(450, 32)
+    f.up(450, 32)
+    await nextTick()
+    expect(minutes()).toBe(45)
+  })
+
+  it('從事件標記上也能開始拖；只是點它就跳到那個事件', async () => {
+    const { w, minutes, emitted } = mountIt()
+    const mark = w.findAll('button[title]')[1]
+    const f = finger(mark.element)
+    f.down(500, 30)
+    f.up(501, 30)
+    expect(emitted.time).toBeUndefined()
+    await mark.trigger('click')
+    expect(minutes()).toBe(50)
+    expect(emitted.event).toHaveLength(1)
+    f.down(500, 30)
+    f.move(700, 30)
+    f.up(700, 30)
+    await nextTick()
+    expect(minutes()).toBe(70)
+  })
+
+  it('播放頭放上去就能拖；被中斷就回到原本的時間；第二根手指不影響', async () => {
+    const { head, track, minutes } = mountIt()
+    expect(head().classes()).toContain('touch-none')
+    const f = finger(head().element)
+    f.down(100, 30)
+    f.move(600, 30)
+    const other = finger(track().element, 2)
+    other.down(900, 30)
+    other.up(900, 30)
+    await nextTick()
+    expect(minutes()).toBe(60)
+    f.cancel(600, 30)
+    await nextTick()
+    expect(minutes()).toBe(10)
+  })
+
+  it('範圍的把手被中斷：範圍回到原本的', async () => {
+    const { w, range } = mountIt({ range: [START + 20 * MIN, START + 80 * MIN], rangeSelect: true })
+    const start = w.findAll('[role="slider"]').find((s) => s.classes().includes('w-2'))!
+    expect(start.classes()).toContain('touch-none')
+    const f = finger(start.element)
+    f.down(200, 30)
+    f.move(400, 30)
+    expect(range.value![0]).toBe(START + 40 * MIN)
+    f.cancel(400, 30)
+    expect(range.value).toEqual([START + 20 * MIN, START + 80 * MIN])
   })
 })

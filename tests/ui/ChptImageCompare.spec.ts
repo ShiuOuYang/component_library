@@ -5,6 +5,7 @@ import ChptImageCompare from '@/components/library/ui/ChptImageCompare.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { CompareMode } from '@/components/library/shared/imageCompare'
+import { finger } from '../shared/finger'
 
 const mounted: VueWrapper[] = []
 afterEach(() => {
@@ -311,5 +312,66 @@ describe('ChptImageCompare', () => {
     const { w } = mountIt({}, (n) => h(ChptConfigProvider, { locale: enUS }, () => n))
     expect(w.findAll('[role="radio"]').map((r) => r.text())).toEqual(['Slider', 'Side by side', 'Overlay'])
     expect(w.findAll('img').map((i) => i.attributes('alt'))).toEqual(['Reference', 'Sample'])
+  })
+})
+
+describe('ChptImageCompare：手指', () => {
+  it('還沒放大：上下滑是捲動頁面，左右滑移動分隔線；放大之後都是移動圖', async () => {
+    const { w, panes, events, zoomText } = mountIt()
+    await loadImages(w)
+    const pane = panes()[0]
+    const el = pane.element as HTMLElement
+    expect(el.style.touchAction).toBe('pan-y')
+    const f = finger(el)
+    f.down(400, 100)
+    f.move(402, 140)
+    f.move(500, 200)
+    f.cancel(500, 200)
+    expect(events.position).toBeUndefined()
+    f.down(400, 100)
+    f.move(420, 102)
+    f.move(600, 110)
+    f.up(600, 110)
+    expect(events.position?.at(-1)).toBe(75)
+    const [a, b] = [finger(el), finger(el, 2)]
+    a.down(300, 200)
+    b.down(500, 200)
+    b.move(700, 200)
+    b.up(700, 200)
+    a.up(300, 200)
+    await nextTick()
+    expect(zoomText()).toBe('200%')
+    expect(el.style.touchAction).toBe('none')
+  })
+
+  it('兩指縮放：手指中間的東西跟著手指走', async () => {
+    const { w, panes, imgTransform } = mountIt()
+    await loadImages(w)
+    const [a, b] = [finger(panes()[0].element), finger(panes()[0].element, 2)]
+    a.down(300, 200)
+    b.down(500, 200)
+    b.move(700, 200)
+    await nextTick()
+    // 原本在正中間 (400, 200) 的東西，現在在兩指中間 (500, 200)
+    expect(imgTransform()).toBe('translate(-300px, -200px) scale(1)')
+  })
+
+  it('分隔線的把手：被捲動頁面中斷就回到原位；第二根手指不影響', async () => {
+    const { w, events } = mountIt()
+    const handle = w.find('[role="slider"]').element.parentElement!
+    const f = finger(handle)
+    f.down(400, 100)
+    f.move(480, 100)
+    const other = finger(handle, 2)
+    other.down(400, 200)
+    other.move(100, 200)
+    other.up(100, 200)
+    expect(events.position).toEqual([60])
+    f.cancel(480, 100)
+    expect(events.position).toEqual([60, 50])
+    // 只碰一下就被中斷：不送
+    f.down(400, 100)
+    f.cancel(400, 100)
+    expect(events.position).toHaveLength(2)
   })
 })

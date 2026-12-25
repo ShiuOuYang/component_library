@@ -280,8 +280,9 @@ const gestures = useViewGestures({
   },
   pinch: (factor, at, dx, dy) => {
     swipe = 0
+    // 先以手指原本的中間點縮放，再跟著手指移動
+    zoomTo(scale.value * factor, fromCenter({ x: at.x - dx, y: at.y - dy }))
     if (scale.value > 1) place(offset.x + dx, offset.y + dy)
-    zoomTo(scale.value * factor, fromCenter(at))
   },
   end: () => {
     if (!swipe) return

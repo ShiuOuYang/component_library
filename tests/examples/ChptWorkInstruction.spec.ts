@@ -170,6 +170,22 @@ describe('ChptWorkInstruction', () => {
     expect(current.value).toBe(1)
   })
 
+  it('用滑鼠拖過去選了一段文字：是要複製，不翻頁；手指滑照舊', async () => {
+    const { w, current } = mountIt({ current: 1, record: { s1: { startedAt: T0, completedAt: T0, confirmed: true }, s2: { startedAt: T0, value: 1.2, ok: true } } })
+    const article = w.find('article').element
+    const drag = async (pointerType: string) => {
+      article.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType, clientX: 300, clientY: 100 }))
+      article.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, pointerType, clientX: 100, clientY: 100 }))
+      await nextTick()
+    }
+    getSelection()!.selectAllChildren(article)
+    await drag('mouse')
+    expect(current.value).toBe(1)
+    await drag('touch')
+    expect(current.value).toBe(2)
+    getSelection()!.removeAllRanges()
+  })
+
   it('readonly：不能勾選、輸入、前進；不記開始時間', () => {
     const { w, record, next } = mountIt({ readonly: true })
     expect(w.find('input[type="checkbox"]').attributes('disabled')).toBeDefined()

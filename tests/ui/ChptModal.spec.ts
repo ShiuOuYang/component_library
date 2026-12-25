@@ -3,6 +3,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import ChptModal from '@/components/library/ui/ChptModal.vue'
 import { useModalManager } from '@/components/library/shared/useModalManager'
+import { finger } from '../shared/finger'
 
 /**
  * ChptModal 的 dialog 與 window 兩種模式。
@@ -248,5 +249,71 @@ describe('ChptModal：window 模式', () => {
     wrappers.splice(wrappers.indexOf(w), 1)
     expect(document.body.style.cursor).toBe('')
     expect(document.body.style.userSelect).toBe('')
+  })
+})
+
+describe('ChptModal：window 模式用手指', () => {
+  const place = () => [panel().style.left, panel().style.top, panel().style.width, panel().style.height].map(px)
+
+  it('拖標題列移動、拉右下角縮放；第二根手指不影響', async () => {
+    await mountModal({ mode: 'window', width: 400, height: 300, x: 100, y: 100 })
+    expect(header().classList).toContain('touch-none')
+    const f = finger(header())
+    f.down(200, 120)
+    f.move(250, 150)
+    const other = finger(resizeHandle(), 2)
+    other.down(500, 400)
+    other.move(600, 500)
+    other.up(600, 500)
+    f.up(250, 150)
+    await nextTick()
+    expect(place()).toEqual([150, 130, 400, 300])
+    const g = finger(resizeHandle())
+    g.down(550, 430)
+    g.move(600, 460)
+    g.up(600, 460)
+    await nextTick()
+    expect(place()).toEqual([150, 130, 450, 330])
+    expect(document.body.style.userSelect).toBe('')
+  })
+
+  it('被系統中斷（來電、切換程式）：回到拖之前的樣子', async () => {
+    await mountModal({ mode: 'window', width: 400, height: 300, x: 100, y: 100 })
+    const f = finger(resizeHandle())
+    f.down(500, 400)
+    f.move(700, 600)
+    await nextTick()
+    expect(place()).toEqual([100, 100, 600, 500])
+    f.cancel(700, 600)
+    await nextTick()
+    expect(place()).toEqual([100, 100, 400, 300])
+    expect(document.body.style.cursor).toBe('')
+  })
+
+  it('標題列上的按鈕、放在標題裡的輸入框照常操作，不會拖到視窗；右鍵也不會', async () => {
+    await mountModal({ mode: 'window', width: 400, height: 300, x: 100, y: 100 }, { title: '<input class="name">' })
+    const input = panel().querySelector<HTMLElement>('.name')
+    for (const el of [input, header().querySelector('button')]) {
+      const f = finger(el!)
+      expect(f.down(200, 120).defaultPrevented).toBe(false)
+      f.move(300, 200)
+      f.up(300, 200)
+    }
+    await pointer(header(), 'pointerdown', 200, 120, { button: 2 })
+    await pointer(document, 'pointermove', 300, 200)
+    expect(place()).toEqual([100, 100, 400, 300])
+  })
+
+  it('比畫面大的視窗縮到放得下，並放在正中間；拉過上限時位置不跟著跑', async () => {
+    await mountModal({ mode: 'window', width: 3000, height: 2000 })
+    expect(place()).toEqual([20, 20, 984, 728])
+    wrappers.splice(0).forEach((w) => w.unmount())
+    await mountModal({ mode: 'window', width: 400, height: 300, x: 600, y: 100, maxWidth: 420 })
+    const f = finger(resizeHandle())
+    f.down(1000, 400)
+    f.move(1300, 400)
+    f.up(1300, 400)
+    await nextTick()
+    expect(place()).toEqual([600, 100, 420, 300])
   })
 })

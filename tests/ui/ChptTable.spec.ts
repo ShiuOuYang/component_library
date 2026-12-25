@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptTable from '@/components/library/ui/ChptTable.vue'
+import { finger } from '../shared/finger'
 
 type Row = { id: number; name: string; qty: number; closed?: boolean }
 
@@ -401,6 +402,23 @@ describe('ChptTable：欄寬', () => {
     await nextTick()
     expect(h.attributes('aria-valuenow')).toBe('160')
     expect(w.emitted('column-resize')!.at(-1)).toEqual([{ key: 'name', width: 160 }])
+  })
+
+  it('用手指拖：第二根手指不影響；被系統中斷就回到原本的寬度，不送 column-resize', async () => {
+    const w = mountTable({ resizable: true, columns: [{ key: 'name', title: '工單', width: 100 }, { key: 'qty', title: '數量' }] })
+    const h = w.find('[role="separator"]')
+    const f = finger(h.element)
+    f.down(200, 10)
+    f.move(260, 10)
+    finger(document.body, 2).move(500, 10)
+    finger(document.body, 2).up(500, 10)
+    await nextTick()
+    expect(h.attributes('aria-valuenow')).toBe('160')
+    f.cancel(260, 10)
+    f.move(300, 10)
+    await nextTick()
+    expect(h.attributes('aria-valuenow')).toBe('100')
+    expect(w.emitted('column-resize')).toBeUndefined()
   })
 
   it('點把手不會觸發排序', async () => {

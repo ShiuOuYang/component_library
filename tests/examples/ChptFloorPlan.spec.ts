@@ -5,6 +5,7 @@ import ChptFloorPlan from '@/examples/ChptFloorPlan.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { FloorPlanItem } from '@/examples/utils/floorPlan'
+import { finger } from '../shared/finger'
 
 const NOW = Date.UTC(2026, 10, 21, 8, 0)
 const items = (): FloorPlanItem[] => [
@@ -239,5 +240,32 @@ describe('ChptFloorPlan', () => {
     mounted.push(w)
     // 範例只有繁中文字：外層是外層為英文語系時，範例自己的文字仍是中文
     expect(w.text()).toMatch(/[\u4e00-\u9fff]/)
+  })
+})
+
+describe('ChptFloorPlan：手指', () => {
+  it('上下滑是捲動頁面，圖不動；左右滑移動圖之後，上下也能移；重設再還給頁面', async () => {
+    const { w, tf, comp } = mountIt()
+    await nextTick()
+    const svg = w.find('svg').element as SVGElement
+    const start = tf()
+    const f = finger(svg)
+    expect(svg.style.touchAction).toBe('pan-y')
+    f.down(200, 200)
+    f.move(202, 160)
+    f.cancel(202, 160)
+    await nextTick()
+    expect(tf()).toBe(start)
+    f.down(200, 200)
+    f.move(215, 202)
+    f.move(230, 202)
+    f.up(230, 202)
+    await nextTick()
+    expect(tf()).not.toBe(start)
+    expect(svg.style.touchAction).toBe('none')
+    ;(comp().vm as unknown as { fit: () => void }).fit()
+    await nextTick()
+    expect(tf()).toBe(start)
+    expect(svg.style.touchAction).toBe('pan-y')
   })
 })

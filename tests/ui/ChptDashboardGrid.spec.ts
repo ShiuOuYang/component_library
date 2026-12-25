@@ -4,6 +4,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptDashboardGrid, { type DashboardItem } from '@/components/library/ui/ChptDashboardGrid.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
+import { finger } from '../shared/finger'
 
 let wrapper: VueWrapper | null = null
 beforeEach(() => localStorage.clear())
@@ -203,5 +204,37 @@ describe('ChptDashboardGrid', () => {
     )
     expect(wrapper.find('[role="region"]').attributes('aria-label')).toBe('Dashboard')
     expect(wrapper.find('.grid-drag-handle').attributes('aria-label')).toContain('arrow keys to move')
+  })
+})
+
+describe('ChptDashboardGrid：手指', () => {
+  it('把手、右下角放上去就能拖；第二根手指不影響', async () => {
+    const { w, model } = mountGrid()
+    const grip = item(w, 'alarm').find('.grid-drag-handle')
+    expect(grip.classes()).toContain('touch-none')
+    expect(item(w, 'alarm').find('.grid-resize-handle').classes()).toContain('touch-none')
+    const f = finger(grip.element)
+    f.down(10, 130)
+    f.move(10, 10)
+    const other = finger(item(w, 'oee').find('.grid-resize-handle').element, 2)
+    other.down(400, 100)
+    other.move(700, 100)
+    other.up(700, 100)
+    f.up(10, 10)
+    await nextTick()
+    expect(get(model, 'alarm').y).toBe(0)
+    expect(get(model, 'oee').w).toBe(4)
+  })
+
+  it('拖到一半被系統中斷：版面不變', async () => {
+    const { w, model } = mountGrid()
+    const before = JSON.stringify(model.value)
+    const f = finger(item(w, 'oee').find('.grid-resize-handle').element)
+    f.down(430, 110)
+    f.move(650, 170)
+    f.cancel(650, 170)
+    await nextTick()
+    expect(JSON.stringify(model.value)).toBe(before)
+    expect(w.find('.grid-placeholder').exists()).toBe(false)
   })
 })

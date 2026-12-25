@@ -5,6 +5,7 @@ import ChptImageCropper from '@/components/library/ui/ChptImageCropper.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { CropRect } from '@/components/library/shared/imageCropper'
+import { finger } from '../shared/finger'
 
 /**
  * 舞台在 jsdom 量不到大小 → 600 × 360；圖片 1136 × 656 → 全覽 k = 0.5、左上角在 (16, 16)。
@@ -294,5 +295,62 @@ describe('ChptImageCropper', () => {
     const en = await mountIt({}, { wrap: (n) => h(ChptConfigProvider, { locale: enUS }, () => n) })
     expect(en.box().attributes('aria-valuetext')).toBe('Top-left 114, 66, 909 × 525 pixels')
     expect(en.btn('Rotate right 90°').exists()).toBe(true)
+  })
+})
+
+describe('ChptImageCropper：手指', () => {
+  it('框的外面上下滑是捲動頁面，框不變；框和把手放上去就能拖', async () => {
+    const { rect, box, stage, w, emitted } = await mountIt()
+    const before = { ...rect.value! }
+    expect(stage().classes()).toContain('touch-pan-y')
+    expect(box().classes()).toContain('touch-none')
+    const changes = emitted.change!.length
+    const f = finger(stage().element)
+    f.down(20, 20)
+    f.move(20, 26)
+    f.move(22, 40)
+    f.cancel(22, 40)
+    expect(rect.value).toEqual(before)
+    expect(emitted.change).toHaveLength(changes)
+    const g = finger(w.find('[data-handle="se"]').element)
+    g.down(500, 300)
+    g.move(400, 250)
+    g.up(400, 250)
+    expect(rect.value).toEqual({ ...before, width: before.width - 200, height: before.height - 100 })
+  })
+
+  it('手指在空白處要移動 10 px 以上才開始畫新的框（滑鼠 4 px）', async () => {
+    const { rect, stage } = await mountIt()
+    const before = { ...rect.value! }
+    const f = finger(stage().element)
+    f.down(20, 20)
+    f.move(26, 26)
+    f.up(26, 26)
+    expect(rect.value).toEqual(before)
+    f.down(20, 20)
+    f.move(120, 80)
+    f.up(120, 80)
+    expect(rect.value).toEqual({ x: 8, y: 8, width: 200, height: 120 })
+  })
+
+  it('移動到一半多放一根手指變成縮放：框回到原位；第三根不理', async () => {
+    const { rect, box, stage } = await mountIt()
+    const before = { ...rect.value! }
+    const [a, b, c] = [finger(box().element), finger(stage().element, 2), finger(stage().element, 3)]
+    a.down(300, 200)
+    a.move(350, 220)
+    expect(rect.value).not.toEqual(before)
+    b.down(400, 220)
+    expect(rect.value).toEqual(before)
+    c.down(500, 300)
+    b.move(450, 220)
+    c.move(20, 20)
+    c.up(20, 20)
+    b.up(450, 220)
+    a.up(350, 220)
+    await nextTick()
+    expect(rect.value).toEqual(before)
+    // 縮放過：框在畫面上變大了
+    expect(parseFloat(/width: ([\d.-]+)px/.exec(box().attributes('style')!)![1])).toBeGreaterThan(before.width / 2 + 1)
   })
 })

@@ -5,6 +5,7 @@ import ChptOrgChart from '@/components/library/ui/ChptOrgChart.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { OrgLayout, OrgNode } from '@/components/library/shared/orgChart'
+import { finger } from '../shared/finger'
 
 const tree: OrgNode = {
   id: 'r',
@@ -384,5 +385,54 @@ describe('ChptOrgChart', () => {
     expect(en.n('b').attributes('aria-label')).toBe('王建國, 品保部, 1 direct report')
     expect(en.w.find('[data-search]').attributes('placeholder')).toBe('Search name or title')
     expect(en.w.find('[role="tree"]').attributes('aria-label')).toBe('Organization chart')
+  })
+})
+
+describe('ChptOrgChart：手指', () => {
+  it('上下滑是捲動頁面，左右滑移動圖；移動過之後上下也能移，「顯示整張」再還給頁面', async () => {
+    const { w, vm, transform } = mountIt()
+    await nextTick()
+    const frame = w.find('[data-canvas]').element.parentElement!
+    const touch = () => frame.style.touchAction
+    const f = finger(frame)
+    const t0 = transform()
+    expect(touch()).toBe('pan-y')
+    f.down(200, 200)
+    f.move(202, 160)
+    f.cancel(202, 160)
+    await nextTick()
+    expect(transform()).toEqual(t0)
+    f.down(200, 200)
+    f.move(220, 203)
+    f.move(270, 210)
+    f.up(270, 210)
+    await nextTick()
+    expect(transform().tx).toBeCloseTo(t0.tx + 50)
+    expect(touch()).toBe('none')
+    const t1 = transform()
+    f.down(200, 200)
+    f.move(200, 185)
+    f.move(200, 155)
+    f.up(200, 155)
+    await nextTick()
+    expect(transform().ty).toBeCloseTo(t1.ty - 30)
+    vm().fit()
+    await nextTick()
+    expect(touch()).toBe('pan-y')
+  })
+
+  it('左右滑到一半變成捲動頁面：圖回到原位', async () => {
+    const { w, transform } = mountIt()
+    await nextTick()
+    const frame = w.find('[data-canvas]').element.parentElement!
+    const t0 = transform()
+    const f = finger(frame)
+    f.down(200, 200)
+    f.move(215, 200)
+    f.move(260, 200)
+    f.cancel(260, 200)
+    await nextTick()
+    expect(transform()).toEqual(t0)
+    expect(frame.style.touchAction).toBe('pan-y')
   })
 })

@@ -401,6 +401,64 @@ describe('PcbLayout', () => {
     })
   })
 
+  describe('手機與窄畫面', () => {
+    /** 整個檢視器 width 寬；圖層面板在左邊時佔 160 */
+    function stubLayout(width: number) {
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        const beside = this.classList.contains('flex-1') && this.classList.contains('h-full') ? 160 : 0
+        return new DOMRect(beside, 0, width - beside, 600)
+      })
+    }
+
+    it('圖照主視圖的大小畫，不會有一塊跑到右邊看不到', async () => {
+      stubLayout(1000)
+      const wrapper = await mountPcb()
+      expect(wrapper.find('svg').attributes('width')).toBe('840')
+      wrapper.unmount()
+    })
+
+    it('不到 480 寬：圖層改放上面；上面已經依類別列出來，圖例不用再列一次', async () => {
+      stubLayout(360)
+      const wrapper = await mountPcb()
+      const legend = () => wrapper.find('.border-green-800\\/60')
+      expect(wrapper.find('.pcb-layout').classes()).toContain('flex-col')
+      expect(wrapper.find('svg').attributes('width')).toBe('360')
+      expect(legend().exists()).toBe(false)
+      // 自己分層的時候，圖層名稱看不出是什麼類型：圖例留著
+      await wrapper.setProps({ data: { ...BOARD, layers: [{ name: '頂層', elements: BOARD.elements }, { name: '底層', elements: [] }] } })
+      await nextTick()
+      expect(legend().exists()).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('手指滑過去是捲動頁面；兩指放大之後換資料還是在看同一個地方，換一塊板子才重來', async () => {
+      const wrapper = await mountPcb()
+      const svg = wrapper.find('svg').element as SVGSVGElement & { __zoom?: { k: number } }
+      const fire = (type: string, x: number, y: number, pointerId = 1) => svg.dispatchEvent(new PointerEvent(`pointer${type}`, { clientX: x, clientY: y, pointerId, pointerType: 'touch', bubbles: true }))
+      expect(svg.style.touchAction).toBe('pan-y')
+      fire('down', 300, 300)
+      fire('move', 300, 250)
+      fire('up', 300, 250)
+      expect(svg.__zoom).toMatchObject({ k: 1 })
+      fire('down', 300, 300)
+      fire('down', 400, 300, 2)
+      fire('move', 500, 300, 2)
+      fire('up', 500, 300, 2)
+      fire('up', 300, 300)
+      expect(svg.__zoom!.k).toBe(2)
+      const settle = async () => {
+        for (let i = 0; i < 4; i++) await nextTick()
+      }
+      await wrapper.setProps({ data: { ...BOARD, elements: BOARD.elements!.slice(0, 5) } })
+      await settle()
+      expect(svg.__zoom!.k).toBe(2)
+      await wrapper.setProps({ data: { board: { width: 50, height: 50 }, elements: BOARD.elements } })
+      await settle()
+      expect(svg.__zoom!.k).toBe(1)
+      wrapper.unmount()
+    })
+  })
+
   describe('對外方法', () => {
     it('defineExpose 提供縮放與重繪方法', async () => {
       const wrapper = await mountPcb()

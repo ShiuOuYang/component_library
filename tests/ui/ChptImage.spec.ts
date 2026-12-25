@@ -1,14 +1,16 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import ChptImage from '@/components/library/ui/ChptImage.vue'
 import ChptImageViewer from '@/components/library/ui/ChptImageViewer.vue'
+import { finger } from '../shared/finger'
 
 let wrapper: ReturnType<typeof mount> | null = null
 afterEach(() => {
   wrapper?.unmount()
   wrapper = null
   document.body.style.overflow = ''
+  vi.restoreAllMocks()
 })
 
 const viewer = () => document.body.querySelector<HTMLElement>('[role="dialog"]')
@@ -156,5 +158,133 @@ describe('ChptImageViewer', () => {
     thumbs[2].click()
     await nextTick()
     expect(w.props('index')).toBe(2)
+  })
+
+  // ---- 拖曳與手指 ----
+
+  /** 圖片區 400×300，圖片剛好填滿寬度（400×200） */
+  const stage = () => viewer()!.querySelector<HTMLElement>('.touch-none')!
+  const view = () => {
+    const [, x, y, k] = /translate\((.+)px, (.+)px\) scale\((.+?)\)/.exec(imgTransform())!
+    return [x, y, k].map((v) => Math.round(Number(v) * 100) / 100)
+  }
+  async function mountStage(props: Record<string, unknown> = {}) {
+    const w = mountViewer(props)
+    await nextTick()
+    const area = stage()
+    area.getBoundingClientRect = () => new DOMRect(0, 0, 400, 300)
+    Object.defineProperties(area, { clientWidth: { value: 400 }, clientHeight: { value: 300 } })
+    const size = (key: string, value: number) => vi.spyOn(HTMLImageElement.prototype, key as 'offsetWidth', 'get').mockReturnValue(value)
+    size('offsetWidth', 400)
+    size('offsetHeight', 200)
+    return { w, area }
+  }
+  const settle = async () => {
+    await nextTick()
+    await nextTick()
+  }
+
+  it('手指左右滑換張；滑不夠遠、滑到底都回到原位', async () => {
+    const { w, area } = await mountStage({ loop: false })
+    const f = finger(area)
+    const swipe = async (from: number, to: number) => {
+      f.down(from, 100)
+      f.move(from + Math.sign(to - from) * 15, 100)
+      f.move(to, 100)
+      await nextTick()
+      const mid = view()
+      f.up(to, 100)
+      await settle()
+      return mid
+    }
+    // 第一張往右拉：前面沒有了，只拉得動一點點
+    expect((await swipe(100, 215))[0]).toBe(25)
+    expect(w.props('index')).toBe(0)
+    expect(view()).toEqual([0, 0, 1])
+    expect((await swipe(300, 255))[0]).toBe(-30)
+    expect(w.props('index')).toBe(0)
+    await swipe(300, 200)
+    expect(w.props('index')).toBe(1)
+    expect(view()).toEqual([0, 0, 1])
+    await swipe(100, 200)
+    expect(w.props('index')).toBe(0)
+  })
+
+  it('兩指張開放大兩指中間；放大之後拖曳看別的地方，不會整張拖出畫面', async () => {
+    const { w, area } = await mountStage()
+    const [a, b] = [finger(area), finger(area, 2)]
+    a.down(150, 150)
+    b.down(250, 150)
+    b.move(350, 150)
+    b.up(350, 150)
+    a.up(150, 150)
+    await settle()
+    // 兩指中間從 200 移到 250：那個位置還在兩指中間
+    expect(view()).toEqual([50, 0, 2])
+    a.down(300, 150)
+    a.move(285, 150)
+    a.move(-3000, -3000)
+    a.up(-3000, -3000)
+    await settle()
+    // 圖 800×400、畫面 400×300：左右最多移 200、上下 50，再多 64 讓邊緣離開按鈕
+    expect(view()).toEqual([-264, -114, 2])
+    expect(w.props('index')).toBe(0)
+  })
+
+  it('點兩下放大點的地方，再點兩下還原；滑鼠滾輪對著游標縮放', async () => {
+    const { area } = await mountStage()
+    const dbl = () => area.dispatchEvent(new MouseEvent('dblclick', { clientX: 300, clientY: 150, bubbles: true }))
+    dbl()
+    await nextTick()
+    expect(view()).toEqual([-150, 0, 2.5])
+    dbl()
+    await nextTick()
+    expect(view()).toEqual([0, 0, 1])
+    area.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, clientX: 300, clientY: 150, bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(view()).toEqual([-15, 0, 1.15])
+  })
+
+  it('從空白處開始拖，放開時不會關掉；點一下空白處才關', async () => {
+    const { w, area } = await mountStage()
+    await key('+')
+    await key('+')
+    const f = finger(area)
+    f.down(300, 290)
+    f.move(280, 290)
+    f.move(250, 290)
+    f.up(250, 290)
+    area.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+    expect(w.props('open')).toBe(true)
+    area.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+    expect(w.props('open')).toBe(false)
+  })
+
+  it('拖到一半被系統中斷：回到原本的位置與大小', async () => {
+    const { area } = await mountStage()
+    await key('+')
+    const before = view()
+    const f = finger(area)
+    f.down(200, 150)
+    f.move(180, 150)
+    f.move(120, 150)
+    await nextTick()
+    expect(view()).not.toEqual(before)
+    f.cancel(120, 150)
+    await nextTick()
+    expect(view()).toEqual(before)
+  })
+
+  it('換張時，現在這張的縮圖捲到看得到的地方', async () => {
+    const scrollTo = vi.fn()
+    HTMLElement.prototype.scrollTo = scrollTo as unknown as typeof HTMLElement.prototype.scrollTo
+    const { w } = await mountStage()
+    await key('ArrowRight')
+    await settle()
+    expect(w.props('index')).toBe(1)
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }))
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollTo')
   })
 })

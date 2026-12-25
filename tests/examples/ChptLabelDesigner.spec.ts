@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptLabelDesigner from '@/examples/ChptLabelDesigner.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { LabelDoc, LabelElement } from '@/examples/utils/labelDesigner'
+import { finger, HOLD, holdTimers } from '../shared/finger'
 
 const base = (): LabelDoc => ({
   width: 100,
@@ -440,5 +441,97 @@ describe('ChptLabelDesigner', () => {
     const en = mountIt({}, (n) => h(ChptConfigProvider, { locale: enUS }, () => n))
     // 範例只有繁中文字：外層是外層為英文語系時，範例自己的文字仍是中文
     expect(en.w.text()).toMatch(/[\u4e00-\u9fff]/)
+  })
+})
+
+describe('ChptLabelDesigner：手指', () => {
+  beforeEach(holdTimers)
+  afterEach(() => void vi.useRealTimers())
+  const picked = (w: VueWrapper) => w.findAll('[data-selection]').length
+
+  it('滑過去是捲動：不選取、不移動；點一下選取，點空白取消', async () => {
+    const { w, scale, el, svg } = mountIt()
+    const k = scale()
+    const f = finger(w.find('[data-el="t"]').element)
+    f.down(15 * k, 12 * k)
+    f.move(15 * k, 12 * k + 30)
+    f.cancel(15 * k, 12 * k + 30)
+    await nextTick()
+    expect(picked(w)).toBe(0)
+    f.down(15 * k, 12 * k)
+    f.up(15 * k + 2, 12 * k)
+    await nextTick()
+    expect(picked(w)).toBe(1)
+    const blank = finger(svg().element)
+    blank.down(60 * k, 45 * k)
+    blank.move(60 * k, 45 * k - 40)
+    blank.up(60 * k, 45 * k - 40)
+    await nextTick()
+    expect(picked(w)).toBe(1)
+    blank.down(60 * k, 45 * k)
+    blank.up(60 * k, 45 * k)
+    await nextTick()
+    expect(picked(w)).toBe(0)
+    expect(el('t').x).toBe(10)
+  })
+
+  it('選取中的直接拖；拖到一半被中斷就放回原位，不多一步復原', async () => {
+    const { w, scale, el, vm, emitted } = mountIt({ snap: false })
+    const k = scale()
+    vm().select(['t'])
+    await nextTick()
+    const f = finger(w.find('[data-el="t"]').element)
+    f.down(15 * k, 12 * k)
+    f.move(20 * k, 12 * k)
+    f.cancel(20 * k, 12 * k)
+    await nextTick()
+    expect(el('t').x).toBe(10)
+    expect(emitted.model).toBeUndefined()
+    f.down(15 * k, 12 * k)
+    f.move(20 * k, 14 * k)
+    f.up(20 * k, 14 * k)
+    expect(el('t').x).toBeCloseTo(15, 1)
+    expect(emitted.model).toHaveLength(1)
+  })
+
+  it('還沒選取的按住一下就拿得起來；鎖定的拿不動；第二根手指不影響', async () => {
+    const { w, scale, el } = mountIt({ snap: false })
+    const k = scale()
+    const f = finger(w.find('[data-el="t"]').element)
+    f.down(15 * k, 12 * k)
+    vi.advanceTimersByTime(HOLD)
+    await nextTick()
+    expect(picked(w)).toBe(1)
+    f.move(25 * k, 12 * k)
+    const other = finger(w.find('[data-el="b"]').element, 2)
+    other.down(30 * k, 25 * k)
+    vi.advanceTimersByTime(HOLD)
+    other.move(60 * k, 25 * k)
+    other.up(60 * k, 25 * k)
+    f.up(25 * k, 12 * k)
+    expect(el('t').x).toBeCloseTo(20, 1)
+    expect(el('b').x).toBe(10)
+    const frame = finger(w.find('[data-el="f"]').element)
+    frame.down(50 * k, 0)
+    vi.advanceTimersByTime(HOLD)
+    frame.move(70 * k, 20)
+    frame.up(70 * k, 20)
+    expect(el('f')).toMatchObject({ x: 0, y: 0 })
+  })
+
+  it('很細的線也按得到：拖得到的範圍至少 36 px，控制點不佔掉中間', async () => {
+    const line: LabelElement = { id: 'l', type: 'line', x: 20, y: 25, w: 40, h: 0.4, thickness: 0.4 }
+    const { w, scale, vm } = mountIt({ modelValue: { ...base(), elements: [line] } })
+    vm().select(['l'])
+    await nextTick()
+    const area = w.find('[data-move-area]').attributes()
+    expect(Number(area.height) * scale()).toBeCloseTo(36)
+    expect(Number(area.width)).toBe(40)
+    const middle = 25.2
+    const covers = w.findAll('[data-handle-area]').filter((a) => {
+      const { x, y, width, height } = a.attributes()
+      return Number(x) <= 40 && Number(x) + Number(width) >= 40 && Number(y) < middle && Number(y) + Number(height) > middle
+    })
+    expect(covers).toHaveLength(0)
   })
 })

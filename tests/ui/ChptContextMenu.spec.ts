@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import ChptContextMenu from '@/components/library/ui/ChptContextMenu.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { ContextMenuItem } from '@/components/library/ui/ChptContextMenu.vue'
+import { finger, holdTimers } from '../shared/finger'
 
 const ITEMS: ContextMenuItem[] = [
   { key: 'open', label: '開啟', icon: 'open_in_new', shortcut: 'Enter' },
@@ -225,5 +226,109 @@ describe('ChptContextMenu', () => {
     w = mount({ render: () => h(ChptConfigProvider, { locale: enUS }, { default: () => h(ChptContextMenu, { items: ITEMS }, { default: () => h('div', { id: 'en' }, 'x') }) }) }, { attachTo: document.body })
     await rightClick(document.getElementById('en')!)
     expect(menus()[0].getAttribute('aria-label')).toBe('Context menu')
+  })
+})
+
+describe('ChptContextMenu：手指長按', () => {
+  beforeEach(holdTimers)
+  afterEach(() => void vi.useRealTimers())
+  /** 長按這麼久（毫秒）打開選單 */
+  const LONG = 500
+  const click = (el: Element) => {
+    const e = new MouseEvent('click', { bubbles: true, cancelable: true })
+    el.dispatchEvent(e)
+    return e
+  }
+
+  it('按住半秒打開，帶回按到的元素；放開時補送的點擊不算，之後才點得到選單', async () => {
+    const onClick = vi.fn()
+    w = mount(ChptContextMenu, { props: { items: ITEMS }, slots: { default: () => h('p', { id: 'cell', onClick }, 'A-001') }, attachTo: document.body })
+    const cell = document.getElementById('cell')!
+    const f = finger(cell)
+    f.down(100, 120)
+    f.move(103, 122)
+    vi.advanceTimersByTime(LONG)
+    await flushPromises()
+    expect(menus()).toHaveLength(1)
+    expect(menus()[0].style.left).toBe('100px')
+    expect(w.emitted('open')![0][0]).toMatchObject({ target: cell, x: 100, y: 120 })
+    f.up(103, 122)
+    expect(click(cell).defaultPrevented).toBe(true)
+    expect(onClick).not.toHaveBeenCalled()
+    click(item('open')!)
+    expect(w.emitted('select')).toBeUndefined()
+    vi.advanceTimersByTime(500)
+    click(item('open')!)
+    expect(w.emitted('select')).toHaveLength(1)
+    click(cell)
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+
+  it('滑過去、點一下、停用時都不打開', async () => {
+    mountIt()
+    const f = finger(document.getElementById('cell')!)
+    f.down(100, 120)
+    f.move(100, 160)
+    vi.advanceTimersByTime(LONG * 2)
+    f.cancel(100, 160)
+    f.down(100, 120)
+    f.up(100, 120)
+    vi.advanceTimersByTime(LONG * 2)
+    await w!.setProps({ disabled: true })
+    f.down(100, 120)
+    vi.advanceTimersByTime(LONG * 2)
+    await flushPromises()
+    expect(menus()).toHaveLength(0)
+  })
+
+  it('Android 長按會送 contextmenu：只開一次，也不跳出瀏覽器的選單', async () => {
+    mountIt()
+    const cell = document.getElementById('cell')!
+    const f = finger(cell)
+    f.down(100, 120)
+    vi.advanceTimersByTime(400)
+    const native = await rightClick(cell)
+    expect(native.defaultPrevented).toBe(true)
+    vi.advanceTimersByTime(LONG)
+    f.up(100, 120)
+    await flushPromises()
+    expect(menus()).toHaveLength(1)
+    expect(w!.emitted('open')).toHaveLength(1)
+  })
+
+  it('長按輸入框是要選字、貼上：留給瀏覽器', async () => {
+    w = mount(ChptContextMenu, { props: { items: ITEMS }, slots: { default: () => h('input', { id: 'cell' }) }, attachTo: document.body })
+    const cell = document.getElementById('cell')!
+    const f = finger(cell)
+    f.down(100, 120)
+    const native = await rightClick(cell)
+    vi.advanceTimersByTime(LONG * 2)
+    f.up(100, 120)
+    await flushPromises()
+    expect(native.defaultPrevented).toBe(false)
+    expect(menus()).toHaveLength(0)
+    // 滑鼠右鍵照舊打開
+    cell.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', button: 2, bubbles: true }))
+    await rightClick(cell)
+    expect(menus()).toHaveLength(1)
+  })
+
+  it('選單包著選單：只開最裡面的那個（右鍵、長按都是）', async () => {
+    const inner = vi.fn()
+    const outer = vi.fn()
+    w = mount(
+      { render: () => h(ChptContextMenu, { items: ITEMS, onOpen: outer }, { default: () => h(ChptContextMenu, { items: ITEMS, onOpen: inner }, { default: () => h('p', { id: 'cell' }, 'x') }) }) },
+      { attachTo: document.body },
+    )
+    const cell = document.getElementById('cell')!
+    await rightClick(cell)
+    expect([inner, outer].map((f) => f.mock.calls.length)).toEqual([1, 0])
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    const f = finger(cell)
+    f.down(100, 120)
+    vi.advanceTimersByTime(LONG)
+    await flushPromises()
+    f.up(100, 120)
+    expect([inner, outer].map((f) => f.mock.calls.length)).toEqual([2, 0])
   })
 })

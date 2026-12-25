@@ -5,6 +5,7 @@ import ChptCarousel from '@/components/library/ui/ChptCarousel.vue'
 import ChptSplitter from '@/components/library/ui/ChptSplitter.vue'
 import ChptVirtualList from '@/components/library/ui/ChptVirtualList.vue'
 import ChptAffix from '@/components/library/ui/ChptAffix.vue'
+import { finger } from '../shared/finger'
 
 let wrapper: ReturnType<typeof mount> | null = null
 afterEach(() => {
@@ -163,6 +164,34 @@ describe('ChptSplitter', () => {
     expect(w.props('modelValue')).toBe(90)
     window.dispatchEvent(new MouseEvent('pointerup'))
     expect(w.emitted('resize-end')?.at(-1)).toEqual([90])
+  })
+
+  it('手指：分隔線放上去就能拖；第二根手指不影響；被系統中斷就回到拖之前的大小', async () => {
+    const w = mountSplitter()
+    ;(w.element as HTMLElement).getBoundingClientRect = () => new DOMRect(0, 0, 1000, 400)
+    expect(sep(w).classes()).toContain('touch-none')
+    const f = finger(sep(w).element)
+    f.down(400, 100)
+    f.move(600, 100)
+    const other = finger(sep(w).element, 2)
+    other.down(400, 200)
+    other.move(200, 200)
+    other.up(200, 200)
+    await nextTick()
+    expect(w.props('modelValue')).toBe(60)
+    expect(w.emitted('resize-end')).toBeUndefined()
+    f.cancel(600, 100)
+    await nextTick()
+    expect(w.props('modelValue')).toBe(40)
+    expect(w.emitted('resize-end')).toBeUndefined()
+    f.move(800, 100)
+    await nextTick()
+    expect(w.props('modelValue')).toBe(40)
+    f.down(400, 100)
+    f.move(500, 100)
+    await nextTick()
+    f.up(500, 100)
+    expect(w.emitted('resize-end')).toEqual([[50]])
   })
 
   it('disabled：不可聚焦、不回應', async () => {

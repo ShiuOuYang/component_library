@@ -321,8 +321,9 @@ const gestures = useViewGestures({
     else if (mode.value === 'slider') setPosition(percentAt(at.x, paneW.value))
   },
   pinch: (factor, at, dx, dy) => {
+    // 先以手指原本的中間點縮放，再跟著手指移動
+    zoomBy(factor, at.x - dx, at.y - dy)
     if (zoom.value) moveBy(dx, dy)
-    zoomBy(factor, at.x, at.y)
   },
   double: (at) => (zoom.value ? fit() : zoomBy(2, at.x, at.y)),
 })

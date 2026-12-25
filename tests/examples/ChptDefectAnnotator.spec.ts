@@ -5,6 +5,7 @@ import ChptDefectAnnotator from '@/examples/ChptDefectAnnotator.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { DefectMark } from '@/examples/utils/defectMarks'
+import { finger, HOLD, holdTimers } from '../shared/finger'
 
 /** 標註區固定 400×200、左上角在 (0, 0)：比例 (0.5, 0.5) = 像素 (200, 100) */
 beforeEach(() => {
@@ -248,5 +249,92 @@ describe('ChptDefectAnnotator', () => {
     mounted.push(w)
     // 範例只有繁中文字：外層是外層為英文語系時，範例自己的文字仍是中文
     expect(w.text()).toMatch(/[\u4e00-\u9fff]/)
+  })
+})
+
+describe('ChptDefectAnnotator：手指', () => {
+  beforeEach(holdTimers)
+  afterEach(() => void vi.useRealTimers())
+
+  it('點：滑過照片不會多一個標記，點一下才加；兩根手指是要放大頁面', () => {
+    const { model, layer } = mountIt()
+    const [a, b] = [finger(layer().element), finger(layer().element, 2)]
+    a.down(100, 50)
+    a.move(120, 50)
+    a.up(120, 50)
+    a.down(100, 50)
+    a.move(100, 90)
+    a.cancel(100, 90)
+    a.down(100, 50)
+    b.down(200, 50)
+    b.up(200, 50)
+    a.up(100, 50)
+    expect(model.value).toEqual([])
+    a.down(100, 50)
+    a.up(103, 52)
+    expect(model.value).toMatchObject([{ x: 0.25, y: 0.25 }])
+  })
+
+  it('框：上下滑是捲動頁面；往左右拉馬上開始，往下拉要先按住一下', async () => {
+    const { model, layer, toolBtn } = mountIt()
+    await toolBtn('框').trigger('click')
+    const f = finger(layer().element)
+    f.down(100, 50)
+    f.move(101, 70)
+    f.cancel(101, 90)
+    expect(model.value).toEqual([])
+    f.down(100, 50)
+    f.move(120, 52)
+    f.move(200, 100)
+    f.up(200, 100)
+    expect(model.value).toMatchObject([{ x: 0.25, y: 0.25, w: 0.25, h: 0.25 }])
+    await nextTick()
+    f.down(200, 20)
+    vi.advanceTimersByTime(HOLD)
+    f.move(200, 60)
+    f.move(300, 120)
+    f.up(300, 120)
+    expect(model.value[1]).toMatchObject({ x: 0.5, y: 0.1, w: 0.25, h: 0.5 })
+    // 拉到一半被中斷：不加
+    f.down(20, 20)
+    f.move(60, 20)
+    f.cancel(60, 60)
+    expect(model.value).toHaveLength(2)
+  })
+
+  it('標記：滑過去不選取也不移動；點一下選取，選取之後直接拖；被中斷就回到原位', async () => {
+    const { model, markBtn } = mountIt({ modelValue: seed() })
+    const f = finger(markBtn(1).element)
+    f.down(200, 100)
+    f.move(200, 130)
+    f.cancel(200, 130)
+    await nextTick()
+    expect(markBtn(1).attributes('aria-pressed')).toBe('false')
+    expect(model.value).toEqual(seed())
+    f.down(200, 100)
+    f.up(200, 100)
+    await markBtn(1).trigger('click')
+    expect(markBtn(1).attributes('aria-pressed')).toBe('true')
+    f.down(200, 100)
+    f.move(240, 120)
+    f.up(240, 120)
+    expect(model.value[0]).toMatchObject({ x: 0.6, y: 0.6 })
+    await nextTick()
+    f.down(240, 120)
+    f.move(300, 160)
+    f.cancel(300, 160)
+    expect(model.value[0]).toMatchObject({ x: 0.6, y: 0.6 })
+  })
+
+  it('還沒選取的標記按住一下就能拖', async () => {
+    const { model, markBtn } = mountIt({ modelValue: seed() })
+    const f = finger(markBtn(1).element)
+    f.down(200, 100)
+    vi.advanceTimersByTime(HOLD)
+    await nextTick()
+    expect(markBtn(1).attributes('aria-pressed')).toBe('true')
+    f.move(160, 80)
+    f.up(160, 80)
+    expect(model.value[0]).toMatchObject({ x: 0.4, y: 0.4 })
   })
 })
