@@ -28,7 +28,7 @@
           :key="m"
           type="button"
           class="px-2.5 py-1 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
-          :class="colorMode === m ? 'bg-accent-solid text-white' : 'bg-surface-primary text-content-secondary hover:bg-surface-secondary'"
+          :class="colorMode === m ? SOLID_SELECTED : 'bg-surface-primary text-content-secondary hover:bg-surface-secondary'"
           :aria-pressed="colorMode === m"
           @click="setMode(m)"
         >
@@ -66,7 +66,8 @@
           <div class="flex flex-wrap gap-4">
             <figure v-for="r in z.racks" :key="r.rack" class="max-w-full">
               <figcaption class="mb-1 text-xs font-medium text-content-primary">{{ r.rack }}</figcaption>
-              <div class="overflow-x-auto pb-1">
+              <!-- 四邊留 2px：最上面一層、最右邊一格的焦點外框才不會被切掉 -->
+              <div class="-mx-0.5 -mt-0.5 overflow-x-auto px-0.5 pb-1 pt-0.5">
                 <div
                   class="grid gap-1"
                   role="grid"
@@ -193,6 +194,7 @@ import {
   type StorageStock,
 } from '@/examples/utils/storage'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { SOLID_SELECTED } from '@/components/library/shared/toggleClasses'
 
 export type StorageColorMode = 'utilization' | 'item' | 'expiry'
 

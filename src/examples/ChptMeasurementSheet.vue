@@ -15,7 +15,7 @@
     </div>
 
     <p v-if="!props.characteristics.length" class="py-6 text-center text-content-tertiary">{{ t.empty }}</p>
-    <div v-else class="relative overflow-x-auto rounded-lg border border-stroke-light">
+    <div v-else v-uncover-focus class="relative overflow-x-auto rounded-lg border border-stroke-light">
       <table class="w-full border-collapse" @keydown.enter="onEnter">
         <thead>
           <tr class="border-b border-stroke-default bg-surface-secondary text-xs text-content-secondary">
@@ -119,6 +119,7 @@ import {
 import { vDisabled } from '@/components/library/shared/disabled'
 import { isImeKey, useNumberKeyboard, vValue } from '@/components/library/shared/typing'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
 
 export interface ChptMeasurementSheetProps {
   /** 量測特性 */

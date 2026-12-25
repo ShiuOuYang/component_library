@@ -54,7 +54,7 @@
     </div>
 
     <!-- 矩陣 -->
-    <div class="relative overflow-auto rounded-lg border border-stroke-light" :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }">
+    <div v-uncover-focus class="relative overflow-auto rounded-lg border border-stroke-light" :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }">
       <table v-if="visiblePersons.length && props.skills.length" ref="tableRef" class="border-collapse" role="grid" :aria-label="props.title || t.skillMatrix.title" :aria-readonly="props.readonly || undefined">
         <thead class="sticky top-0 z-10 bg-surface-secondary text-xs text-content-secondary">
           <tr v-if="groups.length > 1 || groups[0]?.group">
@@ -149,6 +149,7 @@ import {
   type SkillPerson,
 } from '@/examples/utils/skillMatrix'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
 
 export interface ChptSkillMatrixProps {
   persons: SkillPerson[]

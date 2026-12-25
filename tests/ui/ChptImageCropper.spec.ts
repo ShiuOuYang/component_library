@@ -298,6 +298,29 @@ describe('ChptImageCropper', () => {
   })
 })
 
+describe('ChptImageCropper：鍵盤', () => {
+  it('Alt + 方向鍵改寬、高（Shift 加快），左上角不動；不會變成上一頁', async () => {
+    const { rect, box } = await mountIt({ modelValue: { x: 100, y: 100, width: 300, height: 200 } })
+    const press = async (key: string, extra: KeyboardEventInit = {}) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...extra })
+      box().element.dispatchEvent(event)
+      await nextTick()
+      return event.defaultPrevented
+    }
+    // 畫面上 1px 是圖片的 2px
+    expect(await press('ArrowRight', { altKey: true })).toBe(true)
+    expect(rect.value).toEqual({ x: 100, y: 100, width: 302, height: 200 })
+    expect(await press('ArrowLeft', { altKey: true, shiftKey: true })).toBe(true)
+    expect(rect.value).toEqual({ x: 100, y: 100, width: 282, height: 200 })
+    await press('ArrowDown', { altKey: true })
+    await press('ArrowUp', { altKey: true, shiftKey: true })
+    expect(rect.value).toEqual({ x: 100, y: 100, width: 282, height: 182 })
+    // 沒按 Alt 是移動
+    await press('ArrowRight')
+    expect(rect.value).toEqual({ x: 102, y: 100, width: 282, height: 182 })
+  })
+})
+
 describe('ChptImageCropper：手指', () => {
   it('框的外面上下滑是捲動頁面，框不變；框和把手放上去就能拖', async () => {
     const { rect, box, stage, w, emitted } = await mountIt()

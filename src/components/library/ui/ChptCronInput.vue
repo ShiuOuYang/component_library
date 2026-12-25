@@ -7,7 +7,7 @@
         :key="m"
         type="button"
         class="shrink-0 whitespace-nowrap px-3 py-1 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus disabled:cursor-default aria-disabled:cursor-default"
-        :class="simple.mode === m ? 'bg-accent-solid text-white' : 'bg-surface-primary text-content-secondary hover:bg-surface-secondary'"
+        :class="simple.mode === m ? SOLID_SELECTED : 'bg-surface-primary text-content-secondary hover:bg-surface-secondary'"
         :aria-pressed="simple.mode === m"
         v-disabled="props.readonly"
         @click="setMode(m)"
@@ -137,6 +137,7 @@ import {
   type CronSimple,
 } from '../shared/cron'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { SOLID_SELECTED } from '../shared/toggleClasses'
 
 export interface ChptCronInputProps {
   /** cron 表達式（v-model，5 欄：分 時 日 月 週） */

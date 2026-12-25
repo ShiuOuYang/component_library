@@ -829,11 +829,12 @@ export interface ChptLocale {
   modal: {
     label: string
     drag: string
+    resize: string
     minimize: string
     maximize: string
     restore: string
   }
-  modalDock: { restore: string; close: string }
+  modalDock: { restore: string; close: string; label: (n: number) => string }
   /** 已存檢視 */
   savedViews: {
     title: string
@@ -4683,7 +4684,8 @@ export interface ChptLocale {
   }
   boxPlot: {
     title: string
-    summary: (groups: number, widest: string, iqr: string) => string
+    /** points：圖上有畫出資料點（可以逐點看） */
+    summary: (groups: number, widest: string, iqr: string, points?: boolean) => string
     n: string
     max: string
     median: string
@@ -4905,6 +4907,8 @@ export interface ChptLocale {
     zoomIn: string
     zoomOut: string
     resetView: string
+    /** 畫布的名稱與鍵盤說明；size 是板子的大小，還沒載入時是空的 */
+    canvas: (size: string) => string
     toggleMoves: string
     retry: string
     loading: string
@@ -5036,10 +5040,14 @@ export interface ChptLocale {
     numberFormat: string
     activeCell: string
     insertFunction: string
+    formulaBar: string
     formulaPlaceholder: string
     chooseFunction: string
     addSheet: string
     removeSheet: string
+    /** 表格裡的 Tab 是移到旁邊那格：告訴使用者怎麼用鍵盤離開 */
+    leaveHint: string
+    leaveReady: string
     formats: { general: string; integer: string; decimal2: string; thousands: string; thousandsDecimal: string; percent: string; percentDecimal: string; date: string; dateTime: string; time: string }
   }
   chartFrame: {
@@ -5521,6 +5529,8 @@ export interface ChptLocale {
     outside: (pct: string) => string
     overUcl: (n: number) => string
     partHint: string
+    /** 其他各圖的鍵盤說明 */
+    keyHint: string
     /** 「標題：內容」 */
     labeled: (label: string, value: string) => string
     /** 項目清單（、 / , ） */
@@ -6919,6 +6929,7 @@ export interface ChptLocale {
     selected: (n: number, total: number) => string
     clear: string
     hint: string
+    lines: string
     axis: (label: string, lo: string, hi: string, brushed: string) => string
     brushed: (lo: string, hi: string) => string
     row: (n: number) => string
@@ -7650,7 +7661,7 @@ export const zhTW: ChptLocale = {
     error: '圖片載入失敗',
     cropArea: '裁切範圍',
     areaText: (x, y, width, height) => `左上角 ${x}, ${y}，${width} × ${height} 像素`,
-    hint: '拖曳框移動、拉把手調整大小、空白處拖曳重畫；滾輪或兩指縮放、中鍵拖曳平移。鍵盤：方向鍵移動（Shift 加快）、+ / − 調整大小。',
+    hint: '拖曳框移動、拉把手調整大小、空白處拖曳重畫；滾輪或兩指縮放、中鍵拖曳平移。鍵盤：方向鍵移動（Shift 加快）、Alt + 方向鍵改寬或高、+ / − 調整大小。',
     preview: '預覽',
     rotateLeft: '向左轉 90°',
     rotateRight: '向右轉 90°',
@@ -7677,7 +7688,7 @@ export const zhTW: ChptLocale = {
     conflict: '時間衝突',
     locked: '已鎖定',
     separator: '，',
-    hint: '空白處拖曳建立；拖曳事件移動、拉下緣調整長度（用手指時先按住一下再拖）。鍵盤：方向鍵移動、Shift + 上下調整長度、Delete 刪除。',
+    hint: '空白處拖曳建立；拖曳事件移動、拉下緣調整長度（用手指時先按住一下再拖）。鍵盤：在時間格上用方向鍵選時段、Enter 新增；在事件上用方向鍵移動、Shift + 上下調整長度、Delete 刪除。',
     readonlyHint: '唯讀：點事件看詳細。',
   },
   cron: {
@@ -8019,12 +8030,13 @@ export const zhTW: ChptLocale = {
   errorBoundary: { title: '這個區塊發生錯誤', description: '頁面其他部分仍可正常使用，可以重試看看。', retry: '重試', details: '錯誤訊息' },
   modal: {
     label: '對話方塊',
-    drag: '拖曳移動',
+    drag: '移動視窗：拖曳或用方向鍵',
+    resize: '調整大小：拖曳或用方向鍵',
     minimize: '縮小到口袋',
     maximize: '最大化',
     restore: '還原',
   },
-  modalDock: { restore: '還原視窗', close: '關閉視窗' },
+  modalDock: { restore: '還原視窗', close: '關閉視窗', label: (n) => `縮小的視窗，${n} 個` },
   savedViews: {
     title: '已存檢視',
     none: '未選擇檢視',
@@ -11834,7 +11846,7 @@ export const zhTW: ChptLocale = {
   },
   boxPlot: {
     title: '箱型圖',
-    summary: (n, w, iqr) => `${n} 組，四分位距最大的是 ${w}（${iqr}）。可用左右鍵逐組查看`,
+    summary: (n, w, iqr, points) => `${n} 組，四分位距最大的是 ${w}（${iqr}）。可用左右鍵逐組查看${points ? '，上下鍵看這一組的點' : ''}`,
     n: '筆數',
     max: '最大',
     median: '中位數',
@@ -12072,6 +12084,7 @@ export const zhTW: ChptLocale = {
     zoomIn: '放大',
     zoomOut: '縮小',
     resetView: '重置視角',
+    canvas: (size) => `電路板圖${size ? `（${size}）` : ''}：＋ － 縮放、0 看整張，放大後用方向鍵移動`,
     toggleMoves: '切換 D02 移動軌跡顯示',
     retry: '重試',
     loading: '載入中...',
@@ -12271,10 +12284,13 @@ export const zhTW: ChptLocale = {
     numberFormat: '數字格式',
     activeCell: '目前儲存格',
     insertFunction: '插入函式',
+    formulaBar: '公式列',
     formulaPlaceholder: '輸入數值或公式，如 =SUM(A1:A3)',
     chooseFunction: '選擇函式',
     addSheet: '新增工作表',
     removeSheet: '刪除工作表',
+    leaveHint: '按 Esc 再按 Tab，離開表格',
+    leaveReady: '再按一次 Tab，離開表格',
     formats: { general: '一般格式', integer: '整數', decimal2: '小數 2 位', thousands: '千分位整數', thousandsDecimal: '千分位小數', percent: '百分比整數', percentDecimal: '百分比小數', date: '日期', dateTime: '日期時間', time: '時間' },
   },
   chartFrame: {
@@ -12439,7 +12455,7 @@ export const zhTW: ChptLocale = {
     degree: (n) => `連線 ${n} 條`,
     value: (v) => `數值 ${v}`,
     neighbors: (list) => (list ? `相鄰：${list}` : '沒有相鄰節點'),
-    pinned: '已釘住（雙擊取消）',
+    pinned: '已釘住（按 Delete 或雙擊放開）',
     separator: '，',
     listSeparator: '、',
     ariaLabel: (title, nodes, links) => `${title}：${nodes} 個節點、${links} 條連線`,
@@ -12768,6 +12784,7 @@ export const zhTW: ChptLocale = {
     outside: (pct) => `${pct} 的點在界限外（越多越能分辨零件）`,
     overUcl: (n) => (n ? `${n} 個點超出 UCL` : '沒有點超出 UCL'),
     partHint: '← → 切換零件',
+    keyHint: '← → 逐一查看',
     labeled: (label, value) => `${label}：${value}`,
     list: (items) => items.join('、'),
     clauses: (items) => items.filter(Boolean).join('，'),
@@ -14179,7 +14196,8 @@ export const zhTW: ChptLocale = {
     empty: '沒有資料（至少要兩條軸）',
     selected: (n, total) => (n === total ? `共 ${total} 筆` : `選到 ${n} / ${total} 筆`),
     clear: '清除框選',
-    hint: '在軸上拖曳框選範圍、拖動框選區平移、點一下軸清除；拖曳軸名稱換位置（鍵盤：←→ 換位置、Delete 清除框選）',
+    hint: '在軸上拖曳框選範圍、拖動框選區平移、點一下軸清除；拖曳軸名稱換位置（鍵盤：圖上 ↑↓ 逐條看線；軸名稱上 ←→ 換位置、Delete 清除框選）',
+    lines: '每一筆資料的線（↑↓ 逐條看、←→ 換一條軸）',
     axis: (label, lo, hi, b) => `${label}，範圍 ${lo} 到 ${hi}${b ? `，${b}` : ''}`,
     brushed: (lo, hi) => `已框選 ${lo} 到 ${hi}`,
     row: (n) => `第 ${n} 筆`,

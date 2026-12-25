@@ -149,7 +149,7 @@ describe('GageRRChart', () => {
   it('一位作業員、R 超出 UCL、判定顏色、數值格式、英文語系', () => {
     const one = mountIt({ data: gageNoInteraction.filter((r) => r.operator === 'A'), valueFormat: (v: number) => v.toFixed(3) })
     expect(one.w.find('[data-notes]').text()).toBe('')
-    expect(one.w.find('[data-panel="interaction"] svg').attributes('aria-label')).toBe('作業員 × 零件交互作用：')
+    expect(one.w.find('[data-panel="interaction"] svg').attributes('aria-label')).toBe('作業員 × 零件交互作用：← → 逐一查看')
     expect(one.w.find('[data-table="anova"] tbody tr').findAll('td')[1].text()).toMatch(/^\d+\.\d{3}$/)
     // 一格的重複量測差很多 → R 超出 UCL、標紅
     const noisy = gageNoInteraction.map((r, i) => (i === 0 ? { ...r, value: r.value + 0.3 } : r))

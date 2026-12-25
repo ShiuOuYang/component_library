@@ -8,13 +8,13 @@
           v-live
           v-model="internalSearchText"
           :placeholder="t.common.searchEllipsis"
-          class="mb-4 text-sm p-2 border rounded outline-none"
+          class="mb-4 text-sm p-2 border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         />
       </div>
     </slot>
 
-    <div class="rounded shadow-sm overflow-hidden">
-      <div v-scroll-region="t.table.label" :style="tableContainerStyle" class="focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus" @scroll="handleScroll">
+    <div class="relative rounded shadow-sm overflow-hidden">
+      <div v-scroll-region="t.table.label" v-uncover-focus :style="tableContainerStyle" class="focus:outline-none" @scroll="handleScroll">
         <table>
           <thead class="bg-surface-secondary shadow-sm">
             <tr>
@@ -99,6 +99,7 @@
           </tbody>
         </table>
       </div>
+      <span class="focus-cover" aria-hidden="true"></span>
     </div>
 
     <ChptDataTooltip
@@ -175,6 +176,7 @@ import { vScrollRegion } from '../shared/scrollRegion'
 import ChptDataTooltip from './ChptDataTooltip.vue'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vUncoverFocus } from '../shared/uncoverFocus'
 
 /**
  * ChptFixedTable（CHPT 主題）- 固定欄位資料表格元件

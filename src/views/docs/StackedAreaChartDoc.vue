@@ -16,7 +16,7 @@
           五種不良由下往上疊。第 7 週換了包材後壓傷大增，第 11 週改善後回落。
           <strong>點圖例</strong>顯示或隱藏系列（<code>v-model:hidden</code>，至少留一個；顏色不會因此改變），
           <strong>點一層面積</strong>選取（<code>v-model:selected</code>），圖下方顯示它的平均佔比與佔比最高的一週。
-          滑過圖看該週各類件數與佔比。Tab 進圖後 ← → 逐週、↑ ↓ 換系列、Esc 依序關提示、取消選段、清選取。
+          滑過圖看該週各類件數與佔比。Tab 進圖後 ← → 逐週、↑ ↓ 換系列（停在哪一層會標出來）、Enter 等同點這一層、Esc 依序關提示、取消選段、清選取。
           <strong>在圖上左右拖曳</strong>選一段期間（<code>range-selectable</code>，鍵盤用 Shift + ← →）：這裡先選了 W07～W11，比其他週多出來的幾乎都是壓傷。
           右上角切換顯示方式（<code>mode-switchable</code>）；選取一個系列後可<strong>移到最底層</strong>（<code>rebaseable</code>），不受下面各層起伏影響，才看得準它的走勢。
         </p>
@@ -188,7 +188,7 @@ const dataRows = [
 ]
 const events = [
   { name: 'period-hover', params: '(payload: StackedAreaTooltip | null)', desc: '滑過或鍵盤移到的期；離開時為 null' },
-  { name: 'series-click', params: '(key: string)', desc: '點一層面積' },
+  { name: 'series-click', params: '(key: string)', desc: '點一層面積，或鍵盤用 ↑ ↓ 停到這一層後按 Enter' },
   { name: 'update:selected', params: '(key: string | null)', desc: '選取改變（v-model）' },
   { name: 'update:hidden', params: '(keys: string[])', desc: '隱藏的系列改變（v-model:hidden）' },
   { name: 'update:mode', params: '(mode: StackMode)', desc: '切換顯示方式（v-model）' },

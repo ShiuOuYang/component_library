@@ -8,7 +8,7 @@
           :key="d"
           type="button"
           class="px-2.5 py-1 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
-          :class="dist === d ? 'bg-accent-solid text-white' : 'bg-surface-primary text-content-secondary hover:bg-surface-secondary'"
+          :class="dist === d ? SOLID_SELECTED : 'bg-surface-primary text-content-secondary hover:bg-surface-secondary'"
           :aria-pressed="dist === d"
           @click="setDist(d)"
         >
@@ -205,6 +205,7 @@ import { MANY_DOTS, dotLayers } from './utils/thin'
 import { uniqueKeys, type ItemMover } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { extentOf, maxOf } from './utils/extent'
+import { SOLID_SELECTED } from '../shared/toggleClasses'
 
 /**
  * ProbabilityPlot —— 機率圖（常態 / 對數常態 / Weibull）

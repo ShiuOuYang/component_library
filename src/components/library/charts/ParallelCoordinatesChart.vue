@@ -42,7 +42,22 @@
             </g>
             <path v-if="useCanvas && hoverIdx >= 0" :d="pathOf(hoverIdx)" fill="none" :style="{ stroke: chartTheme.text }" stroke-width="2" data-hover-line />
             <!-- 線很細：指在附近就算，不用剛好壓在線上 -->
-            <rect :width="plotW" :height="plotH" fill="transparent" data-hit @mousemove="hoverIdx = lineAt($event)" @mouseleave="hoverIdx = -1" @click="onClick" />
+            <rect
+              :width="plotW"
+              :height="plotH"
+              fill="transparent"
+              class="outline-none"
+              :role="lineRole"
+              tabindex="0"
+              :aria-label="i18n.parallel.lines"
+              data-hit
+              @mousemove="hoverIdx = lineAt($event)"
+              @mouseleave="hoverIdx = -1"
+              @click="onClick"
+              @focus="linesFocus = isKeyboardFocus($event)"
+              @blur="onLinesBlur"
+              @keydown="onLinesKeydown"
+            />
             <!-- 軸 -->
             <g
               v-for="(a, i) in orderedAxes"
@@ -89,7 +104,7 @@
                 @pointerdown="startDrag(titleDrag, a, $event)"
                 @keydown="onTitleKeydown($event, a, i)"
                 @dblclick="props.reversible && toggleReverse(a)"
-                @focus="focusAxis = a.key"
+                @focus="focusAxis = isKeyboardFocus($event) ? a.key : null"
                 @blur="focusAxis = null"
               >
                 <!-- 看不見的範圍：名稱短的也有 24px 寬；只有一排時上下各多 3px（兩排交錯時多了會蓋到另一排） -->
@@ -100,6 +115,11 @@
                 </text>
               </g>
               <text v-if="a.unit" :y="plotH + 16" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ a.unit }}</text>
+            </g>
+            <!-- 鍵盤停在圖上：外框，與目前這條線在哪一條軸上 -->
+            <g v-if="linesFocus" pointer-events="none" aria-hidden="true" data-lines-focus>
+              <rect x="-2" y="-7" :width="plotW + 4" :height="plotH + 14" rx="4" fill="none" :style="{ stroke: chartTheme.accent }" stroke-width="2" />
+              <circle v-if="linesMark !== null" :cx="axisX(linesAxis)" :cy="linesMark" r="4.5" :style="{ fill: chartTheme.accent, stroke: chartTheme.surface }" stroke-width="2" data-lines-mark />
             </g>
           </g>
         </svg>
@@ -153,7 +173,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
@@ -162,6 +182,7 @@ import { useKeepFocus } from './composables/useKeepFocus'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { rowMark } from './utils/trackItems'
 import { resolveCanvasColor } from './utils/largeData'
@@ -185,7 +206,8 @@ import { extentOf, maxOf, minOf } from './utils/extent'
  *   - outcome 指定結果欄位（良率）：框選後列出選到的與其他的平均差；windowFinder 一鍵框出結果最好那群的參數範圍
  *   - showBrushList 把每條軸的框選範圍列成標籤，可以單獨取消；reversible 連點兩下軸名稱（或 R 鍵）上下反轉
  *   - 線多於 canvasThreshold 時改畫在 Canvas
- *   - 鍵盤：Tab 到軸名稱，←→ 換位置、Delete 清除那條軸的框選
+ *   - 鍵盤：Tab 到圖上，↑↓ 逐條看線（照這條軸上的高低，框選後只看符合的）、←→ 換一條軸、Enter 等同點擊；
+ *     Tab 到軸名稱，←→ 換位置、Delete 清除那條軸的框選
  */
 
 interface ParallelChartProps {
@@ -643,6 +665,68 @@ const tip = computed(() => {
   }
   return { lines, style: tooltipPlacement(M.value.left + plotW.value / 2, M.value.top + 10, effectiveWidth.value, effectiveHeight.value) }
 })
+
+// ---- 鍵盤逐條看線 ----
+const instance = getCurrentInstance()
+/** 沒有人聽 line-click：停在上面只是看數值 */
+const lineRole = computed(() => (instance?.vnode.props?.onLineClick ? 'button' : 'img'))
+/** 焦點在圖上（用鍵盤移過來的） */
+const linesFocus = ref(false)
+/** 照哪一條軸上的高低排；換了軸的順序時跟著那條軸走 */
+const linesKey = ref('')
+const linesAxis = computed(() => Math.max(0, orderedAxes.value.findIndex((a) => a.key === linesKey.value)))
+const linesMark = computed(() => (hoverIdx.value < 0 || !props.data[hoverIdx.value] ? null : rowYs.value[linesAxis.value](hoverIdx.value)))
+/** 在某條軸上由上到下的線；框選後只看符合的 */
+function linesOn(k: number): number[] {
+  const y = rowYs.value[k]
+  const rows = selectedIdx.value.length ? selectedIdx.value : finiteRows.value
+  return rows.filter((i) => y(i) !== null).sort((a, b) => y(a)! - y(b)! || a - b)
+}
+function onLinesBlur(): void {
+  if (linesFocus.value) hoverIdx.value = -1
+  linesFocus.value = false
+}
+function onLinesKeydown(e: KeyboardEvent): void {
+  const now = hoverIdx.value
+  if ((e.key === 'Enter' || e.key === ' ') && now >= 0) {
+    e.preventDefault()
+    emit('line-click', props.data[now])
+    return
+  }
+  if (e.key === 'Escape') {
+    if (now >= 0) hoverIdx.value = -1
+    else if (hasBrushes.value) setBrushes({})
+    else return
+    e.preventDefault()
+    return
+  }
+  if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return
+  e.preventDefault()
+  // 先用滑鼠點過圖、再按方向鍵的也算
+  linesFocus.value = true
+  const last = orderedAxes.value.length - 1
+  const sideways = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+  const from = linesMark.value
+  const k = now < 0 ? linesAxis.value : Math.max(0, Math.min(last, linesAxis.value + sideways))
+  linesKey.value = orderedAxes.value[k].key
+  const list = linesOn(k)
+  if (!list.length) return
+  const at = list.indexOf(now)
+  let next: number
+  if (e.key === 'Home') next = list[0]
+  else if (e.key === 'End') next = list[list.length - 1]
+  else if (sideways) {
+    // 同一條線換到旁邊的軸；它在那裡沒有值時換成高度最接近的
+    const y = rowYs.value[k]
+    const target = from ?? 0
+    next = at >= 0 ? now : list.reduce((best, i) => (Math.abs(y(i)! - target) < Math.abs(y(best)! - target) ? i : best))
+  } else if (at < 0) next = e.key === 'ArrowDown' ? list[0] : list[list.length - 1]
+  else next = list[Math.max(0, Math.min(list.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))]
+  hoverIdx.value = next
+  // 只念這條軸上的數值：軸多的時候每按一次全部念完太久
+  const lines = tip.value?.lines ?? []
+  liveText.value = [lines[0], lines[k + 1]].join(i18n.value.parallel.listSeparator)
+}
 
 // ---- Canvas ----
 const useCanvas = computed(() => props.data.length > props.canvasThreshold)

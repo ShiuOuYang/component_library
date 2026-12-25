@@ -17,6 +17,8 @@ type GroupSelection = d3.Selection<SVGGElement, unknown, null, undefined>
 
 /** 點兩下放大到幾倍 */
 const CLOSER = 2.5
+/** 方向鍵：往哪邊看（畫面往反方向移） */
+const LOOK: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
 export interface ViewerZoomOptions {
   /** 縮放倍率的範圍 */
@@ -39,6 +41,8 @@ export interface ViewerZoom {
   touchAction: ComputedRef<'none' | 'pan-y'>
   /** 綁在 svg 上的手指手勢 */
   touch: Pick<ViewGestures, 'down' | 'move' | 'up' | 'cancel' | 'dblclick'>
+  /** 綁在 svg 的 keydown 上：＋－ 縮放、0 看整張，放大後方向鍵移動（Shift 一次移多一點） */
+  key: (event: KeyboardEvent) => void
   /** 重畫之後呼叫：接到新畫的群組上 */
   attach: (svg: SvgSelection, group: GroupSelection, frame: ViewerFrame) => void
   detach: () => void
@@ -137,11 +141,28 @@ export function useViewerZoom({ range, change }: ViewerZoomOptions): ViewerZoom 
     finger = isTouch(event)
     if (finger) gestures.down(event)
   }
+  function key(event: KeyboardEvent): void {
+    // Ctrl + ＋－0 是瀏覽器自己的縮放
+    if (event.ctrlKey || event.metaKey || event.altKey) return
+    const look = LOOK[event.key]
+    if (event.key === '+' || event.key === '=') by(1.5)
+    else if (event.key === '-' || event.key === '_') by(0.67)
+    else if (event.key === '0') reset()
+    // 看整張的時候沒有東西可以移，方向鍵留給頁面捲動
+    else if (look && moved.value && svg) {
+      const step = event.shiftKey ? 200 : 50
+      svg.interrupt()
+      const { k, x, y } = now()
+      go(d3.zoomIdentity.translate(x - look[0] * step, y - look[1] * step).scale(k))
+    } else return
+    event.preventDefault()
+  }
 
   return {
     zoom,
     touchAction: computed(() => (moved.value ? 'none' : 'pan-y')),
     touch: { ...gestures, down },
+    key,
     attach,
     detach: () => svg?.interrupt().on('.zoom', null),
     zoomIn: () => by(1.5),

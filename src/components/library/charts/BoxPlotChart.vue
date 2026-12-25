@@ -216,6 +216,7 @@ import { useLocale } from '../shared/config'
  * - quartileMethod="exclusive" 與 Minitab 的四分位數一致
  * - referenceLines 畫規格上下限，和 SPC、Cpk 一起看
  * - selectable：點兩組比較中位數、平均、四分位距；probeable：拖一條門檻線看各組超過的比例
+ * - 鍵盤：Tab 進入後 ←→ 逐組、↑↓ 看這一組畫出來的點（離群值）、Home／End、Enter 等同點擊、Esc 依序關閉
  */
 
 /** 組的事件 payload */
@@ -613,7 +614,7 @@ const ariaSummary = computed(() => {
   const list = groups.value.filter((g) => g.stats)
   if (!list.length) return l.chart.empty(name)
   const widest = [...list].sort((a, b) => b.stats!.iqr - a.stats!.iqr)[0]
-  return l.chart.titled(name, l.boxPlot.summary(groups.value.length, widest.label, fmt(widest.stats!.iqr)))
+  return l.chart.titled(name, l.boxPlot.summary(groups.value.length, widest.label, fmt(widest.stats!.iqr), groupViews.value.some((g) => g.points.length)))
 })
 
 // === 提示框 ===
@@ -689,10 +690,13 @@ function detailOf(index: number, j: number | null): Omit<BoxPlotTooltip, 'positi
   const ev = pointEventOf(index, j)
   return { ...eventOf(index), point: { ...ev, name: props.nameField ? String(ev.datum[props.nameField] ?? '') : '' } }
 }
-/** 箱子右邊、中位數的高度：鍵盤移到時提示框的位置 */
-function spotOf(index: number): { containerX: number; containerY: number } {
+/** 鍵盤移到時提示框的位置：箱子右邊、中位數的高度，停在資料點上時是那一點旁邊 */
+function spotOf(index: number, j: number | null = null): { containerX: number; containerY: number } {
   const g = groupViews.value[index]
-  return { containerX: plotLeft.value + g.cx + g.boxW, containerY: topH.value + props.margin.top + (g.box?.median ?? plotHeight.value / 2) }
+  const top = topH.value + props.margin.top
+  const p = j === null ? undefined : g.points.find((v) => v.i === j)
+  if (p) return { containerX: plotLeft.value + p.x + 4, containerY: top + p.y }
+  return { containerX: plotLeft.value + g.cx + g.boxW, containerY: top + (g.box?.median ?? plotHeight.value / 2) }
 }
 // 🔧 資料更新時滑鼠沒動，提示框還是舊的統計
 useLiveTooltip(
@@ -700,7 +704,7 @@ useLiveTooltip(
   tooltipVisible,
   () => {
     const i = hoverIndex.value
-    return i === null ? null : { ...detailOf(i, hoverPoint.value), ...(atBox ? { position: spotOf(i) } : {}) }
+    return i === null ? null : { ...detailOf(i, hoverPoint.value), ...(atBox ? { position: spotOf(i, hoverPoint.value) } : {}) }
   },
   clearHover
 )
@@ -731,17 +735,20 @@ function onGroupMove(index: number, event: MouseEvent): void {
   showGroup(index, p.x, p.y)
 }
 
-function onPointEnter(index: number, j: number, event: MouseEvent): void {
-  const p = relative(event)
+function showPoint(index: number, j: number, position: { containerX: number; containerY: number }): void {
   const g = groups.value[index]
-  const ev = pointEventOf(index, j)
   hoverKey.value = g.key
   hoverRow.value = toRaw(g.rows[j])
-  atBox = false
-  tooltipData.value = { ...detailOf(index, j), position: { containerX: p.x, containerY: p.y } }
+  tooltipData.value = { ...detailOf(index, j), position }
   tooltipVisible.value = true
-  emit('point-hover', ev)
+  emit('point-hover', pointEventOf(index, j))
   emit('tooltip-show', tooltipData.value)
+}
+
+function onPointEnter(index: number, j: number, event: MouseEvent): void {
+  const p = relative(event)
+  atBox = false
+  showPoint(index, j, { containerX: p.x, containerY: p.y })
 }
 
 function clearHover(): void {
@@ -752,7 +759,19 @@ function clearHover(): void {
   emit('tooltip-hide')
 }
 
-/** 鍵盤：左右逐組、Home／End、Enter 等同點擊 */
+/**
+ * 從箱子或目前的點往上（1）、往下（-1）一個：由低到高是中位數以下的點、箱子（null）、中位數以上的點。
+ * 到底了就停在原處
+ */
+function pointBeside(index: number, dir: 1 | -1): number | null {
+  const { values, stats } = groups.value[index]
+  const drawn = groupViews.value[index].points.map((p) => p.i).sort((a, b) => values[a] - values[b] || a - b)
+  const below = drawn.filter((i) => values[i] < stats!.median)
+  const stops = [...below, null, ...drawn.slice(below.length)]
+  return stops[Math.max(0, Math.min(stops.length - 1, stops.indexOf(hoverPoint.value) + dir))]
+}
+
+/** 鍵盤：左右逐組、上下看這一組畫出來的點、Home／End、Enter 等同點擊 */
 function onKeydown(event: KeyboardEvent): void {
   const n = groups.value.length
   if (!n) return
@@ -768,14 +787,18 @@ function onKeydown(event: KeyboardEvent): void {
     return
   }
   let next: number
+  let point: number | null = null
   switch (event.key) {
     case 'ArrowRight':
-    case 'ArrowDown':
       next = cur === null ? 0 : Math.min(n - 1, cur + 1)
       break
     case 'ArrowLeft':
-    case 'ArrowUp':
       next = cur === null ? 0 : Math.max(0, cur - 1)
+      break
+    case 'ArrowDown':
+    case 'ArrowUp':
+      next = cur ?? 0
+      if (cur !== null && groups.value[cur].stats) point = pointBeside(cur, event.key === 'ArrowUp' ? 1 : -1)
       break
     case 'Home':
       next = 0
@@ -785,7 +808,8 @@ function onKeydown(event: KeyboardEvent): void {
       break
     case 'Enter':
     case ' ':
-      if (cur !== null) onGroupClick(cur)
+      if (cur !== null && hoverPoint.value !== null) emit('point-click', pointEventOf(cur, hoverPoint.value))
+      else if (cur !== null) onGroupClick(cur)
       event.preventDefault()
       return
     case 'Escape':
@@ -801,8 +825,14 @@ function onKeydown(event: KeyboardEvent): void {
   }
   event.preventDefault()
   const g = groupViews.value[next]
-  const at = spotOf(next)
+  const at = spotOf(next, point)
   atBox = true
+  if (point !== null) {
+    showPoint(next, point, at)
+    const { name, value, outlier } = tooltipData.value!.point!
+    liveText.value = i18n.value.chart.titled(g.label, `${name ? `${name} ` : ''}${fmt(value)}${outlier ? i18n.value.boxPlot.outlierMark : ''}`)
+    return
+  }
   showGroup(next, at.containerX, at.containerY)
   const s = g.stats
   liveText.value = s

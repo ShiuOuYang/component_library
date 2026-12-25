@@ -15,7 +15,7 @@
           <PcbLayout :data="board" @element-click="picked = $event.data" />
         </div>
         <p class="mt-3 text-sm text-content-secondary">點到：<strong class="text-content-primary">{{ picked ? `${picked.type}${picked.refDes ? `（${picked.refDes}）` : ''}` : '還沒點' }}</strong></p>
-        <p class="mt-1 text-sm text-content-secondary">滑鼠：滾輪縮放、按著拖動、點兩下放大那裡，再點兩下回到整張。手指：兩指縮放、左右滑移動、點兩下放大；還沒放大時上下滑是捲動頁面。</p>
+        <p class="mt-1 text-sm text-content-secondary">滑鼠：滾輪縮放、按著拖動、點兩下放大那裡，再點兩下回到整張。手指：兩指縮放、左右滑移動、點兩下放大；還沒放大時上下滑是捲動頁面。鍵盤：Tab 到圖上，＋ － 縮放、方向鍵移動（加 Shift 一次移多一點）、0 回到整張。</p>
       </section>
 
       <section class="bg-surface-primary rounded-lg shadow-sm p-4 sm:p-6 mb-8">

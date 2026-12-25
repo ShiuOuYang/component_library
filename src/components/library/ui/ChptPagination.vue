@@ -20,7 +20,7 @@
       </div>
       <div>
         <nav class="isolate inline-flex -space-x-px rounded-md shadow-sm" :aria-label="props.ariaLabel || t.nav">
-          <button type="button" @click="prevPage" v-disabled="currentPage === 1" class="relative inline-flex items-center rounded-l-md h-control-sm px-2 text-content-disabled ring-1 ring-inset ring-stroke-default hover:bg-surface-secondary disabled:opacity-50 aria-disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed">
+          <button type="button" @click="prevPage" v-disabled="currentPage === 1" class="relative inline-flex items-center focus-visible:z-20 rounded-l-md h-control-sm px-2 text-content-disabled ring-1 ring-inset ring-stroke-default hover:bg-surface-secondary disabled:opacity-50 aria-disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed">
             <span class="sr-only">{{ t.prev }}</span>
             <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd"/></svg>
           </button>
@@ -31,11 +31,11 @@
               :aria-label="t.page(Number(page))"
               :aria-current="page === currentPage ? 'page' : undefined"
               @click="changePage(page)"
-              :class="[page === currentPage ? 'relative z-10 inline-flex items-center bg-accent-solid px-4 py-2 text-sm font-semibold text-white' : 'relative inline-flex items-center px-4 py-2 text-sm font-semibold text-content-primary ring-1 ring-inset ring-stroke-default hover:bg-surface-secondary']"
+              :class="[page === currentPage ? 'relative z-10 inline-flex items-center focus-visible:z-20 bg-accent-solid px-4 py-2 text-sm font-semibold text-white' : 'relative inline-flex items-center focus-visible:z-20 px-4 py-2 text-sm font-semibold text-content-primary ring-1 ring-inset ring-stroke-default hover:bg-surface-secondary']"
             >{{ page }}</button>
             <span v-else aria-hidden="true" class="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-content-primary ring-1 ring-inset ring-stroke-default">...</span>
           </template>
-          <button type="button" @click="nextPage" v-disabled="currentPage === totalPages" class="relative inline-flex items-center rounded-r-md h-control-sm px-2 text-content-disabled ring-1 ring-inset ring-stroke-default hover:bg-surface-secondary disabled:opacity-50 aria-disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed">
+          <button type="button" @click="nextPage" v-disabled="currentPage === totalPages" class="relative inline-flex items-center focus-visible:z-20 rounded-r-md h-control-sm px-2 text-content-disabled ring-1 ring-inset ring-stroke-default hover:bg-surface-secondary disabled:opacity-50 aria-disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed">
             <span class="sr-only">{{ t.next }}</span>
             <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd"/></svg>
           </button>
@@ -51,7 +51,7 @@
 
     <div v-if="showPageSize" class="flex items-center gap-1 text-xs text-content-primary border border-stroke-default rounded px-2 h-control-sm" :class="bgColor">
       <span>{{ t.perPageBefore }}</span>
-      <input type="number" inputmode="numeric" v-value.lazy="itemsPerPage" min="1" max="1000" :aria-label="t.perPageLabel" class="w-12 h-control-xs border border-stroke-default rounded-sm text-center px-1 text-xs bg-surface-primary focus:outline-none focus:border-stroke-focus" @change="handlePageSizeInput" />
+      <input type="number" inputmode="numeric" v-value.lazy="itemsPerPage" min="1" max="1000" :aria-label="t.perPageLabel" class="w-12 h-control-xs border border-stroke-default rounded-sm text-center px-1 text-xs bg-surface-primary focus:outline-none focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus" @change="handlePageSizeInput" />
       <span>{{ t.perPageAfter }}</span>
     </div>
 
@@ -59,7 +59,7 @@
       <button type="button" :class="btnClass" class="border-r" @click="changePage(1)" v-disabled="currentPage === 1" :title="t.first" :aria-label="t.first"><span aria-hidden="true" class="text-xs">«</span></button>
       <button type="button" :class="btnClass" class="border-r" @click="changePage(currentPage - 1)" v-disabled="currentPage === 1" :title="t.prev" :aria-label="t.prev"><span aria-hidden="true" class="text-xs">‹</span></button>
       <div class="flex items-center h-control-sm px-1 bg-surface-primary border-r border-stroke-default">
-        <input type="number" inputmode="numeric" v-value.lazy="currentPage" min="1" :max="totalPages" :aria-label="t.current" class="w-10 h-control-xs text-center border border-stroke-default rounded-sm text-xs px-1 focus:outline-none focus:border-stroke-focus" @change="handlePageInput" />
+        <input type="number" inputmode="numeric" v-value.lazy="currentPage" min="1" :max="totalPages" :aria-label="t.current" class="w-10 h-control-xs text-center border border-stroke-default rounded-sm text-xs px-1 focus:outline-none focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus" @change="handlePageInput" />
         <span class="mx-1 text-content-primary text-xs">/</span>
         <span class="text-xs text-content-primary">{{ totalPages || 0 }}</span>
       </div>
@@ -200,7 +200,7 @@ const displayedPages = computed<(number | string)[]>(() => {
 })
 
 const btnClass =
-  'h-control-sm min-w-control-sm flex items-center justify-center bg-transparent border-none border-stroke-default cursor-pointer px-1.5 text-content-primary transition-colors text-xs hover:bg-accent-subtle hover:text-accent-on-subtle disabled:text-content-disabled aria-disabled:text-content-disabled disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:bg-surface-tertiary aria-disabled:bg-surface-tertiary'
+  'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus h-control-sm min-w-control-sm flex items-center justify-center bg-transparent border-none border-stroke-default cursor-pointer px-1.5 text-content-primary transition-colors text-xs hover:bg-accent-subtle hover:text-accent-on-subtle disabled:text-content-disabled aria-disabled:text-content-disabled disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:bg-surface-tertiary aria-disabled:bg-surface-tertiary'
 
 /**
  * 切換頁碼。

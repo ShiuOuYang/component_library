@@ -8,7 +8,7 @@
           :key="f"
           type="button"
           class="px-2.5 py-1 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
-          :class="filter === f ? 'bg-accent-solid text-white' : 'bg-surface-primary text-content-secondary hover:bg-surface-secondary'"
+          :class="filter === f ? SOLID_SELECTED : 'bg-surface-primary text-content-secondary hover:bg-surface-secondary'"
           :aria-pressed="filter === f"
           @click="filter = f"
         >
@@ -125,6 +125,7 @@ import {
   type CommentItem,
 } from '../shared/commentThread'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { SOLID_SELECTED } from '../shared/toggleClasses'
 
 export interface ChptCommentThreadProps {
   /** 留言（v-model） */

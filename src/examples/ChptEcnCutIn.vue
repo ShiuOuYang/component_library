@@ -97,7 +97,7 @@
     </div>
 
     <!-- 各期 -->
-    <div v-if="props.periods.length" v-scroll-region class="relative overflow-x-auto rounded-lg border border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+    <div v-if="props.periods.length" v-scroll-region v-uncover-focus class="relative overflow-x-auto rounded-lg border border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
       <table class="min-w-full border-collapse text-xs tabular-nums">
         <caption class="sr-only">{{ t.timeline }}</caption>
         <thead class="bg-surface-secondary text-content-secondary">
@@ -127,6 +127,7 @@ import { vDisabled } from '@/components/library/shared/disabled'
 import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import { OLD_STOCK_ACTIONS, cutInPlan, type CutInPeriod, type OldStockAction, type StockBucket } from '@/examples/utils/ecnCutIn'
+import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
 
 /**
  * ChptEcnCutIn —— 工程變更切換點

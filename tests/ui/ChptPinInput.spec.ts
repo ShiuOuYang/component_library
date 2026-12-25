@@ -166,6 +166,25 @@ describe('ChptPinInput', () => {
     expect(w!.find('[role="group"]').attributes('aria-describedby')).toBe(err.attributes('id'))
   })
 
+  it('整組只有一個 Tab 停靠點：第一個空格，全滿時最後一格；聚焦時是那一格', async () => {
+    const stops = () => cells().flatMap((c, i) => (c.attributes('tabindex') === '0' ? [i] : []))
+    const { model } = mountIt()
+    expect(stops()).toEqual([0])
+    ;(cell(0).element as HTMLElement).focus()
+    await type(0, '1')
+    await type(1, '2')
+    expect([active(), stops()]).toEqual([2, [2]])
+    // 往回改第一格：停靠點跟著焦點，再按 Tab 就離開
+    await key(2, 'Home')
+    expect([active(), stops()]).toEqual([0, [0]])
+    ;(cell(0).element as HTMLElement).blur()
+    await tick()
+    expect(stops()).toEqual([2])
+    model.value = '123456'
+    await tick()
+    expect(stops()).toEqual([5])
+  })
+
   it('點標籤聚焦第一個空格；clear() 清空並回到第一格', async () => {
     mountIt('12')
     await w!.find('span[id$="-label"]').trigger('click')

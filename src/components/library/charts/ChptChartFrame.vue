@@ -82,7 +82,7 @@
           <div
             ref="body"
             v-scroll-region.hint
-            class="chpt-chart-frame-body px-4 pb-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+            class="chpt-chart-frame-body px-4 pb-3 focus:outline-none"
             :class="[hasHeader ? 'pt-2' : 'pt-3', { 'min-h-0 flex-1': open, 'overflow-auto': overflows, invisible: tableShown }]"
             :style="props.height && !open ? { height: props.height } : undefined"
             :tabindex="overflows ? 0 : undefined"
@@ -110,6 +110,7 @@
           </div>
           <!-- 旁邊還有沒看到的（要緊接在圖表區後面，見 styles/charts.css） -->
           <div v-if="!tableShown" class="chart-edges pointer-events-none absolute inset-0" aria-hidden="true" data-scroll-edges data-export-ignore></div>
+          <span class="focus-cover" aria-hidden="true" data-export-ignore></span>
 
           <ChartDataTable
             v-if="tableShown"

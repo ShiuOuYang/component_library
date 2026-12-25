@@ -279,6 +279,29 @@
       </DocLazy>
     </section>
 
+    <!-- ============ v-uncover-focus ============ -->
+    <section id="uncover-focus" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">v-uncover-focus 固定的表頭不蓋住焦點</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <strong>使用時機：</strong>畫面上有固定住的表頭、頁首、底部按鈕列。用鍵盤一路按 Tab，走到邊緣的那一格剛好在它們底下：焦點框被蓋住，看不出停在哪裡，按 Enter 也不知道會按到什麼。
+        </p>
+        <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
+          <li>組件庫的表格、頁首、底部按鈕列都已經有了，這是給你自己寫的用的</li>
+          <li>加在會捲的那一層，管裡面固定的表頭、首欄、合計列；加在固定的那一列上（自己寫的頁首、按鈕列），管它自己</li>
+          <li>被蓋住多少就捲開多少，沒被蓋住的不動。用滑鼠、手指點的本來就看得到，不會捲</li>
+          <li>比剩下的空間還大的東西（整張圖）不動：怎麼捲都有一邊被蓋住</li>
+        </ul>
+        <p class="text-sm text-content-secondary mb-4">
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { vUncoverFocus } from '@/components/library'</code>
+        </p>
+        <UncoverFocusDemo />
+        <ChptCodeBlock class="mt-6" :code="uncoverSample" />
+        <ApiTable of="-" title="v-uncover-focus" :rows="uncoverApi" />
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>不要改用 CSS 的 <code>scroll-padding</code>。焦點走到固定表頭「裡面」的按鈕（排序、全選）時，瀏覽器以為它也要讓開，每按一次 Tab，頁面就自己往回捲一大段。</p>
+      </DocLazy>
+    </section>
+
     <!-- ============ v-value ============ -->
     <section id="typing" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -640,6 +663,7 @@ import PermissionDemo from './_PermissionDemo.vue'
 import AnnouncerDemo from './_AnnouncerDemo.vue'
 import KeepFocusDemo from './_KeepFocusDemo.vue'
 import TapGuardDemo from './_TapGuardDemo.vue'
+import UncoverFocusDemo from './_UncoverFocusDemo.vue'
 import TypingDemo from './_TypingDemo.vue'
 import SoftKeyboardDemo from './_SoftKeyboardDemo.vue'
 import FullscreenDemo from './_FullscreenDemo.vue'
@@ -939,7 +963,7 @@ const dataTooltipProps = [
   { name: 'autoAdjustPosition', type: 'boolean', def: 'true', desc: '超出視窗邊界時自動修正位置' },
   { name: 'interactive', type: 'boolean', def: 'false', desc: '滑鼠可以移進提示框（例如內含連結）' },
   { name: 'persistent / clickToClose', type: 'boolean', def: 'false / true', desc: '點擊後固定顯示，以及固定時能否點擊關閉' },
-  { name: '@close', type: 'event', def: '—', desc: '固定顯示（persistent）時被點擊或點到外面而關閉' },
+  { name: '@close', type: 'event', def: '—', desc: '固定顯示（persistent）時被點擊、點到外面或按 Esc 而關閉' },
   { name: '#default', type: 'slot { data }', def: '—', desc: '完全自訂內容' },
 ]
 
@@ -1054,6 +1078,28 @@ const tapGuardApi = [
   { name: 'v-tap-guard', type: '—', def: '—', desc: '加在外層或按鈕上。裡面的東西按了之後換成別的，0.3 秒內在同一個地方的第二下不算' },
   { name: 'v-tap-guard.text', type: '—', def: '—', desc: '同一顆按鈕，按了之後字（或 aria-label）變了也算換掉。只有數字變了不算（完成第 3 件 → 第 4 件）' },
   { name: 'v-tap-guard="條件"', type: 'boolean', def: 'true', desc: 'false 時不管：關閉標籤、分頁這種本來就會很快地一個接一個按的。離按鈕最近的那一層為準' },
+]
+
+// ---- v-uncover-focus ----
+const uncoverSample = `<script setup>
+import { vUncoverFocus } from '@/components/library'
+</` + `script>
+
+<template>
+  <!-- 固定在上面的頁首：管它自己 -->
+  <header v-uncover-focus class="sticky top-0 z-20">…</header>
+
+  <!-- 會捲的那一層：管裡面固定的表頭、首欄、合計列 -->
+  <div v-uncover-focus class="max-h-96 overflow-auto">
+    <table>
+      <thead class="sticky top-0">…</thead>
+      <tbody>…</tbody>
+    </table>
+  </div>
+</template>`
+const uncoverApi = [
+  { name: 'v-uncover-focus', type: '—', def: '—', desc: '加在會捲的那一層，或固定的那一列上。鍵盤移過來的焦點被固定的東西蓋住時，捲到看得到的地方' },
+  { name: 'v-uncover-focus="條件"', type: 'boolean', def: 'true', desc: 'false 時不管：表頭要不要固定由設定決定的' },
 ]
 
 // ---- v-value ----

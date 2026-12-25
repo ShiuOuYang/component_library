@@ -17,6 +17,7 @@
           <code>mode="exclusive"</code> 每片只算在一欄（剛好是這幾種），加起來等於總數；<code>inclusive</code> 看「至少有這幾種」。
           滑過集合（左側）會標出包含它的組合；點一欄選取，列出那些板子。
           開 <code>filterable</code> 後可以用集合篩選（<code>v-model:set-filter</code>）：點上方的標籤或左側的集合，依序切換「必須包含 → 排除 → 不限」，例如「有偏移、但沒有立碑」的板子有幾片。
+          鍵盤：Tab 先到左側的集合，↑ ↓ 換集合、Enter 等同點擊；再按一次 Tab 到組合，← → 移動、Enter 選取。Esc 先收起提示，再取消選取。
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-3">
           <ChptSegmented v-model="mode" :options="modeOptions" aria-label="交集算法" size="xs" />
@@ -167,7 +168,7 @@ const events = [
   { name: 'update:selected', params: '(key: string | null)', desc: '選取 / 取消選取一欄' },
   { name: 'update:setFilter', params: '(filter: UpsetSetFilter)', desc: '切換或清除集合篩選' },
   { name: 'combo-click', params: '(combo: UpsetCombo)', desc: '點一欄（或 Enter）' },
-  { name: 'set-click', params: '(set: UpsetSet)', desc: '點左側的集合（filterable 時同時切換篩選）' },
+  { name: 'set-click', params: '(set: UpsetSet)', desc: '點左側的集合（filterable 時同時切換篩選），或鍵盤停到後按 Enter' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const methods = [

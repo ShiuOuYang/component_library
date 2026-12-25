@@ -224,6 +224,75 @@ describe('NetworkGraph', () => {
     expect(vm().graph().byId.get('mes')!.fx).toBeUndefined()
   })
 
+  it('鍵盤：Alt + 方向鍵搬動節點並釘住（加 Shift 搬多一點），到邊緣停住；Delete 放開', async () => {
+    const { w, g, vm, screen, selected } = mountIt()
+    const key = async (name: string, more: KeyboardEventInit = {}) => {
+      const e = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...more })
+      g('air').element.dispatchEvent(e)
+      await nextTick()
+      return e.defaultPrevented
+    }
+    const n = vm().graph().byId.get('air')!
+    ;(g('air').element as unknown as HTMLElement).focus()
+    // 沒有釘住的節點：Delete 不攔下來
+    expect(await key('Delete')).toBe(false)
+    const [x0, y0] = screen('air')
+    const across = x0 < 300 ? 'ArrowRight' : 'ArrowLeft'
+    const down = y0 < 200 ? 'ArrowDown' : 'ArrowUp'
+    const [sx, sy] = [x0 < 300 ? 1 : -1, y0 < 200 ? 1 : -1]
+    // 攔下來：Alt + ← 在瀏覽器是上一頁
+    expect(await key(across, { altKey: true })).toBe(true)
+    expect(screen('air')).toEqual([expect.closeTo(x0 + 10 * sx), expect.closeTo(y0)])
+    expect(await key(down, { altKey: true, shiftKey: true })).toBe(true)
+    expect(screen('air')).toEqual([expect.closeTo(x0 + 10 * sx), expect.closeTo(y0 + 50 * sy)])
+    expect([n.fx, n.fy]).toEqual([n.x, n.y])
+    expect(g('air').attributes('aria-label')).toMatch(/已釘住（按 Delete/)
+    expect(w.find('[aria-live]').text()).toContain('已釘住')
+    // 只搬動，不換到別的節點、也不選取
+    expect([document.activeElement, selected.value]).toEqual([g('air').element, null])
+    // 一直搬：停在看得到的地方，連外面的焦點圈一起
+    const r = Number(g('air').findAll('circle').find((c) => c.attributes('fill') !== 'none')!.attributes('r')) * vm().view().k
+    for (let i = 0; i < 20; i++) await key('ArrowRight', { altKey: true, shiftKey: true })
+    expect(screen('air')[0]).toBeCloseTo(600 - r - 6)
+    for (let i = 0; i < 20; i++) await key('ArrowUp', { altKey: true, shiftKey: true })
+    expect(screen('air')[1]).toBeCloseTo(r + 6)
+    expect(await key('Delete')).toBe(true)
+    expect(n.fx).toBeNull()
+    expect(g('air').attributes('aria-label')).not.toContain('已釘住')
+  })
+
+  it('放大之後用方向鍵走到畫面外的節點：畫面跟過去；沒有放大時不動', async () => {
+    const { g, vm, screen } = mountIt()
+    const walk = async (then: (id: string) => void) => {
+      for (let i = 0; i < 6; i++) {
+        const el = document.activeElement as HTMLElement
+        then(el.dataset.node!)
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+        await nextTick()
+        await nextTick()
+      }
+      ;(document.activeElement as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
+      await nextTick()
+      await nextTick()
+    }
+    ;(g('air').element as unknown as HTMLElement).focus()
+    const v0 = vm().view()
+    await walk(() => expect(vm().view()).toBe(v0))
+    vm().zoomBy(4)
+    await nextTick()
+    const seen = new Set<string>()
+    let outside = 0
+    await walk((id) => {
+      seen.add(id)
+      const [x, y] = screen(id)
+      if (x < 0 || x > 600 || y < 0 || y > 400) outside++
+    })
+    // 第一個是放大前就停著的，之後的都看得到
+    expect([seen.size, outside <= 1]).toEqual([6, true])
+    const [x, y] = screen('air')
+    expect(x > 0 && x < 600 && y > 0 && y < 400).toBe(true)
+  })
+
   it('拖到一半取消（Esc、手指改成捲動頁面）：節點、被它拉走的鄰居、畫面都回到原位，也不釘住', async () => {
     const { w, g, vm, screen, selected } = mountIt()
     const where = () => JSON.stringify([...vm().graph().byId.values()].map((n) => [n.id, n.x, n.y, n.fx, n.fy]))

@@ -99,7 +99,7 @@
     <!-- 可以捲動時讓鍵盤也能捲（Tab 到這裡再用方向鍵 / PageDown） -->
     <div
       ref="bodyRef"
-      class="gantt-body relative focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+      class="gantt-body relative isolate focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-stroke-focus"
       :class="{ 'is-scrollable': !autoHeight }"
       :style="bodyStyle"
       :tabindex="autoHeight ? undefined : 0"
@@ -107,16 +107,31 @@
       :aria-label="autoHeight ? undefined : i18n.gantt.title"
       @scroll.passive="onScroll"
     >
-      <div class="relative" :style="{ height: `${contentHeight}px` }">
+      <!-- 疊在外框的焦點框下面：有底色的列名才不會蓋住它 -->
+      <div class="relative z-[-1]" :style="{ height: `${contentHeight}px` }">
         <!-- 列名 -->
         <div
           v-for="r in visibleRows"
           :key="`label-${r.def.value}`"
           class="gantt-row-label absolute left-0 flex items-center border-b border-stroke-light px-2 text-sm text-content-primary"
-          :class="{ 'bg-surface-secondary': r.index % 2 === 1 }"
+          :class="{ 'bg-surface-secondary': r.index % 2 === 1, 'cursor-pointer': rowClickable }"
           :style="{ top: `${r.y}px`, height: `${rowHeight}px`, width: `${labelW}px` }"
           @click="onRowClick(r.index)"
         >
+          <!-- 有人聽 row-click：鍵盤停在這顆看不見的按鈕上（插槽裡可能有別的按鈕，所以不把整格做成按鈕），Enter 的 click 冒泡到外層 -->
+          <template v-if="rowClickable">
+            <button
+              type="button"
+              class="sr-only"
+              :tabindex="r.index === rowStop ? 0 : -1"
+              :aria-label="r.def.label"
+              data-row-button
+              data-export-ignore
+              @focus="rowAt = r.index"
+              @keydown="onRowKeydown(r.index, $event)"
+            ></button>
+            <span class="focus-cover" aria-hidden="true" data-export-ignore></span>
+          </template>
           <slot name="row-label" :row="r.def" :index="r.index" :tasks="rowData(r.index)">
             <span :class="labelW < props.labelWidth && rowHeight >= 32 ? 'line-clamp-2 break-words text-xs leading-tight' : 'truncate'" :title="r.def.label">{{ r.def.label }}</span>
           </slot>
@@ -130,7 +145,7 @@
           :style="{ left: `${labelW}px` }"
           :width="plotWidth"
           :height="contentHeight"
-          :role="editable ? 'group' : 'img'"
+          :role="visibleBars.length ? 'group' : 'img'"
           :aria-label="ariaSummary"
         >
           <defs>
@@ -200,7 +215,7 @@
             <g
               v-for="bar in visibleBars"
               :key="bar.task.key + ':' + bar.task.index"
-              v-memo="[bar, hoverIndex === bar.taskIndex, criticalSet, overdueSet, criticalFocus, editable, barHeight, barRadius]"
+              v-memo="[bar, hoverIndex === bar.taskIndex, tabStop === bar.taskIndex, criticalSet, overdueSet, criticalFocus, editable, barHeight, barRadius]"
               class="gantt-task"
               :class="{
                 'is-hovered': hoverIndex === bar.taskIndex,
@@ -212,13 +227,15 @@
                 'is-dim': criticalFocus && !criticalSet.has(bar.taskIndex),
               }"
               :data-key="bar.task.key"
-              :tabindex="editable ? 0 : undefined"
-              :role="editable ? 'button' : undefined"
-              :aria-label="editable ? bar.ariaLabel : undefined"
+              :tabindex="editable || tabStop === bar.taskIndex ? 0 : undefined"
+              :role="editable || tabStop === bar.taskIndex ? taskRole : undefined"
+              :aria-label="editable || tabStop === bar.taskIndex ? barName(bar.taskIndex) : undefined"
               :aria-describedby="editable ? helpId : undefined"
               @mouseenter="onBarEnter(bar.taskIndex, $event)"
               @mousemove="onBarMove(bar.taskIndex, $event)"
               @mouseleave="clearHover"
+              @focus="onBarFocus(bar.taskIndex, $event)"
+              @blur="onBarBlur"
               @click="onBarClick(bar.taskIndex)"
               @pointerdown="onBarPointerDown(bar.taskIndex, $event, 'move')"
               @keydown="onBarKeydown(bar.taskIndex, $event)"
@@ -326,7 +343,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, toRaw, useId, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onMounted, onUnmounted, ref, shallowRef, toRaw, useId, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartTheme } from './chartTheme'
 import { useAutoResize } from './composables/useAutoResize'
@@ -334,6 +351,7 @@ import { useKeepFocus } from './composables/useKeepFocus'
 import { useLiveTooltip } from './composables/useLiveTooltip'
 import { usePointerDrag } from './composables/usePointerDrag'
 import { useTooltipFit } from './composables/useTooltipFit'
+import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useTouchHover } from './composables/useTouchHover'
 import { letPageScroll } from './utils/brushGesture'
@@ -993,7 +1011,9 @@ const scrollTop = ref(0)
 function onScroll(): void {
   if (!bodyRef.value) return
   scrollTop.value = bodyRef.value.scrollTop
-  clearHover()
+  // 鍵盤移到的任務要捲一下才看得到：提示框跟著它，不收起來
+  if (byKey) followBar()
+  else clearHover()
 }
 
 /**
@@ -1085,7 +1105,6 @@ interface BarView {
   labelInside: boolean
   highlighted: boolean
   dragging: boolean
-  ariaLabel: string
 }
 
 /**
@@ -1128,7 +1147,6 @@ function makeBar(i: number, start: number, end: number, r: number, nextStartX: n
     }
   }
 
-  const shift = t.end - t.displayEnd
   return {
     taskIndex: i,
     task: t,
@@ -1145,11 +1163,6 @@ function makeBar(i: number, start: number, end: number, r: number, nextStartX: n
     labelInside,
     highlighted: (highlightTarget.value !== null && t.key === highlightTarget.value) || jumpKeys.value.includes(t.key),
     dragging,
-    ariaLabel: props.editable
-      ? t.milestone
-        ? i18n.value.chart.titled(t.label || t.key, formatTime(start))
-        : i18n.value.chart.titled(t.label || t.key, i18n.value.gantt.span(formatTime(start), formatTime(end - shift)))
-      : '',
   }
 }
 
@@ -1358,6 +1371,27 @@ function rowData(r: number): Row[] {
   return (rowGroups.value[r] ?? []).map((i) => rows[tasks.value[i].index])
 }
 
+const instance = getCurrentInstance()
+/** 有人聽 row-click 才需要停在列名上 */
+const rowClickable = computed(() => !!instance?.vnode.props?.onRowClick)
+/** 沒有被捲到上面去的第一列 */
+const topRow = computed(() => (props.autoHeight ? 0 : Math.min(rowDefs.value.length - 1, Math.ceil(scrollTop.value / props.rowHeight))))
+/** 鍵盤停在哪一列的列名：所有列名只佔一個 Tab 停駐點，↑ ↓ 換列；捲走了就從看得到的第一列開始 */
+const rowAt = ref(-1)
+const rowStop = computed(() => {
+  const [first, last] = visibleRange.value
+  return rowAt.value >= first && rowAt.value <= last ? rowAt.value : topRow.value
+})
+function onRowKeydown(r: number, event: KeyboardEvent): void {
+  const last = rowDefs.value.length - 1
+  const to = { ArrowUp: r - 1, ArrowDown: r + 1, Home: 0, End: last }[event.key]
+  if (to === undefined) return
+  event.preventDefault()
+  rowAt.value = Math.max(0, Math.min(last, to))
+  showRow(rowAt.value)
+  void nextTick(() => bodyRef.value?.querySelector<HTMLElement>('[data-row-button][tabindex="0"]')?.focus())
+}
+
 function onRowClick(r: number): void {
   const def = rowDefs.value[r]
   if (def) emit('row-click', { row: def.value, label: def.label, tasks: rowData(r) })
@@ -1414,7 +1448,10 @@ const tooltipStyle = computed(() => {
 /** 拖曳平移中不顯示提示 */
 let panning = false
 
-function showTooltip(i: number, event: MouseEvent): void {
+/** 滑鼠（或鍵盤停著的長條）在畫面上的位置 */
+type Point = Pick<MouseEvent, 'clientX' | 'clientY'>
+
+function showTooltip(i: number, event: Point): void {
   const t = tasks.value[i]
   if (!t) return
   const rect = containerRef.value?.getBoundingClientRect()
@@ -1439,7 +1476,7 @@ function detailOf(i: number): Omit<GanttTooltip, 'position'> {
 // 🔧 資料更新時滑鼠沒動，提示框還是舊的時間、進度與狀態
 useLiveTooltip(tooltipData, tooltipVisible, () => (hoverIndex.value < 0 ? null : detailOf(hoverIndex.value)), clearHover)
 
-function onBarEnter(i: number, event: MouseEvent): void {
+function onBarEnter(i: number, event: Point): void {
   if (panning || drag.value) return
   hoverTask.value = { key: tasks.value[i].key, index: i }
   showTooltip(i, event)
@@ -1447,7 +1484,7 @@ function onBarEnter(i: number, event: MouseEvent): void {
   if (tooltipData.value) emit('tooltip-show', tooltipData.value)
 }
 
-function onBarMove(i: number, event: MouseEvent): void {
+function onBarMove(i: number, event: Point): void {
   if (panning || drag.value) return
   // 平移結束後游標還在長條上：mouseenter 不會再來，從 mousemove 接回來
   if (hoverIndex.value !== i) onBarEnter(i, event)
@@ -1468,8 +1505,78 @@ function onBarClick(i: number): void {
   emit('task-click', eventPayload(i))
 }
 
-// === 編輯：拖曳 ===
+// === 鍵盤：停在任務上看提示、按 Enter 等同點一下 ===
 
+/** 焦點最後停在哪一個任務 */
+const focusTask = shallowRef<TaskRef | null>(null)
+/**
+ * 不能編輯時整張圖只佔一個 Tab 停駐點，方向鍵移到別的任務；可以編輯時方向鍵是改時間，每個任務都能 Tab 到。
+ * 上次停的任務不在畫面上（捲走、縮放到外面、用圖例藏起來）就換成看得到的第一個
+ */
+const tabStop = computed(() => {
+  const bars = visibleBars.value
+  if (props.editable || !bars.length) return -1
+  const at = indexOfTask(focusTask.value)
+  if (bars.some((b) => b.taskIndex === at)) return at
+  const top = topRow.value * props.rowHeight
+  return (bars.find((b) => b.y >= top) ?? bars[0]).taskIndex
+})
+
+/** 沒有人聽 task-click、也不能編輯：停在上面只是看提示 */
+const taskRole = computed(() => (props.editable || instance?.vnode.props?.onTaskClick ? 'button' : 'img'))
+
+/** 報讀的名稱：任務與起訖 */
+function barName(i: number): string {
+  const t = tasks.value[i]
+  const p = placement(i)
+  const l = i18n.value
+  return l.chart.titled(t.label || t.key, t.milestone ? formatTime(p.start) : l.gantt.span(formatTime(p.start), formatTime(p.end - (t.end - t.displayEnd))))
+}
+
+/** 提示框是鍵盤叫出來的：畫面動了就跟著那個任務 */
+let byKey = false
+function onBarFocus(i: number, event: FocusEvent): void {
+  focusTask.value = { key: tasks.value[i].key, index: i }
+  if (!isKeyboardFocus(event)) return
+  byKey = true
+  followBar()
+}
+function onBarBlur(): void {
+  if (!byKey) return
+  byKey = false
+  clearHover()
+}
+/** 提示框放在長條的下緣、看得到的那一段的中間；整條都捲出去時收起來 */
+function followBar(): void {
+  const i = indexOfTask(focusTask.value)
+  const bar = i < 0 ? undefined : barEl(tasks.value[i].key)?.querySelector('.gantt-bar, .gantt-milestone')?.getBoundingClientRect()
+  const plot = plotRef.value?.getBoundingClientRect()
+  const body = bodyRef.value?.getBoundingClientRect()
+  if (!bar || !plot || !body || bar.bottom < body.top || bar.top > body.bottom || bar.right < plot.left || bar.left > plot.right) return clearHover()
+  onBarMove(i, { clientX: (Math.max(bar.left, plot.left) + Math.min(bar.right, plot.right)) / 2, clientY: Math.min(bar.bottom, body.bottom) })
+}
+
+/** 往那個方向的下一個任務（←→ 同一列、↑↓ 上下有任務的列裡時間最接近的）；到底了就是自己 */
+function neighbourOf(i: number, key: string): number {
+  const ts = tasks.value
+  const shown = (r: number) => (rowGroups.value[r] ?? []).filter((j) => !hidden.value.has(statusKey(ts[j].status)))
+  const row = rowIndexOf.value.get(ts[i].row) ?? 0
+  const list = shown(row)
+  if (key === 'Home') return list[0]
+  if (key === 'End') return list[list.length - 1]
+  if (key === 'ArrowLeft' || key === 'ArrowRight') return list[list.indexOf(i) + (key === 'ArrowRight' ? 1 : -1)] ?? i
+  const dir = key === 'ArrowDown' ? 1 : -1
+  const mid = (ts[i].start + ts[i].end) / 2
+  /** 中間點離那個任務多遠（在裡面是 0） */
+  const away = (j: number) => Math.max(ts[j].start - mid, mid - ts[j].end, 0)
+  for (let r = row + dir; r >= 0 && r < rowDefs.value.length; r += dir) {
+    const near = shown(r)
+    if (near.length) return near.reduce((best, j) => (away(j) < away(best) ? j : best))
+  }
+  return i
+}
+
+// === 編輯：拖曳 ===
 interface DragState extends TaskRef {
   type: GanttChangeType
   /** 按下時的游標位置 */
@@ -1573,13 +1680,38 @@ function emitChange(i: number, type: GanttChangeType, start: number, end: number
 // === 編輯：鍵盤 ===
 
 /**
- * 方向鍵微調（以吸附單位為一步；不吸附時一步一小時）：
+ * Enter、空白鍵等同點一下，Esc 收起提示框。
+ * 不能編輯時方向鍵移到別的任務；可以編輯時微調（以吸附單位為一步；不吸附時一步一小時）：
  * ←→ 移動、Shift + ←→ 調整結束、Alt + ←→ 調整開始、↑↓ 換列（allowRowChange）
  */
 function onBarKeydown(i: number, event: KeyboardEvent): void {
-  if (!props.editable) return
   const t = tasks.value[i]
   if (!t) return
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault()
+    clearJump()
+    emit('task-click', eventPayload(i))
+    return
+  }
+  if (event.key === 'Escape') {
+    // 拖曳中的 Esc 是取消拖曳；提示框已經收起來就交給外層
+    if (!tooltipVisible.value || drag.value) return
+    event.preventDefault()
+    clearHover()
+    return
+  }
+  if (!props.editable) {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    const to = neighbourOf(i, event.key)
+    if (to === i) return
+    const next = tasks.value[to]
+    showRow(rowIndexOf.value.get(next.row) ?? 0)
+    revealTime(next.start, next.end)
+    focusTask.value = { key: next.key, index: to }
+    refocus(next.key)
+    return
+  }
   const step = snapUnit.value || 3_600_000
   let { start, end } = t
   const origRow = rowIndexOf.value.get(t.row) ?? 0
@@ -1611,10 +1743,15 @@ function onBarKeydown(i: number, event: KeyboardEvent): void {
 /** 呼叫端更新資料後，長條可能被移到別的列（DOM 節點搬家會失去焦點）—— 把焦點接回來 */
 function refocus(key: string): void {
   void nextTick(() => {
-    const el = Array.from(plotRef.value?.querySelectorAll<SVGGElement>('.gantt-task') ?? []).find((g) => g.dataset.key === key)
+    const el = barEl(key)
     if (el && document.activeElement !== el) el.focus()
   })
 }
+function barEl(key: string): SVGGElement | undefined {
+  return Array.from(plotRef.value?.querySelectorAll<SVGGElement>('.gantt-task') ?? []).find((g) => g.dataset.key === key)
+}
+// 改了時間、換了列、縮放之後：提示框跟著移過去
+watch(visibleBars, () => byKey && !drag.value && followBar(), { flush: 'post' })
 
 // === 縮放（d3.zoom，只用 X 方向） ===
 
@@ -1743,6 +1880,17 @@ function scrollToRow(row: string | number): boolean {
     scrollTop.value = bodyRef.value.scrollTop
   }
   return true
+}
+
+/** 鍵盤移到某一列：剛好捲到整列看得到 */
+function showRow(r: number): void {
+  const body = bodyRef.value
+  if (!body || props.autoHeight) return
+  const top = r * props.rowHeight
+  const viewH = body.clientHeight || effectiveHeight.value
+  if (top < body.scrollTop) body.scrollTop = top
+  else if (top + props.rowHeight > body.scrollTop + viewH) body.scrollTop = top + props.rowHeight - viewH
+  scrollTop.value = body.scrollTop
 }
 
 /**
@@ -1923,12 +2071,6 @@ defineExpose({
   }
 }
 
-.gantt-task:focus-visible .gantt-bar,
-.gantt-task:focus-visible .gantt-milestone {
-  stroke: rgb(var(--t-stroke-focus));
-  stroke-width: 3;
-}
-
 .gantt-nonworking rect {
   fill: rgb(var(--t-stroke-light));
   opacity: 0.5;
@@ -2001,8 +2143,8 @@ defineExpose({
 }
 
 /* 鍵盤焦點蓋過所有狀態的外框 */
-.gantt-task.is-editable:focus-visible .gantt-bar,
-.gantt-task.is-editable:focus-visible .gantt-milestone {
+.gantt-task.gantt-task:focus-visible .gantt-bar,
+.gantt-task.gantt-task:focus-visible .gantt-milestone {
   stroke: rgb(var(--t-stroke-focus));
   stroke-width: 3;
 }

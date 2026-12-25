@@ -167,6 +167,7 @@ import {
   moveMark,
   nextMarkId,
   rectFromCorners,
+  resizeMark,
   type DefectMark,
   type DefectType,
 } from '@/examples/utils/defectMarks'
@@ -184,7 +185,7 @@ import { useSteadyPlace } from '@/components/library/shared/useSteadyPlace'
  *   - 手指：往上下滑過照片是捲動頁面；按住一下再拖才是拉框、移動標記（選取中的標記可以直接拖）
  *   - 座標存成 0–1 的比例：縮圖、全螢幕、列印都落在同一位置
  *   - 每個標記有類型（顏色）與備註；旁邊的清單可編輯備註、刪除
- *   - 鍵盤：標記是按鈕（Tab 依序經過），方向鍵微調（Shift 加大），Delete 刪除；
+ *   - 鍵盤：標記是按鈕（Tab 依序經過），方向鍵微調（Shift 加大），框用 Alt + 方向鍵改大小，Delete 刪除；
  *     標註區聚焦時按 Enter 在中央新增一個點，再用方向鍵移到位置
  */
 
@@ -456,7 +457,9 @@ function onMarkKeydown(event: KeyboardEvent, mark: DefectMark): void {
   if (delta[event.key]) {
     event.preventDefault()
     const [dx, dy] = delta[event.key]
-    update(mark.id, (m) => moveMark(m, dx, dy))
+    // Alt + ← 在瀏覽器是上一頁：點不能改大小，但一樣要擋掉
+    if (!event.altKey) update(mark.id, (m) => moveMark(m, dx, dy))
+    else if (mark.w !== undefined && mark.h !== undefined) update(mark.id, (m) => resizeMark(m, dx, dy))
   } else if (event.key === 'Delete' || event.key === 'Backspace') {
     event.preventDefault()
     const n = numberOf(mark.id)

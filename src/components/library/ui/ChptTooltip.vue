@@ -101,6 +101,8 @@ const visible = ref(false)
 const tooltipId = `${useId()}-tooltip`
 const left = ref(0)
 const top = ref(0)
+/** 實際放在哪一邊：指定的那邊放不下時換到放得下的 */
+const side = ref<TooltipPlacement>('top')
 let hideTimer: ReturnType<typeof setTimeout> | null = null
 
 /** 主題對應 class */
@@ -123,47 +125,66 @@ const arrowClass = computed(() => {
     left: '-right-1.5 top-1/2 -translate-y-1/2',
     right: '-left-1.5 top-1/2 -translate-y-1/2',
   }
-  return map[props.placement] ?? map.top
+  return map[side.value]
 })
 
 const maxWidthClass = computed(() => props.maxWidth)
 
+/** 離觸發元素、離視窗邊緣多遠（px） */
+const GAP = 8
+/** 放不下時依序試哪幾邊 */
+const SIDES: Record<TooltipPlacement, TooltipPlacement[]> = {
+  top: ['top', 'bottom', 'right', 'left'],
+  bottom: ['bottom', 'top', 'right', 'left'],
+  left: ['left', 'right', 'top', 'bottom'],
+  right: ['right', 'left', 'top', 'bottom'],
+}
+
 /** 計算 tooltip 位置 */
 function computePosition(): void {
-  if (!triggerEl.value || !tooltipEl.value) return
+  const el = tooltipEl.value
+  if (!triggerEl.value || !el) return
   const trigger = triggerEl.value.getBoundingClientRect()
-  const tooltip = tooltipEl.value.getBoundingClientRect()
-  const gap = 8
+  // 🔧 靠近視窗右緣時寬度會被壓扁（fixed 的寬度最多到右緣）：先移到最左邊再量
+  el.style.left = '0px'
+  const tooltip = el.getBoundingClientRect()
+  const area = visibleArea()
+  const room: Record<TooltipPlacement, number> = {
+    top: trigger.top - area.top - tooltip.height,
+    bottom: area.bottom - trigger.bottom - tooltip.height,
+    left: trigger.left - tooltip.width,
+    right: window.innerWidth - trigger.right - tooltip.width,
+  }
+  const order = SIDES[props.placement] ?? SIDES.top
+  // 🔧 只推回視窗裡的話會蓋在觸發元素上：看不到焦點，滑鼠也點不到那顆按鈕
+  side.value = order.find((s) => room[s] >= GAP * 2) ?? order[0]
 
   let l = 0
   let t = 0
-  switch (props.placement) {
+  switch (side.value) {
     case 'top':
       l = trigger.left + trigger.width / 2 - tooltip.width / 2
-      t = trigger.top - tooltip.height - gap
+      t = trigger.top - tooltip.height - GAP
       break
     case 'bottom':
       l = trigger.left + trigger.width / 2 - tooltip.width / 2
-      t = trigger.bottom + gap
+      t = trigger.bottom + GAP
       break
     case 'left':
-      l = trigger.left - tooltip.width - gap
+      l = trigger.left - tooltip.width - GAP
       t = trigger.top + trigger.height / 2 - tooltip.height / 2
       break
     case 'right':
-      l = trigger.right + gap
+      l = trigger.right + GAP
       t = trigger.top + trigger.height / 2 - tooltip.height / 2
       break
   }
 
   // 邊界限制
-  const padding = 8
-  const area = visibleArea()
-  l = Math.max(padding, Math.min(l, window.innerWidth - tooltip.width - padding))
-  t = Math.max(area.top + padding, Math.min(t, area.bottom - tooltip.height - padding))
-
-  left.value = l
-  top.value = t
+  left.value = Math.max(GAP, Math.min(l, window.innerWidth - tooltip.width - GAP))
+  top.value = Math.max(area.top + GAP, Math.min(t, area.bottom - tooltip.height - GAP))
+  // 位置跟上次一樣時 Vue 不會重寫樣式
+  el.style.left = `${left.value}px`
 }
 
 /**
@@ -263,9 +284,8 @@ onBeforeUnmount(() => {
   if (hideTimer) clearTimeout(hideTimer)
 })
 
-watch(() => props.placement, () => {
-  if (visible.value) nextTick(() => computePosition())
-})
+// 顯示著的時候換了內容（「複製」→「已複製」）：大小不同，重新放
+watch([() => props.placement, () => props.content], handleResize, { flush: 'post' })
 </script>
 
 <style scoped>

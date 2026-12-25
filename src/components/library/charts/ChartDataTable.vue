@@ -3,6 +3,7 @@
     <!-- 可以捲動的區域要能用鍵盤捲，所以本身可聚焦 -->
     <div
       v-scroll-region.hint.pin
+      v-uncover-focus
       class="chart-scroller min-h-0 flex-1 overflow-auto rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
       role="region"
       tabindex="0"
@@ -59,6 +60,7 @@ import { vScrollRegion } from '../shared/scrollRegion'
 import { textWidth } from '../shared/textClip'
 import type { DataRow, DataTableColumn, DataTableSort } from './utils/dataTable'
 import { useKeepFocus } from './composables/useKeepFocus'
+import { vUncoverFocus } from '../shared/uncoverFocus'
 
 /**
  * 圖表外框的資料表檢視（ChptChartFrame 內部使用，沒有匯出）

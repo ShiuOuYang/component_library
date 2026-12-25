@@ -25,7 +25,7 @@ function setup(range: [number, number] = [0.5, 10], drawn = true) {
         view = useViewerZoom({ range: () => range, change })
         const { down, move, up, cancel, dblclick } = view.touch
         return () =>
-          h('svg', { ref: node, width: 400, height: 300, style: { touchAction: view.touchAction.value }, onPointerdown: down, onPointermove: move, onPointerup: up, onPointercancel: cancel, onDblclick: dblclick }, [h('g')])
+          h('svg', { ref: node, width: 400, height: 300, style: { touchAction: view.touchAction.value }, onPointerdown: down, onPointermove: move, onPointerup: up, onPointercancel: cancel, onDblclick: dblclick, onKeydown: view.key }, [h('g')])
       },
     },
     { attachTo: document.body }
@@ -221,6 +221,34 @@ describe('useViewerZoom', () => {
     const { view, svg, at } = setup()
     view.detach()
     svg.dispatchEvent(new WheelEvent('wheel', { deltaY: -500, clientX: 150, clientY: 120, bubbles: true }))
+    expect(at()).toEqual([1, 0, 0])
+  })
+
+  it('鍵盤：＋－ 縮放、0 看整張；放大後方向鍵移動（Shift 一次多移一點），看整張時留給頁面捲動', async () => {
+    const { svg, at, still } = setup()
+    const press = async (key: string, init: KeyboardEventInit = {}) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
+      svg.dispatchEvent(event)
+      await still()
+      return event.defaultPrevented
+    }
+    expect(await press('ArrowDown')).toBe(false)
+    expect(await press('+')).toBe(true)
+    // 以畫面中間放大 1.5 倍
+    expect(at()).toEqual([1.5, -100, -75])
+    expect(await press('ArrowRight')).toBe(true)
+    await press('ArrowDown', { shiftKey: true })
+    expect(at()).toEqual([1.5, -150, -275])
+    await press('ArrowLeft')
+    await press('ArrowUp', { shiftKey: true })
+    expect(at()).toEqual([1.5, -100, -75])
+    await press('-')
+    expect(at()[0]).toBe(1.01)
+    expect(await press('0')).toBe(true)
+    expect(at()).toEqual([1, 0, 0])
+    // Ctrl + ＋－0 是瀏覽器自己的縮放
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) expect(await press('+', init)).toBe(false)
+    expect(await press('a')).toBe(false)
     expect(at()).toEqual([1, 0, 0])
   })
 })

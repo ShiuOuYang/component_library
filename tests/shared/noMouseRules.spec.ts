@@ -93,6 +93,8 @@ function tinyButtons(tree: Node | undefined, css: string): string[] {
   walk(tree, (node) => {
     if (node.tag !== 'button' || directives(node, 'bind', 'style').length) return
     const words = wordsOf(node)
+    // 給鍵盤、螢幕報讀器用的，手指按的是外面整塊
+    if (words.includes('sr-only')) return
     if (words.some((w) => /^touch-target/.test(w) || /^(pointer-coarse:)?before:-inset/.test(w) || /^pointer-coarse:(min-h|h|py|p)-/.test(w))) return
     const small = words.find((w) => /^(h|size)-(3|3\.5|4|5)$|^py?-(0|px|0\.5)$/.test(w) && !words.some((x) => /^(min-h|h)-(control|[6-9]|\d\d)/.test(x)))
     // 大小寫在 :class、:style、scoped CSS 裡的看不出來，不算
@@ -163,6 +165,7 @@ describe('檢查的方法有效', () => {
   })
   it('矮的按鈕', () => {
     expect(run(tinyButtons, '<button class="h-5">x</button>')).toEqual(['2 h-5'])
+    expect(run(tinyButtons, '<button class="sr-only">x</button>')).toEqual([])
     expect(run(tinyButtons, '<button class="text-xs">x</button>')).toEqual(['2 沒有高度'])
     expect(run(tinyButtons, '<button class="touch-target h-5">x</button>\n<button class="h-control-xs p-0">x</button>\n<button class="py-1.5">x</button>')).toEqual([])
     expect(run(tinyButtons, '<button class="tb-btn">x</button>', '.tb-btn { height: 28px }')).toEqual([])

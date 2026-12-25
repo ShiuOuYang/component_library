@@ -14,7 +14,7 @@
         <h2 class="text-2xl font-semibold text-content-primary mb-2">四台貼片機的錫膏厚度</h2>
         <p class="text-sm text-content-secondary mb-4">
           箱子是 Q1～Q3（中間一半的資料），粗線是中位數，菱形是平均；鬚畫到 1.5 倍四分位距內最遠的點，外面的空心圓是離群值。
-          紅色虛線是規格上下限（<code>reference-lines</code>）。滑過一組看完整統計、滑過離群值看是哪一筆；聚焦圖表後用左右鍵逐組查看。
+          紅色虛線是規格上下限（<code>reference-lines</code>）。滑過一組看完整統計、滑過離群值看是哪一筆；聚焦圖表後用左右鍵逐組查看，上下鍵看這一組畫出來的點（離群值），由箱子往外一筆一筆。
           這裡 <code>highlight-key</code> 強調 B 機：它的中位數沒什麼不同，但箱子明顯比較寬 —— 變異比較大。
         </p>
         <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
@@ -86,7 +86,7 @@
             <code>selectable</code> 時點一組選取、再點一組比較：上方列出第二組相對第一組的中位數差、平均差、四分位距倍數，以及兩個箱子有沒有重疊；
             第三次點會取代最早選的那組，再點已選的組取消。<code>probeable</code> 時點或拖曳左側數值軸拉出一條門檻線，
             每組上方標出 ≥ 門檻的比例（例如超過管制上限的比例），提示框也會多一列。
-            鍵盤：Enter 選取目前的組、Shift + 上下移動門檻線、Esc 依序關提示框、清選取、清門檻線。
+            鍵盤：Enter 選取目前的組（停在點上時是點擊那一點）、Shift + 上下移動門檻線、Esc 依序關提示框、清選取、清門檻線。
           </p>
           <div class="bg-surface-secondary rounded-xl p-4 border border-stroke-light">
             <div style="height: 400px">
@@ -253,7 +253,7 @@ const propsRows = [
 
 const eventRows = [
   { name: 'group-hover / group-click', type: 'BoxPlotGroupEvent', desc: '{ key, label, stats, rows }；stats 為 { n, min, max, q1, median, q3, iqr, mean, sd, lowerFence, upperFence, whiskerLow, whiskerHigh, outliers }。鍵盤 Enter 也算點擊' },
-  { name: 'point-hover / point-click', type: 'BoxPlotPointEvent', desc: '{ group, groupLabel, value, outlier, datum }' },
+  { name: 'point-hover / point-click', type: 'BoxPlotPointEvent', desc: '{ group, groupLabel, value, outlier, datum }。鍵盤用上下鍵走到點上，按 Enter 也算點擊' },
   { name: 'stats-change', type: 'BoxPlotGroupEvent[]', desc: '統計改變時（掛載時也送一次）' },
   { name: 'update:selected', type: 'string[]', desc: '選取改變（點組、Enter、清除按鈕、Esc）' },
   { name: 'update:probe', type: 'number | null', desc: '門檻線移動或清除' },

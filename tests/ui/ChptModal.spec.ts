@@ -416,7 +416,7 @@ describe('ChptModal：window 模式用手指', () => {
   it('標題列上的按鈕、放在標題裡的輸入框照常操作，不會拖到視窗；右鍵也不會', async () => {
     await mountModal({ mode: 'window', width: 400, height: 300, x: 100, y: 100 }, { title: '<input class="name">' })
     const input = panel().querySelector<HTMLElement>('.name')
-    for (const el of [input, header().querySelector('button')]) {
+    for (const el of [input, header().querySelector('button:not([data-window-handle])')]) {
       const f = finger(el!)
       expect(f.down(200, 120).defaultPrevented).toBe(false)
       f.move(300, 200)
@@ -438,5 +438,61 @@ describe('ChptModal：window 模式用手指', () => {
     f.up(1300, 400)
     await nextTick()
     expect(place()).toEqual([600, 100, 420, 300])
+  })
+})
+
+describe('ChptModal：window 模式只用鍵盤', () => {
+  const place = () => [panel().style.left, panel().style.top, panel().style.width, panel().style.height].map(px)
+  const handles = () => [...panel().querySelectorAll<HTMLElement>('[data-window-handle]')]
+  async function press(el: Element, key: string, init: KeyboardEventInit = {}) {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
+    el.dispatchEvent(event)
+    await nextTick()
+    return event.defaultPrevented
+  }
+
+  it('標題列的把手：方向鍵移動，Shift 一次移多一點，不超出畫面', async () => {
+    await mountModal({ mode: 'window', width: 400, height: 300, x: 100, y: 100 })
+    const [move] = handles()
+    expect([move.tagName, move.title]).toEqual(['BUTTON', '移動視窗：拖曳或用方向鍵'])
+    expect(await press(move, 'ArrowRight')).toBe(true)
+    await press(move, 'ArrowDown')
+    expect(place()).toEqual([120, 120, 400, 300])
+    await press(move, 'ArrowLeft', { shiftKey: true })
+    await press(move, 'ArrowUp', { shiftKey: true })
+    expect(place()).toEqual([20, 20, 400, 300])
+    await press(move, 'ArrowLeft', { shiftKey: true })
+    expect(place()).toEqual([0, 20, 400, 300])
+    // 瀏覽器的快捷鍵、其他鍵不攔
+    expect(await press(move, 'ArrowLeft', { altKey: true })).toBe(false)
+    expect(await press(move, 'a')).toBe(false)
+  })
+
+  it('右下角的把手：方向鍵改大小，在上下限之內', async () => {
+    await mountModal({ mode: 'window', width: 400, height: 300, x: 100, y: 100, minWidth: 300, maxHeight: 350 })
+    const [, resize] = handles()
+    expect(resize.title).toBe('調整大小：拖曳或用方向鍵')
+    await press(resize, 'ArrowRight')
+    await press(resize, 'ArrowUp')
+    expect(place()).toEqual([100, 100, 420, 280])
+    await press(resize, 'ArrowLeft', { shiftKey: true })
+    await press(resize, 'ArrowLeft', { shiftKey: true })
+    await press(resize, 'ArrowDown', { shiftKey: true })
+    expect(place()).toEqual([100, 100, 300, 350])
+  })
+
+  it('最大化時不能移動；draggable=false 沒有把手；打開時焦點不會停在把手上', async () => {
+    await mountModal({ mode: 'window', width: 400, height: 300, x: 100, y: 100 })
+    expect(document.activeElement).toBe(buttonTitled('縮小到口袋'))
+    buttonTitled('最大化').click()
+    await nextTick()
+    const [move] = handles()
+    expect((move as HTMLButtonElement).disabled).toBe(true)
+    expect(await press(move, 'ArrowRight')).toBe(false)
+    expectMaximized()
+    wrappers.splice(0).forEach((w) => w.unmount())
+
+    await mountModal({ mode: 'window', draggable: false, resizable: false })
+    expect(handles().map((el) => el.style.display)).toEqual(['none'])
   })
 })

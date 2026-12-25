@@ -184,7 +184,7 @@ describe('BoxPlotChart：事件與提示框', () => {
     expect(w.find('[role="tooltip"]').exists()).toBe(false)
   })
 
-  it('鍵盤：左右逐組、Home／End、Enter 點擊、Escape 關掉；aria-live 唸出統計', async () => {
+  it('鍵盤：左右逐組、上下看這一組的點、Home／End、Enter 點擊、Escape 關掉；aria-live 唸出統計', async () => {
     const w = await mountChart({ groups: ['A', 'B', 'C'] })
     const svg = w.find('svg')
     const key = (k: string) => svg.trigger('keydown', { key: k })
@@ -200,8 +200,15 @@ describe('BoxPlotChart：事件與提示框', () => {
     expect(w.find('[aria-live]').text()).toBe('C：沒有資料')
     await key('ArrowDown')
     await key('Home')
+    // 往上：離群值；再往上沒有了，停在原處
     await key('ArrowUp')
-    expect(lastEvent<BoxPlotGroupEvent>(w, 'group-hover').key).toBe('A')
+    expect(w.find('[aria-live]').text()).toContain('30')
+    await key('ArrowUp')
+    await key('Enter')
+    expect(lastEvent<BoxPlotPointEvent>(w, 'point-click').value).toBe(30)
+    expect(w.emitted('group-click')).toBeUndefined()
+    // 往下回到箱子
+    await key('ArrowDown')
     await key('Enter')
     expect(lastEvent<BoxPlotGroupEvent>(w, 'group-click').key).toBe('A')
     await key('Escape')

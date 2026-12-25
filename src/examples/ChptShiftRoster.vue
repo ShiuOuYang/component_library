@@ -25,7 +25,7 @@
       </span>
     </div>
 
-    <div ref="scroller" class="relative max-w-full overflow-x-auto rounded-md border border-stroke-light">
+    <div ref="scroller" v-uncover-focus class="relative max-w-full overflow-x-auto rounded-md border border-stroke-light">
       <table
         role="grid"
         :aria-label="props.label || t.shiftRoster.label"
@@ -130,7 +130,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import ChptSegmented from '@/components/library/ui/ChptSegmented.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import {
@@ -153,6 +153,7 @@ import {
 } from '@/examples/utils/shiftRoster'
 import { isTouch, useEdgeScroll, useTouchHold } from '@/components/library/shared/touchDrag'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
 
 /**
  * ChptShiftRoster（CHPT 主題） - 排班表
@@ -436,6 +437,20 @@ function moveFocus(r: number, c: number): void {
   focusCol.value = Math.max(0, Math.min(dates.value.length - 1, c))
   void nextTick(() => cellEls.get(`${focusRow.value},${focusCol.value}`)?.focus())
 }
+/** 正在用 Shift + 左右填的那一段：從 from 填到 at，填什麼 */
+let span: { row: number; from: number; at: number; code: string | null } | null = null
+/** 剛用鍵盤填的那一格：接著按 Shift + 右，填的是它，不是筆刷 */
+let typed: { row: number; col: number; code: string | null } | null = null
+function typeInto(row: number, col: number, code: string | null): void {
+  apply(row, col, code)
+  typed = { row, col, code }
+  span = null
+}
+// 換了筆刷：接下來填的是新的筆刷
+watch(brush, () => {
+  typed = null
+  span = null
+})
 function pickUp(row: number, col: number): void {
   grab.value = { row, col }
   announcement.value = t.value.shiftRoster.picked(props.people[row].name, shortDate(dates.value[col]))
@@ -444,7 +459,14 @@ function onCellKeydown(e: KeyboardEvent, ri: number, ci: number): void {
   const k = e.key
   if (k === 'ArrowRight' || k === 'ArrowLeft') {
     e.preventDefault()
-    moveFocus(ri, ci + (k === 'ArrowRight' ? 1 : -1))
+    const to = Math.max(0, Math.min(dates.value.length - 1, ci + (k === 'ArrowRight' ? 1 : -1)))
+    if (e.shiftKey && !props.readonly && mode.value === 'fill') {
+      // 跟按住滑鼠拖過去一樣，從開始按 Shift 的那一格填到這裡；中間停過、焦點沒動就接著填
+      const code = typed && typed.row === ri && typed.col === ci ? typed.code : brush.value
+      span = span && span.row === ri && span.at === ci ? { ...span, at: to } : { row: ri, from: ci, at: to, code }
+      applyRange(ri, span.from, to, span.code)
+    }
+    moveFocus(ri, to)
     return
   }
   if (k === 'ArrowDown' || k === 'ArrowUp') {
@@ -468,7 +490,7 @@ function onCellKeydown(e: KeyboardEvent, ri: number, ci: number): void {
   if (k === ' ' || k === 'Enter') {
     e.preventDefault()
     if (mode.value === 'fill') {
-      apply(ri, ci, brush.value)
+      typeInto(ri, ci, brush.value)
     } else if (!grab.value) {
       pickUp(ri, ci)
     } else {
@@ -479,14 +501,14 @@ function onCellKeydown(e: KeyboardEvent, ri: number, ci: number): void {
   }
   if (k === 'Delete' || k === 'Backspace') {
     e.preventDefault()
-    apply(ri, ci, null)
+    typeInto(ri, ci, null)
     return
   }
   // 班別快捷鍵：直接填入（兩種模式都可以）
   const s = k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey ? props.shifts.find((x) => keyOf(x) === k.toUpperCase()) : undefined
   if (s) {
     e.preventDefault()
-    apply(ri, ci, s.code)
+    typeInto(ri, ci, s.code)
   }
 }
 

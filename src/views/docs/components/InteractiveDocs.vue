@@ -1071,7 +1071,7 @@
           <strong>使用時機：</strong>設備預約、會議室、保養排程。週檢視看 7 天、日檢視可依<strong>資源</strong>（機台、會議室、人）分欄；時間重疊的事件自動並排。
           空白處拖曳建立（送出 <code>create</code>，由你決定要不要新增、要不要先開表單）、拖曳事件移動（可換天 / 換資源）、拉下緣調整長度，都會吸附到 15 分鐘；用手指時先按住一下再拖，直接滑是捲動，空白處點一下就建立。
           同一資源時間重疊標 ⚠。點週檢視的日期可跳到那天的日檢視。紅線是現在時間。
-          鍵盤：Tab 到事件後方向鍵上下移動、左右換天 / 換資源、Shift + 上下調整長度、Delete 刪除。
+          鍵盤：Tab 到事件後方向鍵上下移動、左右換天 / 換資源、Shift + 上下調整長度、Delete 刪除；Tab 到時間格會出現一格虛線框，方向鍵選時段、Enter 新增。
         </p>
         <p class="text-sm text-content-secondary mb-4">
           <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptScheduler } from '@/components/library'</code>

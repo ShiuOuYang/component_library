@@ -151,6 +151,24 @@ describe('ChptDefectAnnotator', () => {
     expect(document.activeElement).toBe(layer().element)
   })
 
+  it('鍵盤：Alt + 方向鍵改框的大小（Shift 加大），左上角不動；點沒有大小，一樣不會變成瀏覽器的上一頁', async () => {
+    const { model, markBtn } = mountIt({ modelValue: seed() })
+    const press = async (n: number, key: string, shiftKey = false) => {
+      const event = new KeyboardEvent('keydown', { key, altKey: true, shiftKey, bubbles: true, cancelable: true })
+      markBtn(n).element.dispatchEvent(event)
+      await nextTick()
+      return event.defaultPrevented
+    }
+    await press(2, 'ArrowRight')
+    await press(2, 'ArrowDown', true)
+    expect(model.value[1]).toMatchObject({ x: 0.1, y: 0.1, w: expect.closeTo(0.21), h: expect.closeTo(0.45) })
+    expect(await press(2, 'ArrowLeft', true)).toBe(true)
+    await press(2, 'ArrowUp')
+    expect(model.value[1]).toMatchObject({ x: 0.1, y: 0.1, w: expect.closeTo(0.16), h: expect.closeTo(0.44) })
+    expect(await press(1, 'ArrowLeft')).toBe(true)
+    expect(model.value[0]).toEqual(seed()[0])
+  })
+
   it('標註區按 Enter 在中央新增並聚焦；框模式新增中央的框；Escape 取消選取', async () => {
     const { model, layer, markBtn, comp, toolBtn } = mountIt()
     await layer().trigger('keydown', { key: 'Enter' })

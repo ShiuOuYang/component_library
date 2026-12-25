@@ -43,11 +43,14 @@
             :tabindex="focus.parent ? 0 : undefined"
             :aria-label="focus.parent ? i18n.sunburst.back(parentName) : undefined"
             :class="focus.parent ? 'cursor-pointer outline-none' : ''"
+            @focus="backFocus = isKeyboardFocus($event)"
+            @blur="backFocus = false"
             @click="up()"
             @keydown.enter.prevent="up()"
             @keydown.space.prevent="up()"
           >
             <circle :r="Math.max(0, layout.inner - 2)" :style="{ fill: chartTheme.surfaceMuted }" />
+            <circle v-if="backFocus && focus.parent" :r="Math.max(0, layout.inner - 5)" fill="none" stroke-width="2" :style="{ stroke: chartTheme.accent }" data-back-ring />
             <text text-anchor="middle" dy="-0.2em" font-size="12" font-weight="600" :style="{ fill: chartTheme.text }">{{ fit(focus.data.name, layout.inner * 1.7, 12) }}</text>
             <text text-anchor="middle" dy="1.1em" font-size="11" :style="{ fill: chartTheme.textMuted }">{{ valueText(focus.value ?? 0) }}</text>
             <text v-if="focus.parent" text-anchor="middle" dy="2.4em" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ i18n.sunburst.upShort }}</text>
@@ -314,6 +317,8 @@ const hoverKey = ref<string | null>(null)
 const focusKey = ref<string | null>(null)
 /** 用鍵盤停著的、從搜尋結果跳過來的：沒有滑過別的時顯示它的提示框 */
 const keyboardKey = ref<string | null>(null)
+/** 鍵盤停在中心的「回上層」 */
+const backFocus = ref(false)
 const activeKey = ref<string | null>(null)
 const hotKey = computed(() => hoverKey.value ?? keyboardKey.value)
 const hotPath = computed(() => {

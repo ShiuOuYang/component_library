@@ -31,7 +31,7 @@
       </div>
 
       <!-- 平準化箱 -->
-      <div class="relative overflow-x-auto rounded-lg border border-stroke-light">
+      <div v-uncover-focus class="relative overflow-x-auto rounded-lg border border-stroke-light">
         <table class="min-w-full border-collapse text-xs">
           <caption class="sr-only">{{ props.title || t.title }}</caption>
           <thead class="bg-surface-secondary text-content-secondary">
@@ -108,6 +108,7 @@ import { chartPalette } from '@/components/library/charts/chartTheme'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { levelSequence, mixDeviation, moveCard, slotCounts, slotPlan, type HeijunkaProduct } from '@/examples/utils/heijunka'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
 
 /**
  * ChptHeijunkaBox —— 平準化箱

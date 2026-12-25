@@ -307,6 +307,7 @@
         <p class="text-sm text-content-secondary mb-4">
           <strong>使用時機：</strong>通知、待辦、最近活動這類「一筆一行」的清單。給 <code>items</code>（title / description / extra / avatar）就有預設版面，
           也可以用插槽自己排；<code>hasMore</code> 接「載入更多」，加 <code>infinite</code> 捲到底自動載入。上萬筆請改用 ChptVirtualList。
+          用鍵盤按「載入更多」時，載完焦點停在第一筆新的上面，接著往下看，不用從頭找。
         </p>
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <ChptList :items="activities" header="最近活動" :has-more="activities.length < 9" :loading="listLoading" @load-more="loadActivities">

@@ -127,7 +127,7 @@ describe('插入 / 刪除列：別張表的參照跟著動', () => {
     api(w).switchSheet(0)
     await nextTick()
     await select(w, 1, 1)
-    await w.find('button[title="上方插入列"]').trigger('mousedown')
+    await w.find('button[title="上方插入列"]').trigger('click')
     await nextTick()
     await typeInCell(w, 1, 1, '999') // 新插入的空列放個值：Sheet2 不該把它算進去
 
@@ -143,7 +143,7 @@ describe('插入 / 刪除列：別張表的參照跟著動', () => {
     api(w).switchSheet(0)
     await nextTick()
     await select(w, 2, 1)
-    await w.find('button[title="刪除列"]').trigger('mousedown')
+    await w.find('button[title="刪除列"]').trigger('click')
     await nextTick()
 
     api(w).switchSheet(1)
@@ -159,7 +159,7 @@ describe('插入 / 刪除列：別張表的參照跟著動', () => {
     api(w).switchSheet(0)
     await nextTick()
     await select(w, 1, 1)
-    await w.find('button[title="上方插入列"]').trigger('mousedown')
+    await w.find('button[title="上方插入列"]').trigger('click')
     await nextTick()
 
     api(w).undo()

@@ -3,6 +3,7 @@
     <!-- 哨兵：捲過它就代表內容已經貼住 -->
     <div ref="sentinel" class="pointer-events-none h-px w-full" :style="{ marginBottom: '-1px' }" aria-hidden="true"></div>
     <div
+      v-uncover-focus
       class="chpt-affix sticky"
       :class="[props.zIndex, affixed && props.affixedClass ? props.affixedClass : '']"
       :style="{ top: `${props.offsetTop}px` }"
@@ -16,6 +17,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { scrollParentOf } from '../shared/scroll'
+import { vUncoverFocus } from '../shared/uncoverFocus'
 
 /**
  * ChptAffix（CHPT 主題） - 捲動時固定

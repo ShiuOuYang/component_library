@@ -66,6 +66,10 @@
 
 ### 新增
 
+- **`v-uncover-focus` 固定的表頭不蓋住焦點**：自己寫的頁面有固定住的表頭、首欄、頁首、底部按鈕列時加上。用鍵盤走到被它們蓋住的按鈕、輸入框，會捲到看得到的地方；用滑鼠、手指點的不會捲。
+  加在會捲的那一層（管裡面固定的），或固定的那一列上（管它自己）；`v-uncover-focus="false"` 不管。組件庫的表格、頁首、底部按鈕列都已經有了，見下方「變更」。用法與示範見〈主題與工具元件〉。
+- **`.focus-cover` 不會被內容蓋住的焦點框**：跟著 `tokensPlugin` 一起提供的 class。會捲的框、滿版的圖片，畫在裡面的焦點框會被內容蓋住；
+  在它後面接一個 `<span class="focus-cover" aria-hidden="true"></span>`，框就畫在最上面。寫法見 `docs/DESIGN_SYSTEM.md` 的「鍵盤與焦點」。
 - **`v-tap-guard` 連點兩下不按錯**：自己寫的按鈕按了之後，同一個位置會換成別的東西（刪除一筆後面的往上補、「上鎖」換成「解鎖」）時加上，戴手套多點的那一下不會按到剛換上來的。
   `v-tap-guard.text` 是同一顆按鈕換了字也算；`v-tap-guard="false"` 是本來就會一個接一個按的。頁面呼叫過 `useKeepFocus()` 的整頁都有了，不用再加。
 - **`AS_TYPED`／`useNumberKeyboard()`／`v-above-keyboard` 手機的螢幕鍵盤**：給自己寫的輸入框與對話框用。
@@ -1245,6 +1249,23 @@
 
 ### 變更
 
+- **只用鍵盤也做得完**（不方便用滑鼠的人、接了鍵盤的工作站），不用另外設定。以前這些只能用滑鼠或手指：
+  - `ChptModal` 視窗模式：Tab 到標題列的移動圖示、右下角的把手，用方向鍵移動、縮放（加 Shift 一次多一點）。
+  - `ChptScheduler`：Tab 到時間格會出現一格虛線框，方向鍵選時段、Enter 送出 `create`。
+  - `ChptCard`：有接 `click` 的卡片停得到，Enter 等同點擊。
+  - `ChptExcelEditor`：工具列的按鈕以前用鍵盤按了沒有反應。現在整條工具列按 Tab 只停一次，← → 選按鈕；表格裡用 Alt + Shift + 方向鍵調整欄寬、列高。
+  - `ChptImageCropper`：Alt + 方向鍵改裁切框的寬、高。`ChptDataTooltip` 固定顯示（`persistent`）時按 Esc 關閉。
+  - `GerberViewer`、`PcbLayout`：Tab 到圖上，＋ － 縮放、方向鍵移動、0 回到整張。
+  - `GanttChart`：不能編輯的圖也停得到任務，← → 看同一列的前後、↑ ↓ 換列，看得到提示框，Enter 等同點擊。有接 `row-click` 時列名也停得到。
+  - `UpSetChart` 左側的集合、`SankeyChart` 的連線、`ParallelCoordinatesChart` 的線、`BeeswarmChart` 的組名、`BoxPlotChart` 的離群值、`StackedAreaChart` 的一層：方向鍵逐一看，Enter 等同點擊。
+  - `GageRRChart`：六張圖都能用方向鍵逐一看，以前只有「依零件」那一張。
+  - `NetworkGraph`：Alt + 方向鍵搬動節點並釘住（加 Shift 一次多一點），Delete 放開；放大之後走到畫面外的節點，圖會跟著移過去。
+  - 範例元件（在 `src/examples`，已經複製到專案的要自己更新）：`ChptDefectAnnotator` 用 Alt + 方向鍵改標記的大小；`ChptShiftRoster` 用 Shift + ← → 一次填一段。
+- **`BoxPlotChart` 的 ↑ ↓ 改成看這一組的點**：以前跟 ← → 一樣是換組。
+- **焦點不會被固定的表頭、首欄、按鈕列蓋住**：用鍵盤走到它們底下時自動捲開，不用另外設定。
+  - 裡面有固定表頭、首欄的：`ChptTable`、`ChptFixedTable`、`ChptPivotTable`、`ChptVirtualList`、`ChptScheduler`、`ChptAuditTrail`、`ChptDiffViewer`、`ChptTextDiff`、`ChptStopwatch`、`ChptTimeStudy`、`ChptTrayMap`、`ChptImportWizard`、圖表的資料表，以及九個範例元件。
+  - 自己固定在頁面上的：`ChptAppShell` 的頁首、`ChptPageHeader`、`ChptAffix`、`ChptFormFooter`、`ChptBulkActionBar`。
+- **`ChptTooltip` 放不下時換到對面**：以前只推回視窗裡，會蓋住觸發它的按鈕，看不到也點不到。
 - **連點兩下時，第二下不會按到剛換上來的東西**（戴手套、手抖多點了一下），不用另外設定：
   - 刪掉一筆之後往上補的下一筆、「上鎖」換成的「解鎖」、剛好跳在手指底下的「確定」：放開後 0.3 秒內又按在同一個地方的不算，也不會勾選、不會跳出螢幕鍵盤。
   - 一直按同一顆（＋、－、下一頁）、很快地按旁邊的另一顆、一個接一個關掉標籤與分頁都照常。用滑鼠時，系統認定是連點兩下的才算；鍵盤、掃描槍、`element.click()` 不受影響。
@@ -1749,6 +1770,18 @@
 
 ### 修正
 
+- **用鍵盤離得開 `ChptPinInput`、`ChptExcelEditor`**：
+  - `ChptPinInput`：以前還沒填完時按 Tab，一直被送回第一個空格，走不到後面的欄位。現在整組只停一次，再按就到下一個欄位。
+  - `ChptExcelEditor`：以前 Tab 一直在格子之間移動，出不去。現在按 Esc 再按 Tab 就離開，走進表格就按 Tab 時會提示怎麼離開；一打開也不會把頁面上別的欄位的焦點搶走。
+- **`ChptExcelEditor` 的公式列、數值格式，用滑鼠點得到了**：以前點公式列沒有反應，數值格式的選單打不開。
+- **用鍵盤時，看得到焦點停在哪裡**：
+  - 焦點框被內容、固定的表頭蓋住：`ChptTable`、`ChptFixedTable`、`ChptVirtualList`、`ChptExcelEditor`、`ChptTextDiff`、`ChptImage`、`ChptChartFrame`、`FacetedChart`、`GanttChart`、`GerberViewer`、`PcbLayout`。
+  - 藍底的選中按鈕上畫藍色的框，看不出來：`ChptCalendar`、`ChptScheduler`、`ChptCronInput`、`ChptQueryBuilder`、`ChptCommentThread`、`ChptImageCropper`、`ProbabilityPlot`。
+  - 少一邊、被切掉：`ChptPagination`、`ChptFilter`、`ChptMarquee`、`PieChart` 的圖例。深色照片上的箭頭看不出來：`ChptCarousel`、`ChptImageViewer`。
+  - 沒有畫：`ChptTimeScrubber` 的播放位置、`SunburstChart` 中間的「回上層」、`ChptSelect` 多選、可搜尋的那一種；`ChptSplitter` 只有一條細線變色、`ChptJsonViewer` 只有底色變一點點，現在都看得清楚。
+  - 離開之後還留著，畫面上同時有兩個焦點框：`ChptFishbone`、`ChptOrgChart`。`ParallelCoordinatesChart` 用滑鼠拖過軸名稱之後，框也不會留在上面。
+- **`ChptList` 用鍵盤按「載入更多」**：載完焦點停在第一筆新的上面。以前跟著按鈕到最底下，新的都沒看到就略過了。
+- **`ChptModalDock` 的「還原」「關閉」念得出是哪一個視窗**；`ChptTabs` 沒有內容的面板，按 Tab 不會多停一次。
 - **`ChptTable`、`ChptExcelEditor` 就地編輯時，欄寬、列高不會跳**：以前點進去編輯，`ChptTable` 那一欄會變寬、整列變高，旁邊的內容跟著跑。
 - **`ChptModal` 視窗模式**：打開時標題列的上緣不會被切掉 2px；最大化時用畫面的四邊撐滿，手機的網址列露出來時最下面那一截也看得到，頁面有捲軸時不會蓋住視窗自己的捲軸。
 - **範例元件**（在 `src/examples`，已經複製到專案的要自己更新）：`ChptMeasurementSheet`、`ChptChecklist` 規格下限是負的項目，手機打得出負號；`ChptMeasurementSheet` 收中文鍵盤打的全形數字。
@@ -2050,6 +2083,8 @@
 
 ### 文件與工具
 
+- 〈主題與工具元件〉新增「固定的表頭不蓋住焦點」與可以比較的示範；最佳實踐的無障礙新增焦點框畫在哪裡、固定的表頭；`docs/DESIGN_SYSTEM.md` 新增「鍵盤與焦點」。
+- `tests/shared/keyOnlyRules.spec.ts` 檢查所有元件與範例：按鈕不能只聽按下、點得到的東西鍵盤也停得到、拿掉外框的要自己畫、記住焦點的離開時要清掉、會捲的框與藍底的按鈕不用看不見的畫法、有固定的表頭或按鈕列就要有 `v-uncover-focus`。
 - 〈主題與工具元件〉新增「連點兩下不按錯」與「手機的螢幕鍵盤」，各有一個可以用手機打開比較的示範；最佳實踐新增「在手機上打字、連點」，`docs/DESIGN_SYSTEM.md` 新增「螢幕鍵盤」與「連點兩下」。
 - `tests/shared/keyboardRules.spec.ts` 檢查所有元件與範例：打編號的輸入框不自動改字、按 Enter 要做事的有 `enterkeyhint`、只有正數的是數字鍵盤、有輸入框的浮層會讓到鍵盤上面、不用 `window.innerHeight` 算位置、輸入框的字級寫成 class。
 - `tests/shared/tapRules.spec.ts` 檢查：傳送到別處的浮層、按了會換成別的按鈕的元件，連點兩下的第二下不會按到剛換上來的。

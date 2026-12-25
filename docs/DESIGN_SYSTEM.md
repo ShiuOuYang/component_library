@@ -280,6 +280,46 @@ selection.transition().duration(duration.chartUpdate)
 - 呼叫 `useKeepFocus()` 的元件、`ChptButton` 已經有了。傳送到別處的浮層（`<Teleport>`）、沒有呼叫的，在最外層加 `v-tap-guard`。
 - 同一顆按鈕換字的（開始 → 停止）用 `v-tap-guard.text`；本來就會一個接一個按的（標籤的 ×）用 `v-tap-guard="false"`。
 
+## 鍵盤與焦點
+
+用鍵盤的人只靠焦點框知道自己停在哪裡：看不到，就等於不能用。以下由 `tests/shared/keyOnlyRules.spec.ts` 檢查。
+
+### 焦點框畫在哪裡
+
+| 情況 | 會怎樣 | 寫法 |
+|---|---|---|
+| 一般的按鈕、輸入框 | `outline-none` 拿掉了瀏覽器的框 | `focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus` |
+| 外層會切掉超出去的（`overflow-hidden`、可捲動） | 畫在外面的框少一邊 | 加 `focus-visible:ring-inset` |
+| 會捲的框、滿版的圖片 | 畫在裡面的框被內容、固定的表頭蓋住 | `.focus-cover` |
+| 實心底色的選中按鈕（分段、頁籤） | 藍底上的藍框看不到 | `SOLID_SELECTED`（`shared/toggleClasses.ts`），框改成白色、畫在裡面 |
+| 整張卡片、整列都能點 | `<div @click>` 停不到 | 裡面放一顆 `sr-only` 的按鈕，後面接 `.focus-cover` |
+
+```html
+<!-- .focus-cover：緊接在能停的東西後面，外層要有定位（relative）。前面的那一個有焦點時才出現 -->
+<div class="relative">
+  <div v-scroll-region="'工單列表'" class="overflow-auto focus:outline-none">…</div>
+  <span class="focus-cover" aria-hidden="true"></span>
+</div>
+
+<!-- 整張卡片都能點：按鈕的 click 會冒泡到外層，不要自己再呼叫一次 -->
+<article class="relative" @click="open(row)">
+  <button type="button" class="sr-only" :aria-label="row.name"></button>
+  <span class="focus-cover" aria-hidden="true"></span>
+  …
+</article>
+```
+
+### 固定的東西不蓋住焦點
+
+有 `sticky`、`fixed` 的表頭、首欄、頁首、底部按鈕列，加 `v-uncover-focus`（`shared/uncoverFocus.ts`）：加在會捲的那一層管裡面固定的，加在固定的那一列上管它自己。
+不要用 CSS 的 `scroll-padding`：焦點走到固定表頭裡面的按鈕時，瀏覽器以為它也要讓開，每按一次 Tab，頁面就自己往回捲一大段。
+
+### 拖曳、點圖形
+
+- 一整排、一整張圖的東西只佔一個 Tab 停靠點，方向鍵逐一看，Enter 等同點擊；停在哪一個要看得出來，也要念得出來（`aria-label`、`aria-live`）。
+- 拖曳做得到的，鍵盤也要做得到：方向鍵移動，加 Shift 一次多一點，Alt + 方向鍵改大小。
+- SVG 裡自己畫焦點框的，用 `isKeyboardFocus(event)` 判斷是不是鍵盤停過來的，`blur` 時清掉。
+
 ## 深色模式
 
 `darkMode: 'class'` —— 由 `useDarkMode()` 在 `<html>` 掛 `.dark`。

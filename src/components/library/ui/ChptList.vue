@@ -42,6 +42,8 @@
       <li
         v-for="(item, index) in props.items"
         :key="keyOf(item, index)"
+        :tabindex="index === landing ? -1 : undefined"
+        class="focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-stroke-focus"
         :class="[paddingClass, props.grid ? 'rounded-lg border border-stroke-light' : '']"
       >
         <slot :item="item" :index="index">
@@ -194,23 +196,39 @@ watch(hasError, (bad) => {
 })
 
 // ----- 按鈕載入後的焦點 -----
-// 按「載入更多」/「重試」後按鈕會換成「載入中」，焦點會掉到 body；載完把焦點放回底部按鈕，沒有按鈕時放到清單上
+// 按「載入更多」/「重試」後按鈕會換成「載入中」，焦點會掉到 body；載完停在第一筆新的，按 Tab 從這裡往後走。
+// 🔧 不放回底部按鈕：它被新的資料推到最底下，焦點跟過去畫面就一起捲到底，新的都沒看到就略過了
 const listRef = ref<HTMLElement | null>(null)
 const footerRef = ref<HTMLElement | null>(null)
-let restoreFocus = false
+/** 剛載入的第一筆是第幾筆；其他列不能聚焦，點文字時焦點才不會停在列上 */
+const landing = ref(-1)
+/** 按下去之前就有的 */
+let known: Set<string | number> | null = null
 function requestMore(): void {
-  restoreFocus = true
+  known = new Set(props.items.map(keyOf))
   emit('load-more')
 }
 watch(
   () => [props.loading, props.items.length, hasError.value] as const,
   ([loading]) => {
-    if (!restoreFocus || loading) return
-    void nextTick(() => {
-      if (props.loading) return
-      restoreFocus = false
+    if (!known || loading) return
+    void nextTick(async () => {
+      if (props.loading || !known) return
+      const before = known
+      known = null
+      // 等的時候已經去做別的事了，不把焦點搶回來；還停在按鈕上的（沒有給 loading）一樣要移
       const active = document.activeElement
-      if (active && active !== document.body && active.isConnected) return
+      if (active && active !== document.body && active.isConnected && !footerRef.value?.contains(active)) return
+      landing.value = props.items.findIndex((item, index) => !before.has(keyOf(item, index)))
+      await nextTick()
+      const row = listRef.value?.children[landing.value] as HTMLElement | undefined
+      if (row) {
+        // 只捲到剛好看得到那一筆（focus 自己捲會把它放到中間，用滑鼠的人畫面會跳）
+        row.focus({ preventScroll: true })
+        row.scrollIntoView?.({ block: 'nearest' })
+        return
+      }
+      // 沒有新的（又失敗了、已經到底）：回到底部按鈕，沒有按鈕就停在清單上
       const target = footerRef.value?.querySelector<HTMLElement>('button') ?? listRef.value
       target?.focus()
     })

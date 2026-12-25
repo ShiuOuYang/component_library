@@ -38,7 +38,21 @@
         </g>
 
         <!-- 集合列的底色與名稱、集合大小 -->
-        <g v-for="(s, r) in setList" :key="`s${s.name}`" class="cursor-pointer" :data-set="s.name" :data-filter="filterState(s.name) ?? undefined" @mouseenter="onSetEnter(r)" @click="onSetClick(s)">
+        <g
+          v-for="(s, r) in setList"
+          :key="`s${s.name}`"
+          :role="setClickable ? 'button' : undefined"
+          :tabindex="setClickable ? (r === setStop ? 0 : -1) : undefined"
+          :aria-label="setClickable ? setAria(s) : undefined"
+          class="cursor-pointer outline-none"
+          :data-set="s.name"
+          :data-filter="filterState(s.name) ?? undefined"
+          @mouseenter="onSetEnter(r)"
+          @focus="onSetFocus($event, r)"
+          @blur="onSetBlur"
+          @keydown="onSetKey($event, r)"
+          @click="onSetClick(s)"
+        >
           <rect :x="0" :y="rowY(r) - ROW / 2" :width="matrixX + cols.length * cellW" :height="ROW" :style="{ fill: r % 2 === 0 ? chartTheme.surfaceMuted : 'transparent', opacity: hoverSet === r ? 1 : 0.7 }" />
           <rect
             :x="SETBAR - setBarLen(s.size)"
@@ -60,6 +74,7 @@
           >
             {{ shortLabel(s.name) }}
           </text>
+          <rect v-if="kbSet === r" :x="1" :y="rowY(r) - ROW / 2 + 1" :width="matrixX - 3" :height="ROW - 2" rx="3" fill="none" :style="{ stroke: chartTheme.accent }" stroke-width="2" data-set-ring />
         </g>
 
         <!-- 每個組合：長條 + 矩陣的點 -->
@@ -109,6 +124,7 @@
         <g v-for="(s, r) in setList" :key="s.name" class="cursor-pointer" :data-pin-set="s.name" @mouseenter="onSetEnter(r)" @click="onSetClick(s)">
           <rect :x="SETBAR" :y="rowY(r) - ROW / 2" :width="matrixX - SETBAR" :height="ROW" :style="{ fill: r % 2 === 0 ? chartTheme.surfaceMuted : 'transparent', opacity: hoverSet === r ? 1 : 0.7 }" />
           <text :x="SETBAR + 8" :y="rowY(r)" dy="0.35em" font-size="12" :text-decoration="filterState(s.name) === 'exclude' ? 'line-through' : undefined" :style="nameStyle(s, r)">{{ shortLabel(s.name) }}</text>
+          <rect v-if="kbSet === r" :x="SETBAR + 1" :y="rowY(r) - ROW / 2 + 1" :width="matrixX - SETBAR - 3" :height="ROW - 2" rx="3" fill="none" :style="{ stroke: chartTheme.accent }" stroke-width="2" />
         </g>
       </ChartAxisPin>
 
@@ -149,7 +165,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, ref, watch } from 'vue'
 import * as d3 from 'd3'
 import ChartAxisPin from './ChartAxisPin.vue'
 import ChartHiddenTable from './ChartHiddenTable.vue'
@@ -493,6 +509,48 @@ function onKey(e: KeyboardEvent, i: number): void {
   e.preventDefault()
   focusIndex.value = next
   void nextTick(() => colEls.get(next!)?.focus())
+}
+
+// 集合列：有人聽 set-click 時才停得到（只是要篩選的話，上方已經有按鈕）
+const instance = getCurrentInstance()
+const setClickable = computed(() => !!instance?.vnode.props?.onSetClick)
+const setNames = computed(() => setList.value.map((s) => s.name))
+const setFocus = useItemCursor(() => setNames.value)
+const kbSet = useItemCursor(() => setNames.value)
+const setStop = computed(() => setFocus.value ?? 0)
+const setAria = (s: UpsetSet) => {
+  const name = props.filterable ? i18n.value.upset.filterChipAria(s.name, filterStateLabel(s.name)) : s.name
+  return i18n.value.chart.titled(name, `${i18n.value.upset.setSize} ${fmtCount(s.size)}, ${pct(s.size)}`)
+}
+function onSetFocus(e: FocusEvent, r: number): void {
+  setFocus.value = r
+  kbSet.value = isKeyboardFocus(e) ? r : null
+  onSetEnter(r)
+}
+function onSetBlur(): void {
+  kbSet.value = null
+  hoverSet.value = null
+}
+function onSetKey(e: KeyboardEvent, r: number): void {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault()
+    onSetClick(setList.value[r])
+    return
+  }
+  if (e.key === 'Escape') {
+    // 先收提示，再跟組合一樣取消選取、清除篩選
+    if (hoverSet.value === null) return onKey(e, r)
+    e.preventDefault()
+    hoverSet.value = null
+    return
+  }
+  const last = setList.value.length - 1
+  const to = { ArrowUp: r - 1, ArrowDown: r + 1, Home: 0, End: last }[e.key]
+  if (to === undefined) return
+  e.preventDefault()
+  setFocus.value = Math.max(0, Math.min(last, to))
+  const svg = (e.currentTarget as SVGElement).ownerSVGElement
+  void nextTick(() => svg?.querySelector<SVGElement>('[data-set][tabindex="0"]')?.focus())
 }
 
 defineExpose({

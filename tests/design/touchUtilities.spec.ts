@@ -14,6 +14,7 @@ const CLASSES = [
   ...['touch-target', 'touch-target-sm', 'touch-target-md', 'touch-target-lg', 'touch-target-y', 'touch-target-y-sm', 'touch-target-y-lg', 'touch-target-[28px]'],
   ...['relative', 'absolute', 'fixed', 'sticky', 'sr-only', 'sr-only-parent'],
   ...['opacity-0', 'opacity-100', 'hover:bg-accent', 'group-hover:opacity-100', 'no-hover:opacity-100', 'pointer-coarse:py-2', 'py-2', 'py-0.5'],
+  'focus-cover',
   ...['h-control-xs', 'min-w-control-xs', 'w-8', ...Object.keys(control).map((size) => `w-control-${size}`)],
 ]
 
@@ -105,5 +106,17 @@ describe('控制項的寬度', () => {
   it('w-control-* 跟高度同一組；原本只有 h- 與 min-w-，工具列的方形圖示鈕寫了 w-control-sm 卻沒有寬度', () => {
     for (const [size, g] of Object.entries(control)) expect(only(`.w-control-${size}`).body.width).toBe(g.height)
     expect(only('.w-8').body.width).toBe('2rem')
+  })
+})
+
+describe('焦點框畫在最上面', () => {
+  it('focus-cover：平常不佔位置，前面那個東西有鍵盤焦點時才出現；蓋得過固定的表頭，但不擋滑鼠', () => {
+    const { body } = only('.focus-cover')
+    expect(body).toMatchObject({ display: 'none', position: 'absolute', inset: '0', 'pointer-events': 'none' })
+    // 表格的固定表頭最高到 z-30
+    expect(Number(body['z-index'])).toBeGreaterThan(30)
+    // 畫在裡面，才不會被外層切掉
+    expect(body['outline-offset']).toBe('-2px')
+    expect(only(':focus-visible ~ .focus-cover').body).toEqual({ display: 'block' })
   })
 })

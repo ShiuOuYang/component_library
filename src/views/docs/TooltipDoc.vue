@@ -140,7 +140,7 @@ const contentSample = `<ChptTooltip theme="light" :show-arrow="false" max-width=
 // ---- API 資料（與元件 props/emits 對齊） ----
 const tooltipProps = [
   { name: 'content', type: 'string', def: "''", desc: '提示文字（無 #content 時顯示）' },
-  { name: 'placement', type: "'top'|'bottom'|'left'|'right'", def: "'top'", desc: '顯示位置' },
+  { name: 'placement', type: "'top'|'bottom'|'left'|'right'", def: "'top'", desc: '顯示位置。這一邊放不下時換到對面，還是放不下就換另外兩邊' },
   { name: 'theme', type: "'dark'|'light'|'info'|'warning'|'error'", def: "'dark'", desc: '主題配色' },
   { name: 'showArrow', type: 'boolean', def: 'true', desc: '是否顯示箭頭' },
   { name: 'maxWidth', type: 'string', def: "'max-w-xs'", desc: '最大寬度 Tailwind class' },

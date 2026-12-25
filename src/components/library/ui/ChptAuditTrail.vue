@@ -72,7 +72,7 @@
     </section>
 
     <!-- 時間軸 -->
-    <div class="relative overflow-auto" :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }" :tabindex="props.maxHeight ? 0 : undefined" :role="props.maxHeight ? 'region' : undefined" :aria-label="props.maxHeight ? props.title || t.auditTrail.title : undefined">
+    <div v-uncover-focus class="relative overflow-auto" :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }" :tabindex="props.maxHeight ? 0 : undefined" :role="props.maxHeight ? 'region' : undefined" :aria-label="props.maxHeight ? props.title || t.auditTrail.title : undefined">
       <p v-if="!filtered.length" class="px-3 py-6 text-center text-content-tertiary">{{ t.auditTrail.empty }}</p>
       <section v-for="day in days" :key="day.key" class="mb-3" :aria-labelledby="`${uid}-d${day.key}`">
         <h4 :id="`${uid}-d${day.key}`" class="sticky top-0 z-[1] mb-1 bg-surface-primary py-1 text-xs font-semibold text-content-secondary">{{ dayLabel(day) }}</h4>
@@ -151,6 +151,7 @@ import {
   type AuditEntry,
 } from '../shared/auditTrail'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vUncoverFocus } from '../shared/uncoverFocus'
 
 export interface ChptAuditTrailProps {
   /** 紀錄（順序不拘，元件依時間由新到舊排列） */

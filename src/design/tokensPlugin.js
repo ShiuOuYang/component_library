@@ -267,6 +267,26 @@ export default plugin(function ({ addBase, addComponents, addVariant, matchCompo
    */
   addComponents({ '.sr-only-parent': { position: 'relative' } })
 
+  /*
+   * focus-cover：焦點框畫在框的裡面（focus-visible:ring-inset）時，會被裡面有底色的格子、固定的表頭、圖片蓋住。
+   * 在那個框後面、同一層放一個 <span class="focus-cover" aria-hidden="true"></span>，焦點框就畫在最上面。
+   * 外層要有定位（relative），而且剛好包住那個框。裡圈多一條底色的細線，框跟內容同色時也分得出來
+   */
+  addComponents({
+    '.focus-cover': {
+      position: 'absolute',
+      inset: '0',
+      'z-index': '35',
+      display: 'none',
+      'pointer-events': 'none',
+      'border-radius': 'inherit',
+      outline: '2px solid rgb(var(--t-stroke-focus))',
+      'outline-offset': '-2px',
+      'box-shadow': 'inset 0 0 0 3px rgb(var(--t-surface-primary))',
+    },
+    ':focus-visible ~ .focus-cover': { display: 'block' },
+  })
+
   addBase({
     ':root': {
       ...buildCssVariables(),

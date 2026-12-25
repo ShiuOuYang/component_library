@@ -9,7 +9,7 @@
 
     <div
       ref="viewport"
-      class="relative min-w-0 flex-1 overflow-hidden"
+      class="relative -my-1 min-w-0 flex-1 overflow-hidden py-1"
       @pointerenter="hovered = true"
       @pointerleave="hovered = false"
       @focusin="focused = true"

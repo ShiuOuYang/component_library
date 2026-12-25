@@ -80,7 +80,7 @@
           type="button"
           :aria-pressed="arrayValue.includes(getOptionValue(option))"
           @click="toggleOption(getOptionValue(option))"
-          class="flex w-full items-center px-1 py-0.5 pointer-coarse:py-1.5 border border-stroke-light rounded text-left text-xs cursor-pointer hover:border-accent-subtle-border focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="flex w-full items-center px-1 py-0.5 pointer-coarse:py-1.5 border border-stroke-light rounded text-left text-xs cursor-pointer hover:border-accent-subtle-border focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
           :class="arrayValue.includes(getOptionValue(option)) ? 'border-stroke-focus bg-accent-subtle text-accent-on-subtle' : 'hover:bg-surface-secondary text-content-primary'"
         >
           <span class="w-2 h-2 rounded border mr-1 flex-shrink-0" :class="arrayValue.includes(getOptionValue(option)) ? 'bg-accent-solid border-stroke-focus' : 'border-stroke-default'" aria-hidden="true"></span>

@@ -24,7 +24,7 @@
       <button
         v-if="canPreview"
         type="button"
-        class="group relative block size-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+        class="group relative block size-full focus:outline-none"
         :class="roundedClass"
         :aria-label="props.alt ? t.image.previewWithAlt(props.alt) : t.image.preview"
         @click="openPreview"
@@ -58,6 +58,8 @@
         @load="status = 'loaded'"
         @error="status = 'error'"
       />
+      <!-- 焦點框畫在圖的上面 -->
+      <span v-if="canPreview" class="focus-cover" aria-hidden="true"></span>
     </template>
 
     <ChptImageViewer

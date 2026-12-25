@@ -56,6 +56,7 @@
     <!-- 表格：欄位多，外框可左右捲動（可用鍵盤捲） -->
     <div
       ref="scrollRef"
+      v-uncover-focus
       class="relative overflow-auto rounded-lg border border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
       :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }"
       tabindex="0"
@@ -350,6 +351,7 @@ import {
   type FmeaSortKey,
 } from '@/components/library/shared/fmea'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
 
 export interface ChptFmeaTableProps {
   /** FMEA 項目（v-model） */

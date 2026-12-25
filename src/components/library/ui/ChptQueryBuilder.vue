@@ -31,7 +31,7 @@
               :key="c"
               type="button"
               class="px-2.5 py-0.5 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus disabled:cursor-default aria-disabled:cursor-default pointer-coarse:py-1.5"
-              :class="(row.node as QbGroup).combinator === c ? 'bg-accent-solid text-white' : 'bg-surface-primary text-content-secondary hover:bg-surface-tertiary'"
+              :class="(row.node as QbGroup).combinator === c ? SOLID_SELECTED : 'bg-surface-primary text-content-secondary hover:bg-surface-tertiary'"
               :aria-pressed="(row.node as QbGroup).combinator === c"
               v-disabled="props.readonly"
               @click="update(row.node.id, { combinator: c })"
@@ -199,6 +199,7 @@ import {
   type QbRule,
 } from '../shared/queryBuilder'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { SOLID_SELECTED } from '../shared/toggleClasses'
 
 export interface ChptQueryBuilderProps {
   /** 可用的欄位 */

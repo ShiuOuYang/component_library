@@ -88,7 +88,7 @@
           :id="panelId(index)"
           role="tabpanel"
           :aria-labelledby="tabId(index)"
-          tabindex="0"
+          :tabindex="hasPanel(tab, index) ? 0 : undefined"
           class="chpt-tabs-panel focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         >
           <slot :name="`panel-${index}`" :tab="tab" :index="index">
@@ -103,7 +103,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, nextTick, ref, useId, useSlots, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptBadge from './ChptBadge.vue'
 import { vDisabled } from '../shared/disabled'
@@ -180,6 +180,7 @@ const emit = defineEmits<{
   (e: 'add'): void
 }>()
 
+const slots = useSlots()
 const i18n = useLocale()
 const t = computed(() => i18n.value.tabs)
 useKeepFocus()
@@ -224,6 +225,11 @@ function isActive(index: number): boolean {
 /** 頁籤是否停用：item 自身的 disabled 或 disabledTab() 任一成立 */
 function isDisabled(tab: ChptTabItem): boolean {
   return Boolean(tab.disabled) || Boolean(props.disabledTab?.(tab))
+}
+
+/** 內容寫在別的地方、只拿來當頁籤用時，面板是空的：不要讓 Tab 停在一個看不到的地方 */
+function hasPanel(tab: ChptTabItem, index: number): boolean {
+  return Boolean(tab.content || slots.panel || slots[`panel-${index}`])
 }
 
 function isClosable(tab: ChptTabItem): boolean {

@@ -1,5 +1,5 @@
 <template>
-  <div class="scheduler flex flex-col overflow-hidden rounded-lg border border-stroke-default bg-surface-primary text-sm">
+  <div class="scheduler flex flex-col overflow-hidden rounded-lg border border-stroke-default bg-surface-primary text-sm sr-only-parent">
     <!-- 工具列 -->
     <div class="flex flex-wrap items-center gap-2 border-b border-stroke-light px-3 py-2">
       <div class="inline-flex items-center gap-1">
@@ -18,7 +18,7 @@
           :key="v"
           type="button"
           class="whitespace-nowrap px-3 py-1 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
-          :class="curView === v ? 'bg-accent-solid text-white' : 'bg-surface-primary text-content-secondary hover:bg-surface-secondary'"
+          :class="curView === v ? SOLID_SELECTED : 'bg-surface-primary text-content-secondary hover:bg-surface-secondary'"
           :aria-pressed="curView === v"
           @click="setView(v)"
         >
@@ -28,8 +28,8 @@
     </div>
 
     <!-- 時間格 -->
-    <div ref="scrollEl" class="overflow-auto" :style="{ maxHeight: px(props.height) }">
-      <div class="grid" :style="{ gridTemplateColumns: `3.5rem repeat(${columns.length}, minmax(${props.minColumnWidth}px, 1fr))` }">
+    <div ref="scrollEl" v-uncover-focus class="overflow-auto" :style="{ maxHeight: px(props.height) }">
+      <div class="relative grid" :style="{ gridTemplateColumns: `3.5rem repeat(${columns.length}, minmax(${props.minColumnWidth}px, 1fr))` }">
         <!-- 表頭 -->
         <div class="sticky left-0 top-0 z-30 border-b border-r border-stroke-light bg-surface-primary" />
         <div
@@ -66,6 +66,24 @@
             </span>
           </div>
         </div>
+
+        <!--
+          用鍵盤選時段：平常看不見，Tab 停到時間格上才出現。
+          疊在格線上（絕對定位的格線項目以自己那一格為準，要寫明到哪一欄為止），換天、換資源時還是同一顆，焦點不會掉
+        -->
+        <button
+          v-if="canCreate"
+          ref="slotEl"
+          type="button"
+          class="pointer-events-none absolute inset-x-1 z-[6] flex scroll-mb-2 scroll-ml-16 scroll-mt-12 items-start overflow-hidden rounded-md border-2 border-dashed border-accent bg-accent-subtle px-1.5 py-0.5 text-left text-xs text-accent-on-subtle opacity-0 focus:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          :style="{ gridArea: `2 / ${slot.col + 2} / 3 / ${slot.col + 3}`, top: pct(slot.top), height: `max(${pct(slot.height)}, 18px)` }"
+          :aria-label="slot.label"
+          data-slot
+          @click="createAtSlot"
+          @keydown="onSlotKey"
+        >
+          {{ slot.text }}
+        </button>
 
         <!-- 欄 -->
         <div
@@ -138,6 +156,7 @@
         </div>
       </div>
     </div>
+    <span class="sr-only" aria-live="polite" data-slot-live>{{ slotLive }}</span>
     <p class="border-t border-stroke-light px-3 py-1.5 text-[11px] text-content-tertiary">{{ props.readonly ? t.scheduler.readonlyHint : t.scheduler.hint }}</p>
   </div>
 </template>
@@ -148,8 +167,9 @@
  * 週檢視 7 天、日檢視可依資源（機台、會議室、人）分欄；時間重疊的事件並排；
  * 空白處拖曳建立（emit create）、拖曳事件移動（可換天 / 換資源）、拉下緣調整長度；同一資源時間衝突標 ⚠。
  * 手指直接滑是捲動，按住一下再拖才是建立、移動；拖到邊緣會自己捲。
+ * 鍵盤：Tab 停到時間格上會出現一格虛線框，方向鍵選時段、Enter 一樣送出 create。
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useLocale } from '../shared/config'
 import {
   MIN_MS,
@@ -168,6 +188,8 @@ import {
 } from '../shared/scheduler'
 import { isTouch, useEdgeScroll, useTouchHold } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vUncoverFocus } from '../shared/uncoverFocus'
+import { SOLID_SELECTED } from '../shared/toggleClasses'
 
 export type SchedulerView = 'week' | 'day'
 
@@ -586,6 +608,94 @@ function onEventKey(e: KeyboardEvent, ev: SchedEvent, ci: number): void {
   commit(ev, next, kind)
   // 換欄後元素會重建：把焦點移回同一個事件
   void nextTick(() => eventEls[ev.id]?.focus())
+}
+
+// ---- 用鍵盤建立：時間格上一個可以移動的時段 ----
+const instance = getCurrentInstance()
+/** 有人聽 create 才需要（跟滑鼠拖曳一樣，元件自己不會新增） */
+const canCreate = computed(() => !props.readonly && !!instance?.vnode.props?.onCreate)
+const slotEl = useTemplateRef<HTMLElement>('slotEl')
+const slotLive = ref('')
+/** 移動過的位置：第幾欄、從可見時段開頭算起第幾分鐘、多長 */
+const slotAt = ref<{ col: number; at: number; length: number } | null>(null)
+const dayMinutes = computed(() => (props.dayEnd - props.dayStart) * 60)
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+/** 換週、換檢視後欄數可能變少：每次都收在範圍裡 */
+function fitSlot(s: { col: number; at: number; length: number }) {
+  const at = clamp(s.at, 0, Math.max(0, dayMinutes.value - props.snapMinutes))
+  return {
+    col: clamp(s.col, 0, columns.value.length - 1),
+    at,
+    length: clamp(s.length, props.snapMinutes, Math.max(props.snapMinutes, dayMinutes.value - at)),
+  }
+}
+const slot = computed(() => {
+  // 還沒移動過：今天那一欄（不在這週就第一欄）、一開始捲到的那個小時
+  const s = fitSlot(
+    slotAt.value ?? {
+      col: Math.max(0, columns.value.findIndex((c) => c.isToday)),
+      at: (props.initialHour - props.dayStart) * 60,
+      length: props.defaultDuration,
+    }
+  )
+  const col = columns.value[s.col]
+  const start = new Date(col.day).setHours(props.dayStart, s.at, 0, 0)
+  const end = start + s.length * MIN_MS
+  const text = `${t.value.scheduler.newEvent} ${timeRange(start, end)}`
+  return {
+    ...s,
+    start,
+    end,
+    resource: col.resource,
+    top: s.at / dayMinutes.value,
+    height: s.length / dayMinutes.value,
+    text,
+    // 看得到的文字放前面（WCAG 2.5.3），再補是哪一天、哪個資源
+    label: `${text}${t.value.scheduler.separator}${col.label}`,
+  }
+})
+function createAtSlot(): void {
+  const { start, end, resource } = slot.value
+  emit('create', resource === undefined ? { start, end } : { start, end, resource })
+}
+function onSlotKey(e: KeyboardEvent): void {
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  const { col, at, length } = slot.value
+  const next = { col, at, length }
+  const step = props.snapMinutes
+  switch (e.key) {
+    case 'ArrowUp':
+    case 'ArrowDown': {
+      const by = e.key === 'ArrowUp' ? -step : step
+      if (e.shiftKey) next.length += by
+      else next.at += by
+      break
+    }
+    case 'ArrowLeft':
+      next.col -= 1
+      break
+    case 'ArrowRight':
+      next.col += 1
+      break
+    case 'PageUp':
+      next.at -= 60
+      break
+    case 'PageDown':
+      next.at += 60
+      break
+    case 'Home':
+      next.at = 0
+      break
+    case 'End':
+      next.at = dayMinutes.value - length
+      break
+    default:
+      return
+  }
+  e.preventDefault()
+  slotAt.value = fitSlot(next)
+  slotLive.value = slot.value.label
+  void nextTick(() => slotEl.value?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }))
 }
 
 // ---- 捲動 ----

@@ -191,13 +191,14 @@ describe('GanttChart 編輯：拖曳移動', () => {
     expect(changes(w)[0]).toMatchObject({ type: 'move', start: local(10, 8), end: local(10, 8) })
   })
 
-  it('沒開 editable：不能拖曳、沒有把手、不能聚焦', async () => {
+  it('沒開 editable：不能拖曳、沒有把手；只有一個可以 Tab 到的，不是按鈕', async () => {
     const w = await mountGantt({ editable: false })
     await dragFrom(taskEl(w, 'b').element, 500, 2 * DAY_PX)
     expect(w.emitted('task-change')).toBeUndefined()
     expect(w.findAll('.gantt-handle')).toHaveLength(0)
     expect(taskEl(w, 'b').attributes('tabindex')).toBeUndefined()
-    expect(w.find('svg.gantt-plot').attributes('role')).toBe('img')
+    expect(w.findAll('.gantt-task[tabindex]').map((el) => el.attributes())).toMatchObject([{ 'data-key': 'a', role: 'img', tabindex: '0' }])
+    expect(w.find('svg.gantt-plot').attributes('role')).toBe('group')
   })
 
   it('只接受滑鼠左鍵', async () => {

@@ -105,7 +105,7 @@
               :aria-selected="selectedKey === n.id"
               :aria-label="nodeAria(n)"
               :tabindex="n.id === tabStop ? 0 : -1"
-              class="h-full w-full outline-none"
+              class="h-full w-full rounded-lg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus"
               :data-node="n.id"
               @click="select(n.id)"
               @keydown="onKey($event, n.id)"
@@ -114,10 +114,7 @@
               <slot name="node" :node="n.entry.node" :depth="n.entry.depth" :expanded="n.expanded" :selected="selectedKey === n.id" :match="matchSet.has(n.id)" :descendants="n.entry.descendants">
                 <div
                   class="flex h-full w-full cursor-pointer items-center gap-2 overflow-hidden rounded-lg border bg-surface-primary px-2.5 shadow-sm transition-shadow"
-                  :class="[
-                    selectedKey === n.id ? 'border-accent ring-2 ring-accent' : currentMatch === n.id ? 'border-warning ring-2 ring-warning' : matchSet.has(n.id) ? 'border-warning' : 'border-stroke-default hover:shadow-md',
-                    focusVisible === n.id ? 'outline outline-2 outline-offset-2 outline-stroke-focus' : '',
-                  ]"
+                  :class="selectedKey === n.id ? 'border-accent ring-2 ring-accent' : currentMatch === n.id ? 'border-warning ring-2 ring-warning' : matchSet.has(n.id) ? 'border-warning' : 'border-stroke-default hover:shadow-md'"
                   :style="{ borderTop: `4px solid ${n.entry.node.color ?? 'rgb(var(--t-stroke-light))'}` }"
                 >
                   <img v-if="n.entry.node.avatar" :src="n.entry.node.avatar" alt="" class="h-9 w-9 shrink-0 rounded-full object-cover" draggable="false" />
@@ -484,12 +481,9 @@ const tabStop = computed(() => {
   const id = tabStopId.value ?? selectedKey.value
   return id && layout.value.byId.has(id) ? id : (layout.value.nodes[0]?.id ?? null)
 })
-const focusVisible = ref<string | null>(null)
 const announcement = ref('')
 function onNodeFocus(id: string): void {
   tabStopId.value = id
-  const el = nodeEls.get(id)
-  focusVisible.value = el?.matches?.(':focus-visible') ? id : null
   ensureVisible(id)
 }
 const KEYMAP: Record<'vertical' | 'horizontal', Record<string, OrgDirection>> = {

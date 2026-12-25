@@ -49,7 +49,7 @@
       </div>
     </dl>
 
-    <div v-if="laps.length" v-scroll-region class="max-h-64 overflow-auto rounded-md border border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
+    <div v-if="laps.length" v-scroll-region v-uncover-focus class="max-h-64 overflow-auto rounded-md border border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
       <table class="w-full text-sm sr-only-parent" data-stopwatch-laps>
         <caption class="sr-only">{{ t.laps }}</caption>
         <thead class="sticky top-0 bg-surface-secondary text-left text-content-secondary">
@@ -95,6 +95,7 @@ import { useClipboard } from '../shared/useClipboard'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { formatStopwatch, lapStats } from '../shared/stopwatch'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vUncoverFocus } from '../shared/uncoverFocus'
 
 /**
  * ChptStopwatch（CHPT 主題） - 碼表／工時量測

@@ -732,6 +732,7 @@ const navSections = [
           { label: '報讀公告', code: 'useAnnouncer', id: 'use-announcer' },
           { label: '焦點不會不見', code: 'useKeepFocus / v-disabled', id: 'use-keep-focus' },
           { label: '連點兩下不按錯', code: 'v-tap-guard', id: 'tap-guard' },
+          { label: '固定的表頭不蓋住焦點', code: 'v-uncover-focus', id: 'uncover-focus' },
           { label: '打字不會被打斷', code: 'v-value / v-live / isImeKey', id: 'typing' },
           { label: '手機的螢幕鍵盤', code: 'AS_TYPED / useNumberKeyboard / v-above-keyboard', id: 'soft-keyboard' },
           { label: '全螢幕 / 螢幕常亮', code: 'ChptFullscreenToggle / useFullscreen', id: 'use-fullscreen' },

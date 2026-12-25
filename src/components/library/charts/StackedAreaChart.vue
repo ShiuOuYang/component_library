@@ -44,7 +44,7 @@
         :aria-label="ariaLabel"
         data-plot
         @keydown="onKeydown"
-        @blur="clearHover"
+        @blur="onBlur"
         @mouseleave="clearHover"
       >
         <!-- 軸與格線（流線圖不畫刻度：上下位置沒有意義） -->
@@ -121,7 +121,7 @@
             v-for="r in tooltipData.rows"
             :key="r.key"
             class="flex items-center gap-1.5 tabular-nums"
-            :class="r.key === selLayer?.key ? 'font-semibold text-content-primary' : 'text-content-secondary'"
+            :class="r.key === onLayer?.key ? 'font-semibold text-content-primary' : 'text-content-secondary'"
           >
             <span class="inline-block h-2 w-2 rounded-sm" :style="{ background: r.color }" />
             <span class="flex-1">{{ r.label }}</span>
@@ -220,7 +220,7 @@ import { MANY_DOTS, lineRows } from './utils/thin'
  * - mode：absolute 直接疊加看總量、percent 換成佔比看組成、stream 以中線上下對稱（流線圖）看各系列起伏
  * - 點圖例顯示 / 隱藏系列（v-model:hidden），隱藏後其餘系列重新疊、佔比重新計算
  * - 點一塊面積強調該系列（v-model:selected），圖下方寫出它的平均佔比與佔比最高的期
- * - 滑過顯示十字線與該期各系列的數值、佔比與合計；鍵盤 ← → 換期、↑ ↓ 換系列、Esc 依序關閉
+ * - 滑過顯示十字線與該期各系列的數值、佔比與合計；鍵盤 ← → 換期、↑ ↓ 換系列、Enter 等同點這個系列、Esc 依序關閉
  * - mode-switchable：標題列切換三種模式（v-model:mode）；rebaseable：把選取的系列移到最底層（v-model:base-series）
  * - range-selectable：拖曳（或 Shift + ← →）選一段期間（v-model:range），比較段內與其他期各系列的每期平均
  * - 附隱藏的完整資料表給螢幕閱讀器
@@ -416,6 +416,10 @@ const cur = computed(() => (active.value !== null && active.value < n.value ? ac
 const tooltipVisible = computed(() => cur.value !== null)
 const selLayer = computed<StackLayer | null>(() => (props.selected === null ? null : (stack.value.layers.find((l) => l.key === String(props.selected)) ?? null)))
 
+/** 用 ↑ ↓ 停在哪一個系列：沒綁 v-model:selected 時也看得出來，按 Enter 才知道會點到誰 */
+const keyAt = ref<string | null>(null)
+const onLayer = computed(() => selLayer.value ?? stack.value.layers.find((l) => l.key === keyAt.value) ?? null)
+
 const many = computed(() => n.value * stack.value.layers.length > MANY_DOTS)
 const layerViews = computed(() => {
   const px = stack.value.xs.map((_, i) => xOf(i))
@@ -430,8 +434,8 @@ const layerViews = computed(() => {
       .curve(curveFactory.value)
     // 只有一期時畫成一段窄條；期數比像素多很多時，只畫看得出差別的
     const d = n.value === 1 ? `M${px[0] - 6},${y0[0]}H${px[0] + 6}V${y1[0]}H${px[0] - 6}Z` : (area(lineRows(px, y0, y1)) ?? '')
-    const selected = selLayer.value?.key === layer.key
-    return { key: layer.key, layer, d, color: colorOf(layer.key), selected, dim: !!selLayer.value && !selected }
+    const selected = onLayer.value?.key === layer.key
+    return { key: layer.key, layer, d, color: colorOf(layer.key), selected, dim: !!onLayer.value && !selected }
   })
 })
 
@@ -567,6 +571,7 @@ function toggleHidden(key: string): void {
   if (next.has(key) && props.selected === key) setSelected(null)
 }
 function setSelected(k: string | null): void {
+  keyAt.value = null
   emit('update:selected', k)
   if (k === null) liveText.value = t.value.cleared
 }
@@ -607,20 +612,32 @@ function onKeydown(event: KeyboardEvent): void {
     event.preventDefault()
     const keys = stack.value.layers.map((l) => l.key)
     if (!keys.length) return
-    const ci = selLayer.value ? keys.indexOf(selLayer.value.key) : -1
+    const ci = onLayer.value ? keys.indexOf(onLayer.value.key) : -1
     // ↑ 往上一層（畫面上方）
     const ni = ci < 0 ? (k === 'ArrowUp' ? keys.length - 1 : 0) : (ci + (k === 'ArrowUp' ? 1 : -1) + keys.length) % keys.length
+    keyAt.value = keys[ni]
     emit('update:selected', keys[ni])
     liveText.value = `${seriesLabel(keys[ni])}${t.value.separator}${t.value.isSelected}`
+    return
+  }
+  if ((k === 'Enter' || k === ' ') && onLayer.value) {
+    // 等同點一下這個系列；選取由 ↑ ↓ 決定，按了不會取消
+    event.preventDefault()
+    emit('series-click', onLayer.value.key)
     return
   }
   if (k === 'Escape') {
     if (tooltipVisible.value) clearHover()
     else if (span.value) setRange(null)
     else if (selLayer.value) setSelected(null)
+    else if (keyAt.value !== null) keyAt.value = null
     else return
     event.preventDefault()
   }
+}
+function onBlur(): void {
+  clearHover()
+  keyAt.value = null
 }
 
 const ariaLabel = computed(() => {

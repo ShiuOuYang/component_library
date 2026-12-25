@@ -60,7 +60,8 @@ describe('ChptModal 焦點', () => {
     const btn = trigger()
     const w = await mountModal({ mode: 'window', backdropOpacity: 0.3 })
     expect(document.activeElement?.className).toBe('field')
-    ;(document.querySelector('.ok') as HTMLElement).focus()
+    // 最後一個是右下角改大小的把手
+    ;(document.querySelector('.cursor-se-resize') as HTMLElement).focus()
     expect(tab().defaultPrevented).toBe(true)
     await w.setProps({ modelValue: false })
     await flush()

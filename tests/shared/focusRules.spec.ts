@@ -41,6 +41,7 @@ const OWN: Record<string, string> = {
   ChptBulkActionBar: '整條不見時還給原本的那一列',
   ChptContextMenu: '選單關掉後焦點回到打開的地方',
   ChptDropdown: '選單關掉後焦點回到按鈕',
+  ChptCard: '整張卡片可以點時才有的按鈕：看外層有沒有接 click，不會按了之後不見',
   ChptJobCenter: '在 ChptPopover 裡，由它登記',
   ChptNotificationBell: '在 ChptPopover 裡，由它登記',
 }

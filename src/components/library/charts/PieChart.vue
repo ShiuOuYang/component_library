@@ -76,7 +76,7 @@
         <li v-for="(item, i) in legendItems" :key="item.key" :style="legendPos === 'bottom' ? { minWidth: `${legend.items[i]}px` } : undefined">
           <button
             type="button"
-            class="pie-legend-item focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
+            class="pie-legend-item focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus touch-target"
             :class="{ 'is-hidden': item.hidden, 'is-active': activeKey === item.key }"
             :aria-pressed="!item.hidden"
             :title="item.hidden ? i18n.chart.show(item.label) : i18n.chart.hide(item.label)"

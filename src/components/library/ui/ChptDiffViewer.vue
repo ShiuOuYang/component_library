@@ -39,6 +39,7 @@
     </div>
 
     <div
+      v-uncover-focus
       class="relative overflow-auto rounded-md border border-stroke-light"
       :style="props.maxHeight ? { maxHeight: `${props.maxHeight}px` } : undefined"
     >
@@ -144,6 +145,7 @@ import {
   type ToleranceMap,
 } from '../shared/paramDiff'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vUncoverFocus } from '../shared/uncoverFocus'
 
 /**
  * ChptDiffViewer（CHPT 主題） - 參數比對

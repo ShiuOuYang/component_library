@@ -118,13 +118,13 @@
 
       <!-- 縮放按鈕 -->
       <div class="absolute bottom-2 right-2 flex flex-col overflow-hidden rounded-md border border-stroke-default bg-surface-primary shadow-sm">
-        <button type="button" class="flex h-8 w-8 items-center justify-center text-content-secondary hover:bg-surface-tertiary" :aria-label="t.floorPlan.zoomIn" @click="zoomBy(1.4)">
+        <button type="button" class="flex h-8 w-8 items-center justify-center text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus" :aria-label="t.floorPlan.zoomIn" @click="zoomBy(1.4)">
           <span class="material-symbols-outlined text-lg" aria-hidden="true">add</span>
         </button>
-        <button type="button" class="flex h-8 w-8 items-center justify-center border-y border-stroke-light text-content-secondary hover:bg-surface-tertiary" :aria-label="t.floorPlan.zoomOut" @click="zoomBy(1 / 1.4)">
+        <button type="button" class="flex h-8 w-8 items-center justify-center border-y border-stroke-light text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus" :aria-label="t.floorPlan.zoomOut" @click="zoomBy(1 / 1.4)">
           <span class="material-symbols-outlined text-lg" aria-hidden="true">remove</span>
         </button>
-        <button type="button" class="flex h-8 w-8 items-center justify-center text-content-secondary hover:bg-surface-tertiary" :aria-label="t.floorPlan.fit" @click="fit">
+        <button type="button" class="flex h-8 w-8 items-center justify-center text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus" :aria-label="t.floorPlan.fit" @click="fit">
           <span class="material-symbols-outlined text-lg" aria-hidden="true">fit_screen</span>
         </button>
       </div>

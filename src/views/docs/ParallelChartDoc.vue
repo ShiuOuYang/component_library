@@ -78,8 +78,10 @@
           <ApiTable of="-" title="計算函式" :rows="fns" />
           <p class="text-sm text-content-secondary mt-4">
             <strong>注意：</strong>相鄰的兩條軸最好比較（線交叉成 X 表示負相關、平行表示正相關），把想比較的參數拖到隔壁。
-            軸太多（超過 8 條）時線會糊成一片，先挑重要的參數。鍵盤：Tab 到軸名稱，←→ 換位置、Delete 清除那條軸的框選；
-            框選也可以用 <code>v-model:brushes</code> 由表單輸入。
+            軸太多（超過 8 條）時線會糊成一片，先挑重要的參數。框選也可以用 <code>v-model:brushes</code> 由表單輸入。
+          </p>
+          <p class="text-sm text-content-secondary mt-2">
+            <strong>鍵盤：</strong>Tab 到圖上，↑ ↓ 照這條軸上的高低一條一條看（框選後只看符合的），← → 換一條軸、還是同一筆，Enter 等同點擊、Esc 放開。Tab 到軸名稱，← → 換位置、Delete 清除那條軸的框選。
           </p>
         </DocLazy>
       </section>
@@ -190,7 +192,7 @@ const events = [
   { name: 'update:order', params: '(order: string[])', desc: '軸換位置' },
   { name: 'update:reversed', params: '(keys: string[])', desc: '軸上下反轉（目前反轉的軸）' },
   { name: 'select', params: '(rows)', desc: '框選完成後符合條件的資料' },
-  { name: 'line-click', params: '(row)', desc: '點一條線（SVG 模式）' },
+  { name: 'line-click', params: '(row)', desc: '點一條線（SVG 模式），或鍵盤走到一條線後按 Enter' },
   { name: 'chart-resize', params: '({ width, height })', desc: 'autoResize 時尺寸改變' },
 ]
 const methods = [

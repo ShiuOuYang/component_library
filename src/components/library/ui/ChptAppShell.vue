@@ -15,6 +15,7 @@
     >{{ t.skip }}</a>
 
     <header
+      v-uncover-focus
       class="z-30 flex shrink-0 items-center gap-2 border-b border-stroke-light bg-surface-primary px-2 sm:px-3"
       :class="props.contained ? '' : 'sticky top-0'"
       :style="{ height: props.headerHeight }"
@@ -111,6 +112,7 @@ import { useOverlay } from '../shared/useOverlay'
 import { vAboveKeyboard } from '../shared/visibleArea'
 import { readStoredString, writeStoredString } from '../shared/safeStorage'
 import { useLocale } from '../shared/config'
+import { vUncoverFocus } from '../shared/uncoverFocus'
 
 /**
  * ChptAppShell（CHPT 主題） - 應用程式版面骨架

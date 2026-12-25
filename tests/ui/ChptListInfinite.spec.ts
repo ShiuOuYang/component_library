@@ -107,20 +107,30 @@ describe('ChptList 分頁補強', () => {
     expect(w.find('button').exists()).toBe(false)
   })
 
-  it('按「載入更多」載完後焦點回到底部按鈕；到底沒有按鈕時放到清單上', async () => {
+  it('按「載入更多」載完後焦點停在第一筆新的資料；沒有新資料就回到按鈕，連按鈕都沒有時放到清單上', async () => {
     const w = track(mount(ChptList, { props: { items, hasMore: true }, attachTo: document.body }))
     const btn = () => w.find('.border-t button')
     ;(btn().element as HTMLElement).focus()
     await btn().trigger('click')
     await w.setProps({ loading: true })
     expect(document.activeElement).toBe(document.body)
-    await w.setProps({ loading: false, items: [...items, { id: 3, title: 'WO-3' }] })
+    const three = [...items, { id: 3, title: 'WO-3' }]
+    await w.setProps({ loading: false, items: three })
+    await flush()
+    expect(document.activeElement!.textContent).toContain('WO-3')
+    expect(document.activeElement).toBe(w.findAll('li')[2].element)
+
+    // 沒有新資料（例如這一頁全部被篩掉）
+    ;(btn().element as HTMLElement).focus()
+    await btn().trigger('click')
+    await w.setProps({ loading: true })
+    await w.setProps({ loading: false })
     await flush()
     expect(document.activeElement).toBe(btn().element)
 
     await btn().trigger('click')
     await w.setProps({ loading: true })
-    await w.setProps({ loading: false, hasMore: false, items: [...items, { id: 3, title: 'WO-3' }, { id: 4, title: 'WO-4' }] })
+    await w.setProps({ loading: false, hasMore: false })
     await flush()
     expect(document.activeElement).toBe(w.find('ul').element)
   })

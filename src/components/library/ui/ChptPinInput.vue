@@ -30,6 +30,7 @@
           spellcheck="false"
           v-value="chars[i - 1] ?? ''"
           v-disabled="props.disabled"
+          :tabindex="i - 1 === tabStop ? 0 : -1"
           :aria-label="cellName(i)"
           :aria-invalid="invalid ? 'true' : undefined"
           :aria-required="i === 1 && required ? 'true' : undefined"
@@ -45,6 +46,7 @@
           ]"
           data-pin-cell
           @focus="onFocus(i - 1, $event)"
+          @blur="at = -1"
           @input="onInput(i - 1, $event)"
           @keydown="onKeydown(i - 1, $event)"
           @paste="onPaste(i - 1, $event)"
@@ -57,7 +59,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick } from 'vue'
+import { computed, inject, nextTick, ref } from 'vue'
 import { vDisabled } from '../shared/disabled'
 import { isImeKey, vValue } from '../shared/typing'
 import { useOwnValue } from '../shared/useOwnValue'
@@ -75,6 +77,7 @@ import { useKeepFocus } from '../shared/useKeepFocus'
  *   - Backspace：格子有字刪掉這個字；空格子刪前一個字並回到前一格
  *   - ← → 移動、Home / End 跳到頭尾
  *   - 只能從前往後填：點到後面的空格時焦點移到第一個空格，值不會有洞
+ *   - 整組只有一個 Tab 停靠點（第一個空格），再按一次 Tab 就到下一個欄位
  *   - 全部填滿時送出 complete
  *
  * type：numeric（只收數字，手機叫出數字鍵盤）或 alphanumeric（英數，自動轉大寫）。
@@ -139,6 +142,13 @@ function clean(text: string): string {
 const value = computed(() => clean(model.value ?? '').slice(0, props.length))
 const chars = computed(() => [...value.value])
 
+/** 第一個空格；全滿時最後一格 */
+const firstEmpty = computed(() => Math.min(value.value.length, props.length - 1))
+/** 有焦點的那一格，沒有是 -1 */
+const at = ref(-1)
+/** 🔧 每一格都停的話，停到後面的空格又被送回第一個空格：按 Tab 永遠出不去 */
+const tabStop = computed(() => (at.value < 0 ? firstEmpty.value : at.value))
+
 const cellName = (i: number) => {
   const name = i18n.value.pinInput.cell(i, props.length)
   return props.label ? `${props.label} ${name}` : name
@@ -176,11 +186,11 @@ function insertAt(index: number, text: string): void {
 
 function onFocus(index: number, event: FocusEvent): void {
   // 只能從前往後填：跳到第一個空格
-  const firstEmpty = Math.min(value.value.length, props.length - 1)
-  if (index > firstEmpty) {
-    focusCell(firstEmpty)
+  if (index > firstEmpty.value) {
+    focusCell(firstEmpty.value)
     return
   }
+  at.value = index
   ;(event.target as HTMLInputElement).select()
 }
 
@@ -233,7 +243,7 @@ function onKeydown(index: number, event: KeyboardEvent): void {
       break
     case 'End':
       event.preventDefault()
-      focusCell(Math.min(v.length, props.length - 1))
+      focusCell(firstEmpty.value)
       break
   }
 }
@@ -265,7 +275,7 @@ const gridColumns = computed(() => {
 
 /** 聚焦第一個空格（全滿時最後一格） */
 function focus(): void {
-  focusCell(Math.min(value.value.length, props.length - 1))
+  focusCell(firstEmpty.value)
 }
 function clear(): void {
   commit('', 0)

@@ -118,7 +118,7 @@ const CASES: Case[] = [
   { name: 'ChptNumpad', props: { label: '數量', modelValue: 4 }, start: () => focusAnd('[role=group][aria-label="數量"]', '9'), active: () => $('output')?.textContent?.trim() === '9' },
   { name: 'ChptInputTag', props: { label: '標籤', modelValue: ['A', 'B'] }, start: () => focusAnd('[data-host] input', 'Backspace'), active: () => !!$('li.ring-2') },
   { name: 'ChptTable', props: { columns: COLUMNS, data: ROWS }, start: () => focusAnd('button.cell-edit-trigger', 'Enter'), active: () => !!$('[data-cell-editor]') },
-  { name: 'ChptExcelEditor', props: { rowCount: 4, colCount: 3 }, start: () => focusAnd('[data-host] [tabindex="0"]', '7'), active: () => !!$('input.cell-editor') },
+  { name: 'ChptExcelEditor', props: { rowCount: 4, colCount: 3 }, start: () => focusAnd('[data-host] .excel-grid', '7'), active: () => !!$('input.cell-editor') },
   // 用鍵盤拿起來、還沒放下
   { name: 'ChptSortableList', props: { modelValue: [{ id: 'a', label: '甲' }, { id: 'b', label: '乙' }] }, start: () => focusAnd('[data-grip]', ' '), active: () => !!$('[data-grip][aria-pressed=true]') },
   {

@@ -80,19 +80,18 @@
             <svg
               :width="panelW"
               :height="props.panelHeight"
-              class="block outline-none"
-              :role="pk === 'byPart' ? 'slider' : 'img'"
-              :tabindex="pk === 'byPart' ? 0 : undefined"
+              class="block rounded outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+              role="slider"
+              tabindex="0"
               :aria-label="panelAria(pk)"
-              :aria-valuetext="pk === 'byPart' ? partText : undefined"
-              :aria-valuemin="pk === 'byPart' ? 1 : undefined"
-              :aria-valuemax="pk === 'byPart' ? res.parts.length : undefined"
-              :aria-valuenow="pk === 'byPart' ? kbPart + 1 : undefined"
-              :class="pk === 'byPart' ? 'focus-visible:ring-2 focus-visible:ring-stroke-focus rounded' : ''"
+              :aria-valuetext="markText(pk)"
+              aria-valuemin="1"
+              :aria-valuemax="marks[pk].length"
+              :aria-valuenow="markAt(pk) + 1"
               @mouseleave="onLeave"
-              @keydown="pk === 'byPart' ? onPartKey($event) : undefined"
-              @focus="pk === 'byPart' ? onPartFocus($event) : undefined"
-              @blur="pk === 'byPart' ? onLeave() : undefined"
+              @keydown="onPanelKey(pk, $event)"
+              @focus="onPanelFocus(pk, $event)"
+              @blur="onLeave"
             >
               <!-- y 軸 -->
               <g aria-hidden="true">
@@ -118,7 +117,7 @@
                     :height="Math.max(0, yOf(pk, 0) - yOf(pk, s.value(g)))"
                     :style="{ fill: s.color }"
                     :data-series="s.key"
-                    @mouseenter="onComp(g.source, s.key)"
+                    @mouseenter="pointAt(compMark(g.source, s.key))"
                   />
                   <text v-bind="nameAttrs(pk, gi)" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true"><title v-if="namesOf.components.full[gi]">{{ namesOf.components.full[gi] }}</title>{{ namesOf.components.texts[gi] }}</text>
                 </g>
@@ -144,7 +143,7 @@
                     :data-cell="`${c.part}|${op}`"
                     :data-pinned="pinnedPart === c.part && (pinnedOp === null || pinnedOp === op) ? '' : undefined"
                     class="cursor-pointer"
-                    @mouseenter="onCell(pk, c, true)"
+                    @mouseenter="pointAt(cellMark(pk, c))"
                     @click="clickCell(pk, c)"
                   />
                   <text v-bind="nameAttrs(pk, j)" font-size="10" :style="{ fill: chartTheme.textMuted }" aria-hidden="true"><title v-if="namesOf[pk].full[j]">{{ namesOf[pk].full[j] }}</title>{{ namesOf[pk].texts[j] }}</text>
@@ -155,7 +154,7 @@
               <g v-else-if="pk === 'byPart'">
                 <rect v-if="pinnedPart !== null" :x="partX(partIdx(pinnedPart)) - partStep / 2" :y="M.t" :width="partStep" :height="props.panelHeight - M.t - bOf(pk)" :style="{ fill: chartPalette.primary, opacity: 0.12 }" aria-hidden="true" data-pinned-band />
                 <rect v-if="activePart !== null && activePart !== pinnedPart" :x="partX(partIdx(activePart)) - partStep / 2" :y="M.t" :width="partStep" :height="props.panelHeight - M.t - bOf(pk)" :style="{ fill: chartTheme.accent, opacity: 0.08 }" aria-hidden="true" />
-                <g v-for="(pt, i) in res.parts" :key="pt" :data-part="pt" class="cursor-pointer" @mouseenter="onPart(pk, pt)" @click="clickPart(pt)">
+                <g v-for="(pt, i) in res.parts" :key="pt" :data-part="pt" class="cursor-pointer" @mouseenter="pointAt(partMark(pt))" @click="clickPart(pt)">
                   <rect :x="partX(i) - partStep / 2" :y="M.t" :width="partStep" :height="props.panelHeight - M.t - bOf(pk)" fill="transparent" />
                   <circle
                     v-for="(v, k) in partValues(pt)"
@@ -173,7 +172,7 @@
 
               <!-- ⑤ 依作業員：盒鬚 + 平均 -->
               <g v-else-if="pk === 'byOperator'">
-                <g v-for="(op, j) in res.operators" :key="op" :data-op-box="op" class="cursor-pointer" :style="{ opacity: dimOp(op) ? 0.3 : 1 }" @mouseenter="onOpBox(pk, op)" @click="setOp(pinnedOp === op ? null : op)">
+                <g v-for="(op, j) in res.operators" :key="op" :data-op-box="op" class="cursor-pointer" :style="{ opacity: dimOp(op) ? 0.3 : 1 }" @mouseenter="pointAt(opMark(op))" @click="clickOp(op)">
                   <rect :x="opX(j) - opStep / 2" :y="M.t" :width="opStep" :height="props.panelHeight - M.t - bOf(pk)" fill="transparent" />
                   <line :x1="opX(j)" :x2="opX(j)" :y1="yOf(pk, opStats[j].min)" :y2="yOf(pk, opStats[j].max)" :style="{ stroke: chartTheme.axis }" />
                   <rect
@@ -204,7 +203,7 @@
                     :style="{ fill: opColor(j), stroke: chartTheme.surface }"
                     class="cursor-pointer"
                     data-mean-dot
-                    @mouseenter="onCell(pk, cell(pt, op), false)"
+                    @mouseenter="pointAt(cellMark(pk, cell(pt, op)))"
                     @click="clickCell(pk, cell(pt, op))"
                   />
                 </g>
@@ -327,7 +326,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import * as d3 from 'd3'
 import { chartPalette, chartTheme } from './chartTheme'
 import { MIN_CHART_WIDTH, useAutoResize } from './composables/useAutoResize'
@@ -355,6 +354,7 @@ import { maxOf, minOf } from './utils/extent'
  * ⑥ 作業員 × 零件交互作用：線不平行代表某些人量某些零件特別有偏差
  *
  * 判定：%GRR < 10% 可接受、10～30% 視用途而定、> 30% 不可接受；ndc ≥ 5。
+ * 鍵盤：Tab 走到各張圖，←→ 逐一看（↑↓ 換作業員、看同一個零件）、Enter 等同點擊、Esc 清除標示。
  */
 
 export type GagePanel = 'components' | 'range' | 'mean' | 'byPart' | 'byOperator' | 'interaction'
@@ -626,12 +626,15 @@ const verdictIcon = computed(() => ({ acceptable: 'check_circle', marginal: 'err
 function panelAria(pk: GagePanel): string {
   const r = res.value!
   const s = t.value
-  if (pk === 'components') return s.labeled(s.panels.components, s.list(compGroups.value.map((g) => `${s.sources[g.source]} ${fmtPct(g.pctStudyVar)}`)))
-  if (pk === 'range') return s.labeled(s.panels.range, s.clauses([`R̄ ${fmt(r.rBar)}`, `UCL ${fmt(r.rLimits.ucl)}`, s.overUcl(r.cells.filter((c) => c.range > r.rLimits.ucl).length)]))
-  if (pk === 'mean') return s.labeled(s.panels.mean, s.outside(fmtPct(outsidePct.value)))
-  if (pk === 'byOperator') return s.labeled(s.panels.byOperator, s.list(r.operators.map((op) => `${op} ${fmt(r.operatorMeans.get(op)!)}`)))
-  if (pk === 'interaction') return s.labeled(s.panels.interaction, r.interactionP === null ? '' : `p = ${fmtP(r.interactionP)}`)
-  return s.clauses([s.panels.byPart, s.partHint])
+  if (pk === 'byPart') return s.clauses([s.panels.byPart, s.partHint])
+  const text = {
+    components: () => s.list(compGroups.value.map((g) => `${s.sources[g.source]} ${fmtPct(g.pctStudyVar)}`)),
+    range: () => s.clauses([`R̄ ${fmt(r.rBar)}`, `UCL ${fmt(r.rLimits.ucl)}`, s.overUcl(r.cells.filter((c) => c.range > r.rLimits.ucl).length)]),
+    mean: () => s.outside(fmtPct(outsidePct.value)),
+    byOperator: () => s.list(r.operators.map((op) => `${op} ${fmt(r.operatorMeans.get(op)!)}`)),
+    interaction: () => (r.interactionP === null ? '' : `p = ${fmtP(r.interactionP)}`),
+  }[pk]()
+  return s.labeled(s.panels[pk], s.clauses([text, s.keyHint]))
 }
 
 // ---- 互動 ----
@@ -671,7 +674,7 @@ function setPart(pt: string | null, from: GagePanel = 'byPart'): void {
   if (pinnedPart.value === null) detailUnder.value = from
   pinnedPart.value = pt
   emit('update:selectedPart', pt)
-  if (pt !== null && res.value) kbPart.value = Math.max(0, res.value.parts.indexOf(pt))
+  if (pt !== null && res.value) kbAt.byPart = Math.max(0, res.value.parts.indexOf(pt))
   announcement.value = pt === null ? t.value.cleared : t.value.clauses(partLines(pt))
 }
 function clearAll(): void {
@@ -682,7 +685,13 @@ function clickPart(pt: string): void {
   emit('part-click', pt)
   setPart(pinnedPart.value === pt ? null : pt)
 }
+function clickOp(op: string): void {
+  kbAt.byOperator = res.value!.operators.indexOf(op)
+  setOp(pinnedOp.value === op ? null : op)
+}
 function clickCell(pk: GagePanel, c: GageCell): void {
+  // 用滑鼠點過之後，方向鍵從這一點接著走
+  kbAt[pk] = res.value!.operators.indexOf(c.operator) * res.value!.parts.length + partIdx(c.part)
   emit('cell-click', c)
   const same = pinnedPart.value === c.part && pinnedOp.value === c.operator
   setPart(same ? null : c.part, pk)
@@ -727,8 +736,14 @@ interface GageTip {
   y: number
   lines: string[]
 }
-/** 指到的東西：記下怎麼算出說明（已經不在了是 null），資料更新時滑鼠沒動，數字也會換成新的 */
-const tipOf = shallowRef<{ panel: GagePanel; read: (r: GageResult) => GageTip | null } | null>(null)
+/** 圖上的一樣東西：記下怎麼算出說明（已經不在了是 null），資料更新時滑鼠沒動，數字也會換成新的 */
+interface GageMark {
+  panel: GagePanel
+  part?: string
+  read: (r: GageResult) => GageTip | null
+  click?: () => void
+}
+const tipOf = shallowRef<GageMark | null>(null)
 const tip = computed(() => {
   const at = tipOf.value && res.value && tipOf.value.read(res.value)
   return at && { panel: tipOf.value!.panel, style: tooltipPlacement(at.x, at.y, panelW.value, props.panelHeight), lines: at.lines }
@@ -737,7 +752,11 @@ function onLeave(): void {
   tipOf.value = null
   hoverPart.value = null
 }
-function onComp(source: GageComponent['source'], key: string): void {
+function pointAt(mark: GageMark): void {
+  hoverPart.value = mark.part ?? null
+  tipOf.value = mark
+}
+function compMark(source: GageComponent['source'], key: string): GageMark {
   const read = () => {
     const gi = compGroups.value.findIndex((g) => g.source === source)
     const si = compSeries.value.findIndex((s) => s.key === key)
@@ -746,76 +765,95 @@ function onComp(source: GageComponent['source'], key: string): void {
     const v = s.value(compGroups.value[gi])
     return { x: compX(gi, si) + compBarW.value / 2, y: yOf('components', v), lines: [t.value.sources[source], t.value.labeled(s.label, fmtPct(v))] }
   }
-  tipOf.value = { panel: 'components', read }
+  return { panel: 'components', read }
 }
-function onCell(panel: GagePanel, { part, operator }: GageCell, inline: boolean): void {
-  hoverPart.value = part
+function cellMark(panel: GagePanel, at: GageCell): GageMark {
+  const { part, operator } = at
   const read = ({ parts, operators }: GageResult) => {
     const s = t.value
     const c = cell(part, operator)
     if (!c) return null
-    const x = inline ? cellX(operators.indexOf(operator) * parts.length + partIdx(part)) : partX(partIdx(part))
+    const x = panel === 'interaction' ? partX(partIdx(part)) : cellX(operators.indexOf(operator) * parts.length + partIdx(part))
     const lines = [`${s.part} ${part} · ${s.operator} ${operator}`, s.clauses([`${s.mean} ${fmt(c.mean)}`, `${s.range} ${fmt(c.range)}`]), c.values.map(fmt).join(' / ')]
     return { x, y: yOf(panel, panel === 'range' ? c.range : c.mean), lines }
   }
-  tipOf.value = { panel, read }
+  return { panel, part, read, click: () => clickCell(panel, at) }
 }
 function partLines(pt: string): string[] {
   const s = t.value
   const vals = res.value!.cells.filter((c) => c.part === pt).flatMap((c) => c.values)
   return [`${s.part} ${pt}`, `${s.mean} ${fmt(res.value!.partMeans.get(pt)!)}`, s.between(fmt(minOf(vals)), fmt(maxOf(vals)))]
 }
-function onPart(panel: GagePanel, pt: string): void {
-  hoverPart.value = pt
-  tipOf.value = { panel, read: ({ partMeans }) => (partMeans.has(pt) ? { x: partX(partIdx(pt)), y: yOf(panel, partMeans.get(pt)!), lines: partLines(pt) } : null) }
+function partMark(pt: string): GageMark {
+  const read = ({ partMeans }: GageResult) => (partMeans.has(pt) ? { x: partX(partIdx(pt)), y: yOf('byPart', partMeans.get(pt)!), lines: partLines(pt) } : null)
+  return { panel: 'byPart', part: pt, read, click: () => clickPart(pt) }
 }
-function onOpBox(panel: GagePanel, op: string): void {
+function opMark(op: string): GageMark {
   const read = ({ operators, operatorMeans }: GageResult) => {
     const s = t.value
     const j = operators.indexOf(op)
     if (j < 0) return null
     const st = opStats.value[j]
     const lines = [`${s.operator} ${op}`, `${s.mean} ${fmt(operatorMeans.get(op)!)}`, `${s.median} ${fmt(st.median)}`, s.between(fmt(st.min), fmt(st.max))]
-    return { x: opX(j), y: yOf(panel, st.q3), lines }
+    return { x: opX(j), y: yOf('byOperator', st.q3), lines }
   }
-  tipOf.value = { panel, read }
+  return { panel: 'byOperator', read, click: () => clickOp(op) }
 }
 
-// ---- 鍵盤：依零件圖 ←→ 切換零件 ----
-const kbPart = ref(0)
+// ---- 鍵盤：在每張圖上 ←→ 逐一看，等同滑過；Enter 等同點擊 ----
 const announcement = ref('')
-const partText = computed(() => {
-  const pt = res.value?.parts[kbPart.value]
-  return pt === undefined ? '' : t.value.clauses(partLines(pt))
+/** 各圖上可以逐一看的東西，由左到右（作業員 × 零件的照作業員分段） */
+const marks = computed<Record<GagePanel, GageMark[]>>(() => {
+  const r = res.value
+  const cells = (pk: GagePanel) => (r?.operators ?? []).flatMap((op) => r!.parts.map((pt) => cellMark(pk, cell(pt, op))))
+  return {
+    components: r ? compGroups.value.flatMap((g) => compSeries.value.map((s) => compMark(g.source, s.key))) : [],
+    range: cells('range'),
+    mean: cells('mean'),
+    byPart: (r?.parts ?? []).map(partMark),
+    byOperator: (r?.operators ?? []).map(opMark),
+    interaction: cells('interaction'),
+  }
 })
-function selectPart(i: number): void {
-  const r = res.value!
-  kbPart.value = Math.max(0, Math.min(r.parts.length - 1, i))
-  const pt = r.parts[kbPart.value]
-  onPart('byPart', pt)
-  announcement.value = partText.value
+/** 各圖停在第幾個 */
+const kbAt = reactive<Record<GagePanel, number>>({ components: 0, range: 0, mean: 0, byPart: 0, byOperator: 0, interaction: 0 })
+/** 換成零件較少的資料時停在最後一個 */
+const markAt = (pk: GagePanel) => Math.max(0, Math.min(kbAt[pk], marks.value[pk].length - 1))
+const markText = (pk: GagePanel) => t.value.clauses(marks.value[pk][markAt(pk)]?.read(res.value!)?.lines ?? [])
+function goTo(pk: GagePanel, i: number): void {
+  kbAt[pk] = Math.max(0, Math.min(marks.value[pk].length - 1, i))
+  pointAt(marks.value[pk][kbAt[pk]])
+  announcement.value = markText(pk)
 }
-function onPartFocus(e: FocusEvent): void {
+function onPanelFocus(pk: GagePanel, e: FocusEvent): void {
   // 用滑鼠點的：提示框已經在點的位置
-  if (isKeyboardFocus(e)) selectPart(Math.min(kbPart.value, (res.value?.parts.length ?? 1) - 1))
+  if (isKeyboardFocus(e)) goTo(pk, markAt(pk))
 }
-function onPartKey(e: KeyboardEvent): void {
-  const n = res.value!.parts.length
+function onPanelKey(pk: GagePanel, e: KeyboardEvent): void {
+  const at = markAt(pk)
+  const n = marks.value[pk].length
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault()
-    clickPart(res.value!.parts[kbPart.value])
+    marks.value[pk][at].click?.()
     return
   }
   if (e.key === 'Escape') {
-    if (pinnedPart.value === null && pinnedOp.value === null) return
+    if (pinnedPart.value !== null || pinnedOp.value !== null) clearAll()
+    else if (tipOf.value) onLeave()
+    else return
     e.preventDefault()
-    clearAll()
     return
   }
-  const map: Record<string, number> = { ArrowRight: kbPart.value + 1, ArrowLeft: kbPart.value - 1, Home: 0, End: n - 1 }
+  const map: Record<string, number> = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: n - 1 }
+  // 作業員 × 零件的圖：↑↓ 看另一位作業員量的同一個零件，沒有下一位就停在原處
+  if (pk === 'range' || pk === 'mean' || pk === 'interaction') {
+    const parts = res.value!.parts.length
+    map.ArrowDown = at + parts < n ? at + parts : at
+    map.ArrowUp = at >= parts ? at - parts : at
+  }
   if (!(e.key in map)) return
   e.preventDefault()
-  selectPart(map[e.key])
+  goTo(pk, map[e.key])
 }
 
 defineExpose({

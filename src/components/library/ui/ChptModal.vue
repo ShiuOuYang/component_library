@@ -114,15 +114,21 @@
             @pointerdown="startDrag"
           >
             <div class="flex items-center gap-2">
-              <div
+              <!-- 整條標題列都可以拖；這一顆讓只用鍵盤的人也移得動 -->
+              <button
                 v-show="props.draggable"
-                class="text-content-tertiary hover:text-content-primary transition-colors"
+                v-disabled="!canDrag"
+                type="button"
+                class="-m-1 rounded p-1 text-content-tertiary transition-colors hover:text-content-primary"
+                :class="canDrag ? 'cursor-move' : 'cursor-default'"
                 :title="t.modal.drag"
+                data-window-handle
+                @keydown="onHandleKey($event, 'move')"
               >
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                   <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z"/>
                 </svg>
-              </div>
+              </button>
               <h3 :id="titleId" class="text-lg font-semibold" :class="headerTextColor">
                 <slot name="title">{{ title }}</slot>
               </h3>
@@ -181,15 +187,20 @@
             </div>
           </div>
 
-          <div
+          <!-- 用鍵盤停在上面時往內移一點：視窗的圓角會切掉外框 -->
+          <button
             v-if="props.resizable && !isMaximized && !isMinimized && mode === 'window'"
-            class="absolute bottom-0 right-0 flex w-4 h-4 items-end justify-end touch-none cursor-se-resize opacity-60 hover:opacity-100 transition-opacity pointer-coarse:h-8 pointer-coarse:w-8"
+            type="button"
+            class="absolute bottom-0 right-0 flex w-4 h-4 items-end justify-end rounded-sm touch-none cursor-se-resize opacity-60 hover:opacity-100 focus-visible:bottom-1.5 focus-visible:right-1.5 focus-visible:opacity-100 transition-opacity pointer-coarse:h-8 pointer-coarse:w-8"
+            :title="t.modal.resize"
+            data-window-handle
             @pointerdown="startResize"
+            @keydown="onHandleKey($event, 'resize')"
           >
             <svg class="w-4 h-4 text-content-tertiary rotate-45" fill="currentColor" viewBox="0 0 20 20">
               <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"/>
             </svg>
-          </div>
+          </button>
         </div>
       </div>
     </Transition>
@@ -205,6 +216,7 @@ import { useId, useTemplateRef } from 'vue'
 import { useModalManager, generateModalId } from '../shared/useModalManager'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
+import { vDisabled } from '../shared/disabled'
 import { vTapGuard } from '../shared/tapGuard'
 import { isTouch } from '../shared/touchDrag'
 import { isCramped, revealField, useVisibleArea, vAboveKeyboard } from '../shared/visibleArea'
@@ -525,12 +537,24 @@ function trackPointer(event: PointerEvent, cursor: string, next: (at: ModalState
 }
 function startDrag(event: PointerEvent): void {
   // 標題列上的按鈕、自己放在標題裡的輸入框照常操作
-  if (!canDrag.value || (event.target as Element).closest('button, a, input, select, textarea, [contenteditable]')) return
+  if (!canDrag.value || (event.target as Element).closest('button:not([data-window-handle]), a, input, select, textarea, [contenteditable]')) return
   trackPointer(event, 'move', (at, dx, dy) => ({ x: at.x + dx, y: at.y + dy }))
 }
 function startResize(event: PointerEvent): void {
   if (!props.resizable) return
   trackPointer(event, 'se-resize', (at, dx, dy) => ({ y: at.y, width: at.width + dx, height: at.height + dy }))
+}
+
+// ===== 只用鍵盤：停在標題列的把手上移動，停在右下角縮放 =====
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+function onHandleKey(event: KeyboardEvent, action: 'move' | 'resize'): void {
+  const dir = ARROWS[event.key]
+  if (!dir || event.altKey || event.ctrlKey || event.metaKey || (action === 'move' && !canDrag.value)) return
+  event.preventDefault()
+  // 按住 Shift 一次移多一點
+  const [dx, dy] = dir.map((d) => d * (event.shiftKey ? 100 : 20))
+  const [x, y, width, height] = [modalX.value, modalY.value, modalWidth.value, modalHeight.value]
+  place(action === 'move' ? { x: x + dx, y: y + dy, width, height } : { x, y, width: width + dx, height: height + dy })
 }
 
 // ===== 最小化 / 最大化 =====
