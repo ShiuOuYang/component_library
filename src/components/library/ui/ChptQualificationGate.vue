@@ -36,7 +36,7 @@
           </div>
           <div v-if="operator && detail(item)" class="text-xs" :class="item.status === 'ok' ? 'text-content-secondary' : statusColor(item)">{{ detail(item) }}</div>
         </div>
-        <div class="flex items-center gap-1" :title="t.level(item.level, item.needed)" data-qual-level>
+        <div class="flex items-center gap-1 sr-only-parent" :title="t.level(item.level, item.needed)" data-qual-level>
           <span class="sr-only">{{ t.level(item.level, item.needed) }}</span>
           <span
             v-for="n in maxLevel"

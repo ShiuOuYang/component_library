@@ -76,7 +76,7 @@
         </button>
       </div>
       <ol class="max-h-48 overflow-y-auto text-sm" :aria-label="t.scanInput.history">
-        <li v-for="item in history" :key="item.id" class="flex items-center gap-2 border-b border-stroke-light px-3 py-1.5 last:border-b-0">
+        <li v-for="item in history" :key="item.id" class="flex items-center gap-2 border-b border-stroke-light px-3 py-1.5 last:border-b-0 sr-only-parent">
           <ChptIcon :size="16" :color="ITEM_STYLE[item.status].color">{{ ITEM_STYLE[item.status].icon }}</ChptIcon>
           <span class="min-w-0 flex-1 truncate font-mono" :class="item.status === 'rejected' ? 'text-content-tertiary line-through' : 'text-content-primary'">{{ item.value || item.raw }}</span>
           <span class="sr-only">{{ statusText(item.status) }}</span>

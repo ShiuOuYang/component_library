@@ -1,5 +1,5 @@
 <template>
-  <div class="network-graph flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="network-graph flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <!-- 群組圖例：點一下隱藏 / 顯示 -->

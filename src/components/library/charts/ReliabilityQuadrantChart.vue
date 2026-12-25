@@ -1,12 +1,12 @@
 <template>
-  <div class="reliability-quadrant-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="reliability-quadrant-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <dl v-if="plotted.length" class="ml-auto flex flex-wrap gap-x-4 gap-y-1 text-xs" data-summary>
         <div class="flex gap-1"><dt class="text-content-secondary">{{ t.targetMtbf }}</dt><dd class="font-semibold tabular-nums text-content-primary">{{ hours(targets.mtbf) }}</dd></div>
         <div class="flex gap-1"><dt class="text-content-secondary">{{ t.targetMttr }}</dt><dd class="font-semibold tabular-nums text-content-primary">{{ hours(targets.mttr) }}</dd></div>
         <!-- 0 台也寫：拖曳界線時這一列才不會忽長忽短，把圖推上推下 -->
-        <div class="flex gap-1">
+        <div class="flex gap-1 sr-only-parent">
           <dt class="sr-only">{{ t.quadrants.critical }}</dt>
           <dd :class="counts.critical ? 'font-semibold text-danger' : 'text-content-secondary'" data-critical-count>{{ t.criticalCount(counts.critical) }}</dd>
         </div>

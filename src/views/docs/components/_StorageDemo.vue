@@ -13,7 +13,7 @@
           <span class="text-xs text-content-tertiary">{{ prefsStored ? '已記住你的設定' : '使用預設值（還沒存過）' }}</span>
         </div>
       </div>
-      <div role="group" aria-labelledby="storage-demo-draft-title" class="min-w-0 space-y-2 rounded-md bg-surface-primary p-3">
+      <div role="group" aria-labelledby="storage-demo-draft-title" class="min-w-0 space-y-2 rounded-md bg-surface-primary p-3 sr-only-parent">
         <h3 id="storage-demo-draft-title" class="text-sm font-semibold text-content-primary">交接備註草稿（sessionStorage，30 分鐘失效）</h3>
         <label for="storage-demo-draft" class="sr-only">交接備註草稿</label>
         <textarea

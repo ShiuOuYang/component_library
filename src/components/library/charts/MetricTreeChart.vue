@@ -1,5 +1,5 @@
 <template>
-  <div class="metric-tree-chart flex flex-col gap-2">
+  <div class="metric-tree-chart flex flex-col gap-2 sr-only-parent">
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       <h3 v-if="props.title" :id="`${uid}-title`" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <p v-if="worst" class="text-xs text-content-secondary" data-worst-summary>

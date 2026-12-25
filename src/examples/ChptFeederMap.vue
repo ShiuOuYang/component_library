@@ -1,5 +1,5 @@
 <template>
-  <div class="feeder-map flex flex-col gap-3">
+  <div class="feeder-map flex flex-col gap-3 sr-only-parent">
     <!-- 摘要 -->
     <div class="flex flex-wrap items-center gap-2 text-sm">
       <h3 v-if="props.title" class="text-base font-semibold text-content-primary">{{ props.title }}</h3>

@@ -1,5 +1,5 @@
 <template>
-  <div ref="rootRef" class="calendar-heatmap flex flex-col gap-2">
+  <div ref="rootRef" class="calendar-heatmap flex flex-col gap-2 sr-only-parent">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
     <div class="flex max-w-full">
       <!-- 星期標籤在捲動區外面：範圍很長、捲到最近的日子時仍看得到 -->

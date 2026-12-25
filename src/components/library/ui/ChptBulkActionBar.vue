@@ -52,7 +52,7 @@
     </div>
   </Transition>
   <!-- 不跟著列一起消失：取消選取時還要報讀「已取消選取」 -->
-  <span v-if="props.announce" class="sr-only" aria-live="polite" data-bulk-live>{{ announcement }}</span>
+  <span v-if="props.announce" class="sr-only fixed" aria-live="polite" data-bulk-live>{{ announcement }}</span>
 </template>
 
 <script setup lang="ts">

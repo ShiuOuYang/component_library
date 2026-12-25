@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-3 sm:flex-row sm:items-center" :role="props.ariaLabel ? 'group' : undefined" :aria-label="props.ariaLabel || undefined">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sr-only-parent" :role="props.ariaLabel ? 'group' : undefined" :aria-label="props.ariaLabel || undefined">
     <section
       v-for="side in sides"
       :key="side.key"

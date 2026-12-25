@@ -32,7 +32,7 @@
       <li
         v-for="(r, i) in recent"
         :key="i"
-        class="h-4 w-4 rounded-sm"
+        class="h-4 w-4 rounded-sm sr-only-parent"
         :class="r.ok ? 'bg-success' : 'bg-danger'"
         :title="recordTitle(r)"
         :data-ng-dot="r.ok ? 'ok' : 'ng'"

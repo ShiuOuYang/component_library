@@ -42,7 +42,7 @@
     </p>
 
     <div class="overflow-x-auto rounded-lg border border-stroke-light">
-      <table class="w-full text-sm" data-heat-table>
+      <table class="w-full text-sm sr-only-parent" data-heat-table>
         <caption class="sr-only">{{ t.table }}</caption>
         <thead class="bg-surface-secondary text-xs text-content-secondary">
           <tr>

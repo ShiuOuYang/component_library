@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-3">
+  <div class="flex flex-col gap-3 sr-only-parent">
     <!-- 進度與篩選 -->
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       <div class="min-w-[12rem] flex-1">
@@ -42,7 +42,7 @@
         >
           <div class="flex flex-wrap items-start gap-x-4 gap-y-2">
             <div class="min-w-[12rem] flex-1">
-              <div :id="`${domId(item.id)}-label`" class="font-medium text-content-primary">
+              <div :id="`${domId(item.id)}-label`" class="font-medium text-content-primary sr-only-parent">
                 <span class="mr-1 tabular-nums text-content-tertiary">{{ numberOf(item.id) }}.</span>{{ item.label }}<span
                   v-if="item.required !== false"
                   class="ml-0.5 text-danger"
@@ -186,7 +186,7 @@
             <!-- 還沒有照片時是小按鈕（不要每一項都一大塊）；有照片後是和縮圖一樣大的格子 -->
             <label
               v-if="!props.readonly && !props.disabled"
-              class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-dashed border-stroke-default px-2.5 text-xs text-content-secondary hover:bg-surface-tertiary focus-within:ring-2 focus-within:ring-stroke-focus"
+              class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-dashed border-stroke-default px-2.5 text-xs text-content-secondary hover:bg-surface-tertiary focus-within:ring-2 focus-within:ring-stroke-focus sr-only-parent"
               :class="model[item.id]?.photos?.length ? 'h-16' : 'h-8'"
             >
               <span class="material-symbols-outlined text-lg" aria-hidden="true">add_a_photo</span>

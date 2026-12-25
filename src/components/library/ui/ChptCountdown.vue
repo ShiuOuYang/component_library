@@ -1,5 +1,5 @@
 <template>
-  <span class="chpt-countdown inline-flex flex-col gap-0.5">
+  <span class="chpt-countdown inline-flex flex-col gap-0.5 sr-only-parent">
     <span v-if="props.title" class="text-sm text-content-secondary">{{ props.title }}</span>
     <!-- 每秒都在變的數字不放 live region（會一直打斷報讀）；改用 role="timer"，並在到期時報讀一次 -->
     <span

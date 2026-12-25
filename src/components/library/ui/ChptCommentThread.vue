@@ -1,5 +1,5 @@
 <template>
-  <div class="comment-thread flex flex-col gap-3 text-sm">
+  <div class="comment-thread flex flex-col gap-3 text-sm sr-only-parent">
     <div class="flex flex-wrap items-center gap-2">
       <h3 class="text-sm font-semibold text-content-primary">{{ props.title || t.comments.title(total) }}</h3>
       <div v-if="hasResolved" class="ml-auto inline-flex overflow-hidden rounded-md border border-stroke-default" role="group" :aria-label="t.comments.filter">

@@ -1,5 +1,5 @@
 <template>
-  <div ref="containerRef" class="diverging-bar-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div ref="containerRef" class="diverging-bar-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
 
     <!-- 圖例：滑過只亮那一級；點擊依那一級的比例排序，再點一次還原 -->

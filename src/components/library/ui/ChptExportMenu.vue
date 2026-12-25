@@ -1,5 +1,5 @@
 <template>
-  <span ref="root" class="inline-block" data-export-menu>
+  <span ref="root" class="inline-block sr-only-parent" data-export-menu>
     <ChptPopover v-model:open="open" :placement="props.placement" :title="t.title" width="17.5rem" :disabled="props.disabled">
       <ChptButton
         type="button"

@@ -1,5 +1,5 @@
 <template>
-  <div class="shift-handover flex flex-col gap-3 text-sm">
+  <div class="shift-handover flex flex-col gap-3 text-sm sr-only-parent">
     <!-- 班次 -->
     <div class="flex flex-wrap items-center gap-2">
       <h3 v-if="props.title" class="mr-2 text-base font-semibold text-content-primary">

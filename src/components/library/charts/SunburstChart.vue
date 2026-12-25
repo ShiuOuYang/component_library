@@ -1,5 +1,5 @@
 <template>
-  <div class="sunburst-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
+  <div class="sunburst-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <input

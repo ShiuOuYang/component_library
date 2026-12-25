@@ -10,7 +10,7 @@
     @update:model-value="setOpen"
   >
     <div class="space-y-4" data-shortcut-help>
-      <div v-if="showSearch">
+      <div class="sr-only-parent" v-if="showSearch">
         <label :for="searchId" class="sr-only">{{ t.search }}</label>
         <input
           :id="searchId"

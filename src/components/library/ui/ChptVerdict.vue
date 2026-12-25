@@ -7,7 +7,7 @@
     @animationend="flashing = false"
   >
     <p v-if="props.label" class="max-w-full truncate font-medium opacity-90" :class="SIZES[props.size].label" data-verdict-label>{{ props.label }}</p>
-    <div class="flex max-w-full items-center justify-center gap-[0.15em]" :class="SIZES[props.size].word">
+    <div class="flex max-w-full items-center justify-center gap-[0.15em] sr-only-parent" :class="SIZES[props.size].word">
       <ChptIcon
         v-if="props.icon && tone.icon"
         :size="SIZES[props.size].icon"

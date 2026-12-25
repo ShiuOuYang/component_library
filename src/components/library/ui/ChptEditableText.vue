@@ -6,7 +6,7 @@
       ref="display"
       type="button"
       v-disabled="props.disabled"
-      class="group inline-flex max-w-full items-start gap-1 rounded px-1 -mx-1 text-left font-[inherit] text-inherit transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus hover:bg-surface-tertiary disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:hover:bg-transparent aria-disabled:hover:bg-transparent touch-target-y-sm"
+      class="group inline-flex max-w-full items-start gap-1 rounded px-1 -mx-1 text-left font-[inherit] text-inherit transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus hover:bg-surface-tertiary disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:hover:bg-transparent aria-disabled:hover:bg-transparent touch-target-y-sm sr-only-parent"
       :class="isEmpty ? 'text-content-tertiary italic' : ''"
       data-editable-display
       @click="startEdit"

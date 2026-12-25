@@ -1,5 +1,5 @@
 <template>
-  <div class="ridgeline-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="ridgeline-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
     <div ref="containerRef" class="relative" :style="{ height: `${chartHeight}px` }">
       <p v-if="!series.groups.length" class="flex h-full items-center justify-center text-sm text-content-tertiary">{{ props.emptyText ?? i18n.ridgeline.empty }}</p>

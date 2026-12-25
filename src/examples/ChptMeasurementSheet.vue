@@ -1,5 +1,5 @@
 <template>
-  <div ref="rootRef" class="measurement-sheet flex flex-col gap-2 text-sm">
+  <div ref="rootRef" class="measurement-sheet flex flex-col gap-2 text-sm sr-only-parent">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <h3 v-if="props.title" class="text-base font-semibold text-content-primary">{{ props.title }}</h3>
       <span :class="[BADGE, VERDICT_CLASS[summary.verdict]]" data-verdict>{{ t.verdicts[summary.verdict] }}</span>

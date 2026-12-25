@@ -1,5 +1,5 @@
 <template>
-  <div class="label-designer flex flex-col gap-2">
+  <div class="label-designer flex flex-col gap-2 sr-only-parent">
     <!-- 工具列 -->
     <div class="flex flex-wrap items-center gap-1" role="toolbar" :aria-label="t.ld.toolbar">
       <template v-if="editable">
@@ -50,7 +50,7 @@
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fit_screen</span>
         </button>
         <span class="mx-1 h-5 w-px bg-stroke-light" aria-hidden="true" />
-        <button type="button" class="ld-btn" :class="previewing ? 'bg-accent-subtle text-accent-on-subtle' : ''" :aria-pressed="previewing" data-action="preview" @click="setPreview(!previewing)">
+        <button type="button" class="ld-btn sr-only-parent" :class="previewing ? 'bg-accent-subtle text-accent-on-subtle' : ''" :aria-pressed="previewing" data-action="preview" @click="setPreview(!previewing)">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
           <span class="sr-only sm:not-sr-only">{{ t.ld.preview }}</span>
         </button>

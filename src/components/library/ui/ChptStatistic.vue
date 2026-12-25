@@ -4,7 +4,7 @@
       <slot name="title">{{ props.title }}</slot>
     </div>
 
-    <div v-if="props.loading" class="flex flex-col gap-2 py-1" aria-busy="true" aria-live="polite">
+    <div v-if="props.loading" class="flex flex-col gap-2 py-1 sr-only-parent" aria-busy="true" aria-live="polite">
       <span class="block h-8 w-32 rounded bg-surface-tertiary animate-pulse"></span>
       <span class="sr-only">{{ t.loading }}</span>
     </div>
@@ -15,7 +15,7 @@
           <slot name="prefix">{{ props.prefix }}</slot>
         </span>
         <!-- animate：畫面上滾動的數字對螢幕閱讀器隱藏，另放一份最終值，才不會讀到中間值 -->
-        <span v-if="props.animate" class="font-semibold tabular-nums tracking-tight" :class="valueSize" data-statistic-value>
+        <span v-if="props.animate" class="font-semibold tabular-nums tracking-tight sr-only-parent" :class="valueSize" data-statistic-value>
           <span aria-hidden="true">{{ animatedText }}</span>
           <span class="sr-only">{{ formattedValue }}</span>
         </span>
@@ -28,7 +28,7 @@
       </div>
 
       <div v-if="hasDelta || props.description" class="flex items-center gap-2 text-xs">
-        <span v-if="hasDelta" class="inline-flex items-center gap-0.5 font-medium tabular-nums" :class="trendClass">
+        <span v-if="hasDelta" class="inline-flex items-center gap-0.5 font-medium tabular-nums sr-only-parent" :class="trendClass">
           <ChptIcon :size="14" :weight="500" color="current">{{ trendIcon }}</ChptIcon>
           <span aria-hidden="true">{{ formattedDelta }}</span>
           <!-- 顏色與箭頭之外也要有文字：色盲與螢幕閱讀器使用者才知道是升是降、是好是壞 -->

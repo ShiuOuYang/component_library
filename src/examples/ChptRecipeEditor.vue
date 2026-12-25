@@ -1,5 +1,5 @@
 <template>
-  <div class="recipe-editor flex flex-col gap-3 text-sm">
+  <div class="recipe-editor flex flex-col gap-3 text-sm sr-only-parent">
     <div class="flex flex-wrap items-center gap-2">
       <h3 v-if="props.title" class="mr-auto text-base font-semibold text-content-primary">{{ props.title }}</h3>
       <div class="flex flex-wrap items-center gap-2" :class="{ 'ml-auto': !props.title }" data-summary>
@@ -125,7 +125,7 @@
               </div>
 
               <!-- 標準值 -->
-              <div v-if="hasGolden" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs" :data-golden="golden(p).state">
+              <div v-if="hasGolden" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sr-only-parent" :data-golden="golden(p).state">
                 <template v-if="golden(p).state !== 'none'">
                   <span class="text-content-secondary">{{ t.recipe.golden }}</span>
                   <span class="tabular-nums text-content-primary">{{ withUnit(p, props.golden![p.key]) }}</span>

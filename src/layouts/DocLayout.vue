@@ -1,5 +1,5 @@
 ﻿<template>
-  <div class="flex h-screen bg-surface-secondary">
+  <div class="flex h-screen bg-surface-secondary sr-only-parent">
     <!--
       跳到主要內容（WCAG 2.4.1）：鍵盤使用者不必每頁都 Tab 過四十幾個側欄連結。
       內容區是自己捲動的 <main>，焦點要進到裡面方向鍵才捲得動 —— 所以 main 設 tabindex="-1" 當跳轉目標。
@@ -1210,6 +1210,11 @@ nav::-webkit-scrollbar { width: 6px; }
 nav::-webkit-scrollbar-track { background: rgb(var(--t-surface-tertiary)); }
 nav::-webkit-scrollbar-thumb { background: rgb(var(--t-stroke-default)); border-radius: 3px; }
 nav::-webkit-scrollbar-thumb:hover { background: rgb(var(--t-stroke-medium)); }
+
+/* 檔案路徑、長的識別字放不下一行時自己斷開，不把整頁撐寬 */
+main :deep(code) {
+  overflow-wrap: break-word;
+}
 
 main {
   scrollbar-width: thin;

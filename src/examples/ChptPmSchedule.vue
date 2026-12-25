@@ -1,5 +1,5 @@
 <template>
-  <div class="pm-schedule flex flex-col gap-3 text-sm">
+  <div class="pm-schedule flex flex-col gap-3 text-sm sr-only-parent">
     <div class="flex flex-wrap items-center gap-2">
       <h3 v-if="props.title" class="mr-auto text-base font-semibold text-content-primary">{{ props.title }}</h3>
       <div role="group" :aria-label="t.pm.viewLabel" class="inline-flex rounded-md border border-stroke-default p-0.5" :class="{ 'ml-auto': !props.title }">
@@ -176,7 +176,7 @@
                 :class="day.key === todayKey ? 'bg-accent-solid font-bold text-white' : day.inMonth ? 'text-content-primary' : 'text-content-tertiary'"
               >{{ day.date }}</span>
               <ul class="mt-0.5 flex flex-col gap-0.5">
-                <li v-for="(item, ii) in day.items" :key="ii" class="truncate rounded px-1 text-xs" :class="CHIP_CLASS[item.kind]" :title="`${item.plan.equipment} · ${item.plan.title}`" :data-item="item.kind">
+                <li v-for="(item, ii) in day.items" :key="ii" class="truncate rounded px-1 text-xs sr-only-parent" :class="CHIP_CLASS[item.kind]" :title="`${item.plan.equipment} · ${item.plan.title}`" :data-item="item.kind">
                   <span class="sr-only">{{ kindText(item.kind) }}: </span>{{ item.plan.title }}
                 </li>
               </ul>

@@ -68,7 +68,7 @@
             <span v-else class="text-base font-medium text-content-secondary">比 sm 還窄</span>
           </p>
           <ul class="mt-3 flex flex-wrap gap-2" aria-label="各斷點是否成立">
-            <li v-for="name in bpNames" :key="name">
+            <li class="sr-only-parent" v-for="name in bpNames" :key="name">
               <ChptTag :label="`${name} ≥ ${TAILWIND_BREAKPOINTS[name]}px`" :color="bp[name].value ? 'primary' : 'secondary'" size="sm" />
               <span class="sr-only">{{ bp[name].value ? '成立' : '不成立' }}</span>
             </li>

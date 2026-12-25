@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-2">
+  <div class="flex flex-col gap-2 sr-only-parent">
     <!-- 工具列：模式、筆刷（要填入的班別）、提醒摘要 -->
     <div v-if="!props.readonly" class="flex flex-wrap items-center gap-2">
       <ChptSegmented v-model="mode" :options="modeOptions" :aria-label="t.shiftRoster.mode" size="xs" />

@@ -136,7 +136,7 @@
       </div>
     </template>
   </ChptPopover>
-  <span v-if="props.announce" class="sr-only" aria-live="polite" data-job-live>{{ announcement }}</span>
+  <span v-if="props.announce" class="sr-only fixed" aria-live="polite" data-job-live>{{ announcement }}</span>
 </template>
 
 <script setup lang="ts">

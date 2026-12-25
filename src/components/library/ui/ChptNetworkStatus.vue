@@ -37,8 +37,8 @@
     </div>
   </Transition>
   <!-- 報讀區不跟著橫幅出現 / 消失：斷線插話（assertive），恢復與重新檢查結果禮貌報讀 -->
-  <span class="sr-only" aria-live="assertive" data-network-live-alert>{{ alertText }}</span>
-  <span class="sr-only" aria-live="polite" data-network-live>{{ politeText }}</span>
+  <span class="sr-only fixed" aria-live="assertive" data-network-live-alert>{{ alertText }}</span>
+  <span class="sr-only fixed" aria-live="polite" data-network-live>{{ politeText }}</span>
 </template>
 
 <script setup lang="ts">

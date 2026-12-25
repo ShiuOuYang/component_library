@@ -1,5 +1,5 @@
 <template>
-  <div class="json-viewer flex flex-col gap-2 text-sm">
+  <div class="json-viewer flex flex-col gap-2 text-sm sr-only-parent">
     <!-- 工具列 -->
     <div v-if="props.toolbar" class="flex flex-wrap items-center gap-2">
       <h3 v-if="props.title" class="text-base font-semibold text-content-primary">{{ props.title }}</h3>

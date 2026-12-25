@@ -24,7 +24,7 @@
     </div>
 
     <div class="overflow-x-auto rounded-lg border border-stroke-light bg-surface-primary" data-study-table-wrap>
-      <table class="w-full min-w-max text-sm">
+      <table class="w-full min-w-max text-sm sr-only-parent">
         <caption class="sr-only">{{ t.tableCaption }}</caption>
         <thead>
           <tr class="border-b border-stroke-light text-xs text-content-secondary">

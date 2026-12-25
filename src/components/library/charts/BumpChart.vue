@@ -1,5 +1,5 @@
 <template>
-  <div class="bump-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="bump-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
     <!-- 比較兩期：選起訖期，右側變化改成這兩期之間，下方列出進步、退步最多的 -->
     <div v-if="props.comparable && rows.length && props.periods.length > 1" class="flex flex-wrap items-center gap-1.5 text-xs text-content-secondary pointer-coarse:gap-y-2" :data-export-ignore="compareLocal ? undefined : ''" data-compare-bar>

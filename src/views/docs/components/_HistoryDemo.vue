@@ -12,7 +12,7 @@
       <div class="min-w-0">
         <h3 class="mb-2 text-sm font-semibold text-content-primary">SMT-1 線站別</h3>
         <ol class="space-y-2" aria-label="站別">
-          <li v-for="(s, i) in line.stations" :key="s.id" class="flex flex-wrap items-center gap-2 rounded-md bg-surface-primary p-2" data-history-station>
+          <li v-for="(s, i) in line.stations" :key="s.id" class="flex flex-wrap items-center gap-2 rounded-md bg-surface-primary p-2 sr-only-parent" data-history-station>
             <span class="w-6 text-center text-sm tabular-nums text-content-tertiary">{{ i + 1 }}</span>
             <label :for="`hist-st-${s.id}`" class="sr-only">第 {{ i + 1 }} 站名稱</label>
             <input

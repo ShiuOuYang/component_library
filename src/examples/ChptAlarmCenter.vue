@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-2">
+  <div class="flex flex-col gap-2 sr-only-parent">
     <!-- 摘要：各嚴重度「未確認」數量（也是篩選）、靜音、全部確認 -->
     <div class="flex flex-wrap items-center gap-1.5">
       <div class="flex flex-wrap gap-1.5" role="group" :aria-label="t.alarm.filterLabel">

@@ -49,7 +49,7 @@
     </dl>
 
     <div v-if="laps.length" v-scroll-region class="max-h-64 overflow-auto rounded-md border border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
-      <table class="w-full text-sm" data-stopwatch-laps>
+      <table class="w-full text-sm sr-only-parent" data-stopwatch-laps>
         <caption class="sr-only">{{ t.laps }}</caption>
         <thead class="sticky top-0 bg-surface-secondary text-left text-content-secondary">
           <tr>

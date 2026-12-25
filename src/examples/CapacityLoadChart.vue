@@ -1,5 +1,5 @@
 <template>
-  <div class="capacity-load-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="capacity-load-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <div v-if="centers.length > 1" class="inline-flex flex-wrap overflow-hidden rounded-md border border-stroke-default" role="group" :aria-label="t.workCenter">
@@ -12,7 +12,7 @@
           <dt class="text-content-secondary">{{ t.peak }}</dt>
           <dd class="font-semibold tabular-nums" :style="{ color: summary.peak !== null && summary.peak > 1 ? chartTheme.danger : chartTheme.text }" data-peak>{{ summary.peak === null ? '—' : pct(summary.peak) }}</dd>
         </div>
-        <div v-if="summary.overloadedPeriods" class="flex gap-1">
+        <div v-if="summary.overloadedPeriods" class="flex gap-1 sr-only-parent">
           <dt class="sr-only">{{ t.overload }}</dt>
           <dd class="font-semibold" :style="{ color: chartTheme.danger }" data-overloaded>{{ t.overloadedPeriods(summary.overloadedPeriods) }}</dd>
         </div>

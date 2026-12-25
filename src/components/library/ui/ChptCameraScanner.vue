@@ -1,5 +1,5 @@
 <template>
-  <div class="chpt-camera-scanner flex flex-col gap-2" role="region" :aria-label="t.cameraScanner.title">
+  <div class="chpt-camera-scanner flex flex-col gap-2 sr-only-parent" role="region" :aria-label="t.cameraScanner.title">
     <div
       class="relative max-w-full overflow-hidden rounded-lg bg-black"
       :style="{ aspectRatio: props.aspectRatio, width: props.width ? `${props.width}px` : '100%' }"

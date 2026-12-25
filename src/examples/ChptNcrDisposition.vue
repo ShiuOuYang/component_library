@@ -1,5 +1,5 @@
 <template>
-  <section class="ncr-disposition flex flex-col gap-3 text-sm" :aria-labelledby="`${uid}-title`">
+  <section class="ncr-disposition flex flex-col gap-3 text-sm sr-only-parent" :aria-labelledby="`${uid}-title`">
     <!-- 單頭 -->
     <div class="flex flex-wrap items-start gap-x-4 gap-y-2">
       <h3 :id="`${uid}-title`" class="text-base font-semibold text-content-primary">{{ props.title || t.title }} <span class="tabular-nums">{{ props.ncr.no }}</span></h3>

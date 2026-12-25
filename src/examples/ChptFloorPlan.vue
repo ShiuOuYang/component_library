@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-2">
+  <div class="flex flex-col gap-2 sr-only-parent">
     <div
       ref="frame"
       class="relative overflow-hidden rounded-md border border-stroke-light bg-surface-secondary"

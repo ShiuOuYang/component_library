@@ -1,5 +1,5 @@
 <template>
-  <div class="chpt-form-list flex flex-col gap-2" role="group" :aria-label="props.label || undefined">
+  <div class="chpt-form-list flex flex-col gap-2 sr-only-parent" role="group" :aria-label="props.label || undefined">
     <div v-if="props.label || $slots.header" class="flex items-center justify-between">
       <slot name="header" :count="items.length">
         <span class="text-sm font-medium text-content-primary">{{ props.label }}</span>

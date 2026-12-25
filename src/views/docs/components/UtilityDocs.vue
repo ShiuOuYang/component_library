@@ -761,7 +761,7 @@
             </div>
           </template>
           <div class="overflow-x-auto rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus" tabindex="0" role="region" aria-label="出貨明細">
-            <table class="w-full min-w-[32rem] text-sm">
+            <table class="w-full min-w-[32rem] text-sm sr-only-parent">
               <caption class="sr-only">2026/12/06 出貨明細</caption>
               <thead>
                 <tr class="border-b border-stroke-default text-left text-content-secondary">

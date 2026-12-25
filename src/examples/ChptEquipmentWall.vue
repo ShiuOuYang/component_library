@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-3">
+  <div class="flex flex-col gap-3 sr-only-parent">
     <!-- 工具列：各狀態數量（也是篩選）、搜尋、平均稼動率 -->
     <div v-if="props.showToolbar" class="flex flex-wrap items-center gap-2">
       <div class="flex flex-wrap gap-1.5" role="group" :aria-label="t.equipment.filterLabel">

@@ -155,6 +155,7 @@
             <p class="mb-2 text-xs text-content-secondary">每週不良率（%，越低越好）</p>
             <SparklineChart
               v-model:selected="sparkPicked"
+              class="max-w-xs"
               :data="sparkWeeks"
               value-field="rate"
               label-field="week"
@@ -163,7 +164,7 @@
               :selectable="true"
               :keyboard="true"
               :show-min-max="true"
-              :width="320"
+              :auto-resize="true"
               :height="56"
             />
             <p class="mt-2 text-xs text-content-secondary">

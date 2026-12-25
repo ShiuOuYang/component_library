@@ -1,5 +1,5 @@
 <template>
-  <div class="storage-map flex flex-col gap-3" @keydown.esc="onEscape">
+  <div class="storage-map flex flex-col gap-3 sr-only-parent" @keydown.esc="onEscape">
     <!-- 工具列 -->
     <div class="flex flex-wrap items-center gap-2 text-sm">
       <h3 v-if="props.title" class="text-base font-semibold text-content-primary">{{ props.title }}</h3>

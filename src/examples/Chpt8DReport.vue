@@ -1,5 +1,5 @@
 <template>
-  <div class="eight-d flex flex-col gap-4 text-sm">
+  <div class="eight-d flex flex-col gap-4 text-sm sr-only-parent">
     <!-- 標頭：編號、主旨、進度、匯出 -->
     <div class="flex flex-wrap items-end gap-3">
       <label class="flex flex-col gap-1 text-xs text-content-secondary">
@@ -180,7 +180,7 @@
               </template>
               <template v-else>
                 <span class="material-symbols-outlined text-base" :style="{ color: a.done ? role('success') : role('content-tertiary') }" aria-hidden="true">{{ a.done ? 'check_circle' : 'radio_button_unchecked' }}</span>
-                <span class="flex-1 text-content-primary">{{ a.text }}<span class="sr-only">{{ a.done ? t.eightD.states.done : t.eightD.states.inProgress }}</span></span>
+                <span class="flex-1 text-content-primary sr-only-parent">{{ a.text }}<span class="sr-only">{{ a.done ? t.eightD.states.done : t.eightD.states.inProgress }}</span></span>
                 <span v-if="a.owner" class="text-xs text-content-secondary">{{ a.owner }}</span>
                 <span v-if="dateText(a.due)" class="text-xs tabular-nums text-content-secondary">{{ dateText(a.due) }}</span>
               </template>
@@ -190,7 +190,7 @@
         </div>
 
         <!-- D7 預防再發 -->
-        <fieldset v-if="active === 'd7'" class="flex min-w-0 flex-col gap-1.5">
+        <fieldset v-if="active === 'd7'" class="flex min-w-0 flex-col gap-1.5 sr-only-parent">
           <legend class="sr-only">{{ t.eightD.steps.d7 }}</legend>
           <label v-for="k in PREVENTION_ITEMS" :key="k" class="touch-target inline-flex items-center gap-2 text-sm text-content-primary">
             <input type="checkbox" :checked="!!step.prevention?.[k]" v-disabled="!editable" :data-prevention="k" @change="patch({ prevention: { ...(step.prevention ?? {}), [k]: checkedValue($event) } })" />

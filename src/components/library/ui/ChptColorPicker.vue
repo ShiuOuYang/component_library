@@ -19,7 +19,7 @@
         :aria-invalid="invalid ? 'true' : undefined"
         :aria-describedby="describedBy"
         :aria-required="required || undefined"
-        class="inline-flex items-center gap-2 rounded-md border shadow-sm transition-colors focus:outline-none focus:ring-1"
+        class="inline-flex items-center gap-2 rounded-md border shadow-sm transition-colors focus:outline-none focus:ring-1 sr-only-parent"
         :class="[
           sizeClass,
           props.fullWidth ? 'w-full' : '',

@@ -518,7 +518,7 @@
             <table class="w-full min-w-[30rem] text-sm">
               <thead class="bg-surface-tertiary text-left text-xs text-content-secondary">
                 <tr>
-                  <th class="w-10 px-3 py-2"><span class="sr-only">選取</span></th>
+                  <th class="w-10 px-3 py-2 sr-only-parent"><span class="sr-only">選取</span></th>
                   <th v-for="c in exportColumns" :key="c.key" class="px-3 py-2 font-medium">{{ c.title }}</th>
                 </tr>
               </thead>

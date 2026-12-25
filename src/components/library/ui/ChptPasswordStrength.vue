@@ -1,5 +1,5 @@
 <template>
-  <div :id="rootId" class="text-sm" data-password-strength :data-score="result.score">
+  <div :id="rootId" class="text-sm sr-only-parent" data-password-strength :data-score="result.score">
     <div class="flex items-center gap-2">
       <div class="flex flex-1 gap-1" aria-hidden="true" data-strength-bar>
         <span
@@ -32,7 +32,7 @@
             <path v-if="c.met" d="M3.5 8.5l3 3 6-7" />
             <path v-else d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
           </svg>
-          <span>{{ c.text }}<span class="sr-only">{{ c.met ? metText : unmetText }}</span></span>
+          <span class="sr-only-parent">{{ c.text }}<span class="sr-only">{{ c.met ? metText : unmetText }}</span></span>
         </li>
       </ul>
     </template>

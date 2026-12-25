@@ -1,5 +1,5 @@
 <template>
-  <div ref="containerRef" class="hexbin-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div ref="containerRef" class="hexbin-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div v-if="props.title || fitText" class="flex flex-wrap items-center gap-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="fitText" class="text-xs tabular-nums text-content-secondary" data-fit-text>{{ fitText }}</span>

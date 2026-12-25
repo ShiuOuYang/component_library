@@ -1,5 +1,5 @@
 <template>
-  <div class="cumulative-flow-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="cumulative-flow-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <dl v-if="points.length" class="ml-auto flex flex-wrap gap-x-4 gap-y-1 text-xs" data-summary>

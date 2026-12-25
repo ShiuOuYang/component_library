@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-3">
+  <div class="flex flex-col gap-3 sr-only-parent">
     <!-- 工具列：標記方式、缺陷類型（含數量）、刪除選取 -->
     <div v-if="!props.readonly" class="flex flex-wrap items-center gap-2">
       <ChptSegmented v-model="tool" :options="toolOptions" :aria-label="t.defect.tool" size="xs" :disabled="props.disabled" />

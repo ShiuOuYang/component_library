@@ -35,7 +35,7 @@
       </div>
 
       <div class="overflow-x-auto rounded-lg border border-stroke-light bg-surface-primary">
-        <table class="w-full text-sm" data-nd-segments>
+        <table class="w-full text-sm sr-only-parent" data-nd-segments>
           <caption class="sr-only">{{ t.segments }}</caption>
           <thead class="whitespace-nowrap bg-surface-secondary text-xs text-content-secondary">
             <tr>
@@ -43,7 +43,7 @@
               <th scope="col" class="px-2 py-1.5 text-right font-medium sm:px-3">dBA</th>
               <th scope="col" class="px-2 py-1.5 text-right font-medium sm:px-3">{{ t.minutes }}</th>
               <th scope="col" class="px-2 py-1.5 text-right font-medium sm:px-3">{{ t.dose }}</th>
-              <th v-if="!disabled" scope="col" class="w-8 px-1 py-1.5"><span class="sr-only">{{ t.remove }}</span></th>
+              <th v-if="!disabled" scope="col" class="w-8 px-1 py-1.5 sr-only-parent"><span class="sr-only">{{ t.remove }}</span></th>
             </tr>
           </thead>
           <tbody>

@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-2">
+  <div class="flex flex-col gap-2 sr-only-parent">
     <!-- 工具列 -->
     <div class="flex flex-wrap items-center gap-2">
       <div class="flex flex-wrap gap-1 pointer-coarse:gap-y-2" role="group" :aria-label="t.logViewer.levels">

@@ -1,5 +1,5 @@
 <template>
-  <div class="downtime-logger flex flex-col gap-3 text-sm">
+  <div class="downtime-logger flex flex-col gap-3 text-sm sr-only-parent">
     <h3 v-if="props.title" class="text-base font-semibold text-content-primary">{{ props.title }}</h3>
 
     <div class="grid gap-3 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
@@ -92,7 +92,7 @@
         <li v-for="e in listed" :key="e.id" class="rounded-lg border" :class="editingId === e.id ? 'border-accent' : 'border-stroke-light'" :data-event="e.id">
           <button
             type="button"
-            class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus sr-only-parent"
             :aria-expanded="props.readonly ? undefined : editingId === e.id"
             v-disabled="props.readonly"
             @click="toggleEdit(e)"

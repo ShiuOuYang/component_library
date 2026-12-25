@@ -57,7 +57,7 @@
             :aria-current="cell.today ? 'date' : undefined"
             :aria-disabled="cell.disabled || undefined"
             :data-date="cell.key"
-            class="focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+            class="focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus sr-only-parent"
             :class="[
               props.compact ? 'size-9 rounded-md p-0 text-center text-sm' : 'h-24 border border-stroke-light p-1 align-top',
               cellClass(cell),

@@ -1,5 +1,5 @@
 <template>
-  <div class="time-series-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
+  <div class="time-series-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
     <div v-if="hasData && (smoothChoices.length || limitLines.length)" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-content-secondary pointer-coarse:gap-y-2">
       <span v-if="smoothChoices.length" class="inline-flex items-center gap-1.5">

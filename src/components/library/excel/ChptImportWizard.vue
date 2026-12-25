@@ -12,7 +12,7 @@
       <template v-if="step === 'upload'">
         <label
           :for="`${uid}-file`"
-          class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-8 text-center transition-colors focus-within:ring-2 focus-within:ring-stroke-focus"
+          class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-8 text-center transition-colors focus-within:ring-2 focus-within:ring-stroke-focus sr-only-parent"
           :class="dragging ? 'border-stroke-focus bg-accent-subtle' : 'border-stroke-default hover:bg-surface-secondary'"
           data-import-drop
           @dragenter.prevent="dragging = true"
@@ -58,7 +58,7 @@
             data-import-map-row
           >
             <label :for="`${uid}-map-${f.key}`" class="text-sm text-content-primary">
-              {{ f.label }}<span v-if="f.required" class="ml-1 text-xs text-danger" :title="t.map.required">*<span class="sr-only">{{ t.map.required }}</span></span>
+              {{ f.label }}<span v-if="f.required" class="ml-1 text-xs text-danger sr-only-parent" :title="t.map.required">*<span class="sr-only">{{ t.map.required }}</span></span>
             </label>
             <select
               :id="`${uid}-map-${f.key}`"

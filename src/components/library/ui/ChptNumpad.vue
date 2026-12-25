@@ -5,7 +5,7 @@
     :aria-label="props.label || t.numpad.label"
     :aria-disabled="props.disabled || undefined"
     :tabindex="props.disabled ? -1 : 0"
-    class="inline-flex flex-col gap-2 rounded-lg border border-stroke-light bg-surface-primary p-3 outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+    class="inline-flex flex-col gap-2 rounded-lg border border-stroke-light bg-surface-primary p-3 outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus sr-only-parent"
     :class="[props.fullWidth ? 'w-full' : sizeClass.width, props.disabled ? 'opacity-60' : '']"
     @keydown="onKeydown"
   >

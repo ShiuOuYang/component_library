@@ -1,5 +1,5 @@
 <template>
-  <section class="flex flex-col gap-3" :aria-label="props.label || t.approval.label">
+  <section class="flex flex-col gap-3 sr-only-parent" :aria-label="props.label || t.approval.label">
     <!-- 摘要：整體狀態、送出者、總共花了多久 -->
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
       <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium" :class="FLOW_CLASS[overall]">

@@ -75,7 +75,7 @@
           :tabindex="focusLevel === level && focusIndex === index ? 0 : -1"
           :aria-selected="activePath[level] === node.value"
           :aria-disabled="node.disabled || undefined"
-          class="flex h-control-sm cursor-pointer items-center gap-2 px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+          class="flex h-control-sm cursor-pointer items-center gap-2 px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus sr-only-parent"
           :class="
             node.disabled
               ? 'cursor-not-allowed text-content-disabled'

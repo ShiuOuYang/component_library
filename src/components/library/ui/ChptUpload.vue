@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-2" :class="props.fullWidth ? 'w-full' : ''">
+  <div class="flex flex-col gap-2 sr-only-parent" :class="props.fullWidth ? 'w-full' : ''">
     <span v-if="props.label" :id="labelId" class="text-sm text-content-secondary">{{ props.label }}</span>
 
     <!--

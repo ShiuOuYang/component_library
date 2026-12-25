@@ -1,5 +1,5 @@
 <template>
-  <div ref="rootRef" class="andon-board flex flex-col gap-3 bg-surface-primary" :class="isFullscreen ? 'h-full overflow-auto p-6' : ''">
+  <div ref="rootRef" class="andon-board flex flex-col gap-3 bg-surface-primary sr-only-parent" :class="isFullscreen ? 'h-full overflow-auto p-6' : ''">
     <!-- 摘要：各原因進行中的數量、時鐘、全螢幕 -->
     <div class="flex flex-wrap items-center gap-2" :class="tv ? 'text-lg' : 'text-sm'">
       <h3 v-if="props.title" class="font-semibold text-content-primary" :class="tv ? 'text-2xl' : 'text-base'">{{ props.title }}</h3>

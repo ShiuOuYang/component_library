@@ -1,5 +1,5 @@
 <template>
-  <div class="oee-chart flex flex-col gap-3" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }" @keydown.esc="onEscape">
+  <div class="oee-chart flex flex-col gap-3 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px`, maxWidth: '100%' }" @keydown.esc="onEscape">
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <span v-if="current" class="text-sm text-content-secondary" data-current>{{ current.name }}</span>

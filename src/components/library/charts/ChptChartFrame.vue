@@ -1,7 +1,7 @@
 <template>
   <section
     ref="root"
-    class="chpt-chart-frame flex flex-col rounded-lg border border-stroke-light bg-surface-primary"
+    class="chpt-chart-frame flex flex-col rounded-lg border border-stroke-light bg-surface-primary sr-only-parent"
     :style="open ? { minHeight: `${reserved}px` } : undefined"
     :aria-labelledby="props.title ? titleId : undefined"
     :aria-label="props.title ? undefined : props.ariaLabel || undefined"

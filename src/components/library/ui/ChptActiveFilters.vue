@@ -1,7 +1,7 @@
 <template>
   <div
     ref="rootEl"
-    class="flex min-w-0 flex-wrap items-center gap-2 focus:outline-none"
+    class="flex min-w-0 flex-wrap items-center gap-2 focus:outline-none sr-only-parent"
     :tabindex="rootFocusable ? -1 : undefined"
     data-active-filters
   >

@@ -1,5 +1,5 @@
 <template>
-  <div class="org-chart flex flex-col gap-2">
+  <div class="org-chart flex flex-col gap-2 sr-only-parent">
     <!-- 工具列 -->
     <div class="flex flex-wrap items-center gap-2">
       <div v-if="props.searchable" class="flex items-center gap-1">

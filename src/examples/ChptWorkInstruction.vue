@@ -1,5 +1,5 @@
 <template>
-  <section class="flex flex-col gap-3" :aria-label="props.title || t.workInstruction.label">
+  <section class="flex flex-col gap-3 sr-only-parent" :aria-label="props.title || t.workInstruction.label">
     <!-- 標題、進度、總計時 -->
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-base font-semibold text-content-primary">{{ props.title }}</h3>

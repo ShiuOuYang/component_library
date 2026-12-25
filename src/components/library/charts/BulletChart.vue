@@ -1,5 +1,5 @@
 <template>
-  <div ref="containerRef" class="bullet-chart flex flex-col gap-1" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px` }">
+  <div ref="containerRef" class="bullet-chart flex flex-col gap-1 sr-only-parent" :style="props.autoResize ? { width: '100%' } : { width: `${props.width}px` }">
     <h3 v-if="props.title" class="mb-1 text-sm font-semibold text-content-primary">{{ props.title }}</h3>
     <ul class="flex flex-col" :style="{ gap: `${props.rowGap}px` }" :aria-label="focusable ? listLabel : undefined" @keydown="onKeydown" @mouseleave="clearHover">
       <li

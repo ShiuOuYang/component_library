@@ -1,5 +1,5 @@
 <template>
-  <div class="scatter-chart flex flex-col gap-2" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
+  <div class="scatter-chart flex flex-col gap-2 sr-only-parent" :style="props.autoResize ? { width: '100%', height: '100%' } : { width: `${props.width}px` }">
     <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
     <!-- 容器沒有固定高度時高度就是 height（圖是絕對定位，不會把它撐高）。
          🔧 沒開 autoResize 時原本寫 height：在直排的 flex 裡，flex-1 會讓它不算數，高度變成 0，圖蓋到下面的內容 -->

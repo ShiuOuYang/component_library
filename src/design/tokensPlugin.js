@@ -234,7 +234,7 @@ function touchTarget(width, height) {
   }
 }
 
-export default plugin(function ({ addBase, addVariant, matchComponents }) {
+export default plugin(function ({ addBase, addComponents, addVariant, matchComponents }) {
   // 手指裝置才要的樣子：pointer-coarse:h-control-sm（跟 Tailwind 4 內建的同名）
   addVariant('pointer-coarse', '@media (pointer: coarse)')
   // hover: 沒有作用的裝置（tailwind.config 的 hoverOnlyWhenSupported 剛好相反）：滑過才出現的，這裡要一直看得到
@@ -255,6 +255,17 @@ export default plugin(function ({ addBase, addVariant, matchComponents }) {
     },
     { values: TOUCH_SIZES },
   )
+
+  /*
+   * sr-only-parent：裡面有 sr-only（只給螢幕閱讀器的文字、藏起來的 checkbox / 檔案選擇框）的那一層要加。
+   *
+   * sr-only 是絕對定位，外面都沒有定位的元素時，它的位置是相對整份文件算的，不會跟著內容區捲動。
+   * 版面是「內容區自己捲」的時候（側欄固定的後台幾乎都是），整頁會多出一大段空白可以捲；
+   * 藏起來的 checkbox 一得到焦點，瀏覽器就把整頁捲到那個不存在的位置 —— 點一下開關，畫面變成空白。
+   * 跟 relative 的差別：放在 components 層，使用端給元件的 absolute / fixed / sticky 還是有效。
+   * 元件最外層就是 sr-only、外面是誰不知道的（報讀區），寫成 sr-only fixed。
+   */
+  addComponents({ '.sr-only-parent': { position: 'relative' } })
 
   addBase({
     ':root': {

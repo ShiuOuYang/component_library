@@ -1,5 +1,5 @@
 <template>
-  <div class="fishbone flex flex-col gap-2">
+  <div class="fishbone flex flex-col gap-2 sr-only-parent">
     <!-- 摘要與操作列 -->
     <div class="flex min-h-[28px] flex-wrap items-center gap-x-3 gap-y-2 text-xs text-content-secondary">
       <span data-summary>{{ t.fishbone.summary(stats.categories, stats.causes, stats.primary, stats.verified) }}</span>

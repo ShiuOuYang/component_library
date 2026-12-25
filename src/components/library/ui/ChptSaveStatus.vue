@@ -1,6 +1,6 @@
 <template>
   <span
-    class="inline-flex max-w-full items-center gap-1.5"
+    class="inline-flex max-w-full items-center gap-1.5 sr-only-parent"
     :class="props.size === 'sm' ? 'text-xs' : 'text-sm'"
     data-save-status
     :data-status="status"

@@ -82,7 +82,7 @@
         <label
           v-for="item in itemOptions"
           :key="item.id"
-          class="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stroke-focus"
+          class="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stroke-focus sr-only-parent"
           :class="ticked[item.id] ? 'border-success bg-success-subtle text-success-on-subtle' : 'border-stroke-default text-content-primary hover:bg-surface-secondary'"
           :data-dual-item="item.id"
         >

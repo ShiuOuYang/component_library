@@ -1,5 +1,5 @@
 <template>
-  <section class="calibration-board flex flex-col gap-3 text-sm" :aria-labelledby="`${uid}-title`">
+  <section class="calibration-board flex flex-col gap-3 text-sm sr-only-parent" :aria-labelledby="`${uid}-title`">
     <div class="flex flex-wrap items-end gap-x-3 gap-y-2">
       <h3 :id="`${uid}-title`" class="self-center text-base font-semibold text-content-primary">{{ props.title || t.title }}</h3>
       <div class="flex flex-wrap gap-1.5" role="group" :aria-label="t.filter">

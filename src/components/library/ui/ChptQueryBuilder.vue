@@ -1,5 +1,5 @@
 <template>
-  <div class="query-builder flex flex-col gap-2 text-sm">
+  <div class="query-builder flex flex-col gap-2 text-sm sr-only-parent">
     <!-- 一般清單，層級放在 aria-level。原本是 role="tree"，但列裡有按鈕、選單等互動元件，
          也沒有樹狀的方向鍵操作，tree / treeitem 反而讓螢幕報讀器進入錯的模式 -->
     <ul class="flex flex-col gap-1.5" :aria-label="props.title || t.queryBuilder.title">

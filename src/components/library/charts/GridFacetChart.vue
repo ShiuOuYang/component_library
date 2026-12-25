@@ -1,7 +1,7 @@
 <template>
   <div 
     ref="containerRef" 
-    class="grid-facet-chart"
+    class="grid-facet-chart sr-only-parent"
     :class="{ 'auto-resize': autoResize }"
     :style="[containerStyle, minSize]"
     role="group"

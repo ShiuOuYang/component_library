@@ -1,5 +1,5 @@
 <template>
-  <div class="min-w-0" data-file-list :data-layout="props.layout">
+  <div class="min-w-0 sr-only-parent" data-file-list :data-layout="props.layout">
     <p v-if="!props.items.length" class="rounded-md border border-dashed border-stroke-default px-3 py-4 text-center text-sm text-content-tertiary" data-file-empty>
       {{ props.emptyText || t.empty }}
     </p>

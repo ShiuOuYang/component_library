@@ -1,7 +1,7 @@
 <template>
   <div
     ref="containerRef"
-    class="faceted-chart"
+    class="faceted-chart sr-only-parent"
     :class="{ 'auto-resize': autoResize }"
     :style="containerStyle"
     role="group"

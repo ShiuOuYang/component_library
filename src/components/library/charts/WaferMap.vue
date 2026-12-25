@@ -1,5 +1,5 @@
 <template>
-  <div ref="container" class="wafer-map flex flex-col gap-2" :class="props.autoResize ? 'h-full w-full' : ''">
+  <div ref="container" class="wafer-map flex flex-col gap-2 sr-only-parent" :class="props.autoResize ? 'h-full w-full' : ''">
     <div v-if="props.title || (props.showYield && summary.yield !== null)" class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
       <h3 v-if="props.title" class="text-sm font-semibold text-content-primary">{{ props.title }}</h3>
       <p v-if="props.showYield && summary.yield !== null" class="wafer-yield text-sm text-content-secondary tabular-nums">
