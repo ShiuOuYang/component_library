@@ -197,15 +197,17 @@ describe('分面摘要的計算', () => {
     expect(min()[1]).toBe('')
   })
 
-  it('格子裡不畫圖例（放不下，只會露出上半截）；圖層明確設 legend.show 時照畫', async () => {
+  it('格子裡不畫圖例（放不下，只會露出上半截）；圖層明確設 legend.show 時，下緣夠寬的那一列照畫', async () => {
     const line = { value: 25, label: '目標', color: '#ef4444' }
-    const legends = () => charts()[0].findAll('.legend-item').map((l) => l.text())
+    const legends = (cell = 0) => charts()[cell].findAll('.legend-item').map((l) => l.text())
     mountIt({ data: DATA.map((d) => ({ ...d, triggerLines: [line] })) })
     await nextTick()
     expect(legends()).toEqual([])
     w!.unmount()
     mountIt({ data: DATA.map((d) => ({ ...d, layers: d.layers.map((l) => ({ ...l, legend: { show: true } })), triggerLines: [{ ...line, showInLegend: true }] })) })
     await nextTick()
-    expect(legends()).toEqual(['產量', '目標'])
+    expect(legends(2), '最後一列').toEqual(['產量', '目標'])
+    // 🔧 上面幾列的下緣只有 5px：原本整個畫在圖外，看不到，鍵盤 Tab 卻會停在上面
+    expect(legends(0)).toEqual([])
   })
 })

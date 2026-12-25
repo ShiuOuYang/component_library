@@ -76,11 +76,11 @@ describe('ChptCarousel', () => {
     await nextTick()
     expect(w.props('modelValue')).toBe(1)
 
-    await w.trigger('mouseenter')
+    await w.trigger('pointerenter')
     vi.advanceTimersByTime(3000)
     expect(w.props('modelValue')).toBe(1)
     expect(w.find('[aria-live]').attributes('aria-live')).toBe('polite')
-    await w.trigger('mouseleave')
+    await w.trigger('pointerleave')
 
     await first.trigger('click')
     expect(w.find('button').attributes('aria-label')).toBe('開始自動播放')

@@ -150,7 +150,7 @@
     >
       <div class="flex items-center justify-between mb-2">
         <span class="text-xs font-semibold text-content-secondary">{{ i18n.excelEditor.chooseFunction }}</span>
-        <button type="button" class="text-xs text-content-tertiary hover:text-content-primary" @click="showFxPanel = false">✕</button>
+        <button type="button" class="touch-target text-xs text-content-tertiary hover:text-content-primary" :aria-label="i18n.common.close" @click="showFxPanel = false">✕</button>
       </div>
       <div class="grid grid-cols-2 md:grid-cols-3 gap-1.5 max-h-40 overflow-auto">
         <button type="button"
@@ -287,7 +287,7 @@
         <button
           v-else
           type="button"
-          class="px-2 py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="touch-target-y px-2 py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :aria-current="idx === activeSheetIndex ? 'true' : undefined"
           @click.stop="switchSheet(idx)"
           @keydown.f2.prevent="startRenameSheet(idx)"

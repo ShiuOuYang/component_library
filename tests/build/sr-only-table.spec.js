@@ -27,7 +27,8 @@ describe('隱藏資料表不會把頁面撐寬', () => {
     const offenders = ROOTS.flatMap(collectVueFiles)
       .filter((file) => {
         const code = readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '')
-        return /<table\b[^>]*\bclass="[^"]*\bsr-only\b/.test(code)
+        // sr-only-parent 是另一回事：裡面有 sr-only 的那一層要加的定位
+        return /<table\b[^>]*\bclass="[^"]*(?<![\w-])sr-only(?![\w-])/.test(code)
       })
       .map((file) => relative('.', file))
     expect(offenders).toEqual([])

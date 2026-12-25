@@ -23,7 +23,7 @@
       </ChptButton>
     </div>
 
-    <div class="grid gap-3" :class="props.readonly ? '' : 'xl:grid-cols-[minmax(0,1fr)_20rem]'">
+    <div class="grid grid-cols-1 gap-3" :class="props.readonly ? '' : 'xl:grid-cols-[minmax(0,1fr)_20rem]'">
       <!-- 參數 -->
       <div class="flex min-w-0 flex-col gap-2">
         <p v-if="!visibleGroups.length" class="py-6 text-center text-content-tertiary">{{ t.recipe.empty }}</p>

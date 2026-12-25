@@ -6,7 +6,7 @@
     </div>
 
     <form v-if="!disabled" class="flex flex-col gap-3 rounded-lg border border-stroke-light bg-surface-secondary p-3" :aria-label="t.form" data-kz-form @submit.prevent="submit()">
-      <div class="grid gap-3" :class="areas.length ? 'sm:grid-cols-[2fr_1fr]' : ''">
+      <div class="grid grid-cols-1 gap-3" :class="areas.length ? 'sm:grid-cols-[2fr_1fr]' : ''">
         <ChptInput v-model="draft.title" :label="t.ideaTitle" :placeholder="t.ideaTitleHint" full-width data-kz-title />
         <ChptSelect v-if="areas.length" v-model="draft.area" :options="areas" :label="t.area" :placeholder="t.pick" full-width data-kz-area />
       </div>
