@@ -24,7 +24,7 @@
         :aria-label="ariaLabel"
         data-plot
         @keydown="onKeydown"
-        @blur="clearHover"
+        @blur="onBlur"
         @mouseleave="clearHover"
         @pointerdown="onPointerdown"
       >
@@ -306,7 +306,8 @@ import { isShortcut } from '../shared/typing'
  * - lsl / usl / target 規格線；超出規格的點改用警示色並加外框，tooltip、統計表也寫出「低於下限 / 高於上限」
  * - 點太多放不下時自動把點縮小，仍放不下會提示改用直方圖或箱型圖
  * - 滑過點看 tooltip；滑過組名淡化其他組。鍵盤：Tab 進入後 ← → 在組內依數值移動、↑ ↓ 換組（停在數值最接近的點）、
- *   Home / End、Enter 等同點擊、Esc 關閉；有人聽 group-click 時再按 Tab 走到組名。附隱藏的統計表給螢幕閱讀器
+ *   Home / End、Enter 等同點擊、Esc 關閉，按著 Shift 移動就選一段數值；有人聽 group-click 時再按 Tab 走到組名。
+ *   附隱藏的統計表給螢幕閱讀器
  */
 
 export interface BeeswarmChartProps {
@@ -528,7 +529,7 @@ function pointText(p: BeeswarmPoint): string {
   const parts = [p.label, hasGroups.value ? groupLabel(p.group) : '', withUnit(fmt(p.value)), statusText(p.status)].filter(Boolean)
   return parts.join(t.value.separator)
 }
-const ariaLabel = computed(() => `${t.value.summary(props.title || t.value.title, groups.value.length, totalN.value, hasSpec.value ? outTotal.value : null)}${t.value.keyHint}`)
+const ariaLabel = computed(() => `${t.value.summary(props.title || t.value.title, groups.value.length, totalN.value, hasSpec.value ? outTotal.value : null)}${t.value.keyHint}${props.enableRangeSelect ? t.value.rangeKeyHint(horizontal.value) : ''}`)
 
 // === 互動 ===
 /** 滑過或鍵盤走到的點：記原始資料的第幾筆，資料更新後跟著同一筆 */
@@ -657,6 +658,16 @@ function setRange(a: number, b: number): void {
   emit('range-select', s)
   liveText.value = `${t.value.rangeTitle(withUnit(fmt(s.lo)), withUnit(fmt(s.hi)))}${t.value.separator}${t.value.rangeCount(s.count, s.total, pctFmt(s.share))}`
 }
+/** 鍵盤選範圍的起點（第幾筆）；放開 Shift 移動、離開之後重新開始 */
+let anchor: number | null = null
+/** 選從起點到目前這一點之間的數值；回到起點就清除 */
+function extendRange(from: BeeswarmPoint, to: BeeswarmPoint): void {
+  anchor ??= from.index
+  const start = places.value.get(anchor)
+  const a = start ? groups.value[start.g].points[start.p].value : from.value
+  if (a === to.value) clearRange()
+  else setRange(a, to.value)
+}
 function clearRange(): void {
   if (!rangeLocal.value) return
   rangeLocal.value = null
@@ -767,8 +778,12 @@ function nextGroup(from: number, dir: 1 | -1): number | null {
   return null
 }
 
+function onBlur(): void {
+  anchor = null
+  clearHover()
+}
 function onKeydown(event: KeyboardEvent): void {
-  if (isShortcut(event)) return
+  if (isShortcut(event) || event.key === 'Shift') return
   const gs = groups.value
   const first = gs.findIndex((g) => g.points.length)
   if (first < 0) return
@@ -780,6 +795,9 @@ function onKeydown(event: KeyboardEvent): void {
   const groupNext = horizontal.value ? 'ArrowDown' : 'ArrowRight'
   let next: { g: number; p: number } | null = null
   const k = event.key
+  // 按著 Shift 移動：從按下 Shift 時的那一點，選到目前這一點的數值
+  const extending = event.shiftKey && props.enableRangeSelect && !!cur
+  if (!extending) anchor = null
   if (!cur && [alongPrev, alongNext, groupPrev, groupNext, 'Home', 'End'].includes(k)) next = { g: first, p: 0 }
   else if (!cur) {
     // 沒有焦點點時 Esc 仍可清除選取與範圍
@@ -813,6 +831,7 @@ function onKeydown(event: KeyboardEvent): void {
   } else return
   event.preventDefault()
   if (!isActive(next.g, next.p)) show(next.g, next.p)
+  if (extending) extendRange(gs[cur.g].points[cur.p], gs[next.g].points[next.p])
 }
 
 defineExpose({

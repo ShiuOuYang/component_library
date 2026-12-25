@@ -343,7 +343,7 @@ function rangeText(i: number): string {
 }
 const ariaLabel = computed(() => {
   const days = calendar.value.cells.filter((c) => c.value !== null).length
-  return i18n.value.calendarHeatmap.ariaLabel(props.title, fullDate(range.value.start), fullDate(range.value.end), days)
+  return t.value.ariaLabel(props.title, fullDate(range.value.start), fullDate(range.value.end), days) + t.value.rangeKeyHint
 })
 
 // ---- 游標（滑鼠、鍵盤）與 tooltip ----

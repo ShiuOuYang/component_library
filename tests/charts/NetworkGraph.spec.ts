@@ -406,6 +406,56 @@ describe('NetworkGraph', () => {
     expect(en.g('reflow').attributes('aria-label')).toBe('迴焊爐, Group: SMT, 1 link, Value 4')
   })
 
+  it('找最短路徑：打開後依序點起點、終點，不用按住 Shift（手指也能用）；沒有路徑時畫面上也寫出來', async () => {
+    const { w, g, selected, emitted } = mountIt()
+    const toggle = w.find('[data-find-path]')
+    const hint = () => w.find('[data-path-hint]')
+    expect(hint().exists()).toBe(false)
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-pressed')).toBe('true')
+    expect(hint().text()).toBe('點一個節點當起點')
+    await g('reflow').trigger('click')
+    expect(hint().text()).toBe('起點是 迴焊爐，再點終點')
+    expect(w.find('[aria-live="polite"]').text()).toBe('起點是 迴焊爐，再點終點')
+    await g('mes').trigger('click')
+    expect(emitted.path).toEqual([['reflow', 'n2', 'air', 'mes']])
+    expect(w.find('[data-path]').text()).toBe('最短路徑（3 步）：迴焊爐 → 氮氣 → 空壓機 → MES')
+    // 起點不變，換一個終點
+    await g('lonely').trigger('click')
+    expect(selected.value).toBe('reflow')
+    expect(w.find('[data-path]').text()).toBe('兩者之間沒有路徑')
+    // 再點一次起點：重新開始
+    await g('reflow').trigger('click')
+    expect(selected.value).toBeNull()
+    expect(hint().text()).toBe('點一個節點當起點')
+    // Esc：先清掉選的，再關掉
+    await g('mes').trigger('keydown', { key: 'Enter' })
+    await g('mes').trigger('keydown', { key: 'Escape' })
+    expect(selected.value).toBeNull()
+    expect(toggle.attributes('aria-pressed')).toBe('true')
+    await g('mes').trigger('keydown', { key: 'Escape' })
+    expect(toggle.attributes('aria-pressed')).toBe('false')
+    expect(hint().exists()).toBe(false)
+    // 沒有連線的圖沒有路徑可找
+    expect(mountIt({ links: [] }).w.find('[data-find-path]').exists()).toBe(false)
+  })
+
+  it('找過的兩點原本沒有路徑：資料更新後接起來了就畫出來；其中一個不在了就不再提', async () => {
+    const w = mount(NetworkGraph, { props: { nodes, links, width: 602, height: 402 }, attachTo: document.body })
+    mounted.push(w)
+    const vm = w.vm as unknown as Exposed
+    expect(vm.showPath('reflow', 'lonely')).toBeNull()
+    await nextTick()
+    expect(w.find('[data-path]').text()).toBe('兩者之間沒有路徑')
+    expect(w.emitted('path')).toBeUndefined()
+    await w.setProps({ links: [...links, { source: 'mes', target: 'lonely' }] })
+    expect(w.emitted('path')).toEqual([[['reflow', 'n2', 'air', 'mes', 'lonely']]])
+    expect(w.find('[data-path]').text()).toContain('（4 步）')
+    await w.setProps({ nodes: nodes.filter((n) => n.id !== 'lonely') })
+    expect(w.emitted('path')!.at(-1)).toEqual([null])
+    expect(w.find('[data-path]').exists()).toBe(false)
+  })
+
   it('節點多時改用 Canvas：繪製、滑過、點選、拖曳空白處、雙擊放開', async () => {
     const calls: string[] = []
     const ctx = new Proxy(

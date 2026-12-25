@@ -562,7 +562,7 @@ const ariaSummary = computed(() => {
   const l = i18n.value
   const name = props.title || l.capability.title
   if (!c.n) return l.chart.empty(name)
-  return l.chart.titled(name, l.capability.summary(c.n, fmt(c.mean), fmtIndex(c.cpk), cpkStatus.value?.label ?? '', fmtIndex(c.ppk)))
+  return l.chart.titled(name, l.capability.summary(c.n, fmt(c.mean), fmtIndex(c.cpk), cpkStatus.value?.label ?? '', fmtIndex(c.ppk))) + (props.rangeSelectable ? l.capability.rangeKeyHint : '')
 })
 
 // === 互動 ===

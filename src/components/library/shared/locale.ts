@@ -4666,6 +4666,8 @@ export interface ChptLocale {
     facetNext: string
     facetAll: string
     facetKeys: string
+    /** 散佈類的圖：Shift 加方向鍵框選 */
+    boxKeys: string
     updatedAgo: (ago: string) => string
     staleData: (ago: string) => string
   }
@@ -4710,6 +4712,7 @@ export interface ChptLocale {
     compare: (b: string, a: string, median: string, mean: string, iqrRatio: string | null, overlap: boolean) => string
     probe: (value: string) => string
     probeLive: (value: string, label: string, share: string) => string
+    probeKeyHint: string
   }
   capability: {
     title: string
@@ -4729,6 +4732,7 @@ export interface ChptLocale {
     rangeMean: (mean: string) => string
     rangeOut: (n: number) => string
     rangeHint: string
+    rangeKeyHint: string
     clearRange: string
     rangeCleared: string
     dragSpec: (label: string) => string
@@ -4886,6 +4890,8 @@ export interface ChptLocale {
     clearSelection: string
     cleared: string
     keyHint: string
+    /** 鍵盤的十字線旁邊沒有點 */
+    nothing: string
   }
   waterfall: {
     title: string
@@ -5225,6 +5231,9 @@ export interface ChptLocale {
     ariaLabel: (title: string, nodes: number, links: number) => string
     pathText: (path: string, hops: number) => string
     noPath: string
+    findPath: string
+    pathStart: string
+    pathEnd: (from: string) => string
     search: string
     searchPlaceholder: string
     matchCount: (n: number) => string
@@ -5688,6 +5697,7 @@ export interface ChptLocale {
     overflow: string
     separator: string
     keyHint: string
+    rangeKeyHint: (across: boolean) => string
     axisWithUnit: (label: string, unit: string) => string
     outCount: (n: number) => string
     summary: (title: string, groups: number, n: number, out: number | null) => string
@@ -7082,6 +7092,7 @@ export interface ChptLocale {
     range: (from: string | null, to: string | null) => string
     cell: (date: string, value: string) => string
     ariaLabel: (title: string, start: string, end: string, days: number) => string
+    rangeKeyHint: string
     shortDate: (month: number, day: number) => string
     dateRange: (start: string, end: string) => string
     summaryDays: (days: number, dataDays: number) => string
@@ -11835,6 +11846,7 @@ export const zhTW: ChptLocale = {
     facetNext: '下一格',
     facetAll: '已回到全部',
     facetKeys: 'Shift 加方向鍵換到別格',
+    boxKeys: 'Shift 加方向鍵往那個方向框選',
     updatedAgo: (ago) => `${ago}更新`,
     staleData: (ago) => `資料可能過時，${ago}更新`,
   },
@@ -11878,6 +11890,7 @@ export const zhTW: ChptLocale = {
       `${b} 對 ${a}：中位數 ${m}，平均 ${mean}，四分位距 ${r === null ? '—' : `${r} 倍`}，箱子${o ? '重疊' : '不重疊'}`,
     probe: (v) => `≥ ${v}`,
     probeLive: (v, label, s) => `門檻 ${v}：比例最高的是 ${label}（${s}）`,
+    probeKeyHint: '，Shift 加上下鍵移動門檻線',
   },
   capability: {
     title: '製程能力直方圖',
@@ -11897,6 +11910,7 @@ export const zhTW: ChptLocale = {
     rangeMean: (mean) => `平均 ${mean}`,
     rangeOut: (n) => `規格外 ${n} 筆`,
     rangeHint: '點長條看那一段的筆數與平均',
+    rangeKeyHint: '，Shift 加左右鍵選一段',
     clearRange: '清除',
     rangeCleared: '已清除選取範圍',
     dragSpec: (label) => `${label}：拖曳或用左右方向鍵調整，按住 Shift 一次移 10 格`,
@@ -12068,7 +12082,8 @@ export const zhTW: ChptLocale = {
     summary: '框選統計',
     clearSelection: '清除框選',
     cleared: '已清除框選',
-    keyHint: 'Shift + 拖曳框選；方向鍵平移、+ − 縮放、0 重設、Esc 清除框選',
+    keyHint: '方向鍵移動十字線，看旁邊的點；Enter 選取那一點、Esc 依序收起',
+    nothing: '這裡沒有點',
   },
   waterfall: {
     title: '瀑布圖',
@@ -12474,6 +12489,9 @@ export const zhTW: ChptLocale = {
     ariaLabel: (title, nodes, links) => `${title}：${nodes} 個節點、${links} 條連線`,
     pathText: (path, hops) => `最短路徑（${hops} 步）：${path}`,
     noPath: '兩者之間沒有路徑',
+    findPath: '找最短路徑',
+    pathStart: '點一個節點當起點',
+    pathEnd: (from) => `起點是 ${from}，再點終點`,
     search: '搜尋節點',
     searchPlaceholder: '搜尋名稱…',
     matchCount: (n) => `找到 ${n} 個節點`,
@@ -12961,6 +12979,7 @@ export const zhTW: ChptLocale = {
     overflow: '點太多放不下，有些點疊在一起；建議改用直方圖或箱型圖',
     separator: '，',
     keyHint: '。可用方向鍵逐點查看，Enter 選取',
+    rangeKeyHint: (across) => `，Shift 加${across ? '左右' : '上下'}鍵選一段數值`,
     axisWithUnit: (label, unit) => `${label}（${unit}）`,
     outCount: (n) => `超出規格 ${n} 筆`,
     summary: (title, groups, n, out) => `${title}：${groups} 組共 ${n} 筆${out === null ? '' : `，超出規格 ${out} 筆`}`,
@@ -13457,7 +13476,7 @@ export const zhTW: ChptLocale = {
     cleared: '已清除框選',
     separator: '，',
     listSeparator: '、',
-    keyHint: '。可用方向鍵在格子之間移動，Enter 選這一對，Esc 清除框選；在下三角的散佈圖上拖曳可框選',
+    keyHint: '。可用方向鍵在格子之間移動，Enter 選這一對，Esc 清除框選；在下三角的散佈圖上按 Shift 加方向鍵框選，按哪邊就只留那一側的點',
     pair: '參數組合',
     noCorr: '無法計算相關係數',
     strong: '強相關',
@@ -13846,7 +13865,7 @@ export const zhTW: ChptLocale = {
     empty: '沒有資料',
     clear: '清除',
     cleared: '已清除',
-    keyHint: '。左右鍵依 X 逐點、上下鍵依 Y 逐點、Enter 選取、Esc 關閉；在圖上拖曳可框選範圍',
+    keyHint: '。左右鍵依 X 逐點、上下鍵依 Y 逐點、Enter 選取、Esc 關閉',
     brushEmpty: '框選範圍內沒有點',
     variable: '變數',
     mean: '平均',
@@ -14209,7 +14228,7 @@ export const zhTW: ChptLocale = {
     empty: '沒有資料（至少要兩條軸）',
     selected: (n, total) => (n === total ? `共 ${total} 筆` : `選到 ${n} / ${total} 筆`),
     clear: '清除框選',
-    hint: '在軸上拖曳框選範圍、拖動框選區平移、點一下軸清除；拖曳軸名稱換位置（鍵盤：圖上 ↑↓ 逐條看線；軸名稱上 ←→ 換位置、Delete 清除框選）',
+    hint: '在軸上拖曳框選範圍、拖動框選區平移、點一下軸清除；拖曳軸名稱換位置（鍵盤：圖上 ↑↓ 逐條看線；軸名稱上 ←→ 換位置、↑↓ 調整框選的下緣、Shift 加 ↑↓ 調整上緣、Delete 清除框選）',
     lines: '每一筆資料的線（↑↓ 逐條看、←→ 換一條軸）',
     axis: (label, lo, hi, b) => `${label}，範圍 ${lo} 到 ${hi}${b ? `，${b}` : ''}`,
     brushed: (lo, hi) => `已框選 ${lo} 到 ${hi}`,
@@ -14362,6 +14381,7 @@ export const zhTW: ChptLocale = {
     range: (from, to) => (from === null && to === null ? '全部' : from === null ? `小於 ${to}` : to === null ? `${from} 以上` : `${from} – ${to}`),
     cell: (date, value) => `${date}：${value}`,
     ariaLabel: (title, start, end, days) => `${title || '日曆熱圖'}：${start} 至 ${end}，${days} 天有資料。方向鍵逐日移動`,
+    rangeKeyHint: '，Shift 加方向鍵選一段日期',
     shortDate: (month, day) => `${month}/${day}`,
     dateRange: (start, end) => `${start} ～ ${end}`,
     summaryDays: (days, dataDays) => (days === dataDays ? `${days} 天` : `${days} 天（${dataDays} 天有資料）`),

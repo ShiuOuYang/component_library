@@ -45,7 +45,7 @@
         :aria-label="ariaLabel"
         data-plot
         @keydown="onKeydown"
-        @blur="clearHover"
+        @blur="onBlur"
         @mouseleave="onLeave"
       >
         <!-- 主圖格線與刻度 -->
@@ -204,6 +204,7 @@ import { usePresent } from './composables/usePresent'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { tooltipPlacement } from './utils/tooltipPlacement'
+import { boxAround, boxStep, isArrow, mouseMoved, stretchBox, type KeyBox, type KeyRun } from './utils/keyBox'
 import { estimateTextWidth } from './utils/chartText'
 import { correlationPValue, pearson } from './utils/correlation'
 import {
@@ -232,6 +233,7 @@ import { maxOf } from './utils/extent'
  *
  * 中間是兩個變數的散佈圖，上方與右側是各自的直方圖。在散佈圖上拖曳框選一塊範圍，兩側直方圖會標出框選的點落在哪裡，
  * 圖下方寫出框選點數、平均與相關係數；滑過直方圖的一箱會強調那一箱的點，點一下就把那一箱設成框選範圍。
+ * 鍵盤：停在一點上按 Shift + 方向鍵，框往那個方向撐大，馬上往回按就縮回來。
  * 常用來看兩個製程參數的關係，以及「某一區的不良是不是集中在另一個參數的某個範圍」。
  *
  * - limits：兩軸的規格界限，超出的點加紅框並計數；標題列 ‹ › 或 n / p 逐一跳過去
@@ -630,7 +632,9 @@ const tooltipData = computed<MarginalTooltip | null>(() => {
   }
   return null
 })
-const tooltipVisible = computed(() => tooltipData.value !== null && !drag.value)
+/** 正在用鍵盤框選：提示收起，才不會擋住正在框的地方 */
+const keyBoxing = ref(false)
+const tooltipVisible = computed(() => tooltipData.value !== null && !drag.value && !keyBoxing.value)
 const vTip = useTooltipFit()
 useKeepFocus()
 const tooltipStyle = computed(() => {
@@ -685,7 +689,8 @@ function nearest(x: number, y: number): MarginalPoint | null {
   return points.value[nearestPointIndex(at.value.px, at.value.py, x, y, 24, (i) => activeGroup.value === null || points.value[i].group === activeGroup.value)] ?? null
 }
 function onMove(event: MouseEvent): void {
-  if (drag.value) return
+  if (drag.value || (keyBoxing.value && !mouseMoved(event))) return
+  endKeyBox()
   // 觸控螢幕不一定會送出邊條的 mouseleave
   hoverBin.value = null
   const { x, y } = local(event, (event.currentTarget as SVGElement | null)?.ownerSVGElement ?? null)
@@ -698,6 +703,7 @@ function onMove(event: MouseEvent): void {
 }
 const { onPointerdown } = usePointerDrag<{ left: number; top: number }>({
   start: (event) => {
+    endKeyBox()
     const rect = (event.currentTarget as SVGElement | null)?.ownerSVGElement?.getBoundingClientRect()
     const origin = { left: rect?.left ?? 0, top: rect?.top ?? 0 }
     const x = event.clientX - origin.left
@@ -723,20 +729,64 @@ function finishDrag(): void {
     else if (brushState.value) setBrush(null)
     return
   }
-  const inv = (a: number, b: number, s: d3.ScaleLinear<number, number>, lo: number, hi: number): [number, number] => {
+  brushPixels([d.x0, d.x1], [d.y0, d.y1])
+}
+/** 把圖上的一塊（像素）設成框選範圍；超出圖的部分去掉 */
+function brushPixels(x: [number, number], y: [number, number]): void {
+  const inv = ([a, b]: [number, number], s: d3.ScaleLinear<number, number>, lo: number, hi: number): [number, number] => {
     const va = s.invert(Math.max(lo, Math.min(hi, a)))
     const vb = s.invert(Math.max(lo, Math.min(hi, b)))
     return [Math.min(va, vb), Math.max(va, vb)]
   }
-  setBrush({ x: inv(d.x0, d.x1, xs.value, L.value.x0, L.value.x1), y: inv(d.y0, d.y1, ys.value, L.value.y0, L.value.y1) })
+  setBrush({ x: inv(x, xs.value, L.value.x0, L.value.x1), y: inv(y, ys.value, L.value.y0, L.value.y1) })
 }
 
 // === 鍵盤 ===
 const byX = computed(() => [...points.value].filter((p) => activeGroup.value === null || p.group === activeGroup.value).sort((a, b) => a.x - b.x || a.y - b.y))
 const byY = computed(() => [...byX.value].sort((a, b) => a.y - b.y || a.x - b.x))
+/** Shift + 方向鍵：從目前的點往那個方向框大；沒有停在點上時接著調整現有的框 */
+let keyRun: KeyRun | null = null
+function endKeyBox(): void {
+  keyBoxing.value = false
+  keyRun = null
+}
+function extendBox(key: string): boolean {
+  const { x0, x1, y0, y1 } = L.value
+  const size = { x: x1 - x0, y: y1 - y0 }
+  const p = keyBoxing.value ? null : (hoverPoint.value ?? selectedPoint.value)
+  const b = brushView.value
+  let box: KeyBox
+  // 剛開始的框：剛好圍住這一點
+  if (p) box = boxAround(xs.value(p.x) - x0, ys.value(p.y) - y0, 6, size)
+  else if (b) box = { x: [b.x - x0, b.x - x0 + b.w], y: [b.y - y0, b.y - y0 + b.h] }
+  else return false
+  const next = stretchBox(box, keyRun, key, size, boxStep(size.x, size.y))
+  keyRun = next.run
+  keyBoxing.value = true
+  const { x, y } = next.box
+  brushPixels([x[0] + x0, x[1] + x0], [y[0] + y0, y[1] + y0])
+  return true
+}
+function onBlur(): void {
+  endKeyBox()
+  clearHover()
+}
 function onKeydown(event: KeyboardEvent): void {
-  if (isShortcut(event)) return
+  if (isShortcut(event) || event.key === 'Shift') return
   const k = event.key
+  if (event.shiftKey && isArrow(k) && extendBox(k)) {
+    event.preventDefault()
+    return
+  }
+  if (keyBoxing.value) {
+    endKeyBox()
+    // 框好了：Enter 確定、Esc 取消，都還停在原來的點
+    if (k === 'Enter' || k === ' ' || k === 'Escape') {
+      event.preventDefault()
+      if (k === 'Escape' && brushState.value) setBrush(null)
+      return
+    }
+  }
   const isX = k === 'ArrowRight' || k === 'ArrowLeft' || k === 'Home' || k === 'End'
   const isY = k === 'ArrowUp' || k === 'ArrowDown'
   if (isX || isY) {
@@ -777,7 +827,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 const ariaLabel = computed(() => {
   const name = props.title || t.value.title
-  return `${t.value.summary(name, points.value.length, r.value === null ? '' : rFmt(r.value))}${outText.value ? `${t.value.separator}${outText.value}` : ''}${t.value.keyHint}${outPoints.value.length ? t.value.outKeyHint : ''}`
+  return `${t.value.summary(name, points.value.length, r.value === null ? '' : rFmt(r.value))}${outText.value ? `${t.value.separator}${outText.value}` : ''}${t.value.keyHint}${t.value.separator}${i18n.value.chart.boxKeys}${outPoints.value.length ? t.value.outKeyHint : ''}`
 })
 
 defineExpose({

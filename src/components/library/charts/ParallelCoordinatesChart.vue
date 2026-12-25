@@ -94,7 +94,7 @@
                 @touchmove.prevent
                 @pointerdown="startDrag(axisDrag, a, $event)"
               />
-              <!-- 軸名稱：拖曳換位置；鍵盤 ←→ 換位置、Delete 清除框選 -->
+              <!-- 軸名稱：拖曳換位置；鍵盤 ←→ 換位置、↑↓ 調整框的下緣（Shift 是上緣）、Delete 清除框選 -->
               <g
                 role="button"
                 tabindex="0"
@@ -208,7 +208,7 @@ import { extentOf, maxOf, minOf } from './utils/extent'
  *   - showBrushList 把每條軸的框選範圍列成標籤，可以單獨取消；reversible 連點兩下軸名稱（或 R 鍵）上下反轉
  *   - 線多於 canvasThreshold 時改畫在 Canvas
  *   - 鍵盤：Tab 到圖上，↑↓ 逐條看線（照這條軸上的高低，框選後只看符合的）、←→ 換一條軸、Enter 等同點擊；
- *     Tab 到軸名稱，←→ 換位置、Delete 清除那條軸的框選
+ *     Tab 到軸名稱，←→ 換位置、↑↓ 調整框選的下緣（加 Shift 是上緣）、Delete 清除那條軸的框選
  */
 
 interface ParallelChartProps {
@@ -629,6 +629,9 @@ function onTitleKeydown(e: KeyboardEvent, a: ParallelAxis, i: number): void {
     setOrder(moveAxis(order.value, i, to))
     const target = e.currentTarget as SVGGElement
     void nextTick(() => target.focus())
+  } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault()
+    moveEdge(a, e.shiftKey, e.key === 'ArrowUp')
   } else if ((e.key === 'r' || e.key === 'R') && props.reversible) {
     e.preventDefault()
     toggleReverse(a)
@@ -636,6 +639,29 @@ function onTitleKeydown(e: KeyboardEvent, a: ParallelAxis, i: number): void {
     e.preventDefault()
     clearAxis(a.key)
   }
+}
+/**
+ * 用鍵盤框選：把框的下緣（top 是上緣）往上或往下移一格，還沒框就從整條軸開始；移回整條軸等於沒有框選。
+ * 一格是整數倍的數值（1、2、5 開頭），框到的範圍好念、也好跟規格對照
+ */
+function moveEdge(a: ParallelAxis, top: boolean, up: boolean): void {
+  const domain = domains.value[a.key]
+  const q = d3.tickStep(domain[0], domain[1], 40)
+  let [lo, hi] = extentOf(brushOf(a.key) ?? domain)
+  // 反轉的軸：上面是小的
+  const larger = up !== !!a.reverse
+  const step = (v: number) => {
+    const next = larger ? Math.floor(v / q + 1e-6) + 1 : Math.ceil(v / q - 1e-6) - 1
+    return Math.min(domain[1], Math.max(domain[0], Number((next * q).toPrecision(12))))
+  }
+  if (top === !!a.reverse) lo = step(lo)
+  else hi = step(hi)
+  // 上下緣不能交錯（範圍是空的也不動）
+  if (!(lo < hi)) return
+  const whole = lo <= domain[0] && hi >= domain[1]
+  if (!whole) setBrushes({ ...brushes.value, [a.key]: [lo, hi] })
+  else if (brushOf(a.key)) clearAxis(a.key)
+  liveText.value = whole ? axisLabel(a) : `${a.label}${i18n.value.parallel.listSeparator}${i18n.value.parallel.brushed(fmt(lo, domain), fmt(hi, domain))}`
 }
 function axisLabel(a: ParallelAxis): string {
   const d = domains.value[a.key]

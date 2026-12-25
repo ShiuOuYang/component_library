@@ -45,7 +45,7 @@ describe('ScatterChart', () => {
     expect(w.findAll('ul li').map((l) => l.text())).toEqual(['y = 0x + 5，R² = 0.000，n = 12'])
     // 圖上一條、圖例一條
     expect(w.findAll('line[stroke-dasharray="6 4"]')).toHaveLength(2)
-    expect(w.find('svg[role="img"]').attributes('aria-label')).toBe('測試：12 個點，X 軸 X、Y 軸 Y；R² 0.00。可用方向鍵移到該方向最近的點，Enter 選取')
+    expect(w.find('svg[role="img"]').attributes('aria-label')).toBe('測試：12 個點，X 軸 X、Y 軸 Y；R² 0.00。可用方向鍵移到該方向最近的點，Enter 選取，Shift 加方向鍵往那個方向框選')
     expect(w.findAll('table tbody tr').map((r) => r.text())).toEqual(['全部12y = 0x + 50.000'])
   })
 
@@ -357,6 +357,6 @@ describe('ScatterChart', () => {
   it('英文語系', () => {
     const { w } = mountIt({ regression: 'category' }, (n) => h(ChptConfigProvider, { locale: enUS }, () => n))
     expect(w.findAll('ul li')[0].text()).toBe('A: y = 1x + 0, R² = 1.000, n = 6')
-    expect(w.find('svg[role="img"]').attributes('aria-label')).toBe('Scatter plot: 12 points, X axis X, Y axis Y; A R² 1.00, B R² 1.00. Use arrow keys to move to the nearest point in that direction, Enter to select')
+    expect(w.find('svg[role="img"]').attributes('aria-label')).toBe('Scatter plot: 12 points, X axis X, Y axis Y; A R² 1.00, B R² 1.00. Use arrow keys to move to the nearest point in that direction, Enter to select, Shift with an arrow key extends a box that way')
   })
 })

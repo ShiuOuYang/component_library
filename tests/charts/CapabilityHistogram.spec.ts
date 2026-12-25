@@ -140,7 +140,7 @@ describe('CapabilityHistogram：圖形', () => {
 
   it('aria-label 摘要 Cpk 與判定', async () => {
     const w = await mountChart({ title: '銅厚' })
-    expect(w.find('svg').attributes('aria-label')).toMatch(/^銅厚：40 筆，平均 [\d.]+，Cpk \d\.\d\d（達標），Ppk \d\.\d\d。可用方向鍵逐組查看$/)
+    expect(w.find('svg').attributes('aria-label')).toMatch(/^銅厚：40 筆，平均 [\d.]+，Cpk \d\.\d\d（達標），Ppk \d\.\d\d。可用方向鍵逐組查看，Shift 加左右鍵選一段$/)
   })
 })
 

@@ -563,7 +563,7 @@ function binEvent(b: HexBin | undefined): HexbinBinEvent | null {
 const densest = computed(() => bins.value[0])
 const ariaLabel = computed(() => {
   const d = binEvent(densest.value)
-  return `${t.value.summary(props.title || t.value.title, fmtCount(validCount.value), bins.value.length, d ? `${xName.value} ${rangeText(d.xRange, 'x')}${t.value.separator}${yName.value} ${rangeText(d.yRange, 'y')}` : '', d ? fmtCount(d.count) : '')}${t.value.keyHint}`
+  return `${t.value.summary(props.title || t.value.title, fmtCount(validCount.value), bins.value.length, d ? `${xName.value} ${rangeText(d.xRange, 'x')}${t.value.separator}${yName.value} ${rangeText(d.yRange, 'y')}` : '', d ? fmtCount(d.count) : '')}${t.value.keyHint}${props.brushable ? i18n.value.chart.clauseSeparator + i18n.value.chart.boxKeys : ''}`
 })
 const tableRows = computed(() => bins.value.slice(0, 10).map((b) => binEvent(b)).filter((e): e is HexbinBinEvent => e !== null))
 

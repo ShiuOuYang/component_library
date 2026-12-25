@@ -615,7 +615,7 @@ const ariaSummary = computed(() => {
   const list = groups.value.filter((g) => g.stats)
   if (!list.length) return l.chart.empty(name)
   const widest = [...list].sort((a, b) => b.stats!.iqr - a.stats!.iqr)[0]
-  return l.chart.titled(name, l.boxPlot.summary(groups.value.length, widest.label, fmt(widest.stats!.iqr), groupViews.value.some((g) => g.points.length)))
+  return l.chart.titled(name, l.boxPlot.summary(groups.value.length, widest.label, fmt(widest.stats!.iqr), groupViews.value.some((g) => g.points.length))) + (props.probeable ? l.boxPlot.probeKeyHint : '')
 })
 
 // === 提示框 ===
