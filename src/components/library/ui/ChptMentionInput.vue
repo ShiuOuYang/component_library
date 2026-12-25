@@ -8,7 +8,7 @@
       <div
         ref="mirrorEl"
         aria-hidden="true"
-        class="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words px-3 py-2 text-transparent"
+        class="typed-text pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words px-3 py-2 text-sm text-transparent"
         :style="textStyle"
         data-mirror
       >
@@ -32,7 +32,7 @@
         :aria-activedescendant="open && options.length ? `${uid}-opt-${active}` : undefined"
         :aria-describedby="`${uid}-hint`"
         :aria-invalid="overLimit || undefined"
-        class="relative block w-full resize-none overflow-y-auto bg-transparent px-3 py-2 text-content-primary placeholder:text-content-tertiary focus:outline-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
+        class="relative block w-full resize-none overflow-y-auto bg-transparent px-3 py-2 text-sm text-content-primary placeholder:text-content-tertiary focus:outline-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
         :style="{ ...textStyle, height: height ? `${height}px` : undefined }"
         @input="onInput"
         @keydown="onKeydown"
@@ -185,7 +185,7 @@ const taEl = ref<HTMLTextAreaElement | null>(null)
 const mirrorEl = ref<HTMLElement | null>(null)
 const markerEl = ref<HTMLElement[] | HTMLElement | null>(null)
 const LINE = 20
-const textStyle = { lineHeight: `${LINE}px`, fontSize: '14px', fontFamily: 'inherit', letterSpacing: 'normal', overflowWrap: 'break-word' as const }
+const textStyle = { lineHeight: `${LINE}px`, fontFamily: 'inherit', letterSpacing: 'normal', overflowWrap: 'break-word' as const }
 
 // ---- 值 ----
 const composing = ref(false)

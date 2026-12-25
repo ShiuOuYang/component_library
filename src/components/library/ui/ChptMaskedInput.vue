@@ -55,7 +55,7 @@
         v-if="showGhost"
         ref="ghostRef"
         aria-hidden="true"
-        class="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre border border-transparent"
+        class="typed-text pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre border border-transparent"
         :class="[sizeClass, padClass, fontClass]"
         data-ghost
       ><span class="text-transparent">{{ state.value }}</span><span class="text-content-tertiary">{{ ghostRest }}</span></div>

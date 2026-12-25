@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
+import postcss, { type AtRule, type Rule } from 'postcss'
 import { describe, expect, it } from 'vitest'
 import { attr, directives, files, handlerOf, has, isText, isTyped, kindsOf, modifiersOf, nameOf, sources, treeOf, trees, walk, type Node } from './templates'
 
@@ -64,6 +65,25 @@ function behindKeyboard(tree: Node | undefined): string[] {
   return found
 }
 
+/** 字級設在哪些 class 上（只看 <style>） */
+function sizedClasses(source: string): string[] {
+  const css = [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n')
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , body]) => /(?:^|[;\s])font(?:-size)?\s*:|@apply[^;]*\stext-(?:xs|sm|base|\d?[lx]+|\[)/.test(body)).flatMap(([, selector]) => [...selector.matchAll(/\.([\w-]+)/g)].map((m) => m[1]))
+}
+/** 字級寫在 <style>、style 或 text-[13px] 的輸入框：styles/base.css 管不到，iPhone 一點就把整頁放大 */
+function ownSize(source: string): string[] {
+  const sized = sizedClasses(source)
+  const found: string[] = []
+  walk(treeOf(source), (node) => {
+    if (!isTyped(node)) return
+    const written = ['class', 'style'].flatMap((name) => [attr(node, name) ?? '', directives(node, 'bind', name)[0]?.exp?.loc.source ?? '']).join(' ')
+    // 變數、函式：看它的內容（到下一個不縮排的行為止）
+    const words = [written, ...[...written.matchAll(/[a-z_$][\w$]*/gi)].map(([name]) => new RegExp(`(?:const|function) ${name.replace(/\$/g, '\\$&')}\\b[\\s\\S]*?\\n(?=\\S)`).exec(source)?.[0] ?? '')].join('\n')
+    if (/\btext-\[\d|font-?size/i.test(words) || sized.some((name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(words))) found.push(at(node))
+  })
+  return found
+}
+
 /** 看過了、不用寫的 */
 const BEHIND: Record<string, string> = {
   ChptModal: 'window 模式自己移動、縮短視窗',
@@ -120,6 +140,18 @@ describe('手機、平板的螢幕鍵盤', () => {
     expect(using.sort()).toEqual(Object.keys(INNER_HEIGHT).sort())
   })
 
+  it('iPhone：輸入框的字級寫成 class（text-sm、text-xs 或不寫），styles/base.css 才放大得到 16px', () => {
+    expectOnly(list((f) => ownSize(sources.get(f)!)), {})
+    const guard: Rule[] = []
+    postcss.parse(readFileSync('src/styles/base.css', 'utf8')).walkAtRules('supports', (rule: AtRule) => {
+      if (rule.params === '(-webkit-touch-callout: none)') rule.walkRules((inner) => void guard.push(inner))
+    })
+    const sizes = (word: string) => guard.filter((rule) => rule.selector.includes(word) && !rule.selector.includes('::')).flatMap((rule) => rule.nodes).flatMap((n) => (n.type === 'decl' && n.prop === 'font-size' ? [n.value] : []))
+    expect(sizes('.text-xs')).toEqual(['16px'])
+    expect(sizes('.text-sm')).toEqual(['16px'])
+    expect(sizes('contenteditable')).toEqual(['max(16px, 100%)'])
+  })
+
   it('檢查的方法有效', () => {
     const sfc = (template: string, script = '') => `<template>\n${template}\n</template>\n<script setup lang="ts">\n${script}\n</script>`
     const tree = (template: string) => treeOf(sfc(template))
@@ -131,6 +163,10 @@ describe('手機、平板的螢幕鍵盤', () => {
     expect(lostEnter(sfc('<input type="search" @keydown.enter="save()"><input enterkeyhint="done" @keydown="save"><input :enterkeyhint="a" @keydown="save"><input @keydown.esc="save()">', save))).toEqual([])
     expect(behindKeyboard(tree('<div class="fixed inset-0"><form><textarea /></form></div><div class="inset-0" :class="a ? \'fixed\' : \'absolute\'"><slot /></div><div class="fixed inset-0"><ChptScanInput /></div>'))).toEqual(['2 <div>', '2 <div>', '2 <div>'])
     expect(behindKeyboard(tree('<div v-above-keyboard class="fixed inset-0"><input /></div><div class="fixed inset-0"><button /><input type="checkbox"></div><div class="absolute inset-0"><input /></div>'))).toEqual([])
+    const styled = (template: string, css: string, script = '') => `${sfc(template, script)}\n<style scoped>\n${css}\n</style>`
+    expect(ownSize(styled('<input class="a"><textarea class="b" /><input class="text-[13px]"><input style="font-size: 12px">', '.a { @apply h-7 text-xs; }\n.b:focus { font: inherit; }'))).toEqual(['2 <input>', '2 <textarea>', '2 <input>', '2 <input>'])
+    expect(ownSize(styled('<input :class="big"><input :style="look">', '', "const big = 'px-2 text-[13px]'\nconst look = {\n  fontSize: '14px',\n}\n"))).toEqual(['2 <input>', '2 <input>'])
+    expect(ownSize(styled('<input class="a text-xs"><input type="checkbox" class="b"><span class="b">1</span><input :class="CONTROL">', '.a { @apply h-7; }\n.b { font-size: 12px; }\n.a-b { font-size: 12px; }', "const CONTROL = 'px-2 text-sm'\nconst look = { fontSize: '14px' }\n"))).toEqual([])
     expect(bigKeyboard(tree('<input type="number" min="0">'))).toEqual(['2 <input>'])
     expect(bigKeyboard(tree('<input type="number"><input type="number" min="-5"><input type="number" min="0" inputmode="numeric"><input type="number" min="1" :inputmode="a">'))).toEqual([])
   })

@@ -64,6 +64,19 @@ describe('ChptTable 行內編輯', () => {
     expect(trigger(0, 'status').text()).toBe('進行中')
   })
 
+  it('編輯時原本的內容留著撐住格子（看不見、報讀不到），欄寬、列高才不會跳', async () => {
+    mountTable()
+    await press(trigger(1, 'status'), 'Enter')
+    const kept = w!.find('.cell-editor .cell-edit-trigger')
+    expect(kept.text()).toBe('已結案')
+    expect(kept.classes()).toContain('invisible')
+    expect(kept.attributes('aria-hidden')).toBe('true')
+    // 只是一段文字，不是另一顆可以按的按鈕
+    expect(kept.element.tagName).toBe('SPAN')
+    await press(editor(), 'Escape')
+    expect(trigger(1, 'status').classes()).not.toContain('invisible')
+  })
+
   it('Enter 開始編輯、輸入框取得焦點；Enter 送出 cell-change，焦點回到格子', async () => {
     const { changes } = mountTable()
     await press(trigger(0, 'qty'), 'Enter')

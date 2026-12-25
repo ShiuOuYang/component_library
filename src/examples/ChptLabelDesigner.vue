@@ -942,6 +942,6 @@ defineExpose({
   @apply flex flex-col gap-0.5 text-content-secondary;
 }
 .ld-input {
-  @apply h-7 w-full rounded border border-stroke-default bg-surface-primary px-1.5 text-xs text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus;
+  @apply h-7 w-full rounded border border-stroke-default bg-surface-primary px-1.5 text-content-primary focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus;
 }
 </style>
