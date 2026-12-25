@@ -359,6 +359,7 @@ import {
 } from './utils/timeSeries'
 import { axisRoom } from './utils/axisLabels'
 import { countTicks, numberText, spanDecimals, ticksFormat } from './utils/numberText'
+import { slideTo, zoomFactor, zoomSpan } from './utils/keyZoom'
 import { MANY_DOTS, dotPath, lineRows } from './utils/thin'
 import { useLocale } from '../shared/config'
 import { isShortcut } from '../shared/typing'
@@ -533,10 +534,12 @@ const visibleIdx = computed(() => {
   const [a, b] = slice.value
   return Array.from({ length: Math.max(0, b - a + 1) }, (_, k) => a + k)
 })
+function setZoom(domain: [number, number] | null): void {
+  zoomDomain.value = domain
+  emit('zoom-change', domain && [domain[0], domain[1]])
+}
 function resetZoom(): void {
-  if (!zoomDomain.value) return
-  zoomDomain.value = null
-  emit('zoom-change', null)
+  if (zoomDomain.value) setZoom(null)
 }
 // 🔧 資料換了，舊的縮放範圍可能沒有資料
 watch(xs, () => {
@@ -680,9 +683,7 @@ function setRange(v: [TimeSeriesX, TimeSeriesX] | null): void {
 }
 function zoomToRange(): void {
   const r = rangeSel.value
-  if (!r || r[0] === r[1]) return
-  zoomDomain.value = [r[0], r[1]]
-  emit('zoom-change', [r[0], r[1]])
+  if (r && r[0] !== r[1]) setZoom([r[0], r[1]])
 }
 
 // === 版面 ===
@@ -698,6 +699,12 @@ const xDomain = computed<[number, number]>(() => {
   const a = xs.value[0] ?? 0
   const b = xs.value[xs.value.length - 1] ?? 1
   return a === b ? [a - 1, b + 1] : [a, b]
+})
+/** 畫面裡的第一點與最後一點。slice 兩端各多帶的那一點只是讓線畫到邊界外，看不到，不能停在上面 */
+const inView = computed<[number, number]>(() => {
+  const [a, b] = slice.value
+  const [x0, x1] = xDomain.value
+  return [xs.value[a] < x0 ? a + 1 : a, xs.value[b] > x1 ? b - 1 : b]
 })
 // 時間用 UTC 刻度（刻度落在整點、整天），數字用線性；兩者的 domain 都吃毫秒數字
 const sxScale = computed(() => ((timeX.value ? d3.scaleUtc() : d3.scaleLinear()) as unknown as d3.ScaleLinear<number, number>).domain(xDomain.value).range([0, plotW.value]))
@@ -782,10 +789,10 @@ const ariaLabel = computed(() => {
   const names = props.series.filter((_, si) => !isHidden(si)).map((s) => s.name)
   const a = xs.value[0]
   const b = xs.value[xs.value.length - 1]
-  return `${t.value.summary(props.title || t.value.title, names.join(t.value.separator), a === undefined ? '' : xText(a), b === undefined ? '' : xText(b))}${t.value.keyHint}${breaches.value.length ? t.value.outKeyHint : ''}${props.rangeSelectable ? t.value.rangeKeyHint : ''}`
+  return `${t.value.summary(props.title || t.value.title, names.join(t.value.separator), a === undefined ? '' : xText(a), b === undefined ? '' : xText(b))}${t.value.keyHint}${props.zoomable && xs.value.length > 2 ? i18n.value.chart.clauseSeparator + i18n.value.chart.zoomKeys : ''}${breaches.value.length ? t.value.outKeyHint : ''}${props.rangeSelectable ? t.value.rangeKeyHint : ''}`
 })
 /** 資料表：縮放時列出範圍內的 */
-const { list: tableIdx, note: tableNote } = useTableRows(() => visibleIdx.value)
+const { list: tableIdx, note: tableNote } = useTableRows(() => visibleIdx.value.slice(inView.value[0] - slice.value[0], inView.value[1] - slice.value[0] + 1))
 
 // === 互動 ===
 const hoverK = ref(-1)
@@ -860,7 +867,7 @@ function kAtPixel(px: number): number {
   const x = sxScale.value.invert(px) as unknown as number | Date
   const k = nearestIndex(xs.value, x instanceof Date ? x.getTime() : x)
   // 只對應到縮放範圍內的點
-  const [a, b] = slice.value
+  const [a, b] = inView.value
   return Math.min(b, Math.max(a, k))
 }
 const { onPointerdown, consumeClick } = usePointerDrag<{ x: number; left: number }>({
@@ -893,13 +900,9 @@ function applyDrag(b: { a: number; b: number }): void {
   const x0 = toNum(sxScale.value.invert(Math.min(b.a, b.b)) as unknown as number | Date)
   const x1 = toNum(sxScale.value.invert(Math.max(b.a, b.b)) as unknown as number | Date)
   // 🔧 框裡至少要有兩個點，不然放大後只剩一點
-  const s = zoomSlice(xs.value, [x0, x1])
-  const inside = xs.value.filter((x) => x >= x0 && x <= x1).length
-  if (s && inside >= 2) {
-    zoomDomain.value = [x0, x1]
-    emit('zoom-change', [x0, x1])
-  }
+  if (hasTwo([x0, x1])) setZoom([x0, x1])
 }
+const hasTwo = ([x0, x1]: readonly [number, number]) => xs.value.filter((x) => x >= x0 && x <= x1).length >= 2
 function onMove(e: MouseEvent): void {
   if (brush.value) return
   const p = localX(e)
@@ -954,10 +957,31 @@ function showK(k: number): void {
   const y = b && b.y1[k] !== null ? sy(b.y1[k] ?? 0) : plotH.value / 3
   setHover(k, { x: sx(xs.value[k]) + M.value.l, y: y + M.value.t })
 }
+/** 停在第 k 點；它在放大的範圍外面時，畫面移到剛好看得到它 */
+function goTo(k: number): void {
+  if (zoomed.value && (k < inView.value[0] || k > inView.value[1])) {
+    const span = xDomain.value
+    setZoom(slideTo(span, xs.value[k], xs.value[k], fullX(), (span[1] - span[0]) * 0.04))
+  }
+  showK(k)
+}
+const fullX = (): [number, number] => [xs.value[0], xs.value[xs.value.length - 1]]
+/** 以目前的點（沒有時用中間）為中心縮放；裡面至少要有兩個點 */
+function zoomBy(factor: number): void {
+  const k = hoverK.value
+  const span = xDomain.value
+  const next = zoomSpan(span, k < 0 ? (span[0] + span[1]) / 2 : xs.value[k], factor, fullX())
+  if (next ? !hasTwo(next) : !zoomed.value) return
+  setZoom(next)
+  if (k >= 0) showK(k)
+  const l = i18n.value.chart
+  liveText.value = next ? l.zoomedTo(xText(xs.value[inView.value[0]]), xText(xs.value[inView.value[1]])) : l.zoomedOut
+}
 function onKeydown(e: KeyboardEvent): void {
   if (isShortcut(e)) return
-  const [a, b] = slice.value
-  if (!xs.value.length) return
+  const [a, b] = inView.value
+  const last = xs.value.length - 1
+  if (last < 0) return
   let k = hoverK.value
   if (props.rangeSelectable && e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
     e.preventDefault()
@@ -967,8 +991,8 @@ function onKeydown(e: KeyboardEvent): void {
       rangeAnchor = null
     }
     rangeAnchor ??= k
-    k = Math.min(b, Math.max(a, k + (right ? 1 : -1)))
-    showK(k)
+    k = Math.min(last, Math.max(0, k + (right ? 1 : -1)))
+    goTo(k)
     setRange([xs.value[rangeAnchor], xs.value[k]])
     return
   }
@@ -978,10 +1002,16 @@ function onKeydown(e: KeyboardEvent): void {
     jumpOut(e.key === 'n' ? 1 : -1)
     return
   }
-  if (e.key === 'ArrowRight') k = k < 0 ? a : Math.min(b, k + 1)
-  else if (e.key === 'ArrowLeft') k = k < 0 ? b : Math.max(a, k - 1)
-  else if (e.key === 'Home') k = a
-  else if (e.key === 'End') k = b
+  const factor = props.zoomable ? zoomFactor(e.key) : null
+  if (factor !== null) {
+    e.preventDefault()
+    zoomBy(factor)
+    return
+  }
+  if (e.key === 'ArrowRight') k = k < 0 ? a : Math.min(last, k + 1)
+  else if (e.key === 'ArrowLeft') k = k < 0 ? b : Math.max(0, k - 1)
+  else if (e.key === 'Home') k = 0
+  else if (e.key === 'End') k = last
   else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     // -1（全部）→ 第一條 → … → 最後一條 → -1，跳過隱藏的線
     const order = [-1, ...props.series.map((_, si) => si).filter((si) => !isHidden(si))]
@@ -1008,11 +1038,11 @@ function onKeydown(e: KeyboardEvent): void {
     return
   } else return
   e.preventDefault()
-  showK(k)
+  goTo(k)
 }
 // 🔧 資料、縮放改變時十字線的索引可能超出範圍
-watch([xs, slice], () => {
-  const [a, b] = slice.value
+watch([xs, inView], () => {
+  const [a, b] = inView.value
   if (hoverK.value >= 0 && (hoverK.value < a || hoverK.value > b || hoverK.value >= xs.value.length)) setHover(-1)
 })
 watch(hidden, () => {

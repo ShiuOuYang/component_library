@@ -205,8 +205,9 @@ export function useFacetBrush(options?: FacetBrushOptions) {
   /**
    * 重置縮放
    * @param {Function} emit - Vue emit 函數
+   * @param {Boolean} remount - 每一格重新掛載，清掉它自己的縮放。用鍵盤重設時不要：焦點會不見
    */
-  const handleResetZoom = (emit?: FacetBrushEmit): void => {
+  const handleResetZoom = (emit?: FacetBrushEmit, remount = true): void => {
     
     // 清空所有 domain
     currentXDomain.value = null;
@@ -216,7 +217,7 @@ export function useFacetBrush(options?: FacetBrushOptions) {
     colXDomains.value = {};
     
     // 🔧 觸發 resetTrigger 通知所有子圖表清除 brush selection
-    resetTrigger.value++;
+    if (remount) resetTrigger.value++;
     
     
     if (emit) {

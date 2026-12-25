@@ -4441,6 +4441,9 @@ export const enUS: ChptLocale = {
   chart: {
     noData: 'No data',
     resetZoom: 'Reset zoom',
+    zoomKeys: '+ / − zooms, 0 resets',
+    zoomedTo: (a, b) => `Showing ${a} to ${b}`,
+    zoomedOut: 'Showing everything',
     legend: 'Legend',
     legendToggle: 'Legend (click to show or hide a series)',
     statusLegend: 'Status legend',
@@ -4484,6 +4487,7 @@ export const enUS: ChptLocale = {
     facetPrev: 'Previous cell',
     facetNext: 'Next cell',
     facetAll: 'Showing all cells',
+    facetKeys: 'Shift with an arrow key moves to another cell',
     updatedAgo: (ago) => `Updated ${ago}`,
     staleData: (ago) => `May be out of date, updated ${ago}`,
   },
@@ -4497,6 +4501,7 @@ export const enUS: ChptLocale = {
   },
   facetedChart: {
     keyHint: 'Arrow keys step through points, Enter pins, n and p switch events, Esc clears',
+    keyHintPlain: 'Left and right arrows step through points, Esc clears',
     pinned: (x) => `Pinned ${x}. Move elsewhere to see the difference`,
     unpin: (x) => `Unpin ${x}`,
     unpinned: 'Unpinned',
@@ -6985,6 +6990,7 @@ export const enUS: ChptLocale = {
     title: 'Heatmap',
     ariaLabel: (t, c, r) =>
       `${t}: ${c} columns × ${r} rows. Use arrow keys to move between cells, Enter to select or click, C or R to select the whole column or row, Escape to clear the selection or reset zoom`,
+    zoomedTo: (x0, x1, y0, y1) => `Showing ${x0} to ${x1}, ${y0} to ${y1}`,
     cellLabel: (x, y, v) => `${x}, ${y}: ${v}`,
     cellTitle: (x, y) => `${x} · ${y}`,
     value: 'Value',

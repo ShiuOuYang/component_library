@@ -68,7 +68,7 @@
           class="block touch-pinch-zoom select-none"
           :class="[dragging ? 'cursor-grabbing' : 'cursor-grab', { 'touch-pan-y': !userView }]"
           role="group"
-          :aria-label="ariaLabel"
+          :aria-label="svgLabel"
           @pointerdown="onPointerdown"
           @wheel="onWheel"
         >
@@ -224,6 +224,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
+import { zoomFactor } from './utils/keyZoom'
 import { AS_TYPED, isImeKey, isShortcut, vValue } from '../shared/typing'
 import * as d3 from 'd3'
 import ChartHiddenTable from './ChartHiddenTable.vue'
@@ -628,6 +629,8 @@ function nodeLines(n: NetworkNode): string[] {
 }
 const nodeAria = (n: NetworkNode) => [...nodeLines(n), ...(n.fx != null ? [i18n.value.network.pinned] : [])].join(i18n.value.network.separator)
 const ariaLabel = computed(() => i18n.value.network.ariaLabel(props.title || i18n.value.network.title, graph.value.nodes.length, graph.value.links.length))
+/** 節點可以用鍵盤走的那一種（沒有太多節點） */
+const svgLabel = computed(() => ariaLabel.value + i18n.value.chart.clauseSeparator + i18n.value.chart.zoomKeys)
 const vTip = useTooltipFit()
 /** 給螢幕閱讀器的表格 */
 const { list: tableRows, note: tableNote } = useTableRows(() => graph.value.links)
@@ -896,6 +899,15 @@ function onNodeKey(e: KeyboardEvent, n: NetworkNode): void {
     return
   }
   if (isShortcut(e)) return
+  const zoom = zoomFactor(e.key)
+  if (zoom !== null) {
+    e.preventDefault()
+    // 以這個節點為中心：縮放後它還在原來的位置
+    if (Number.isFinite(zoom)) zoomBy(1 / zoom, n.x * view.value.k + view.value.x, n.y * view.value.k + view.value.y)
+    else fit()
+    announcement.value = Number.isFinite(zoom) ? `${Math.round(view.value.k * 100)}%` : i18n.value.chart.zoomedOut
+    return
+  }
   if ((e.key === 'Delete' || e.key === 'Backspace') && n.fx != null) {
     e.preventDefault()
     unpin(n)

@@ -4618,6 +4618,10 @@ export interface ChptLocale {
   chart: {
     noData: string
     resetZoom: string
+    /** 縮放的按鍵；接在圖表的說明後面 */
+    zoomKeys: string
+    zoomedTo: (from: string, to: string) => string
+    zoomedOut: string
     legend: string
     legendToggle: string
     statusLegend: string
@@ -4661,6 +4665,7 @@ export interface ChptLocale {
     facetPrev: string
     facetNext: string
     facetAll: string
+    facetKeys: string
     updatedAgo: (ago: string) => string
     staleData: (ago: string) => string
   }
@@ -4674,6 +4679,8 @@ export interface ChptLocale {
   }
   facetedChart: {
     keyHint: string
+    /** 不能釘選、沒有事件時 */
+    keyHintPlain: string
     pinned: (x: string) => string
     unpin: (x: string) => string
     unpinned: string
@@ -7053,6 +7060,7 @@ export interface ChptLocale {
   heatmap: {
     title: string
     ariaLabel: (title: string, cols: number, rows: number) => string
+    zoomedTo: (fromX: string, toX: string, fromY: string, toY: string) => string
     cellLabel: (x: string, y: string, value: string) => string
     cellTitle: (x: string, y: string) => string
     value: string
@@ -11780,6 +11788,9 @@ export const zhTW: ChptLocale = {
   chart: {
     noData: '沒有資料',
     resetZoom: '重設縮放',
+    zoomKeys: '+ − 縮放、0 重設',
+    zoomedTo: (a, b) => `顯示 ${a} 到 ${b}`,
+    zoomedOut: '已顯示全部',
     legend: '圖例',
     legendToggle: '圖例（點選可隱藏或顯示系列）',
     statusLegend: '狀態圖例',
@@ -11823,6 +11834,7 @@ export const zhTW: ChptLocale = {
     facetPrev: '上一格',
     facetNext: '下一格',
     facetAll: '已回到全部',
+    facetKeys: 'Shift 加方向鍵換到別格',
     updatedAgo: (ago) => `${ago}更新`,
     staleData: (ago) => `資料可能過時，${ago}更新`,
   },
@@ -11836,6 +11848,7 @@ export const zhTW: ChptLocale = {
   },
   facetedChart: {
     keyHint: '← → 逐點查看，Enter 釘選，n、p 切換事件，Esc 取消',
+    keyHintPlain: '← → 逐點查看，Esc 取消',
     pinned: (x) => `已釘選 ${x}，移到別處會顯示差異`,
     unpin: (x) => `取消釘選 ${x}`,
     unpinned: '已取消釘選',
@@ -14321,6 +14334,7 @@ export const zhTW: ChptLocale = {
   heatmap: {
     title: '熱力圖',
     ariaLabel: (t, c, r) => `${t}：${c} 欄 × ${r} 列。方向鍵移動格子，Enter 選取或點擊，C、R 選整欄、整列，Esc 清除選取或重設縮放`,
+    zoomedTo: (x0, x1, y0, y1) => `顯示 ${x0} 到 ${x1}、${y0} 到 ${y1}`,
     cellLabel: (x, y, v) => `${x}，${y}：${v}`,
     cellTitle: (x, y) => `${x}・${y}`,
     value: '數值',

@@ -107,7 +107,7 @@ describe('GanttChart：版面', () => {
 
   it('aria-label 摘要列數與任務數', async () => {
     const w = await mountGantt({ title: '排程' })
-    expect(w.find('svg.gantt-plot').attributes('aria-label')).toBe('排程：3 列、5 筆任務')
+    expect(w.find('svg.gantt-plot').attributes('aria-label')).toBe('排程：3 列、5 筆任務，+ − 縮放、0 重設')
   })
 })
 

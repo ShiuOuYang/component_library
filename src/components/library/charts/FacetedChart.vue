@@ -6,10 +6,10 @@
     :style="containerStyle"
     role="group"
     :aria-label="title || i18n.chart.faceted"
-    :tabindex="cursorOn ? 0 : undefined"
-    :aria-description="cursorOn ? i18n.facetedChart.keyHint : undefined"
+    :tabindex="keysOn ? 0 : undefined"
+    :aria-description="keysOn ? keyHint : undefined"
     @mousemove="onMouseMove"
-    @mouseleave="clearHover"
+    @mouseleave="onMouseLeave"
     @pointermove="onTouchMove"
     @mousedown.capture="onMouseDown"
     @click="onClick"
@@ -118,17 +118,17 @@
         :trigger-lines="facet.triggerLines ?? NO_LINES"
         :enable-brush="enableBrush"
         :brush-mode="brushMode"
-        :show-reset-button="false"
+        :show-reset-button="showResetButton && !hasAnyZoom"
         :show-grid="facet.showGrid !== false"
         :animation-duration="300"
         :title="''"
         :enable-axis-drag="enableAxisDragging"
         :enable-wheel-zoom="enableWheelZoom"
-        :keyboard="false"
+        :keyboard="!syncBrush"
         @selection-change="handleSelectionChange($event, facet.id)"
         @axis-drag="handleAxisDrag($event, facet.id)"
         @wheel-zoom="handleWheelZoom($event, facet.id)"
-        @zoom-reset="handleResetZoom"
+        @zoom-reset="onChartReset"
       >
         <!-- Tooltip 插槽 -->
         <template #tooltip="{ tooltipData, tooltipVisible }">
@@ -201,7 +201,7 @@
 
     <!-- 同步十字線：滑鼠在任一分面的繪圖區時，所有分面在同一個 X 位置畫一條線 -->
     <div
-      v-if="crosshair && crosshairX !== null && facets.length"
+      v-if="(crosshair || byKey) && crosshairX !== null && facets.length"
       class="crosshair"
       aria-hidden="true"
       :style="crosshairStyle"
@@ -220,7 +220,7 @@
       <span class="material-symbols-outlined" aria-hidden="true">zoom_out_map</span>
       {{ i18n.chart.resetZoom }}
     </button>
-    <span v-if="cursorOn || expandable" class="sr-only" aria-live="polite" data-live>{{ liveText }}</span>
+    <span v-if="keysOn || expandable" class="sr-only" aria-live="polite" data-live>{{ liveText }}</span>
   </div>
 </template>
 
@@ -236,6 +236,7 @@ import {
 import { createXScale } from './composables/useChartScales';
 import { useTooltipFit } from './composables/useTooltipFit';
 import { useTouchHover } from './composables/useTouchHover';
+import { zoomFactor } from './utils/keyZoom';
 import { tooltipPlacement } from './utils/tooltipPlacement';
 import { nearestIndex } from './utils/timeSeries';
 import { estimateTextWidth } from './utils/chartText';
@@ -254,7 +255,7 @@ import type {
   YDomain,
 } from './types/chart.types';
 import { isBandScale } from './types/chart.types';
-import { domainsOverlap } from './composables/dualAxis/helpers';
+import { domainsOverlap, slideXDomain, zoomXDomain } from './composables/dualAxis/helpers';
 import { useFacetLayout, type TriggerLine } from './composables/faceChart/useFacetLayout';
 import {
   applySharedLegend,
@@ -457,6 +458,17 @@ const NO_LINES: TriggerLine[] = [];
 
 /** 需要對齊到資料點的游標（讀數、釘選、事件）；各分面各自縮放時 X 對不起來，不提供 */
 const cursorOn = computed(() => props.syncBrush && (props.readout || props.pinnable || props.events.length > 0));
+/**
+ * 用鍵盤操作：同步的分面圖是一張圖，一個 Tab 停駐點，每一格一起讀數、一起縮放；
+ * 不同步的是好幾張圖，每一格自己是一個（DualAxisComboChart 的 keyboard）
+ */
+const keysOn = computed(() => props.syncBrush && props.facets.length > 0);
+const zoomable = computed(() => (props.enableBrush && props.brushMode !== 'none') || props.enableWheelZoom);
+const keyHint = computed(() => {
+  const { facetedChart, chart } = i18n.value;
+  const hint = props.pinnable || props.events.length ? facetedChart.keyHint : facetedChart.keyHintPlain;
+  return zoomable.value ? hint + chart.clauseSeparator + chart.zoomKeys : hint;
+});
 /** 讀數那一行的空間固定保留，滑過去時圖才不會跳 */
 const hasReadoutLane = computed(() => cursorOn.value || !!props.stat);
 const eventLane = computed(() => (cursorOn.value && props.events.length ? EVENT_LANE : 0));
@@ -635,6 +647,8 @@ watch(overviewXDomain, (base) => {
 const rawX = ref<number | null>(null);
 /** 游標對到的 X（滑鼠或鍵盤） */
 const hoverKey = ref<FacetXKey | null>(null);
+/** 游標是用鍵盤移的：沒有開讀數的圖也要看得到數值；滑鼠只是經過時不動它 */
+const byKey = ref(false);
 
 /** 繪圖區的左右界（相對容器）；所有分面共用同一條 X 軸，所以左右界相同 */
 const plotLeft = computed(() => props.margin.left);
@@ -657,18 +671,20 @@ function pixelOf(x: FacetXKey | null): number | null {
   return Number.isFinite(p) ? plotLeft.value + p : null;
 }
 
-const seriesOf = computed<FacetSeries[][]>(() => (cursorOn.value || props.stat ? readAll() : []));
-function readAll(): FacetSeries[][] {
-  return shownLayers.value.map((layers, i) => {
+/** 每個分面可以讀數的系列；用到時才整理 */
+const seriesOf = computed<FacetSeries[][]>(() =>
+  shownLayers.value.map((layers, i) => {
     const list = facetSeries(layers, props.xScaleType, i18n.value);
     const title = props.facets[i].title;
     const unnamed = !layers?.some((l) => l.legend?.label || l.name || l.stackKeys?.length);
     // 只有一條、又沒取名：用分面的標題，不要只寫「折線」
     return list.length === 1 && title && unnamed ? [{ ...list[0], label: title }] : list;
-  });
-}
+  })
+);
 /** 目前範圍內有資料的 X */
-const xKeys = computed(() => (cursorOn.value ? facetXKeys(seriesOf.value, visibleXDomain.value, props.xScaleType) : []));
+const xKeys = computed(() => facetXKeys(seriesOf.value, visibleXDomain.value, props.xScaleType));
+/** 放大時鍵盤走得到的 X：畫面外的也算，走過去時畫面跟著平移 */
+const everyKey = computed(() => facetXKeys(seriesOf.value, overviewXDomain.value, props.xScaleType));
 
 /** 像素位置最近的 X */
 function keyAt(px: number): FacetXKey | null {
@@ -696,17 +712,30 @@ const keyText = (k: FacetXKey | null): string => formatXValue(fromKey(k), props.
 
 function onMouseMove(event: MouseEvent): void {
   if ((!props.crosshair && !cursorOn.value) || !containerRef.value) return;
+  // 用鍵盤移動時圖會重畫，瀏覽器會在原地補一個 mousemove：滑鼠沒有真的動，不要跳回滑鼠那裡
+  const still = mouseAt?.[0] === event.clientX && mouseAt[1] === event.clientY;
+  mouseAt = [event.clientX, event.clientY];
+  if (byKey.value && still) return;
   const rect = containerRef.value.getBoundingClientRect();
   const x = event.clientX - rect.left;
   const y = event.clientY - rect.top;
   const inside = x >= plotLeft.value && x <= plotRight.value && y >= plotTop.value && y <= plotBottom.value;
-  if (cursorOn.value) hoverKey.value = inside ? keyAt(x - plotLeft.value) : null;
-  else rawX.value = inside ? x : null;
+  clearHover();
+  if (!inside) return;
+  if (cursorOn.value) hoverKey.value = keyAt(x - plotLeft.value);
+  else rawX.value = x;
 }
+/** 滑鼠上次在哪裡 */
+let mouseAt: [number, number] | null = null;
 
 function clearHover(): void {
   rawX.value = null;
   hoverKey.value = null;
+  byKey.value = false;
+}
+function onMouseLeave(): void {
+  mouseAt = null;
+  if (!byKey.value) clearHover();
 }
 const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
   clear: clearHover,
@@ -716,7 +745,7 @@ const { onPointermove: onTouchMove } = useTouchHover(containerRef, {
   },
 });
 
-const crosshairX = computed(() => (cursorOn.value ? pixelOf(hoverKey.value) : rawX.value));
+const crosshairX = computed(() => (hoverKey.value === null ? rawX.value : pixelOf(hoverKey.value)));
 
 const crosshairStyle = computed<CSSProperties>(() => ({
   left: `${crosshairX.value}px`,
@@ -726,7 +755,7 @@ const crosshairStyle = computed<CSSProperties>(() => ({
 
 /** 十字線的 X 讀數：對齊資料點時是那一點的 X；跟著滑鼠走時由比例尺換算（類別軸沒有「中間值」，不顯示） */
 const crosshairLabel = computed(() => {
-  if (cursorOn.value) return keyText(hoverKey.value);
+  if (hoverKey.value !== null) return keyText(hoverKey.value);
   const scale = cursorScale.value;
   if (crosshairX.value === null || !scale || isBandScale(scale)) return '';
   const raw = Number((scale as unknown as { invert: (n: number) => unknown }).invert(crosshairX.value - plotLeft.value));
@@ -786,7 +815,7 @@ const eventStats = computed(() => {
 function statsOf(e: EventInfo) {
   const others = eventList.value.filter((o) => o !== e).map((o) => o.x);
   const order = props.xScaleType === 'band' ? ((overviewXDomain.value ?? []) as string[]) : undefined;
-  return allSeries().map((g) => g.map((s) => ({ series: s, ...facetBeforeAfter(s, e.x, props.eventWindow, others, order) })));
+  return seriesOf.value.map((g) => g.map((s) => ({ series: s, ...facetBeforeAfter(s, e.x, props.eventWindow, others, order) })));
 }
 
 /** 前後各用到哪一段（所有系列的聯集，像素） */
@@ -878,11 +907,12 @@ function deltaText(index: number, s: FacetSeries, from: number | null, to: numbe
 const NO_READOUTS: { title: string; rows: ReadoutRow[] }[] = [];
 /** 每個分面那一行要寫什麼：游標 > 釘選 > 事件前後 > 目前範圍的摘要 */
 const readouts = computed(() => {
-  const showValues = cursorOn.value && (props.readout || props.pinnable);
-  const at = showValues ? hoverKey.value ?? pinKey.value : null;
+  const showValues = byKey.value || (cursorOn.value && (props.readout || props.pinnable));
+  const pin = cursorOn.value ? pinKey.value : null;
+  const at = showValues ? hoverKey.value ?? pin : null;
   const stats = eventStats.value;
   if (at === null && !stats && !props.stat) return NO_READOUTS;
-  const base = pinKey.value !== null && pinKey.value !== at ? pinKey.value : null;
+  const base = pin === at ? null : pin;
   const domain = props.syncBrush ? visibleXDomain.value : null;
   return seriesOf.value.map((group, i) => {
     const row = (s: FacetSeries, text: string, delta = ''): ReadoutRow => ({ label: s.label, color: s.color, type: s.type, text, delta });
@@ -935,31 +965,59 @@ function onClick(event: MouseEvent): void {
   setPinned(k === pinKey.value ? null : fromKey(k));
 }
 
+/** 游標或看得到的釘選位置 */
+const current = (): FacetXKey | null => hoverKey.value ?? (pinX.value === null ? null : pinKey.value);
+
 function moveCursor(key: string): void {
-  const keys = xKeys.value;
+  const shown = xKeys.value;
+  const zoomed = currentXDomain.value;
+  const keys = zoomed ? everyKey.value : shown;
   if (!keys.length) return;
   const last = keys.length - 1;
-  const from = hoverKey.value ?? pinKey.value;
+  const from = current();
   const i = from === null ? -1 : keys.indexOf(from);
-  const next = key === 'Home' ? 0 : key === 'End' ? last : i < 0 ? (key === 'ArrowRight' ? 0 : last) : Math.min(last, Math.max(0, i + (key === 'ArrowRight' ? 1 : -1)));
-  hoverKey.value = keys[next];
-  if (props.readout || props.pinnable) liveText.value = spoken(keyText(keys[next]));
+  // 還沒停在哪一點時，從畫面的邊上開始
+  const edge = key === 'ArrowRight' ? shown[0] : shown[shown.length - 1];
+  const next = key === 'Home' ? 0 : key === 'End' ? last : i < 0 ? Math.max(0, keys.indexOf(edge)) : Math.min(last, Math.max(0, i + (key === 'ArrowRight' ? 1 : -1)));
+  const x = keys[next];
+  // 走到畫面外面：平移到剛好看得到
+  if (zoomed && !inXDomain(x, zoomed)) setZoom(slideXDomain(zoomed, x, overviewXDomain.value!, props.xScaleType));
+  hoverKey.value = x;
+  byKey.value = true;
+  liveText.value = spoken(keyText(x));
+}
+
+/** ＋ − 0：以游標為中心縮放（沒有游標時用正中間），每一格一起 */
+function zoomBy(k: number): void {
+  const full = overviewXDomain.value;
+  const now = visibleXDomain.value;
+  if (!full?.length || !now?.length) return;
+  const next = zoomXDomain(now, current() ?? keyAt((plotRight.value - plotLeft.value) / 2), k, full, props.xScaleType);
+  if (next) {
+    if (JSON.stringify(next) === JSON.stringify(now)) return;
+    setZoom(next);
+  } else if (currentXDomain.value !== null) handleResetZoom();
+  else return;
+  const { zoomedTo, zoomedOut } = i18n.value.chart;
+  const keys = xKeys.value;
+  liveText.value = next && keys.length ? zoomedTo(keyText(keys[0]), keyText(keys[keys.length - 1])) : zoomedOut;
 }
 
 /** Esc 一次只收一層：游標 → 釘選 → 事件 → 放大 → 縮放 */
 function escape(): boolean {
-  if (hoverKey.value !== null) hoverKey.value = null;
-  else if (pinKey.value !== null) setPinned(null);
-  else if (eventKey.value !== null) selectEvent(null);
+  if (hoverKey.value !== null) clearHover();
+  else if (cursorOn.value && pinKey.value !== null) setPinned(null);
+  else if (cursorOn.value && eventKey.value !== null) selectEvent(null);
   else if (expandedIndex.value >= 0) setExpanded(null);
-  else if (cursorOn.value && currentXDomain.value !== null) handleResetZoom();
+  else if (keysOn.value && currentXDomain.value !== null) handleResetZoom();
   else return false;
   return true;
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (isImeKey(event)) return;
-  if (!cursorOn.value && !props.expandable) return;
+  // 各格自己操作時，裡面的圖先處理過了
+  if (isImeKey(event) || event.defaultPrevented) return;
+  if (!keysOn.value && !props.expandable) return;
   if (event.key === 'Escape') {
     if (escape()) {
       event.preventDefault();
@@ -967,14 +1025,18 @@ function onKeydown(event: KeyboardEvent): void {
     }
     return;
   }
-  if (!cursorOn.value || isShortcut(event)) return;
+  if (!keysOn.value || isShortcut(event)) return;
   if ((event.key === 'n' || event.key === 'p') && props.events.length) {
     event.preventDefault();
     stepEvent(event.key === 'n' ? 1 : -1);
     return;
   }
   if (event.target !== containerRef.value) return;
-  if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+  const k = zoomable.value ? zoomFactor(event.key) : null;
+  if (k !== null) {
+    event.preventDefault();
+    zoomBy(k);
+  } else if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
     event.preventDefault();
     moveCursor(event.key);
   } else if ((event.key === 'Enter' || event.key === ' ') && props.pinnable && hoverKey.value !== null) {
@@ -1024,6 +1086,11 @@ const handleResetZoom = (): void => {
   setZoom(null);
   emit('zoom-reset');
 };
+/** 分面自己重設的：沒有同步時只有它放大，別格不動 */
+const onChartReset = (): void => {
+  if (hasAnyZoom.value) handleResetZoom();
+  else emit('zoom-reset');
+};
 
 defineExpose({
   /** 縮放到某個 X 範圍；null 回到全覽 */
@@ -1037,7 +1104,7 @@ defineExpose({
   /** 每個分面每個系列在某個 X 的值 */
   readoutAt: (x: number | string | Date): FacetReading[] => {
     const k = toKey(x);
-    return k === null ? [] : allSeries().flatMap((g, i) => g.map((s) => ({ facetId: props.facets[i].id, label: s.label, value: facetValueAt(s, k) })));
+    return k === null ? [] : seriesOf.value.flatMap((g, i) => g.map((s) => ({ facetId: props.facets[i].id, label: s.label, value: facetValueAt(s, k) })));
   },
   /** 每個分面每個系列在事件前後的平均 */
   eventSummary: (key: string | number): FacetEventStat[] => {
@@ -1045,10 +1112,6 @@ defineExpose({
     return e ? statsOf(e).flatMap((g, i) => g.map((s) => ({ facetId: props.facets[i].id, label: s.series.label, before: s.before, after: s.after, diff: s.diff }))) : [];
   },
 });
-/** 讀數沒開時 seriesOf 是空的，方法呼叫當下再整理 */
-function allSeries(): FacetSeries[][] {
-  return seriesOf.value.length ? seriesOf.value : readAll();
-}
 </script>
 
 <style lang="scss" scoped>

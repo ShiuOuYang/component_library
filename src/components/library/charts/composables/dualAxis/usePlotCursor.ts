@@ -11,9 +11,9 @@ import { isBandScale } from '../../types/chart.types'
 import type { ChartDatum, ChartLayer, TooltipItem, TooltipPayload, TooltipPosition, XDomain } from '../../types/chart.types'
 import { stackStart } from '../../utils/layerExtent'
 import { nearestIndex } from '../../utils/timeSeries'
-import { averageGap, facetIndexAt, facetSeries, facetXKeys, type FacetSeries, type FacetXKey } from '../faceChart/facetCursor'
+import { averageGap, facetIndexAt, facetSeries, facetXKeys, inXDomain, type FacetSeries, type FacetXKey } from '../faceChart/facetCursor'
 import { formatReading, formatXValue, layerLabel } from '../faceChart/facetHelpers'
-import { barSlots, baselineOf, clickPayload, datumKey } from './helpers'
+import { barSlots, baselineOf, clickPayload, datumKey, dualAxisLayerKey, filterVisibleLayers } from './helpers'
 import type { DualAxisContext, HoverHandlers } from './context'
 import type { BoundDatum } from './types'
 
@@ -57,11 +57,13 @@ export interface PlotCursorDeps extends HoverHandlers {
   usesBuiltIn: () => boolean
   /** 給螢幕報讀器的文字 */
   announce: (text: string) => void
+  /** 平移到看得到這個 X */
+  revealX: (x: FacetXKey) => void
 }
 
 export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
-  const { props, emit, i18n, containerRef, plotRef, xScale, yLeftScale, yRightScale, processedLeftLayers, processedRightLayers, visibleLayers, chartWidth, chartHeight, barGap, layout, paintOf } = ctx
-  const { tooltipData, tooltipVisible, showTooltip, setCrosshair, isLargeLayer, usesBuiltIn, announce } = deps
+  const { props, emit, i18n, containerRef, plotRef, xScale, xZoomBounds, currentXDomain, yLeftScale, yRightScale, processedLeftLayers, processedRightLayers, visibleLayers, hiddenLayerSet, chartWidth, chartHeight, barGap, layout, paintOf } = ctx
+  const { tooltipData, tooltipVisible, showTooltip, setCrosshair, isLargeLayer, usesBuiltIn, announce, revealX } = deps
 
   // ===== 系列與 X =====
 
@@ -72,7 +74,16 @@ export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
   )
   const domain = computed(() => (xScale.value?.domain() ?? null) as XDomain | null)
   /** 鍵盤走得到的 X：至少一個系列有值。沒有值的 X 停下來也讀不出東西，看起來像卡住 */
-  const xKeys = computed(() => facetXKeys([series.value.map((s) => ({ ...s, xs: s.xs.filter((_, i) => Number.isFinite(s.ys[i])) }))], domain.value, props.xScaleType))
+  const readable = (list: readonly FacetSeries[]): FacetSeries[] => list.map((s) => ({ ...s, xs: s.xs.filter((_, i) => Number.isFinite(s.ys[i])) }))
+  const xKeys = computed(() => facetXKeys([readable(series.value)], domain.value, props.xScaleType))
+  /**
+   * 放大時走得到的 X：畫面外的也算，走過去時畫面跟著平移。
+   * 放大時 visibleLayers 只剩畫面裡的資料，要從原本的圖層整理
+   */
+  const everyKey = computed(() => {
+    const layers = filterVisibleLayers(props.layers, props.layers.map(dualAxisLayerKey), hiddenLayerSet.value)
+    return facetXKeys([readable(facetSeries(layers, props.xScaleType, i18n.value))], xZoomBounds.value, props.xScaleType)
+  })
   /**
    * axis 模式的滑鼠會吸附的 X。散點不算：離滑鼠最近的 X 可能在圖的另一頭。
    * 沒有值的 X 要算：滑到缺值的地方就收起來，不拿旁邊的數字充數
@@ -385,12 +396,12 @@ export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
   /** 用 ↑↓ 選過的系列：左右移動時停在同一條；-1 為還沒選 */
   let prefer = -1
 
-  const indexOfKey = (x: FacetXKey): number => (typeof x === 'number' ? nearestIndex(xKeys.value as number[], x) : (xKeys.value as string[]).indexOf(x))
+  const indexOfKey = (x: FacetXKey, keys: readonly FacetXKey[] = xKeys.value): number =>
+    typeof x === 'number' ? nearestIndex(keys as number[], x) : (keys as string[]).indexOf(x)
   const signature = (items: readonly CursorItem[]) => items.map((it) => `${it.si}:${it.i}`).join()
 
   /** 往旁邊走一步。兩條線的時間差一點點時，下一個 X 讀到的可能還是同樣幾筆，直接跳過 */
-  function stepFrom(k: number, dir: 1 | -1): number {
-    const keys = xKeys.value
+  function stepFrom(keys: readonly FacetXKey[], k: number, dir: 1 | -1): number {
     const now = signature(itemsAt(keys[k]))
     let next = k
     while (next + dir >= 0 && next + dir < keys.length) {
@@ -439,7 +450,8 @@ export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
 
   /** 方向鍵、Home、End、PageUp、PageDown、Enter；回傳有沒有用掉這個鍵 */
   function moveByKey(key: string): boolean {
-    const keys = xKeys.value
+    const shown = xKeys.value
+    const keys = currentXDomain.value ? everyKey.value : shown
     if (!keys.length) return false
     const c = cursor.value
     const h = hovered.value
@@ -448,10 +460,13 @@ export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
       emitClick(h.at)
       return true
     }
+    // 還沒停在哪一筆時，從畫面的邊上開始；畫面裡剛好沒有資料就從最近的一筆
+    const edge = (x: FacetXKey | undefined): number => Math.max(0, indexOfKey(x ?? Number(domain.value?.[0]), keys))
+    const [first, last] = [edge(shown[0]), edge(shown[shown.length - 1])]
     // 滑鼠正指著一筆時從那裡開始走
-    let k = c ? indexOfKey(c.x) : h ? indexOfKey(keyOf(h.at)) : -1
+    let k = c ? indexOfKey(c.x, keys) : h ? indexOfKey(keyOf(h.at), keys) : -1
     if (key === 'ArrowUp' || key === 'ArrowDown') {
-      if (k < 0) k = 0
+      if (k < 0) k = first
       const items = itemsAt(keys[k])
       if (!items.length) return true
       const at = h ? items.findIndex((it) => sameItem(it, h.at)) : -1
@@ -461,18 +476,37 @@ export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
       moveTo(keys[k], items, item, 'one')
       return true
     }
-    const last = keys.length - 1
-    const jump = Math.max(1, Math.round(keys.length / 10))
-    if (key === 'ArrowRight') k = k < 0 ? 0 : stepFrom(k, 1)
-    else if (key === 'ArrowLeft') k = k < 0 ? last : stepFrom(k, -1)
-    else if (key === 'PageDown') k = Math.min(last, Math.max(0, k) + jump)
+    const end = keys.length - 1
+    const jump = Math.max(1, Math.round(shown.length / 10))
+    if (key === 'ArrowRight') k = k < 0 ? first : stepFrom(keys, k, 1)
+    else if (key === 'ArrowLeft') k = k < 0 ? last : stepFrom(keys, k, -1)
+    else if (key === 'PageDown') k = Math.min(end, (k < 0 ? first : k) + jump)
     else if (key === 'PageUp') k = Math.max(0, (k < 0 ? last : k) - jump)
     else if (key === 'Home') k = 0
-    else if (key === 'End') k = last
+    else if (key === 'End') k = end
     else return false
+    // 先平移再讀：畫面外的資料還沒有整理進來
+    if (!inXDomain(keys[k], domain.value)) revealX(keys[k])
     const items = itemsAt(keys[k])
     if (items.length) moveTo(keys[k], items, items.find((it) => it.si === prefer) ?? items[0], 'all')
     return true
+  }
+
+  /** 縮放的中心：停著、指著的那個 X；沒有時是最靠近正中間的一筆，放大才不會放到沒有資料的地方 */
+  function zoomCenter(): FacetXKey | null {
+    const x = cursor.value?.x ?? (hovered.value ? keyOf(hovered.value.at) : null)
+    if (x !== null && inXDomain(x, domain.value)) return x
+    const xs = xScale.value
+    const keys = xKeys.value
+    if (!xs || !keys.length || isBandScale(xs)) return null
+    return keys[nearestIndex(keys as number[], Number((xs as d3.ScaleContinuousNumeric<number, number>).invert(chartWidth.value / 2)))]
+  }
+  /** 縮放之後唸目前看到的是哪一段 */
+  function announceView(): void {
+    const { zoomedTo, zoomedOut } = i18n.value.chart
+    const ends: readonly (FacetXKey | Date)[] = xKeys.value.length > 1 ? xKeys.value : (domain.value ?? [])
+    const text = (x: FacetXKey | Date) => formatXValue(props.xScaleType === 'time' ? new Date(x) : x, props.xAxisFormat, i18n.value)
+    announce(currentXDomain.value && ends.length ? zoomedTo(text(ends[0]), text(ends[ends.length - 1])) : zoomedOut)
   }
 
   // 資料、縮放或隱藏的圖層變了：滑鼠依原本的位置重讀；指著圖形或用鍵盤走到的留在同一筆，不見了就收起來。
@@ -508,5 +542,5 @@ export function usePlotCursor(ctx: DualAxisContext, deps: PlotCursorDeps) {
     { flush: 'post' }
   )
 
-  return { tooltipView, cursorView, handleLayerHover, handleLayerLeave, hoverAxisAt, clickAxis, moveByKey, dismiss, leaveKeys }
+  return { tooltipView, cursorView, handleLayerHover, handleLayerLeave, hoverAxisAt, clickAxis, moveByKey, zoomCenter, announceView, dismiss, leaveKeys }
 }

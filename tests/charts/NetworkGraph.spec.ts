@@ -84,7 +84,7 @@ describe('NetworkGraph', () => {
     await nextTick()
     expect(w.findAll('[data-node]')).toHaveLength(6)
     expect(w.findAll('[data-link]')).toHaveLength(5)
-    expect(w.find('svg').attributes('aria-label')).toBe('相依：6 個節點、5 條連線')
+    expect(w.find('svg').attributes('aria-label')).toBe('相依：6 個節點、5 條連線，+ − 縮放、0 重設')
     expect(g('pp').attributes('aria-label')).toBe('貼片機，群組：SMT，連線 2 條，數值 5')
     expect(g('lonely').attributes('aria-label')).toBe('孤兒，連線 0 條，數值 1')
     expect(w.findAll('[role="group"] button').map((b) => b.text())).toEqual(['公用', 'SMT', '資訊'])

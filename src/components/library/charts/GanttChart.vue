@@ -1,5 +1,5 @@
 <template>
-  <div ref="containerRef" class="gantt-chart flex flex-col" :style="containerStyle">
+  <div ref="containerRef" class="gantt-chart flex flex-col" :style="containerStyle" @keydown="onKeydown">
     <!-- 標題與圖例（HTML：圖例要能用鍵盤切換） -->
     <div v-if="title || legendVisible" class="flex flex-none flex-col items-center gap-1 pb-2">
       <p v-if="title" class="text-sm font-semibold text-content-primary">{{ title }}</p>
@@ -311,6 +311,8 @@
       {{ i18n.gantt.help }}{{ allowRowChange ? i18n.gantt.helpRows : '' }}{{ i18n.gantt.helpEnd }}
     </p>
 
+    <p class="sr-only" aria-live="polite">{{ liveText }}</p>
+
     <button
       data-export-ignore
       v-if="isZoomed && showResetButton"
@@ -355,6 +357,7 @@ import { isKeyboardFocus } from './utils/keyboardFocus'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useTouchHover } from './composables/useTouchHover'
 import { letPageScroll } from './utils/brushGesture'
+import { zoomFactor } from './utils/keyZoom'
 import { resolveCanvasColor, wheelModifierPressed } from './utils/largeData'
 import { zoomBounds } from './utils/statusScatter'
 import {
@@ -385,7 +388,7 @@ import {
   type GanttTask,
 } from './utils/gantt'
 import { useLocale } from '../shared/config'
-import { isShortcut } from '../shared/typing'
+import { isInnerKey, isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
 /**
@@ -880,7 +883,8 @@ function statusInfo(status: string): { label: string; color: string } {
 
 const ariaSummary = computed(() => {
   const l = i18n.value
-  return l.chart.titled(props.title || l.gantt.title, l.gantt.summary(rowDefs.value.length, tasks.value.length))
+  const text = l.gantt.summary(rowDefs.value.length, tasks.value.length)
+  return l.chart.titled(props.title || l.gantt.title, props.enableZoom && tasks.value.length ? text + l.chart.clauseSeparator + l.chart.zoomKeys : text)
 })
 
 // === 今天 ===
@@ -1821,6 +1825,27 @@ function setupZoom(): void {
     })
   // 只有左右方向：手指上下滑一律交給頁面（或圖裡的捲動區）
   d3.select(el).call(zoomBehavior).on('dblclick.zoom', null).call(letPageScroll, 'zoom')
+}
+
+const liveText = ref('')
+/** ＋ − 縮放（以停著的任務為中心，沒有時用正中間）、0 重設；Esc 收起提示框之後再按是重設縮放 */
+function onKeydown(event: KeyboardEvent): void {
+  if (!props.enableZoom || isInnerKey(event) || isShortcut(event) || drag.value) return
+  const k = event.key === 'Escape' ? (isZoomed.value ? Infinity : null) : zoomFactor(event.key)
+  const el = plotRef.value
+  if (k === null || !el || !zoomBehavior) return
+  event.preventDefault()
+  // 已經看得到全部、或已經放到最大：沒有事做，也不通知
+  if (k > 1 ? !isZoomed.value : zoomTransform.value.k >= zoomBehavior.scaleExtent()[1]) return
+  if (k === Infinity) resetZoom()
+  else {
+    const t = (event.target as Element).closest('.gantt-task') ? tasks.value[indexOfTask(focusTask.value)] : undefined
+    const inPlot = (v: number) => Math.min(plotWidth.value, Math.max(0, xScale.value(new Date(v))))
+    d3.select(el).call(zoomBehavior.scaleBy, 1 / k, [t ? (inPlot(t.start) + inPlot(t.end)) / 2 : plotWidth.value / 2, 0])
+  }
+  const l = i18n.value.chart
+  const [a, b] = xScale.value.domain()
+  liveText.value = isZoomed.value ? l.zoomedTo(formatTime(a.getTime()), formatTime(b.getTime())) : l.zoomedOut
 }
 
 /** 水平滾輪平移；已經到底（平移不動）時不攔截，交還給頁面 */

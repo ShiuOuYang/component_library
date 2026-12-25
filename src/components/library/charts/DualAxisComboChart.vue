@@ -7,7 +7,7 @@
     role="group"
     :tabindex="keyboard && hasData ? 0 : undefined"
     :aria-label="chartLabel"
-    :aria-description="keyboard && hasData ? i18n.dualAxis.keyHint : undefined"
+    :aria-description="keyboard && hasData ? keyHint : undefined"
     @mousemove="onCrosshairMove"
     @mouseleave="onCrosshairLeave"
     @pointermove="onTouchMove"
@@ -200,6 +200,7 @@ import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { formatXValue, layerLabel, layerPaints } from './composables/faceChart/facetHelpers'
 import { animate as animateFor, createMotion } from './utils/animate'
+import { zoomFactor } from './utils/keyZoom'
 import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
 import { barSpacing, domainsOverlap, dualAxisLayerKey, filterVisibleLayers, pixelsPerUnit } from './composables/dualAxis/helpers'
@@ -640,14 +641,16 @@ const { onCrosshairMove, onCrosshairLeave, setCrosshair, crosshairView } = useCr
 const vTip = useTooltipFit();
 const tooltip = useTooltip(ctx);
 const { tooltipData, tooltipVisible } = tooltip;
+const { onWheel, onPanMouseDown, isPanning, zoomByKey, revealX, disposeWheelZoom } = useWheelZoom(ctx);
 const plotCursor = usePlotCursor(ctx, {
   ...tooltip,
+  revealX,
   setCrosshair,
   isLargeLayer: (count) => count > props.largeDataThreshold,
   usesBuiltIn,
   announce: (text) => { layerLive.value = text; },
 });
-const { tooltipView, cursorView, handleLayerHover, handleLayerLeave, hoverAxisAt, clickAxis, moveByKey, dismiss, leaveKeys } = plotCursor;
+const { tooltipView, cursorView, handleLayerHover, handleLayerLeave, hoverAxisAt, clickAxis, moveByKey, zoomCenter, announceView, dismiss, leaveKeys } = plotCursor;
 const { renderHighlight, registerPointHighlights, addHighlightSource, resetHighlightSources } = useHighlight(ctx);
 const large = useLargeData(ctx, { handleLayerHover, handleLayerLeave, hoverAxisAt, clickAxis });
 const { renderBrush, handleResetZoom } = useBrushZoom(ctx, {
@@ -660,7 +663,6 @@ const { renderBrush, handleResetZoom } = useBrushZoom(ctx, {
   clearLargeHover: large.clearLargeHover,
 });
 const { renderAxisDrag } = useAxisDrag(ctx);
-const { onWheel, onPanMouseDown, isPanning, disposeWheelZoom } = useWheelZoom(ctx);
 const { renderGrid, renderAxes, renderTitle, renderLegend } = useFrameRenderers(ctx);
 const { renderStackedBars, renderLines, renderScatter, renderTriggerLines } = useLayerRenderers(ctx, {
   handleLayerHover,
@@ -711,6 +713,10 @@ const resetPosition = computed(() => {
   return top >= 36 ? { right: '8px', top: '8px' } : { right: `${right + 4}px`, top: `${top + 4}px` };
 });
 
+/** 滑鼠可以縮放的圖，鍵盤也可以 */
+const zoomable = computed(() => brushEnabled.value || props.enableWheelZoom);
+const keyHint = computed(() => i18n.value.dualAxis.keyHint + (zoomable.value ? i18n.value.chart.clauseSeparator + i18n.value.chart.zoomKeys : ''));
+
 function onKeydown(event: KeyboardEvent): void {
   if (isImeKey(event)) return;
   if (!props.keyboard || event.defaultPrevented || isShortcut(event)) return;
@@ -724,7 +730,18 @@ function onKeydown(event: KeyboardEvent): void {
     return;
   }
   // 焦點在圖例、按鈕上時，方向鍵與 Enter 是它們的
-  if (event.target === event.currentTarget && moveByKey(event.key)) event.preventDefault();
+  if (event.target !== event.currentTarget) return;
+  const k = zoomable.value ? zoomFactor(event.key) : null;
+  if (k === null) {
+    if (moveByKey(event.key)) event.preventDefault();
+    return;
+  }
+  event.preventDefault();
+  const done = Number.isFinite(k) ? zoomByKey(k, zoomCenter()) : 'whole';
+  if (!done || (done === 'whole' && !resetBtnShow.value)) return;
+  // 0，或再縮小就是全部：跟按「重設縮放」一樣
+  if (done === 'whole') handleResetZoom();
+  announceView();
 }
 
 // === 主渲染循環 ===
