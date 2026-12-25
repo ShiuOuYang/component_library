@@ -1149,6 +1149,11 @@ defineExpose({
   font-size: 12px;
   color: rgb(var(--t-content-secondary));
 }
+@media (pointer: coarse) {
+  .stl-legend {
+    row-gap: 8px;
+  }
+}
 
 .stl-legend li {
   display: inline-flex;

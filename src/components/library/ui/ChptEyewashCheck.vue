@@ -5,7 +5,7 @@
       <span class="text-xs text-content-secondary" data-ew-summary>{{ t.summary(counts.overdue + counts.never, counts.failed) }}</span>
     </div>
 
-    <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" :aria-label="t.stations" data-ew-stations>
+    <ul class="grid gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" :aria-label="t.stations" data-ew-stations>
       <li v-for="s in stationRows" :key="s.station.id">
         <button
           type="button"
@@ -41,7 +41,7 @@
           />
         </div>
       </div>
-      <div class="grid gap-2 sm:grid-cols-3">
+      <div class="grid gap-2 grid-cols-1 sm:grid-cols-3">
         <ChptInputNumber v-model="temp" :label="t.temp" unit="°C" :step="0.5" :controls="false" size="sm" full-width :invalid="measure.includes('tooCold') || measure.includes('tooHot')" :disabled="disabled" data-ew-temp />
         <ChptInputNumber v-model="flow" :label="t.flow" unit="L/min" :min="0" :step="0.1" :controls="false" size="sm" full-width :invalid="measure.includes('lowFlow')" :disabled="disabled" data-ew-flow />
         <ChptInput v-model="note" size="sm" full-width :label="t.note" :placeholder="t.optional" :disabled="disabled" data-ew-note />

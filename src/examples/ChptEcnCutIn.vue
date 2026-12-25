@@ -11,7 +11,7 @@
       </span>
     </div>
 
-    <div class="grid gap-3 lg:grid-cols-2">
+    <div class="grid gap-3 grid-cols-1 lg:grid-cols-2">
       <!-- 舊料處置 -->
       <div v-scroll-region class="relative overflow-x-auto rounded-lg border border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
         <table class="min-w-full border-collapse text-xs">

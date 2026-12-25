@@ -47,7 +47,7 @@
             <li
               v-for="p in g.params"
               :key="`${props.target ?? ''}/${p.key}`"
-              class="grid gap-x-3 gap-y-1.5 px-3 py-2 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,1fr)] sm:items-center"
+              class="grid gap-x-3 gap-y-1.5 px-3 py-2 grid-cols-1 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,1fr)] sm:items-center"
               :class="{ 'bg-accent-subtle/40': isChanged(p) }"
               :data-param="p.key"
               :data-changed="isChanged(p) || undefined"

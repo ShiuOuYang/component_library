@@ -2,7 +2,7 @@
   <div class="downtime-logger flex flex-col gap-3 text-sm">
     <h3 v-if="props.title" class="text-base font-semibold text-content-primary">{{ props.title }}</h3>
 
-    <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+    <div class="grid gap-3 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
       <!-- 狀態與計時 -->
       <section
         class="flex flex-col items-center justify-center gap-2 rounded-xl border-2 p-4 text-center"

@@ -123,7 +123,7 @@
     </div>
 
     <!-- 金額與簽核 -->
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div class="grid gap-3 grid-cols-1 sm:grid-cols-2">
       <div class="rounded-lg border border-stroke-light bg-surface-secondary p-3">
         <h4 class="mb-1.5 text-xs font-semibold text-content-secondary">{{ t.costTitle }}</h4>
         <dl class="flex flex-col gap-1 text-xs" data-cost>

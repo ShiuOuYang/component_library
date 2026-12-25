@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-3" data-chpt-forklift-capacity>
     <span class="text-base font-semibold text-content-primary">{{ title || t.title }}</span>
 
-    <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div class="grid gap-3 grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div class="flex flex-col gap-3 rounded-lg border border-stroke-light bg-surface-secondary p-3">
         <ChptSelect v-model="truckId" :options="truckOptions" :label="t.truck" :placeholder="t.pick" size="sm" full-width :disabled="disabled" data-fc-truck />
         <div class="grid grid-cols-2 gap-2">

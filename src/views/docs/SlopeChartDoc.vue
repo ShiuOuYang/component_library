@@ -22,7 +22,7 @@
           <ChptButton size="sm" is-outline @click="picked = worst">選出惡化的線</ChptButton>
           <ChptButton size="sm" is-outline :disabled="!picked.length" @click="picked = []">清除</ChptButton>
         </div>
-        <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+        <div class="grid gap-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_16rem]">
           <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
             <SlopeChart
               v-model:selected="picked"

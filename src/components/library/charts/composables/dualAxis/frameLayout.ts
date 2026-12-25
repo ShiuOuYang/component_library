@@ -15,6 +15,8 @@ import type { LegendItem } from './types'
 export const LEGEND_FONT = 14
 /** 圖例一列的高度 */
 export const LEGEND_ROW = 20
+/** 圖例可以點、而且是用手指點時的列高：上下兩項才不會按錯 */
+export const LEGEND_ROW_TOUCH = 24
 /** 圖例色塊佔的寬度（色塊 15 + 間隔 5） */
 export const LEGEND_SYMBOL = 20
 const LEGEND_GAP = 16
@@ -54,7 +56,7 @@ export function layoutLegend(items: readonly LegendItem[], maxWidth: number): Le
 }
 
 /** 圖例的高度 */
-export const legendHeight = (rows: number): number => (rows ? (rows - 1) * LEGEND_ROW + LEGEND_BOX : 0)
+export const legendHeight = (rows: number, rowHeight = LEGEND_ROW): number => (rows ? (rows - 1) * rowHeight + LEGEND_BOX : 0)
 
 /**
  * 依繪圖區的高度決定 Y 刻度數量。d3 預設約 10 個，不管高度 ——

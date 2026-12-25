@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as d3 from 'd3'
-import { continuousTickText, layoutLegend, legendHeight } from '@/components/library/charts/composables/dualAxis/frameLayout'
+import { LEGEND_ROW_TOUCH, continuousTickText, layoutLegend, legendHeight } from '@/components/library/charts/composables/dualAxis/frameLayout'
 import { barSlots, barSpacing, baselineOf, clickPayload, pixelsPerUnit, triggerLineBound } from '@/components/library/charts/composables/dualAxis/helpers'
 import { formatReading, layerPaint, layerPaints } from '@/components/library/charts/composables/faceChart/facetHelpers'
 import { timeTickFormat } from '@/components/library/charts/utils/timeTicks'
@@ -30,8 +30,9 @@ describe('圖例排列', () => {
     expect(rows.flatMap((r) => r.items.map((i) => i.text))).toEqual([1, 2].map((n) => expect.stringMatching(new RegExp(`^….*_${n}$`))))
   })
 
-  it('高度：沒有圖例為 0，之後每列 20', () => {
-    expect([0, 1, 3].map(legendHeight)).toEqual([0, 15, 55])
+  it('高度：沒有圖例為 0，之後每列 20（可以用手指點時 24）', () => {
+    expect([0, 1, 3].map((n) => legendHeight(n))).toEqual([0, 15, 55])
+    expect([0, 1, 3].map((n) => legendHeight(n, LEGEND_ROW_TOUCH))).toEqual([0, 15, 63])
   })
 })
 

@@ -22,7 +22,10 @@
             :is="interactive ? 'button' : 'div'"
             :type="interactive ? 'button' : undefined"
             class="bullet-track relative block w-full rounded-sm text-left"
-            :class="focusable ? 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--t-stroke-focus))] focus:outline-none' : ''"
+            :class="[
+              interactive ? 'touch-target' : '',
+              focusable ? 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--t-stroke-focus))] focus:outline-none' : '',
+            ]"
             :style="{
               height: `${trackHeight}px`,
               background: chartTheme.surfaceMuted,

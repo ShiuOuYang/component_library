@@ -31,7 +31,7 @@
 
           <slot />
 
-          <fieldset v-if="reasonOptions.length" class="flex flex-col gap-2" data-authorize-reasons>
+          <fieldset v-if="reasonOptions.length" class="flex min-w-0 flex-col gap-2" data-authorize-reasons>
             <legend class="mb-1 text-sm font-medium text-content-primary">
               {{ t.reason }}<span v-if="props.requireReason" class="text-danger" aria-hidden="true"> *</span>
             </legend>

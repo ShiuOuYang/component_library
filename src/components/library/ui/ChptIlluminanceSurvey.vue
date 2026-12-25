@@ -2,9 +2,9 @@
   <div class="flex flex-col gap-3" data-chpt-illuminance-survey>
     <span class="text-base font-semibold text-content-primary">{{ title || t.title }}</span>
 
-    <div class="grid gap-3 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+    <div class="grid gap-3 grid-cols-1 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
       <div class="flex flex-col gap-3 rounded-lg border border-stroke-light bg-surface-secondary p-3">
-        <div class="grid gap-2 sm:grid-cols-2">
+        <div class="grid gap-2 grid-cols-1 sm:grid-cols-2">
           <ChptSelect v-if="areas?.length" v-model="area" :options="areas" :label="t.area" :placeholder="t.pick" size="sm" full-width :disabled="disabled" data-il-area />
           <ChptInput v-else v-model="area" size="sm" full-width :label="t.area" :placeholder="t.areaPh" :disabled="disabled" data-il-area />
           <ChptSelect v-model="standardId" :options="standardOptions" :label="t.standard" :placeholder="t.pick" size="sm" full-width :disabled="disabled" data-il-standard />

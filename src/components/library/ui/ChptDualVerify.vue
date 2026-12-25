@@ -77,7 +77,7 @@
         <span v-if="blind && fields.length" class="w-full text-xs text-content-tertiary">{{ t.blindHint }}</span>
       </div>
 
-      <fieldset v-if="itemOptions.length" class="flex flex-col gap-2">
+      <fieldset v-if="itemOptions.length" class="flex min-w-0 flex-col gap-2">
         <legend class="mb-1 text-sm font-medium text-content-primary">{{ step === 'check' ? t.checkItems : t.items }}</legend>
         <label
           v-for="item in itemOptions"

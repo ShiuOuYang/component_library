@@ -132,6 +132,16 @@
         :role="props.tree ? 'treegrid' : undefined"
       >
         <!--
+          🔧 table-layout: fixed 的欄寬只看 <col> 與第一列：多層表頭的葉欄在第二列以後，
+          寫在 <th> 上的寬度不算數（子欄被壓到只剩幾 px、拖曳調整也沒反應）
+        -->
+        <colgroup v-if="props.resizable">
+          <col v-for="n in leadCount" :key="`lead-${n}`" style="width: 2.5rem" />
+          <col v-for="column in displayColumns" :key="colId(column)" :style="{ width: `${currentWidthOf(column)}px` }" />
+          <col />
+        </colgroup>
+
+        <!--
           表頭可以多層：columns 裡有 children 的是群組欄，標題橫跨底下所有欄位；
           沒有 children 的葉欄往下延伸到最後一層（rowspan）。排序、欄寬都只在葉欄上。
           sticky 掛在 <thead>：多列表頭時每一列不必各自算 top
@@ -191,7 +201,7 @@
                 scope="col"
                 :rowspan="cell.rowspan > 1 ? cell.rowspan : undefined"
                 :data-leaf="leafIndexMap.get(cell.column)"
-                :style="[cell.column.style, widthStyle(cell.column), fixedStyleOf(cell.column)]"
+                :style="[cell.column.style, widthStyle(cell.column), fixedStyleOf(cell.column), headLift(cell.column)]"
                 :class="[
                   'header-cell leaf-cell font-medium py-2 px-2 whitespace-nowrap',
                   headerBgClass(cell.column),
@@ -1687,12 +1697,9 @@ function toggleExpand(row: DataRow, index: number): void {
   emit('update:expandedKeys', [...innerExpanded.value])
 }
 
-const totalColumnCount = computed(() =>
-  displayColumns.value.length +
-  (selectionEnabled.value ? 1 : 0) +
-  (expandEnabled.value ? 1 : 0) +
-  (props.resizable ? 1 : 0)
-)
+/** 前導欄（展開、勾選）的數量 */
+const leadCount = computed(() => (selectionEnabled.value ? 1 : 0) + (expandEnabled.value ? 1 : 0))
+const totalColumnCount = computed(() => displayColumns.value.length + leadCount.value + (props.resizable ? 1 : 0))
 
 // ----- row-click -----
 /** 有人監聽 row-click 時，列才可聚焦、滑鼠變手指（沒監聽就不要假裝能點） */
@@ -1902,22 +1909,46 @@ onBeforeUnmount(() => stopResize?.())
 // ===================================================================
 // 固定欄
 // ===================================================================
-/** 葉欄固定在哪一側（沿用最上層欄位的設定） */
-const fixedSideMap = computed(() => {
-  const map = new Map<Column, FixedSide>()
-  for (const top of orderedColumns.value) {
-    const side = fixedSideOf(top.fixed)
-    if (side) for (const leaf of leavesOf([top])) map.set(leaf, side)
-  }
-  return map
-})
-const hasFixed = computed(() => fixedSideMap.value.size > 0)
-const hasFixedStart = computed(() => [...fixedSideMap.value.values()].includes('start'))
-
-/** 量到的欄寬（葉欄依顯示順序、前導欄依展開 / 勾選） */
+/** 量到的欄寬（葉欄依顯示順序、前導欄依展開 / 勾選）與捲動區的寬度 */
 const leafWidths = ref<number[]>([])
 const leadWidths = ref<number[]>([])
+const boxWidth = ref(0)
 const tableEl = ref<HTMLTableElement | null>(null)
+
+/** 設定要固定的最上層欄位（群組欄底下的葉欄一起固定，所以以最上層為單位） */
+const fixedUnits = computed(() =>
+  orderedColumns.value.flatMap((top) => {
+    const side = fixedSideOf(top.fixed)
+    return side ? [{ side, leaves: leavesOf([top]) }] : []
+  })
+)
+const hasFixed = computed(() => fixedUnits.value.length > 0)
+
+/** 固定欄之外至少留這麼寬（px）給捲動的欄位 */
+const SCROLL_ROOM = 100
+
+/**
+ * 葉欄固定在哪一側。
+ * 🔧 窄畫面上固定欄加起來可能比容器還寬，中間的欄位怎麼捲都看不到：
+ * 留不到 SCROLL_ROOM 時暫時不固定 —— 先放開右側，再放開左側靠內的；變寬後恢復
+ */
+const fixedSideMap = computed(() => {
+  const widths = leafWidths.value
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
+  const lead = sum(leadWidths.value)
+  const kept = [...fixedUnits.value]
+  const used = () =>
+    kept.reduce((total, unit) => total + sum(unit.leaves.map((leaf) => widths[leafIndexMap.value.get(leaf) ?? -1] ?? 0)), 0) +
+    (kept.some((unit) => unit.side === 'start') ? lead : 0)
+  if (boxWidth.value > 0 && lead + sum(widths) > boxWidth.value + 1) {
+    while (kept.length && used() > boxWidth.value - SCROLL_ROOM) {
+      const end = kept.findIndex((unit) => unit.side === 'end')
+      kept.splice(end >= 0 ? end : kept.length - 1, 1)
+    }
+  }
+  return new Map<Column, FixedSide>(kept.flatMap((unit) => unit.leaves.map((leaf) => [leaf, unit.side] as const)))
+})
+const hasFixedStart = computed(() => [...fixedSideMap.value.values()].includes('start'))
 
 function measureColumns(): void {
   const table = tableEl.value
@@ -1930,6 +1961,7 @@ function measureColumns(): void {
   // 只有真的變了才寫回，避免 ResizeObserver ↔ 重繪的無窮迴圈
   if (lw.join() !== leafWidths.value.join()) leafWidths.value = lw
   if (dw.join() !== leadWidths.value.join()) leadWidths.value = dw
+  boxWidth.value = scroller.value?.clientWidth ?? 0
   updateScrollEdges()
 }
 
@@ -1984,6 +2016,11 @@ function fixedStyleOf(column: Column, isGroupCell = false): Record<string, strin
   const offset = fixedOffsets.value.get(anchor)?.offset ?? 0
   return side === 'start' ? { left: `${offset}px` } : { right: `${offset}px` }
 }
+/** 左側固定的表頭格：前一格疊在後一格上面，跨在欄界上的欄寬把手才不會有一半被下一格蓋住 */
+function headLift(column: Column): Record<string, string> | undefined {
+  if (!props.resizable || fixedSideMap.value.get(column) !== 'start') return undefined
+  return { zIndex: String(2 + displayColumns.value.length - (leafIndexMap.value.get(column) ?? 0)) }
+}
 /** 前導欄（展開 / 勾選）：有左側固定欄時一起固定在最左 */
 function leadFixedStyle(index: number): Record<string, string> | undefined {
   if (!hasFixedStart.value) return undefined
@@ -1997,6 +2034,7 @@ onMounted(() => {
   if (typeof ResizeObserver === 'undefined' || !tableEl.value) return
   fixedObserver = new ResizeObserver(() => measureColumns())
   fixedObserver.observe(tableEl.value)
+  if (scroller.value) fixedObserver.observe(scroller.value)
 })
 onBeforeUnmount(() => fixedObserver?.disconnect())
 // 欄位、前導欄改變後重新量

@@ -9,7 +9,7 @@
     </div>
 
     <!-- 權重 -->
-    <fieldset v-if="!props.readonly" class="flex flex-wrap items-end gap-3 rounded-lg border border-stroke-light bg-surface-secondary p-3" data-weights>
+    <fieldset v-if="!props.readonly" class="flex min-w-0 flex-wrap items-end gap-3 rounded-lg border border-stroke-light bg-surface-secondary p-3" data-weights>
       <legend class="px-1 text-xs font-semibold text-content-secondary">{{ t.weights }}</legend>
       <div v-for="k in SCORE_KEYS" :key="k" class="w-32">
         <ChptInputNumber size="sm" :label="t.keys[k]" :model-value="weights[k]" :min="0" :max="100" :step="5" unit="%" full-width :data-weight="k" @update:model-value="(v) => setWeight(k, v ?? 0)" />

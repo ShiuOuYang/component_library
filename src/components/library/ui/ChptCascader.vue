@@ -56,6 +56,7 @@
       :id="panelId"
       role="dialog"
       :aria-label="props.label ? t.cascader.choose(props.label) : t.cascader.chooseItem"
+      v-stay-in-view
       class="absolute left-0 top-full z-dropdown mt-1 flex max-w-[calc(100vw-2rem)] overflow-x-auto rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
       @keydown="onPanelKeydown"
     >
@@ -118,6 +119,7 @@ import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vStayInView } from '../shared/stayInView'
 
 /**
  * ChptCascader（CHPT 主題） - 級聯選擇

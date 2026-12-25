@@ -2,7 +2,7 @@
   <div
     role="radiogroup"
     :aria-label="props.ariaLabel || undefined"
-    class="inline-flex max-w-full shrink-0 flex-wrap items-stretch gap-0.5 p-0.5 rounded-lg bg-surface-tertiary"
+    class="inline-flex max-w-full shrink-0 flex-wrap items-stretch gap-0.5 pointer-coarse:gap-y-1 p-0.5 rounded-lg bg-surface-tertiary"
     :class="[props.block ? 'flex w-full' : '', props.disabled ? 'opacity-60' : '']"
   >
     <button

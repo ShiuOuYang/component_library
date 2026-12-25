@@ -5,7 +5,7 @@
       <span class="text-xs text-content-secondary" data-fw-rule>{{ t.rule(duration, interval) }}</span>
     </div>
 
-    <form v-if="!disabled" class="grid items-end gap-2 rounded-lg border border-stroke-light bg-surface-secondary p-3 sm:grid-cols-[1.4fr_1fr_1fr_auto]" :aria-label="t.start" data-fw-form @submit.prevent="start()">
+    <form v-if="!disabled" class="grid items-end gap-2 rounded-lg border border-stroke-light bg-surface-secondary p-3 grid-cols-1 sm:grid-cols-[1.4fr_1fr_1fr_auto]" :aria-label="t.start" data-fw-form @submit.prevent="start()">
       <ChptInput v-model="draft.location" size="sm" full-width :label="t.location" :placeholder="t.locationPh" data-fw-location />
       <ChptInput v-model="draft.permit" size="sm" full-width :label="t.permit" :placeholder="t.permitPh" data-fw-permit />
       <ChptInput v-model="draft.watcher" size="sm" full-width :label="t.watcher" :placeholder="t.watcherPh" data-fw-watcher />
@@ -15,7 +15,7 @@
     <p v-if="flash" class="text-sm font-medium" :class="flash.ok ? 'text-success-on-subtle' : 'text-danger-on-subtle'" role="status" data-fw-message>{{ flash.text }}</p>
 
     <p v-if="!active.length" class="rounded-lg border border-dashed border-stroke-light px-3 py-4 text-center text-sm text-content-tertiary" data-fw-empty>{{ t.none }}</p>
-    <ul v-else class="grid gap-3 lg:grid-cols-2" :aria-label="t.active" data-fw-active>
+    <ul v-else class="grid gap-3 grid-cols-1 lg:grid-cols-2" :aria-label="t.active" data-fw-active>
       <li v-for="w in active" :key="w.id" class="flex flex-col gap-2 rounded-lg border p-3" :class="STATE[stateOf(w)].panel" :data-fw-watch="w.id" :data-state="stateOf(w)">
         <div class="flex flex-wrap items-start gap-x-3 gap-y-1">
           <ChptIcon :size="22" :color="STATE[stateOf(w)].icon" class="shrink-0">{{ STATE[stateOf(w)].glyph }}</ChptIcon>

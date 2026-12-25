@@ -1181,6 +1181,8 @@ function allSeries(): FacetSeries[][] {
 
 /* expandable：標題本身就是放大的按鈕 */
 .facet-label.is-button {
+  /* 截斷交給裡面的 .facet-label-text；這裡裁掉的話，手指按得到的範圍也會被裁掉 */
+  overflow: visible;
   display: flex;
   align-items: center;
   justify-content: center;

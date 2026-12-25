@@ -84,6 +84,7 @@
         v-if="ctx.popup.value"
         v-show="open"
         :id="subId"
+        v-stay-in-view
         class="absolute z-dropdown flex min-w-[12rem] flex-col gap-0.5 rounded-lg border border-stroke-light bg-surface-primary py-1 shadow-lg"
         :class="popupPlacement"
       >
@@ -114,6 +115,7 @@ import ChptIcon from './ChptIcon.vue'
 import { MENU_KEY, type MenuContext, type MenuItem, type MenuKey } from './chptMenuContext'
 import { vDisabled } from '../shared/disabled'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vStayInView } from '../shared/stayInView'
 
 /**
  * ChptMenuNode — ChptMenu 的內部元件（一個選單項目，遞迴畫出子選單）。不對外匯出。
@@ -150,7 +152,7 @@ const rowClass = computed(() => {
   const base =
     'flex items-center gap-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:text-content-disabled aria-disabled:text-content-disabled'
   if (topHorizontal.value) {
-    return `${base} h-full border-b-2 border-transparent px-3 text-content-secondary hover:text-content-primary disabled:hover:text-content-disabled aria-disabled:hover:text-content-disabled`
+    return `${base} min-h-[calc(3rem-1px)] border-b-2 border-transparent px-3 text-content-secondary hover:text-content-primary disabled:hover:text-content-disabled aria-disabled:hover:text-content-disabled`
   }
   // w-full：<button> 即使 display: flex 也會縮成內容寬，作用中的底色只蓋住文字、收合時圖示也不置中
   //（<a> 是區塊寬），兩種元素要一致就得明確撐滿；左右留白放在外層 <li>

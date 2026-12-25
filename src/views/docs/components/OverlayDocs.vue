@@ -457,7 +457,7 @@
 
         <div class="bg-surface-secondary rounded-lg p-4 space-y-3">
           <ChptSwitch v-model="idleDemoOn" label="啟用示範：閒置 30 秒登出、最後 20 秒提醒" />
-          <dl class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+          <dl class="grid gap-x-6 gap-y-1 text-sm grid-cols-1 sm:grid-cols-[auto_1fr]">
             <dt class="text-content-secondary">useIdle（3 秒沒動作）</dt>
             <dd class="font-medium text-content-primary" data-idle-demo-state>{{ idleDemoOn ? (idleState.idle.value ? '閒置中' : '使用中') : '—' }}</dd>
             <dt class="text-content-secondary">ChptIdleTimeout</dt>

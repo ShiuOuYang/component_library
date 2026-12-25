@@ -94,7 +94,7 @@
           <strong>試試看：</strong>改一下下面的欄位，然後點左側選單換到別頁，或按「關閉面板」。
         </p>
         <div class="rounded-lg border border-stroke-light bg-surface-secondary p-4 sm:p-6">
-          <div class="grid gap-4 sm:grid-cols-2">
+          <div class="grid gap-4 grid-cols-1 sm:grid-cols-2">
             <ChptInput v-model="unsavedForm.name" label="配方名稱" />
             <ChptInputNumber v-model="unsavedForm.temp" label="爐溫（°C）" :min="0" :max="400" />
           </div>
@@ -240,7 +240,7 @@
           重複的名稱會標紅；在名稱欄<strong>貼上多行</strong> <code>key=value</code>（或從 Excel 複製兩欄）會自動拆成多列。
         </p>
         <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
-          <div class="grid gap-6 lg:grid-cols-2">
+          <div class="grid gap-6 grid-cols-1 lg:grid-cols-2">
             <ChptKeyValueEditor
               v-model="kvParams"
               label="射出機參數"

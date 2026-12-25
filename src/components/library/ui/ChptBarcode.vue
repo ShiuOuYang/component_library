@@ -1,5 +1,6 @@
 <template>
-  <div class="chpt-barcode inline-block" :style="{ backgroundColor: props.background, padding: `${props.padding}px` }">
+  <!-- 比容器寬時自己左右捲，不把版面撐開；不縮小：線條寬度變了可能就掃不到。列印時照舊 -->
+  <div class="chpt-barcode inline-block max-w-full shrink-0 overflow-x-auto print:max-w-none print:overflow-visible" :style="{ backgroundColor: props.background, padding: `${props.padding}px` }">
     <svg
       v-if="result"
       ref="svgEl"

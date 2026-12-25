@@ -9,13 +9,14 @@
 import { computed, type ComputedRef } from 'vue'
 import * as d3 from 'd3'
 import type { ChptLocale } from '../../../shared/locale'
+import { useMediaQuery } from '../../../shared/useMediaQuery'
 import { TICK_HEIGHT, TICK_OFFSET, labelRoom, tickSpace, tickWidth, widestTick } from '../../utils/axisLabels'
 import { isBandScale } from '../../types/chart.types'
 import type { ChartLayer, ChartMargin, XDomain, XScale, YDomain } from '../../types/chart.types'
 import { layerLabel, resolveSeriesColor } from '../faceChart/facetHelpers'
 import { createXScale } from '../useChartScales'
 import type { DualAxisResolvedProps } from './context'
-import { LEGEND_ROW, continuousTickText, layoutLegend, legendHeight, type LegendRow } from './frameLayout'
+import { LEGEND_ROW, LEGEND_ROW_TOUCH, continuousTickText, layoutLegend, legendHeight, type LegendRow } from './frameLayout'
 import { dualAxisLayerKey } from './helpers'
 import type { LegendItem } from './types'
 
@@ -82,6 +83,9 @@ export function useFrameLayout({ props, i18n, effectiveWidth, effectiveHeight, b
       .map((l) => ({ label: l.label!, color: l.color || '#9ca3af', type: 'trigger-line' as const, strokeDasharray: l.strokeDasharray })),
   ])
 
+  const coarse = useMediaQuery('(pointer: coarse)')
+  const legendRowHeight = computed(() => (coarse.value && props.layerToggle ? LEGEND_ROW_TOUCH : LEGEND_ROW))
+
   /**
    * 圖例以繪圖區為中心，左右兩邊都不超出圖外。
    * 給的下方留白放不下的列不畫，不要只露出上半截；圖層明確設了 legend.show 時照畫
@@ -90,9 +94,9 @@ export function useFrameLayout({ props, i18n, effectiveWidth, effectiveHeight, b
     const rows = layoutLegend(legendItems.value, chartWidth.value + 2 * Math.min(left.value, right.value) - 8)
     const bottom = props.margin?.bottom
     if (bottom === undefined || props.layers.some((l) => l.legend?.show === true)) return rows
-    return rows.slice(0, Math.max(0, Math.floor((bottom - TICK_HEIGHT - legendHeight(1)) / LEGEND_ROW) + 1))
+    return rows.slice(0, Math.max(0, Math.floor((bottom - TICK_HEIGHT - legendHeight(1)) / legendRowHeight.value) + 1))
   })
-  const legendH = computed(() => legendHeight(legendRows.value.length))
+  const legendH = computed(() => legendHeight(legendRows.value.length, legendRowHeight.value))
 
   // ===== X 刻度文字 =====
 
@@ -136,7 +140,7 @@ export function useFrameLayout({ props, i18n, effectiveWidth, effectiveHeight, b
   /** X 軸標題的基線 */
   const xTitleY = computed(() => Math.min(tickH.value + 13, (legendH.value ? legendTop.value : plotMargin.value.bottom) - 5))
 
-  return { chartWidth, chartHeight, plotMargin, legendRows, legendTop, tickRoom, xTitleY }
+  return { chartWidth, chartHeight, plotMargin, legendRows, legendRowHeight, legendTop, tickRoom, xTitleY }
 }
 
 export type FrameLayout = ReturnType<typeof useFrameLayout>

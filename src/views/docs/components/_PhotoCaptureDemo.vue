@@ -1,5 +1,5 @@
 <template>
-  <div class="grid gap-4 rounded-lg border border-stroke-light bg-surface-secondary p-4 md:grid-cols-2" data-photo-capture-demo>
+  <div class="grid gap-4 rounded-lg border border-stroke-light bg-surface-secondary p-4 grid-cols-1 md:grid-cols-2" data-photo-capture-demo>
     <div class="min-w-0">
       <ChptPhotoCapture
         ref="capture"

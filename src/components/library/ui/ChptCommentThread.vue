@@ -412,7 +412,7 @@ const CommentRow = defineComponent({
                 h('button', { type: 'button', class: dangerBtn, onClick: () => remove(c, parentId) }, s.delete),
               ])
             : actions.length
-              ? h('div', { class: 'mt-0.5 flex flex-wrap gap-1' }, actions)
+              ? h('div', { class: 'mt-0.5 flex flex-wrap gap-1 pointer-coarse:gap-y-2' }, actions)
               : null,
         ]),
       ])

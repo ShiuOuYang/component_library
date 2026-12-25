@@ -18,7 +18,7 @@
           Tab 進圖後 ← → 在同層切換、Enter 放大或選取、Esc 回上一層。
           右上的搜尋框（<code>v-model:highlight</code>）在整棵樹裡找名稱，例如「空焊」：符合的圓加粗框、其他淡化（還在更深層沒畫出來的，用虛線框標出它在哪個圓裡），點一筆結果就放大到它所在的那一層。
         </p>
-        <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+        <div class="grid gap-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_16rem]">
           <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
             <CirclePackChart
               v-model:focus-path="focus"

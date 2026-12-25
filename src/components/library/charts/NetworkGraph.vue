@@ -87,8 +87,23 @@
                 data-link
               />
             </g>
-            <!-- 名稱的範圍：指到、點到名稱跟節點一樣；畫在節點下面，不擋住別的節點 -->
+            <!-- 名稱與小節點周圍的範圍：指到、點到跟節點一樣；畫在節點下面，不擋住別的節點 -->
             <g aria-hidden="true" fill="transparent">
+              <circle
+                v-for="n in smallNodes"
+                :key="n.id"
+                :cx="n.x"
+                :cy="n.y"
+                :r="12 / view.k"
+                class="block cursor-pointer touch-none"
+                :data-hit-of="n.id"
+                @pointerdown.stop="onPointerdown"
+                @touchmove.prevent
+                @mouseenter="hoverId = n.id"
+                @mouseleave="hoverId = null"
+                @click="onNodeClick($event, n)"
+                @dblclick="unpin(n)"
+              />
               <rect
                 v-for="b in labelBoxes"
                 :key="b.node.id"
@@ -596,6 +611,9 @@ const labelBoxes = computed(() =>
   }),
 )
 
+/** 畫出來直徑不到 24px 的節點：按得到的範圍補到 24px（WCAG 2.5.8） */
+const smallNodes = computed(() => shownNodes.value.filter((n) => radius(n) * zoomK.value < 12))
+
 // ---- 文字 ----
 const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
 function nodeLines(n: NetworkNode): string[] {
@@ -674,8 +692,8 @@ type NodeDrag = { kind: 'node'; id: string; before: Map<string, Partial<NetworkN
 const dragging = ref(false)
 const { onPointerdown, consumeClick } = usePointerDrag<Pan | NodeDrag>({
   start: (e) => {
-    const { node: id, labelOf } = (e.currentTarget as SVGElement).dataset
-    const node = useCanvas.value ? nodeAt(...localPoint(e)) : graph.value.byId.get(id ?? labelOf ?? '')
+    const { node: id, labelOf, hitOf } = (e.currentTarget as SVGElement).dataset
+    const node = useCanvas.value ? nodeAt(...localPoint(e)) : graph.value.byId.get(id ?? labelOf ?? hitOf ?? '')
     if (!node) return { kind: 'pan', x: e.clientX, y: e.clientY, view: view.value, user: userView.value }
     return { kind: 'node', id: node.id, before: new Map(graph.value.nodes.map(({ id, x, y, vx, vy, fx, fy }) => [id, { x, y, vx, vy, fx, fy }])) }
   },
@@ -749,7 +767,7 @@ function nodeAt(px: number, py: number): NetworkNode | null {
   let bestD = Infinity
   for (const n of shownNodes.value) {
     const d = Math.hypot(n.x - gx, n.y - gy)
-    if (d <= radius(n) + 3 / view.value.k && d < bestD) {
+    if (d <= Math.max(radius(n) + 3 / view.value.k, 12 / view.value.k) && d < bestD) {
       best = n
       bestD = d
     }

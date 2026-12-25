@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-3 rounded-lg border border-stroke-light bg-surface-secondary p-4" data-keep-focus-demo>
     <p class="text-sm text-content-secondary">按 Tab 走到「刪除」，用 Enter 連續刪掉幾列：</p>
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div class="grid gap-3 grid-cols-1 sm:grid-cols-2">
       <KeepFocusList title="沒有用" />
       <KeepFocusList title="用了 useKeepFocus()" keep />
     </div>

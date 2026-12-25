@@ -15,7 +15,7 @@
       <ChptSwitch v-model="sound" label="提示音" />
     </div>
 
-    <div class="grid gap-4 md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+    <div class="grid gap-4 grid-cols-1 md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
       <ChptTaktTimer
         v-model="done"
         :takt="takt"

@@ -17,7 +17,7 @@
           中間顯示達標數量，滑過或選取某圈時改顯示那一圈的數值。<strong>點圈或它的名稱選取</strong>（<code>v-model:selected</code>），
           Tab 進圖後 ↑ ↓ 逐圈、Enter 選取，Esc 先關閉提示、再清除選取。
         </p>
-        <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+        <div class="grid gap-4 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_16rem]">
           <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
             <RadialBarChart
               ref="chartRef"
@@ -76,7 +76,7 @@
             百分比指標設 <code>:max="100"</code>；<code>:sweep="360"</code> 畫成整圈，<code>color-mode="category"</code> 每圈不同顏色（沒有目標值時也是）。
             整圈或起點不在正上方時，項目名稱改放在下方圖例。
           </p>
-          <div class="grid gap-4 md:grid-cols-2">
+          <div class="grid gap-4 grid-cols-1 md:grid-cols-2">
             <div class="min-w-0 bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
               <RadialBarChart
                 :data="training"

@@ -58,7 +58,7 @@
             </tr>
             <tr v-if="open === g.id" :id="`${uid}-d-${g.id}`" class="bg-surface-secondary" data-detail>
               <td colspan="6" class="px-3 pb-3">
-                <div class="grid gap-3 lg:grid-cols-2">
+                <div class="grid gap-3 grid-cols-1 lg:grid-cols-2">
                   <!-- 校驗紀錄 -->
                   <div class="rounded-md border border-stroke-light bg-surface-primary p-3">
                     <h4 class="mb-1.5 text-xs font-semibold text-content-secondary">{{ t.results }}</h4>

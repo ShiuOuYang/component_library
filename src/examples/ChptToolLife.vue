@@ -18,7 +18,7 @@
     <p v-if="!props.tools.length" class="rounded-lg border border-dashed border-stroke-default p-6 text-center text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
     <p v-else-if="!shown.length" class="p-4 text-center text-xs text-content-tertiary" data-none>{{ t.noMatch }}</p>
 
-    <ul v-else class="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <ul v-else class="grid items-start gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
       <li
         v-for="tool in shown"
         :key="tool.id"

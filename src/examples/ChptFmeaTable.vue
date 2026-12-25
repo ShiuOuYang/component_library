@@ -189,7 +189,7 @@
             <td colspan="14" class="p-0">
               <!-- 表格比畫面寬：詳細內容固定在看得到的寬度裡，不跟著表格一起被捲出去 -->
               <div class="sticky left-0 px-3 pb-4 pt-1 sm:pl-11" :style="panelStyle">
-              <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              <div class="grid gap-3 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
                 <label v-for="f in TEXT_FIELDS" :key="f" class="flex flex-col gap-1 text-xs text-content-secondary">
                   {{ t.fmea.columns[f] }}
                   <textarea

@@ -127,6 +127,7 @@
         :aria-label="props.label || props.placeholder || t.listLabel"
         :aria-multiselectable="props.multiple || undefined"
         :aria-busy="props.loading || undefined"
+        v-stay-in-view
         class="absolute left-0 z-dropdown max-h-64 w-full min-w-[12rem] overflow-auto rounded-lg border border-stroke-light bg-surface-primary py-1 shadow-lg"
         :class="[open ? '' : 'hidden', dropUp ? 'bottom-full mb-1' : 'top-full mt-1']"
         @mousedown.prevent
@@ -201,6 +202,7 @@ import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize, Recordable, SelectOption } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vStayInView } from '../shared/stayInView'
 
 /**
  * ChptSelect（CHPT 主題） - 下拉選單

@@ -61,6 +61,7 @@
     <!-- 最近搜尋：listbox 一直在 DOM（aria-controls 要指得到），沒開時隱藏 -->
     <div
       v-if="hasRecent"
+      v-stay-in-view
       class="absolute left-0 top-full z-dropdown mt-1 w-full min-w-[14rem] overflow-hidden rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
       :class="isOpen ? '' : 'hidden'"
       data-search-popup
@@ -134,6 +135,7 @@ import { formatHotkey, isMac } from '../shared/commandSearch'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vStayInView } from '../shared/stayInView'
 
 defineOptions({ name: 'ChptSearchInput' })
 

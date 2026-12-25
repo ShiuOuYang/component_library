@@ -233,7 +233,7 @@
             比儀表省空間，好幾個指標上下排在一起就能比較。區間格式與 GaugeChart 相同；有 <code>label</code> 時右側顯示狀態（圖示 + 文字）。
             綁 <code>@item-click</code> 後每一列可以點。滑過或用 Tab 進入後 ↑ ↓ 逐列，提示框顯示數值、目標、達成率、狀態與前期差。
           </p>
-          <div class="grid gap-4 lg:grid-cols-2">
+          <div class="grid gap-4 grid-cols-1 lg:grid-cols-2">
             <div class="min-w-0 rounded-xl border border-stroke-light bg-surface-secondary p-4">
               <BulletChart :items="lineOee" :bands="oeeBands" :max="100" title="各線 OEE（今日）" auto-resize @item-click="(i) => (pickedLine = i.label)" />
               <p class="mt-2 text-xs text-content-tertiary" aria-live="polite">{{ pickedLine ? `已選取：${pickedLine}` : '點一列查看明細' }}</p>

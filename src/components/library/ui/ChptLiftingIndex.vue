@@ -23,7 +23,7 @@
       </div>
     </div>
 
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div class="grid gap-3 grid-cols-1 sm:grid-cols-2">
       <fieldset v-for="side in SIDES" :key="side" class="flex min-w-0 flex-col gap-2 rounded-lg border border-stroke-light p-3" :data-li-point="side">
         <legend class="px-1 text-sm font-medium text-content-primary">{{ side === 'origin' ? t.origin : t.dest }}</legend>
         <div class="grid grid-cols-3 gap-2">

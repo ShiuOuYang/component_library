@@ -35,7 +35,7 @@
       <div class="h-full rounded-full transition-[width]" :style="{ width: `${(progress.done / progress.total) * 100}%`, background: role(progress.closed ? 'success-solid' : 'accent-solid') }"></div>
     </div>
 
-    <div class="grid gap-4 md:grid-cols-[13rem_minmax(0,1fr)]">
+    <div class="grid gap-4 grid-cols-1 md:grid-cols-[13rem_minmax(0,1fr)]">
       <!-- 步驟清單：手機上橫向捲動 -->
       <nav ref="navRef" :aria-label="t.eightD.stepsNav" class="-mx-1 overflow-x-auto px-1 md:mx-0 md:overflow-visible md:px-0">
         <ol class="flex gap-1.5 md:flex-col">
@@ -108,7 +108,7 @@
         </div>
 
         <!-- D2 5W2H -->
-        <div v-if="active === 'd2'" class="grid gap-3 sm:grid-cols-2">
+        <div v-if="active === 'd2'" class="grid gap-3 grid-cols-1 sm:grid-cols-2">
           <label v-for="k in FIVE_W2H" :key="k" class="flex flex-col gap-1 text-xs text-content-secondary">
             {{ t.eightD.fiveW2H[k] }}
             <textarea
@@ -124,8 +124,8 @@
         </div>
 
         <!-- D4 5 Why：發生與流出 -->
-        <div v-if="active === 'd4'" class="grid gap-4 lg:grid-cols-2">
-          <fieldset v-for="side in SIDES" :key="side" class="flex flex-col gap-2 rounded-md border border-stroke-light p-3">
+        <div v-if="active === 'd4'" class="grid gap-4 grid-cols-1 lg:grid-cols-2">
+          <fieldset v-for="side in SIDES" :key="side" class="flex min-w-0 flex-col gap-2 rounded-md border border-stroke-light p-3">
             <legend class="px-1 text-xs font-semibold text-content-primary">{{ t.eightD[side] }}</legend>
             <ol class="flex flex-col gap-1.5">
               <li v-for="n in 5" :key="n" class="flex items-center gap-2">
@@ -190,7 +190,7 @@
         </div>
 
         <!-- D7 預防再發 -->
-        <fieldset v-if="active === 'd7'" class="flex flex-col gap-1.5">
+        <fieldset v-if="active === 'd7'" class="flex min-w-0 flex-col gap-1.5">
           <legend class="sr-only">{{ t.eightD.steps.d7 }}</legend>
           <label v-for="k in PREVENTION_ITEMS" :key="k" class="touch-target inline-flex items-center gap-2 text-sm text-content-primary">
             <input type="checkbox" :checked="!!step.prevention?.[k]" v-disabled="!editable" :data-prevention="k" @change="patch({ prevention: { ...(step.prevention ?? {}), [k]: checkedValue($event) } })" />

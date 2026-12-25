@@ -40,7 +40,7 @@
         <h4 :id="`${uid}-g${gi}`" class="font-semibold text-content-primary">{{ g.equipment }}</h4>
         <ul class="flex flex-col gap-1.5">
           <li v-for="s in g.states" :key="s.plan.id" class="rounded-lg border bg-surface-primary" :class="formId === s.plan.id ? 'border-accent' : 'border-stroke-light'" :data-plan="s.plan.id" :data-status="s.status">
-            <div class="grid gap-x-3 gap-y-1.5 px-3 py-2 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_auto] sm:items-center">
+            <div class="grid gap-x-3 gap-y-1.5 px-3 py-2 grid-cols-1 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_auto] sm:items-center">
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
                   <span :class="[BADGE, STATUS_CLASS[s.status]]" data-badge>{{ t.pm.status[s.status] }}</span>

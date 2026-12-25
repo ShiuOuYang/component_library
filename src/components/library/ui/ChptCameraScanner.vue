@@ -1,7 +1,7 @@
 <template>
   <div class="chpt-camera-scanner flex flex-col gap-2" role="region" :aria-label="t.cameraScanner.title">
     <div
-      class="relative overflow-hidden rounded-lg bg-black"
+      class="relative max-w-full overflow-hidden rounded-lg bg-black"
       :style="{ aspectRatio: props.aspectRatio, width: props.width ? `${props.width}px` : '100%' }"
     >
       <video ref="video" class="h-full w-full object-cover" muted playsinline aria-hidden="true"></video>

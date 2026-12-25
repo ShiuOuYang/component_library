@@ -12,7 +12,7 @@
         <span class="text-sm text-content-secondary">{{ t.type }}</span>
         <ChptSegmented :model-value="typeId" :options="typeOptions" :aria-label="t.type" data-permit-type @update:model-value="setType(String($event))" />
       </div>
-      <div class="grid gap-3 sm:grid-cols-2">
+      <div class="grid gap-3 grid-cols-1 sm:grid-cols-2">
         <ChptSelect v-model="draft.location" :options="locations" :label="t.location" :placeholder="t.pick" full-width data-permit-location />
         <ChptInput v-model="draft.work" :label="t.work" :placeholder="t.workHint" full-width data-permit-work />
       </div>

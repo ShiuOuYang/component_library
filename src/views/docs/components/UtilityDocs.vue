@@ -41,7 +41,7 @@
             <div class="p-4 sm:p-6">
               <h3 class="text-lg font-semibold text-content-primary">{{ shellTitle }}</h3>
               <p class="mt-2 text-sm text-content-secondary">主內容區自己捲動；側欄和頁首固定。左上角的按鈕在寬螢幕時收合側欄，在窄螢幕時打開選單。</p>
-              <div class="mt-4 grid gap-3 sm:grid-cols-3">
+              <div class="mt-4 grid gap-3 grid-cols-1 sm:grid-cols-3">
                 <div v-for="n in 9" :key="n" class="h-20 rounded-lg border border-stroke-light bg-surface-primary"></div>
               </div>
             </div>

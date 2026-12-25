@@ -62,6 +62,7 @@
       ref="panel"
       role="dialog"
       :aria-label="nameFor ? t.timePicker.choose(nameFor) : t.timePicker.chooseTime"
+      v-stay-in-view
       class="absolute left-0 top-full z-dropdown mt-1 flex flex-col rounded-lg border border-stroke-light bg-surface-primary shadow-lg"
       @keydown="onPanelKeydown"
     >
@@ -122,6 +123,7 @@ import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vStayInView } from '../shared/stayInView'
 
 /**
  * ChptTimePicker（CHPT 主題） - 時間選擇

@@ -672,7 +672,7 @@ const lineReportColumns = [
   { key: 'part', title: '料號', fixed: 'start', width: 120 },
   {
     title: '每小時產出（pcs）',
-    children: hours.map((h) => ({ key: h, title: h, align: 'end', sortable: true, sortType: 'number', summary: 'sum' })),
+    children: hours.map((h) => ({ key: h, title: h, align: 'end', width: 76, sortable: true, sortType: 'number', summary: 'sum' })),
   },
   { key: 'total', title: '合計', align: 'end', color: 'accent', sortable: true, sortType: 'number', summary: 'sum' },
   { key: 'yield', title: '良率 %', align: 'end', summary: 'avg', summaryFormat: (v) => (v == null ? '—' : `${v.toFixed(2)}（平均）`) },
@@ -694,7 +694,7 @@ const lineReport = Array.from({ length: 18 }, (_, i) => {
 const tableFixedSample = `const columns = [
   { key: 'line', title: '產線', fixed: 'start', summary: 'count', summaryFormat: (n) => \`\${n} 條線\` },
   { key: 'part', title: '料號', fixed: 'start' },
-  { title: '每小時產出', children: hours.map((h) => ({ key: h, title: h, align: 'end', summary: 'sum' })) },
+  { title: '每小時產出', children: hours.map((h) => ({ key: h, title: h, align: 'end', width: 76, summary: 'sum' })) },
   { key: 'yield', title: '良率 %', summary: 'avg' },
   { key: 'status', title: '狀態', fixed: 'end' },
 ]
@@ -1101,7 +1101,7 @@ const tableProps = [
   { name: 'expandedKeys / isRowExpandable', type: 'key[] / (row) => boolean', def: '—', desc: '已展開的列（v-model:expanded-keys）；需提供 #expand 插槽' },
   { name: 'remote / total', type: 'boolean / number', def: 'false / —', desc: '伺服器端模式：不在前端過濾排序分頁，送 change 事件' },
   { name: 'loading / loadingText', type: 'boolean / string', def: "false / '載入中'", desc: '半透明遮罩＋Spinner，table 設 aria-busy' },
-  { name: 'resizable', type: 'boolean', def: 'false', desc: '可拖曳欄寬（欄位可設 width / minWidth / resizable:false）' },
+  { name: 'resizable', type: 'boolean', def: 'false', desc: '可拖曳欄寬（欄位可設 width / minWidth / resizable:false）；開啟後沒設 width 的欄位是 140px' },
   { name: 'rowClass', type: 'string | (row, index) => class', def: '—', desc: '每列額外的 class（例如內建的 warning-row）' },
   { name: 'summaryLabel / summaryScope', type: "string / 'all' | 'page'", def: "語系（繁中「合計」）/ 'all'", desc: "合計列的標籤；合計範圍（篩選後的全部資料或這一頁）。欄位設 summary（'sum' | 'avg' | 'min' | 'max' | 'count' | (values, rows) => 值）與 summaryFormat 時出現合計列" },
   { name: 'columnSettings', type: 'boolean', def: 'false', desc: '右上角「欄位」按鈕：使用者勾選要顯示的欄位（至少留一欄；群組底下全部隱藏時群組表頭也拿掉）' },

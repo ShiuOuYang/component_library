@@ -16,7 +16,7 @@
       </label>
     </div>
 
-    <div class="grid gap-4 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+    <div class="grid gap-4 grid-cols-1 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
       <ChptShiftClock :shifts="shifts" :now="now" label="SMT-1" :show-seconds="live" @change="onChange" />
       <div class="min-w-0 space-y-3">
         <div class="rounded-lg border border-stroke-light bg-surface-primary px-3 py-2">

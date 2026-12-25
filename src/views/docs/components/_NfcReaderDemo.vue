@@ -22,7 +22,7 @@
       </ChptButton>
     </div>
 
-    <div class="grid gap-4 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+    <div class="grid gap-4 grid-cols-1 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
       <ChptBadgeLogin ref="badge" :resolve="resolve" :listen="false" :manual="false" :storage-key="false" label="NFC 員工證登入" />
       <dl v-if="nfc.last.value" class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm" data-demo-nfc-last>
         <dt class="text-content-tertiary">serialNumber</dt>

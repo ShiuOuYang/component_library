@@ -19,6 +19,7 @@
         role="dialog"
         :aria-labelledby="messageId"
         tabindex="-1"
+        v-stay-in-view
         class="absolute z-popover mt-2 left-1/2 -translate-x-1/2 bg-surface-primary rounded-lg shadow-2xl border border-stroke-light p-4 w-60 focus:outline-none"
       >
         <p :id="messageId" class="text-sm text-content-primary mb-3">
@@ -52,6 +53,7 @@ import { onClickOutside } from '@vueuse/core'
 import ChptButton from './ChptButton.vue'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
+import { vStayInView } from '../shared/stayInView'
 
 /**
  * ChptPopconfirm（CHPT 主題） - 彈出式確認元件

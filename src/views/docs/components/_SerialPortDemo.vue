@@ -16,7 +16,7 @@
     </div>
     <p v-if="!real.isSupported" class="text-xs text-content-tertiary">這個瀏覽器不支援 Web Serial（需要 Chrome / Edge 的 https 頁面），只能使用模擬電子秤。</p>
 
-    <div class="grid gap-4 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+    <div class="grid gap-4 grid-cols-1 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
       <div class="min-w-0 space-y-2 rounded-lg border border-stroke-light bg-surface-primary p-3">
         <div class="flex items-center justify-between gap-2 text-sm text-content-secondary">
           <span>重量</span>

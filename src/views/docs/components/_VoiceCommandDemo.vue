@@ -30,7 +30,7 @@
       <ChptButton size="sm" is-outline type="submit">送出</ChptButton>
     </form>
 
-    <div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid gap-4 grid-cols-1 sm:grid-cols-2">
       <div class="rounded-lg border border-stroke-light bg-surface-primary p-3">
         <div class="text-xs text-content-secondary">目前狀態</div>
         <div class="mt-1 flex items-baseline gap-2">

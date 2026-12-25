@@ -55,7 +55,7 @@
             沒有分組時整個區段一個顏色。<code>inner-radius</code> 在中間留空，<code>start-angle</code> 轉動起點。
             週一與週五最多 —— 假期前後是需要加強宣導的時段。
           </p>
-          <div class="grid gap-4 md:grid-cols-2">
+          <div class="grid gap-4 grid-cols-1 md:grid-cols-2">
             <div class="bg-surface-secondary rounded-xl p-3 sm:p-4 border border-stroke-light">
               <PolarAreaChart :data="weekly" :order="days" :inner-radius="0.3" :size="320" title="虛驚事件（今年，依星期）" unit="件" show-average :auto-resize="true" />
             </div>
