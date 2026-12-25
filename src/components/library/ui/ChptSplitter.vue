@@ -19,7 +19,7 @@
       :aria-controls="startId"
       :aria-label="props.ariaLabel ?? t.splitter.label"
       :aria-disabled="props.disabled || undefined"
-      class="group relative flex shrink-0 items-center justify-center bg-stroke-light transition-colors focus:outline-none focus-visible:bg-stroke-focus"
+      class="group relative flex shrink-0 items-center justify-center bg-stroke-light transition-colors focus:outline-none focus-visible:z-10 focus-visible:bg-stroke-focus focus-visible:ring-1 focus-visible:ring-stroke-focus"
       :class="[
         horizontal ? 'w-px' : 'h-px',
         props.disabled ? '' : horizontal ? 'cursor-col-resize touch-none hover:bg-stroke-focus' : 'cursor-row-resize touch-none hover:bg-stroke-focus',
@@ -37,7 +37,7 @@
       ></span>
       <span
         v-if="!props.disabled"
-        class="relative z-10 flex gap-0.5 rounded-full border border-stroke-light bg-surface-primary p-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 no-hover:opacity-100"
+        class="relative z-10 flex gap-0.5 rounded-full border border-stroke-light bg-surface-primary p-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:border-stroke-focus group-focus-visible:opacity-100 no-hover:opacity-100"
         :class="[horizontal ? 'flex-col' : 'flex-row', dragging ? 'opacity-100' : '']"
         aria-hidden="true"
       >

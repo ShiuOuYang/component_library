@@ -23,7 +23,9 @@
  *   .pin   裡面是表格：左右捲動時第一欄固定在左邊（標 data-pin-first）；第一欄超過框的一半時不固定，不然看不到別的。
  *          有底色的列（選取、滑過）要在第一欄寫一樣的底色，不然固定的那一格會變成卡片的底色
  *
- * 聚焦外框樣式請自行加 focus-visible:ring（元件內已加）。
+ * 聚焦外框樣式請自行加：旁邊有空位的用 focus-visible:ring-2；外面會被裁掉的，在框後面緊接一個
+ * <span class="focus-cover" aria-hidden="true" />（外層要有定位）。不要用 ring-inset：
+ * 它畫在內容的下面，會被有底色的列、固定的表頭、圖片蓋掉。
  */
 import type { Directive } from 'vue'
 import { surfaceBehind } from './surface'

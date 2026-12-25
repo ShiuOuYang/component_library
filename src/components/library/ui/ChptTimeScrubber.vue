@@ -73,7 +73,7 @@
         :aria-valuemax="hi"
         :aria-valuenow="cursor"
         :aria-valuetext="fmt(cursor)"
-        class="touch-target absolute top-[18px] z-[3] h-7 w-4 -translate-x-1/2 cursor-grab touch-none outline-none"
+        class="touch-target absolute top-[18px] z-[3] h-7 w-4 -translate-x-1/2 cursor-grab touch-none rounded outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         :style="{ left: pct(cursor) }"
         @pointerdown.stop="onHeadDown"
         @pointermove="onTrackMove"

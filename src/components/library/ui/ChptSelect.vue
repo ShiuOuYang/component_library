@@ -40,10 +40,10 @@
     <!-- 自訂模式：combobox + listbox -->
     <div v-else class="relative" :class="props.fullWidth ? 'w-full' : 'self-start min-w-[12rem]'" data-select-custom>
       <div
-        class="flex flex-wrap items-center gap-1 rounded-md border shadow-sm transition-colors"
+        class="flex flex-wrap items-center gap-1 rounded-md border shadow-sm transition-colors focus-within:ring-1"
         :class="[
           boxClass,
-          invalid ? 'border-danger' : open ? 'border-stroke-focus ring-1 ring-stroke-focus' : 'border-stroke-default',
+          invalid ? 'border-danger focus-within:ring-danger' : 'focus-within:border-stroke-focus focus-within:ring-stroke-focus ' + (open ? 'border-stroke-focus ring-1 ring-stroke-focus' : 'border-stroke-default'),
           props.disabled ? 'cursor-not-allowed bg-surface-tertiary text-content-disabled' : 'cursor-pointer bg-surface-primary text-content-primary',
         ]"
         @mousedown="onBoxMousedown"

@@ -64,7 +64,7 @@
         :tabindex="a.id === activeId ? 0 : -1"
         :aria-label="rowLabel(a)"
         :aria-expanded="expanded === a.id"
-        class="relative shrink-0 overflow-hidden rounded-md border bg-surface-primary pl-3 outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="relative shrink-0 overflow-hidden rounded-md border bg-surface-primary pl-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
         :class="stateOf(a) === 'unacked' ? 'border-stroke-default shadow-sm' : 'border-stroke-light'"
         @focus="activeId = a.id"
         @keydown="onRowKeydown($event, a)"

@@ -170,7 +170,7 @@ const BADGE = 'inline-flex items-center rounded px-1.5 py-0.5 text-xs font-semib
 const CELL =
   'w-full min-w-0 rounded border border-stroke-default bg-surface-primary px-1.5 py-1 text-xs text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
 const LINK = 'touch-target mt-1 block rounded text-[11px] font-medium text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
-const ICON = 'inline-flex size-6 items-center justify-center rounded text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
+const ICON = 'inline-flex size-6 items-center justify-center rounded text-content-secondary hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus'
 
 const rows = computed(() => props.modelValue)
 const groups = computed(() => groupByProcess(rows.value))

@@ -15,7 +15,7 @@
       v-if="props.autoplay"
       type="button"
       :aria-label="playing ? t.carousel.pause : t.carousel.play"
-      class="absolute left-3 top-3 z-10 inline-flex h-control-sm min-w-control-sm items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+      class="absolute left-3 top-3 z-10 inline-flex h-control-sm min-w-control-sm items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
       @click="userPaused = !userPaused"
     >
       <ChptIcon :size="18" color="current">{{ playing ? 'pause' : 'play_arrow' }}</ChptIcon>
@@ -48,7 +48,7 @@
         type="button"
         :aria-label="t.carousel.prev"
         v-disabled="!props.loop && current === 0"
-        class="absolute left-3 top-1/2 z-10 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-40 aria-disabled:opacity-40"
+        class="absolute left-3 top-1/2 z-10 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:opacity-40 aria-disabled:opacity-40"
         @click="prev"
       >
         <ChptIcon :size="24" color="current">chevron_left</ChptIcon>
@@ -58,7 +58,7 @@
         type="button"
         :aria-label="t.carousel.next"
         v-disabled="!props.loop && current === props.items.length - 1"
-        class="absolute right-3 top-1/2 z-10 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-40 aria-disabled:opacity-40"
+        class="absolute right-3 top-1/2 z-10 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:opacity-40 aria-disabled:opacity-40"
         @click="next"
       >
         <ChptIcon :size="24" color="current">chevron_right</ChptIcon>

@@ -49,7 +49,7 @@
 
         <!-- 魚頭（問題） -->
         <div
-          class="absolute flex touch-manipulation items-center justify-center rounded-lg border-2 border-stroke-dark bg-surface-secondary px-3 text-center text-sm font-semibold text-content-primary outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="absolute flex touch-manipulation items-center justify-center rounded-lg border-2 border-stroke-dark bg-surface-secondary px-3 text-center text-sm font-semibold text-content-primary outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
           :class="props.editable ? 'cursor-text' : ''"
           :style="box(L.head)"
           :tabindex="0"
@@ -74,17 +74,14 @@
               :aria-selected="selected === b.category.id"
               :aria-label="t.fishbone.categoryAria(b.category.label, countOf(b.category.id))"
               :tabindex="tabStop === b.category.id ? 0 : -1"
-              class="absolute flex cursor-pointer touch-manipulation items-center justify-center truncate rounded-md border px-2 text-sm font-semibold outline-none"
-              :class="[
-                selected === b.category.id ? 'border-accent bg-accent-subtle text-accent-on-subtle ring-2 ring-accent' : 'border-stroke-default bg-surface-tertiary text-content-primary',
-                focusVisible === b.category.id ? 'outline outline-2 outline-offset-2 outline-stroke-focus' : '',
-              ]"
+              class="absolute flex cursor-pointer touch-manipulation items-center justify-center truncate rounded-md border px-2 text-sm font-semibold outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus"
+              :class="selected === b.category.id ? 'border-accent bg-accent-subtle text-accent-on-subtle ring-2 ring-accent' : 'border-stroke-default bg-surface-tertiary text-content-primary'"
               :style="box(b.label)"
               :data-category="b.category.id"
               @click="select(b.category.id)"
               @dblclick="props.editable && startEdit(b.category.id)"
               @keydown="onKey($event, b.category.id)"
-              @focus="onFocus(b.category.id)"
+              @focus="tabStopId = b.category.id"
             >
               {{ b.category.label }}
             </div>
@@ -98,18 +95,15 @@
             :aria-selected="selected === r.location.cause.id"
             :aria-label="causeAria(r.location.cause)"
             :tabindex="tabStop === r.location.cause.id ? 0 : -1"
-            class="group absolute flex cursor-pointer touch-manipulation items-end gap-1 rounded-sm px-1 pb-0.5 text-xs leading-tight outline-none"
-            :class="[
-              selected === r.location.cause.id ? 'bg-accent-subtle' : 'hover:bg-surface-secondary',
-              focusVisible === r.location.cause.id ? 'outline outline-2 outline-stroke-focus' : '',
-            ]"
+            class="group absolute flex cursor-pointer touch-manipulation items-end gap-1 rounded-sm px-1 pb-0.5 text-xs leading-tight outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
+            :class="selected === r.location.cause.id ? 'bg-accent-subtle' : 'hover:bg-surface-secondary'"
             :style="{ left: `${r.x1}px`, top: `${r.y - props.rowHeight + 3}px`, width: `${r.x2 - r.x1}px`, height: `${props.rowHeight - 4}px` }"
             :title="r.location.cause.note ? `${r.location.cause.text}\n${r.location.cause.note}` : r.location.cause.text"
             :data-cause="r.location.cause.id"
             @click="select(r.location.cause.id)"
             @dblclick="props.editable && startEdit(r.location.cause.id)"
             @keydown="onKey($event, r.location.cause.id)"
-            @focus="onFocus(r.location.cause.id)"
+            @focus="tabStopId = r.location.cause.id"
           >
             <span v-if="r.location.cause.primary" class="material-symbols-outlined shrink-0 text-[14px] leading-none text-danger" aria-hidden="true" data-mark="primary">star</span>
             <span v-if="r.location.cause.verified" class="material-symbols-outlined shrink-0 text-[14px] leading-none text-success" aria-hidden="true" data-mark="verified">check_circle</span>
@@ -423,12 +417,7 @@ function setItemEl(id: string, el: HTMLElement | null): void {
 }
 const tabStopId = ref<string | null>(null)
 const tabStop = computed(() => (tabStopId.value && order.value.includes(tabStopId.value) ? tabStopId.value : (order.value[0] ?? null)))
-const focusVisible = ref<string | null>(null)
 const announcement = ref('')
-function onFocus(id: string): void {
-  tabStopId.value = id
-  focusVisible.value = itemEls.get(id)?.matches?.(':focus-visible') ? id : null
-}
 function move(to: string | null | undefined): void {
   if (!to) return
   tabStopId.value = to

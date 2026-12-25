@@ -51,7 +51,7 @@
         :aria-expanded="r.more || r.removed || !isContainer(r) ? undefined : r.expanded"
         :aria-selected="r.key === currentHit || undefined"
         :tabindex="r.more ? undefined : i === focusIndex ? 0 : -1"
-        class="group flex min-w-max items-start gap-1 pr-3 focus:outline-none focus-visible:bg-surface-secondary"
+        class="group flex min-w-max items-start gap-1 pr-3 focus-visible:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
         :class="rowClass(r)"
         :style="{ paddingLeft: `${8 + r.depth * 16}px` }"
         @click="onRowClick(r, i)"

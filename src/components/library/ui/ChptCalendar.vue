@@ -94,6 +94,7 @@ import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isInnerKey } from '../shared/typing'
+import { SOLID_SELECTED } from '../shared/toggleClasses'
 
 /**
  * ChptCalendar（CHPT 主題） - 月曆
@@ -249,7 +250,7 @@ const weeks = computed<Cell[][]>(() => {
 function cellClass(cell: Cell): string {
   if (props.compact) {
     if (cell.disabled) return 'cursor-not-allowed text-content-disabled line-through'
-    if (cell.selected) return 'cursor-pointer bg-accent-solid font-semibold text-content-on-solid'
+    if (cell.selected) return `cursor-pointer font-semibold ${SOLID_SELECTED}`
     const base = 'cursor-pointer hover:bg-surface-tertiary'
     if (cell.today) return `${base} font-semibold text-accent ring-1 ring-inset ring-accent`
     return `${base} ${cell.inMonth ? 'text-content-primary' : 'text-content-tertiary'}`

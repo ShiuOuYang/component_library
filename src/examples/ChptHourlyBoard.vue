@@ -91,7 +91,7 @@
               <input
                 v-if="!props.readonly && r.state !== 'future'"
                 type="text"
-                class="w-full min-w-28 rounded border border-stroke-default bg-surface-primary px-1.5 py-0.5 text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                class="w-full min-w-28 rounded border border-stroke-default bg-surface-primary px-1.5 py-0.5 text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
                 :class="tv ? 'text-base' : 'text-sm'"
                 v-value.lazy="r.slot.note ?? ''"
                 :aria-label="t.hourlyBoard.noteLabel(slotText(r.slot))"

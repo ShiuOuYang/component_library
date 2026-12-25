@@ -1355,8 +1355,18 @@ function allSeries(): FacetSeries[][] {
 }
 
 .faceted-chart:focus-visible {
-  outline: 2px solid rgb(var(--t-stroke-focus));
-  outline-offset: 2px;
+  outline: none;
+
+  /* 畫在裡面：圖常常剛好塞滿有圓角的卡片，畫在外面會整圈被卡片切掉；疊在最上面，才不會被各分面的底色蓋住 */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 35;
+    pointer-events: none;
+    outline: 2px solid rgb(var(--t-stroke-focus));
+    outline-offset: -2px;
+  }
 }
 
 /* 共用圖例：左上角（標題在正中間）；外觀見 facetShared.scss */
