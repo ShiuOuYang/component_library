@@ -6,7 +6,7 @@
       leave-active-class="transition-opacity duration-100"
       leave-to-class="opacity-0"
     >
-      <div v-if="isOpen" class="fixed inset-0 z-modal flex items-center justify-center p-4" data-chpt-authorize>
+      <div v-if="isOpen" v-tap-guard class="fixed inset-0 z-modal flex items-center justify-center p-4" data-chpt-authorize>
         <div class="absolute inset-0 bg-black/50" aria-hidden="true"></div>
         <form
           ref="panel"
@@ -109,6 +109,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch 
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
+import { vTapGuard } from '../shared/tapGuard'
 import { vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { useOverlay } from '../shared/useOverlay'

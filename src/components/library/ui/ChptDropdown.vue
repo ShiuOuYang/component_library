@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="relative inline-block text-left">
+  <div ref="root" v-tap-guard class="relative inline-block text-left">
     <!-- 觸發元素：預設是一顆按鈕，也可用 #trigger 插槽自訂
          （插槽會拿到 toggle、aria 屬性與 onKeydown；綁上 onKeydown 才有 ↓ / ↑ / Enter / Space 開啟並聚焦項目） -->
     <slot name="trigger" :open="isOpen" :toggle="toggle" :attrs="triggerAttrs" :on-keydown="onTriggerKeydown">
@@ -77,6 +77,7 @@ import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
+import { vTapGuard } from '../shared/tapGuard'
 import { vStayInView } from '../shared/stayInView'
 
 /**

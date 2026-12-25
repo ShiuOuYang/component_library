@@ -30,6 +30,7 @@
             type="button"
             class="relative inline-flex h-4 w-4 items-center justify-center rounded before:absolute before:-inset-1 before:content-[''] hover:bg-accent-subtle-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
             :aria-label="t.inputTag.remove(tag)"
+            v-tap-guard="false"
             @click.stop="removeAt(index)"
           >
             <span class="material-symbols-outlined text-[14px] leading-none" aria-hidden="true">close</span>
@@ -71,6 +72,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId } from 'vue'
 import { vDisabled } from '../shared/disabled'
+import { vTapGuard } from '../shared/tapGuard'
 import { isImeKey, vLive } from '../shared/typing'
 import { useOwnValue } from '../shared/useOwnValue'
 import { useFormField } from '../shared/formContext'

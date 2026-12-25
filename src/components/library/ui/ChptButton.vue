@@ -4,6 +4,7 @@
     @click="handleClick"
     :class="buttonClasses"
     v-disabled="props.disabled || props.loading"
+    v-tap-guard.text
     :aria-busy="props.loading"
   >
     <ChptIcon v-if="props.icon" :color="props.iconColor">{{ props.icon }}</ChptIcon>
@@ -30,6 +31,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { vDisabled } from '../shared/disabled'
+import { vTapGuard } from '../shared/tapGuard'
 import { resolveSize, useConfig } from '../shared/config'
 import ChptIcon from './ChptIcon.vue'
 import ChptSpinner from './ChptSpinner.vue'

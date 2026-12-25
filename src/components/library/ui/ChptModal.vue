@@ -10,6 +10,7 @@
     >
       <div
         v-if="modelValue"
+        v-tap-guard
         class="fixed inset-0 z-50 flex items-center justify-center p-4"
         :style="{ zIndex: dialogZIndex }"
       >
@@ -79,6 +80,7 @@
       <div
         v-if="modelValue"
         v-show="!isMinimized"
+        v-tap-guard
         class="fixed inset-0"
         :class="{ 'pointer-events-none': props.backdropOpacity === 0 }"
         :style="{ zIndex: currentZIndex }"
@@ -200,6 +202,7 @@ import { useId, useTemplateRef } from 'vue'
 import { useModalManager, generateModalId } from '../shared/useModalManager'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
+import { vTapGuard } from '../shared/tapGuard'
 import { isTouch } from '../shared/touchDrag'
 
 /**

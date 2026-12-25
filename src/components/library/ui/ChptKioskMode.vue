@@ -4,6 +4,7 @@
       <!-- 離開全螢幕（按 Esc、系統手勢）：請使用者點一下回去 -->
       <div
         v-if="kiosk.fullscreenLost.value && !exitOpen"
+        v-tap-guard
         class="fixed inset-0 z-modal flex items-center justify-center bg-black/70 p-4"
         data-kiosk-resume
       >
@@ -16,6 +17,7 @@
 
       <!-- 隱藏角落：長按 hold-ms 後輸入 PIN 離開；鍵盤按 Enter / 空白直接開 PIN -->
       <button
+        v-tap-guard
         type="button"
         class="chpt-kiosk-corner fixed z-modal flex items-center justify-center rounded-full bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         :style="cornerStyle"
@@ -63,7 +65,7 @@
       </Transition>
 
       <!-- 輸入 PIN 離開 -->
-      <div v-if="exitOpen" class="fixed inset-0 z-modal flex items-center justify-center p-4" data-kiosk-exit>
+      <div v-if="exitOpen" v-tap-guard class="fixed inset-0 z-modal flex items-center justify-center p-4" data-kiosk-exit>
         <div class="absolute inset-0 bg-black/60" aria-hidden="true" @click="closeExit"></div>
         <div
           ref="panel"
@@ -106,6 +108,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplate
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptPinInput from './ChptPinInput.vue'
+import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import { useOverlay } from '../shared/useOverlay'
 import { announce as speak } from '../shared/useAnnouncer'

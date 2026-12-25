@@ -6,7 +6,7 @@
       leave-active-class="transition-opacity duration-100"
       leave-to-class="opacity-0"
     >
-      <div v-if="current" class="fixed inset-0 z-modal flex items-center justify-center p-4">
+      <div v-if="current" v-tap-guard class="fixed inset-0 z-modal flex items-center justify-center p-4">
         <div class="absolute inset-0 bg-black/50" aria-hidden="true" @click="cancel"></div>
 
         <div
@@ -65,6 +65,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
+import { vTapGuard } from '../shared/tapGuard'
 import { isImeKey, vLive } from '../shared/typing'
 import ChptIcon from './ChptIcon.vue'
 import ChptButton from './ChptButton.vue'

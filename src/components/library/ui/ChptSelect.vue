@@ -62,6 +62,7 @@
               tabindex="-1"
               class="touch-target inline-flex rounded text-content-secondary hover:text-content-primary"
               :aria-label="t.removeTag(labelOf(v))"
+              v-tap-guard="false"
               data-remove-tag
               @mousedown.prevent.stop
               @click.stop="toggle(v)"
@@ -197,6 +198,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
+import { vTapGuard } from '../shared/tapGuard'
 import { isImeKey, vValue } from '../shared/typing'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'

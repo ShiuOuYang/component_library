@@ -17,6 +17,7 @@
       :id="`${uid}-menu-${li}`"
       :key="li"
       :ref="(el) => setMenuEl(li, el as HTMLElement | null)"
+      v-tap-guard
       role="menu"
       tabindex="-1"
       :aria-label="li === 0 ? props.label || t.label : level.parentLabel"
@@ -71,6 +72,7 @@ const TAKEN = new WeakSet<Event>()
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import { isTouch, useLongPress } from '../shared/touchDrag'
 import type { DropdownItem } from './ChptDropdown.vue'

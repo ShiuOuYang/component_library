@@ -6,7 +6,7 @@
       leave-active-class="transition-opacity duration-75"
       leave-to-class="opacity-0"
     >
-      <div v-if="open" class="fixed inset-0 z-modal flex items-start justify-center p-4 pt-[12vh]">
+      <div v-if="open" v-tap-guard class="fixed inset-0 z-modal flex items-start justify-center p-4 pt-[12vh]">
         <div class="absolute inset-0 bg-black/40" aria-hidden="true" @click="close"></div>
 
         <div
@@ -92,6 +92,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { isImeKey, vLive } from '../shared/typing'
 import ChptIcon from './ChptIcon.vue'
+import { vTapGuard } from '../shared/tapGuard'
 import { useOverlay } from '../shared/useOverlay'
 import { useOptionalRouter } from '../shared/useOptionalRouter'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'

@@ -22,6 +22,7 @@
     >
       <button
         v-if="hasSidebar"
+        v-tap-guard
         type="button"
         :aria-label="toggleLabel"
         :title="toggleLabel"
@@ -68,7 +69,7 @@
 
     <!-- 手機：側欄變抽屜 -->
     <Teleport to="body" :disabled="props.contained">
-      <div v-if="hasSidebar && isMobile && drawerOpen" class="inset-0 z-modal" :class="props.contained ? 'absolute' : 'fixed'" data-app-shell-drawer>
+      <div v-if="hasSidebar && isMobile && drawerOpen" v-tap-guard class="inset-0 z-modal" :class="props.contained ? 'absolute' : 'fixed'" data-app-shell-drawer>
         <div class="absolute inset-0 bg-black/40" aria-hidden="true" @click="closeDrawer"></div>
         <div
           :id="sidebarId"
@@ -105,6 +106,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, useSlots, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { vTapGuard } from '../shared/tapGuard'
 import { useOverlay } from '../shared/useOverlay'
 import { readStoredString, writeStoredString } from '../shared/safeStorage'
 import { useLocale } from '../shared/config'

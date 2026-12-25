@@ -4,6 +4,7 @@
       <!-- 遮罩：用超大的 box-shadow 在目標周圍挖一個洞（洞本身不擋點擊，但遮罩擋住其餘地方） -->
       <div
         v-if="props.mask"
+        v-tap-guard
         class="fixed inset-0 z-modal"
         aria-hidden="true"
         @click="onMaskClick"
@@ -22,6 +23,7 @@
 
       <div
         ref="panelRef"
+        v-tap-guard
         role="dialog"
         aria-modal="true"
         :aria-labelledby="titleId"
@@ -77,6 +79,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, watch, type CSSPropert
 import { prefersReducedMotion } from '../shared/scroll'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vTapGuard } from '../shared/tapGuard'
 import { isImeKey, isInnerKey } from '../shared/typing'
 
 /**

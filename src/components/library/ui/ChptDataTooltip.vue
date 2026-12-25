@@ -11,6 +11,7 @@
       <div
         v-if="visible"
         ref="tooltipEl"
+        v-tap-guard
         class="z-50"
         :class="[{ 'pointer-events-none': !interactive && !persistent }, strategy, { 'cursor-pointer': persistent && clickToClose }]"
         :style="tooltipStyle"
@@ -80,6 +81,7 @@
  */
 
 import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
+import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 
 /** tooltip 主題 */

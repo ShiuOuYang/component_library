@@ -8,6 +8,7 @@
     <div
       v-if="visible"
       ref="bar"
+      v-tap-guard
       v-bind="$attrs"
       role="group"
       :aria-label="props.label || t.label"
@@ -59,6 +60,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptToolbar, { type ToolbarItem } from './ChptToolbar.vue'
+import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import { isImeKey } from '../shared/typing'
 

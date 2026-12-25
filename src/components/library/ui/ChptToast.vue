@@ -33,6 +33,7 @@
             type="button"
             class="flex items-center text-content-tertiary hover:text-content-primary transition-colors touch-target-md"
             :aria-label="t.toast.close"
+            v-tap-guard="false"
             @click="remove(toast.id)"
           >
             <ChptIcon :size="16" aria-hidden="true">close</ChptIcon>
@@ -48,6 +49,7 @@ import { useTemplateRef } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useToast } from '../shared/useToast'
 import type { ChptToastItem } from '../shared/useToast'
+import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 

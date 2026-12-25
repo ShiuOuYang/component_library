@@ -5,7 +5,7 @@
       <span v-if="props.station" class="text-sm text-content-secondary" data-help-station>{{ props.station }}</span>
     </header>
 
-    <ul class="grid gap-3" :style="{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${props.tileWidth}px), 1fr))` }" data-help-grid>
+    <ul v-tap-guard.text class="grid gap-3" :style="{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${props.tileWidth}px), 1fr))` }" data-help-grid>
       <li v-for="cat in props.categories" :key="cat.value" class="min-w-0">
         <!-- 沒有呼叫：整塊是按鈕 -->
         <button
@@ -101,6 +101,7 @@ import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
+import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { announce as speak } from '../shared/useAnnouncer'

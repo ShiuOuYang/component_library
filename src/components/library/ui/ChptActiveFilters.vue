@@ -16,6 +16,7 @@
             :class="SIZE[props.size]"
             :aria-label="t.remove(chipText(item))"
             :title="t.remove(chipText(item))"
+            v-tap-guard="false"
             data-active-filter-remove
             @click="remove(item, i)"
           >
@@ -85,6 +86,7 @@
  * - 沒有條件時什麼都不顯示（不佔空間）
  */
 import { computed, nextTick, ref, useId } from 'vue'
+import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
