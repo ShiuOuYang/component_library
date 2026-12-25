@@ -159,7 +159,7 @@ describe('插入 / 刪除列欄', () => {
     expect(cellText(wrapper, 3, 1)).toBe('30')
 
     await select(wrapper, 1, 1)
-    await wrapper.find('button[title="上方插入列"]').trigger('mousedown')
+    await wrapper.find('button[title="上方插入列"]').trigger('click')
     await nextTick()
 
     expect(cellText(wrapper, 4, 1)).toBe('30')
@@ -172,7 +172,7 @@ describe('插入 / 刪除列欄', () => {
     await typeInCell(wrapper, 4, 1, '=A2*2')
 
     await select(wrapper, 2, 1)
-    await wrapper.find('button[title="刪除列"]').trigger('mousedown')
+    await wrapper.find('button[title="刪除列"]').trigger('click')
     await nextTick()
 
     expect(cellText(wrapper, 3, 1)).toBe('#REF!')
@@ -183,7 +183,7 @@ describe('插入 / 刪除列欄', () => {
     const wrapper = await mountEditor()
     await typeInCell(wrapper, 1, 1, 'X')
     await select(wrapper, 1, 1)
-    await wrapper.find('button[title="上方插入列"]').trigger('mousedown')
+    await wrapper.find('button[title="上方插入列"]').trigger('click')
     await nextTick()
     expect(cellText(wrapper, 2, 1)).toBe('X')
 
@@ -320,7 +320,7 @@ describe('清除內容', () => {
     const wrapper = await mountEditor()
     await typeInCell(wrapper, 1, 1, 'Title')
     await select(wrapper, 1, 1)
-    await wrapper.find('button[title="粗體 (Ctrl+B)"]').trigger('mousedown')
+    await wrapper.find('button[title="粗體 (Ctrl+B)"]').trigger('click')
     await nextTick()
 
     root(wrapper).dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }))
@@ -484,7 +484,7 @@ describe('數字格式與對齊', () => {
     const wrapper = await mountEditor()
     await typeInCell(wrapper, 1, 1, '42')
     await select(wrapper, 1, 1)
-    await wrapper.find('button[title="置中"]').trigger('mousedown')
+    await wrapper.find('button[title="置中"]').trigger('click')
     await nextTick()
     expect(align(wrapper, 1, 1)).toContain('center')
     wrapper.unmount()
@@ -530,7 +530,7 @@ async function selectRange(wrapper: Wrapper, r1: number, c1: number, r2: number,
 }
 
 async function clickMerge(wrapper: Wrapper) {
-  await wrapper.find('button[title="合併儲存格"]').trigger('mousedown')
+  await wrapper.find('button[title="合併儲存格"]').trigger('click')
   await nextTick()
 }
 
@@ -994,7 +994,7 @@ describe('鍵盤：編輯', () => {
 
 async function sortBy(wrapper: Wrapper, direction: 'asc' | 'desc') {
   const title = direction === 'asc' ? '依選取範圍升冪排序' : '依選取範圍降冪排序'
-  await wrapper.find(`button[title="${title}"]`).trigger('mousedown')
+  await wrapper.find(`button[title="${title}"]`).trigger('click')
   await nextTick()
 }
 

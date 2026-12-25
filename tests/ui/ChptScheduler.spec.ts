@@ -400,3 +400,69 @@ describe('ChptScheduler：手指', () => {
     expect(emitted.change).toHaveLength(1)
   })
 })
+
+describe('ChptScheduler 只用鍵盤新增', () => {
+  const live = (w: VueWrapper) => w.find('[data-slot-live]').text()
+  async function open(props: Record<string, unknown> = {}) {
+    const it = mountIt(props)
+    const slot = () => it.w.find('[data-slot]')
+    const key = (k: string, extra: Record<string, unknown> = {}) => slot().trigger('keydown', { key: k, ...extra })
+    return { ...it, slot, key }
+  }
+
+  it('時間格上有一個停靠點：今天、一開始捲到的那個小時；Enter 送出跟拖曳一樣的事件', async () => {
+    const { slot, emitted } = await open()
+    expect(slot().attributes('aria-label')).toBe('新增 08:00–09:00，11/24（二）')
+    // 放在今天那一欄（第 1 欄是時間）；一定要寫到哪一欄為止，不然會一路拉到最右邊
+    expect(slot().attributes('style')).toContain('grid-area: 2 / 3 / 3 / 4')
+    await slot().trigger('click')
+    expect(emitted.create).toEqual([{ start: at(24, 8), end: at(24, 9) }])
+  })
+
+  it('↑↓ 移動、Shift + ↑↓ 改長度、←→ 換天、PageUp／PageDown 一小時、Home／End 頭尾；不超出範圍', async () => {
+    const { key, slot, emitted, w } = await open({ snapMinutes: 30 })
+    const now = async () => {
+      await slot().trigger('click')
+      return emitted.create!.at(-1)
+    }
+    await key('ArrowDown')
+    await key('ArrowDown', { shiftKey: true })
+    expect(await now()).toEqual({ start: at(24, 8, 30), end: at(24, 10) })
+    expect(live(w)).toBe('新增 08:30–10:00，11/24（二）')
+    await key('ArrowUp', { shiftKey: true })
+    await key('PageDown')
+    await key('ArrowRight')
+    expect(await now()).toEqual({ start: at(25, 9, 30), end: at(25, 10, 30) })
+    for (let i = 0; i < 9; i++) await key('ArrowLeft')
+    await key('PageUp')
+    await key('PageUp')
+    await key('ArrowUp')
+    expect(await now()).toEqual({ start: at(23, 8), end: at(23, 9) })
+    await key('End')
+    expect(await now()).toEqual({ start: at(23, 17), end: at(23, 18) })
+    // 到底了再往下：變短，最短一格
+    for (let i = 0; i < 4; i++) await key('ArrowDown')
+    expect(await now()).toEqual({ start: at(23, 17, 30), end: at(23, 18) })
+    await key('Home')
+    expect(await now()).toEqual({ start: at(23, 8), end: at(23, 8, 30) })
+  })
+
+  it('日檢視依資源分欄：帶資源；瀏覽器自己的快捷鍵、其他的鍵不攔', async () => {
+    const { key, slot, emitted } = await open({ view: 'day', resources })
+    await key('ArrowRight')
+    await slot().trigger('click')
+    expect(emitted.create).toEqual([{ start: at(24, 8), end: at(24, 9), resource: 'm2' }])
+    const label = slot().attributes('aria-label')
+    await key('ArrowDown', { ctrlKey: true })
+    await key('a')
+    expect(slot().attributes('aria-label')).toBe(label)
+  })
+
+  it('唯讀、沒有人聽 create：沒有這個停靠點', async () => {
+    const { slot } = await open({ readonly: true })
+    expect(slot().exists()).toBe(false)
+    const silent = mount(ChptScheduler, { props: { events: base, now: NOW } })
+    mounted.push(silent)
+    expect(silent.find('[data-slot]').exists()).toBe(false)
+  })
+})

@@ -153,6 +153,38 @@ describe('ChptShiftRoster', () => {
     expect(model.value.c).toBeUndefined()
   })
 
+  it('鍵盤：Shift + ←→ 連續填，跟按住滑鼠拖過去一樣；剛填的是哪一班就接著填那一班', async () => {
+    const { model, cell, brush, modeBtn, w } = mountIt({ days: 5, modelValue: {} })
+    const at = () => w.findAll('tbody tr').flatMap((r) => r.findAll('[role="gridcell"]')).findIndex((c) => c.element === document.activeElement)
+    const press = async (key: string, shiftKey = true) => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true }))
+      await nextTick()
+      await nextTick()
+    }
+    const days = (id: string) => Object.entries(model.value[id] ?? {}).sort().map(([d, code]) => `${d.slice(-2)}${code}`).join(' ')
+    ;(cell(1, 1).element as HTMLElement).focus()
+    // 還沒填過：用筆刷（預設早班），從開始按 Shift 的那一格算起
+    await press('ArrowRight')
+    await press('ArrowRight')
+    expect([days('b'), at()]).toEqual(['24D 25D 26D', 5 + 3])
+    // 剛打了 z（夜班）：往回接著填的是夜班；到頭了停住
+    await press('z', false)
+    for (let i = 0; i < 4; i++) await press('ArrowLeft')
+    expect([days('b'), at()]).toEqual(['23N 24N 25N 26N', 5])
+    // 換了筆刷就填新的；中間移動過焦點的，從新的位置重新算
+    await brush('休').trigger('click')
+    ;(cell(2, 0).element as HTMLElement).focus()
+    await press('ArrowRight')
+    await press('ArrowRight', false)
+    await press('ArrowRight')
+    expect(days('c')).toBe('23O 24O 25O 26O')
+    // 交換模式、唯讀：只移動
+    await modeBtn('交換').trigger('click')
+    ;(cell(0, 0).element as HTMLElement).focus()
+    await press('ArrowRight')
+    expect([days('a'), at()]).toEqual(['', 1])
+  })
+
   it('交換：拖曳到同一天另一個人；不同天不換；鍵盤空白鍵拿起、移動、放下；Esc 取消', async () => {
     const { model, cell, modeBtn, live, w } = mountIt({ modelValue: { a: { '2026-11-23': 'D' }, b: { '2026-11-23': 'N', '2026-11-24': 'E' } } })
     await modeBtn('交換').trigger('click')

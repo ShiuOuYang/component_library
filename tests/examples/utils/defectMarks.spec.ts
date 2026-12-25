@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clamp01, countByType, markCenter, moveMark, nextMarkId, rectFromCorners } from '@/examples/utils/defectMarks'
+import { clamp01, countByType, markCenter, moveMark, nextMarkId, rectFromCorners, resizeMark } from '@/examples/utils/defectMarks'
 
 describe('defectMarks', () => {
   it('clamp01', () => {
@@ -42,5 +42,12 @@ describe('defectMarks', () => {
   it('markCenter：點為自己、框為中心', () => {
     expect(markCenter({ id: 'a', x: 0.2, y: 0.3, type: 't' })).toEqual({ x: 0.2, y: 0.3 })
     expect(markCenter({ id: 'a', x: 0.2, y: 0.3, w: 0.4, h: 0.2, type: 't' })).toEqual({ x: 0.4, y: 0.4 })
+  })
+
+  it('resizeMark：左上角不動，不超出圖片、不會小到看不見', () => {
+    const box = { id: 'a', x: 0.2, y: 0.3, w: 0.4, h: 0.2, type: 't' }
+    expect(resizeMark(box, 0.1, -0.1)).toEqual({ ...box, w: 0.5, h: 0.1 })
+    expect(resizeMark(box, 1, 1)).toEqual({ ...box, w: 0.8, h: 0.7 })
+    expect(resizeMark(box, -1, -1)).toEqual({ ...box, w: 0.01, h: 0.01 })
   })
 })

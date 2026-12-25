@@ -86,7 +86,8 @@ function initialTarget(container: HTMLElement | null | undefined, options: UseOv
     const first = getFocusable(region)[0]
     if (first) return first
   }
-  return getFocusable(container)[0] ?? container
+  // 內容裡沒有可以聚焦的東西：視窗的移動、縮放把手按了沒有作用，不要停在上面
+  return getFocusable(container).find((el) => !el.hasAttribute('data-window-handle')) ?? container
 }
 
 function lockScroll(): void {

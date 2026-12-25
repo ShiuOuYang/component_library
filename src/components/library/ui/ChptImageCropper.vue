@@ -8,7 +8,7 @@
           :key="o.label"
           type="button"
           class="whitespace-nowrap px-2.5 py-1 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus disabled:opacity-50 aria-disabled:opacity-50"
-          :class="sameAspect(o.value) ? 'bg-accent-solid text-white' : 'bg-surface-primary text-content-secondary hover:bg-surface-secondary'"
+          :class="sameAspect(o.value) ? SOLID_SELECTED : 'bg-surface-primary text-content-secondary hover:bg-surface-secondary'"
           :aria-pressed="sameAspect(o.value)"
           v-disabled="disabled"
           @click="setAspect(o.value)"
@@ -139,6 +139,7 @@ import {
 } from '../shared/imageCropper'
 import { isTouch } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { SOLID_SELECTED } from '../shared/toggleClasses'
 
 export interface CropState {
   rect: CropRect
@@ -566,13 +567,16 @@ function onWheel(e: WheelEvent): void {
   zoom(Math.exp(-e.deltaY * 0.0015), p.x, p.y)
 }
 
-// ---- 鍵盤：方向鍵移動（Shift ×10）、+ / − 縮放框 ----
+// ---- 鍵盤：方向鍵移動（Shift ×10）、Alt + 方向鍵拉右邊與下邊、+ / − 整個框縮放 ----
 function onBoxKey(e: KeyboardEvent): void {
   if (disabled.value || !rect.value) return
   const step = (e.shiftKey ? 10 : 1) / view.value.k
   const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }
   const opts = { bounds: bounds.value, aspect: aspectNow.value, min: props.minSize }
-  if (moves[e.key]) rect.value = moveRect(rect.value, moves[e.key][0], moves[e.key][1], bounds.value)
+  const by = moves[e.key]
+  // Alt + ← 在瀏覽器是上一頁，下面有 preventDefault
+  if (by && e.altKey) rect.value = resizeRect(rect.value, by[0] ? 'e' : 's', by[0], by[1], opts)
+  else if (by) rect.value = moveRect(rect.value, by[0], by[1], bounds.value)
   else if (e.key === '+' || e.key === '=') rect.value = scaleRect(rect.value, 1.1, opts)
   else if (e.key === '-' || e.key === '_') rect.value = scaleRect(rect.value, 1 / 1.1, opts)
   else return

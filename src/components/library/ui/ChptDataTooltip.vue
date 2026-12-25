@@ -84,6 +84,7 @@ import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
 import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import { useVisibleArea, visibleArea } from '../shared/visibleArea'
+import { isImeKey } from '../shared/typing'
 
 /** tooltip 主題 */
 type DataTooltipTheme = 'dark' | 'light' | 'info' | 'warning' | 'error'
@@ -208,17 +209,32 @@ const handleClickOutside = (event: MouseEvent): void => {
   }
 }
 
-// 監聽外部點擊
-watch(() => props.visible, (newVisible) => {
-  if (newVisible && props.persistent) {
-    // 延遲添加監聽器，避免立即觸發
-    setTimeout(() => {
-      document.addEventListener('click', handleClickOutside)
-    }, 100)
-  } else {
+/**
+ * 固定顯示時按 Esc 關閉：只能用滑鼠點掉的話，用鍵盤的人關不掉它。
+ * 提示也算一層：對話框裡的提示固定著時，這次按鍵只收提示。裡面的選單先用掉的不算
+ */
+const handleEscape = (event: KeyboardEvent): void => {
+  if (event.key !== 'Escape' || isImeKey(event)) return
+  const inside = !!tooltipEl.value?.contains(event.target as Node)
+  if (event.eventPhase === Event.CAPTURING_PHASE ? inside : !inside || event.defaultPrevented) return
+  event.preventDefault()
+  emit('close')
+}
+
+// 固定顯示的時候才聽外面的點擊與 Esc
+watch(() => props.visible && props.persistent, (held, _, onCleanup) => {
+  if (!held || typeof window === 'undefined') return
+  // 延遲添加監聽器，避免立即觸發
+  const timer = setTimeout(() => document.addEventListener('click', handleClickOutside), 100)
+  window.addEventListener('keydown', handleEscape, true)
+  window.addEventListener('keydown', handleEscape)
+  onCleanup(() => {
+    clearTimeout(timer)
     document.removeEventListener('click', handleClickOutside)
-  }
-})
+    window.removeEventListener('keydown', handleEscape, true)
+    window.removeEventListener('keydown', handleEscape)
+  })
+}, { immediate: true })
 
 const updateSize = () => {
   if (tooltipEl.value) {
@@ -358,7 +374,6 @@ onUnmounted(() => {
     resizeObserver.disconnect()
     resizeObserver = null
   }
-  document.removeEventListener('click', handleClickOutside)
 })
 
 

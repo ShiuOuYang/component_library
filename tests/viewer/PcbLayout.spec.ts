@@ -459,6 +459,16 @@ describe('PcbLayout', () => {
     })
   })
 
+  it('鍵盤停得到畫布：名稱說得出板子多大、怎麼縮放', async () => {
+    const wrapper = await mountPcb()
+    const svg = wrapper.find('svg')
+    expect(svg.attributes()).toMatchObject({ role: 'img', tabindex: '0', 'aria-label': '電路板圖（20.00 × 10.00 mm）：＋ － 縮放、0 看整張，放大後用方向鍵移動' })
+    expect(svg.element.nextElementSibling!.className).toBe('focus-cover')
+    await svg.trigger('keydown', { key: '+' })
+    await vi.waitFor(() => expect(wrapper.emitted('zoom-change')?.length ?? 0).toBeGreaterThan(0))
+    wrapper.unmount()
+  })
+
   describe('對外方法', () => {
     it('defineExpose 提供縮放與重繪方法', async () => {
       const wrapper = await mountPcb()

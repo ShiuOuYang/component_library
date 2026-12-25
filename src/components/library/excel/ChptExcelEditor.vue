@@ -12,63 +12,41 @@
   >
     <!-- ===== 主工具列 ===== -->
     <div v-if="showToolbar" class="border-b border-stroke-light bg-surface-secondary">
-      <div class="flex flex-wrap items-center gap-1 px-2 py-1.5 border-b border-stroke-light">
+      <div
+        ref="toolbarRef"
+        class="flex flex-wrap items-center gap-1 px-2 py-1.5 border-b border-stroke-light"
+        role="toolbar"
+        :aria-label="i18n.toolbar.label"
+        @keydown="onToolbarKeydown"
+        @focusin="syncToolStop($event.target as HTMLElement)"
+      >
         <span class="px-2 text-xs font-semibold text-content-secondary">{{ i18n.excelEditor.title }}</span>
 
-        <!-- 復原 / 重做 -->
-        <button type="button" class="tb-btn" v-disabled="!canUndo" @mousedown.prevent="undo" :title="i18n.excelEditor.undo">↩</button>
-        <button type="button" class="tb-btn" v-disabled="!canRedo" @mousedown.prevent="redo" :title="i18n.excelEditor.redo">↪</button>
-
-        <span class="tb-sep"></span>
-
-        <!-- 剪下 / 複製 / 貼上 -->
-        <button type="button" class="tb-btn" @mousedown.prevent="cutSelection" :title="i18n.excelEditor.cut">✂</button>
-        <button type="button" class="tb-btn" @mousedown.prevent="copySelection" :title="i18n.excelEditor.copy">⧉</button>
-        <button type="button" class="tb-btn" @mousedown.prevent="pasteSelection" :title="i18n.excelEditor.paste">📋</button>
-
-        <span class="tb-sep"></span>
-
-        <!-- 字型樣式 -->
-        <button type="button" class="tb-btn" :class="{ active: activeCellStyle.bold }" @mousedown.prevent="toggleStyle('bold')" :title="i18n.excelEditor.bold"><b>B</b></button>
-        <button type="button" class="tb-btn" :class="{ active: activeCellStyle.italic }" @mousedown.prevent="toggleStyle('italic')" :title="i18n.excelEditor.italic"><i>I</i></button>
-        <button type="button" class="tb-btn" :class="{ active: activeCellStyle.underline }" @mousedown.prevent="toggleStyle('underline')" :title="i18n.excelEditor.underline"><u>U</u></button>
-
-        <span class="tb-sep"></span>
-
-        <!-- 對齊 -->
-        <button type="button" class="tb-btn" :class="{ active: activeCellStyle.align === 'left' }" @mousedown.prevent="setAlign('left')" :title="i18n.excelEditor.alignLeft">⇤</button>
-        <button type="button" class="tb-btn" :class="{ active: activeCellStyle.align === 'center' }" @mousedown.prevent="setAlign('center')" :title="i18n.excelEditor.alignCenter">⇔</button>
-        <button type="button" class="tb-btn" :class="{ active: activeCellStyle.align === 'right' }" @mousedown.prevent="setAlign('right')" :title="i18n.excelEditor.alignRight">⇥</button>
-
-        <span class="tb-sep"></span>
-
-        <!-- 插入列 / 欄 -->
-        <button type="button" class="tb-btn" @mousedown.prevent="insertRow" :title="i18n.excelEditor.insertRow">{{ i18n.excelEditor.insertRowShort }}</button>
-        <button type="button" class="tb-btn" @mousedown.prevent="insertColumn" :title="i18n.excelEditor.insertColumn">{{ i18n.excelEditor.insertColumnShort }}</button>
-        <button type="button" class="tb-btn" @mousedown.prevent="deleteRow" :title="i18n.excelEditor.deleteRow">{{ i18n.excelEditor.deleteRowShort }}</button>
-        <button type="button" class="tb-btn" @mousedown.prevent="deleteColumn" :title="i18n.excelEditor.deleteColumn">{{ i18n.excelEditor.deleteColumnShort }}</button>
-
-        <span class="tb-sep"></span>
-
-        <!-- 合併 / 排序 -->
-        <button type="button" class="tb-btn" @mousedown.prevent="toggleMerge" :title="i18n.excelEditor.merge">⊞</button>
-        <button type="button" class="tb-btn" @mousedown.prevent="sortRange('asc')" :title="i18n.excelEditor.sortAsc">A↑</button>
-        <button type="button" class="tb-btn" @mousedown.prevent="sortRange('desc')" :title="i18n.excelEditor.sortDesc">A↓</button>
-        <button type="button" class="tb-btn" @mousedown.prevent="clearSelection" :title="i18n.excelEditor.clear">🗑</button>
-
-        <span class="tb-sep"></span>
-
-        <!-- 凍結窗格 -->
-        <button type="button" class="tb-btn" @mousedown.prevent="freezeToActive" :title="i18n.excelEditor.freeze">{{ i18n.excelEditor.freezeShort }}</button>
-        <button type="button" class="tb-btn" @mousedown.prevent="unfreezePanes" :title="i18n.excelEditor.unfreeze">{{ i18n.excelEditor.unfreezeShort }}</button>
-
-        <span class="tb-sep"></span>
+        <!-- 滑鼠按下時焦點留在表格，按完接著打字、用方向鍵移動 -->
+        <template v-for="(group, g) in toolGroups" :key="g">
+          <button
+            v-for="tool in group"
+            :key="tool.label"
+            type="button"
+            class="tb-btn"
+            :class="[tool.look, { active: tool.on }]"
+            v-disabled="!!tool.off"
+            :aria-label="tool.label"
+            :aria-pressed="tool.on"
+            :title="tool.label"
+            @mousedown.prevent
+            @click="tool.run"
+          >{{ tool.text }}</button>
+          <span class="tb-sep"></span>
+        </template>
 
         <!-- 數值格式 -->
         <select
           class="h-7 px-2 text-xs text-content-primary bg-surface-primary border border-stroke-light rounded focus:outline-none focus:ring-1 focus:ring-success"
           :value="activeNumFmt"
-          @change="setNumFmt(($event.target as HTMLSelectElement).value)"
+          @pointerdown="formatPicked = true"
+          @keydown="formatPicked = false"
+          @change="onFormatChange"
           :title="i18n.excelEditor.applyFormat"
           :aria-label="i18n.excelEditor.numberFormat"
         >
@@ -98,6 +76,8 @@
           class="tb-btn !w-7 shrink-0"
           @click.stop="toggleFxPanel"
           :title="i18n.excelEditor.insertFunction"
+          :aria-label="i18n.excelEditor.insertFunction"
+          :aria-expanded="showFxPanel"
         >
           fx
         </button>
@@ -109,6 +89,7 @@
           ref="formulaInputRef"
           class="formula-input flex-1 px-2 py-1 text-sm text-content-primary border border-stroke-default rounded focus:outline-none focus:ring-1 focus:ring-success"
           :placeholder="i18n.excelEditor.formulaPlaceholder"
+          :aria-label="i18n.excelEditor.formulaBar"
           @input="onFormulaInput"
           @keydown="onFormulaKeydown"
           @blur.exact="commitFormulaBar"
@@ -170,14 +151,18 @@
     <!-- ===== 表格主體 ===== -->
     <!-- Tab 停在可捲動的表格區（原本停在外層，捲動區本身鍵盤到不了）；
          按鍵、複製貼上照樣冒泡到外層處理。外層 tabindex=-1，程式仍可把焦點拉回來 -->
+    <div class="relative">
     <div
       ref="gridRef"
-      class="relative overflow-auto excel-grid focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+      class="relative overflow-auto excel-grid focus:outline-none"
       :style="headSize"
       tabindex="0"
       role="region"
       :aria-label="i18n.excelEditor.title"
+      :aria-describedby="leaveId"
       @pointerdown="onCellPress"
+      @focus="onGridFocus"
+      @focusout="leave = ''"
     >
       <table class="grid-table">
         <thead>
@@ -233,7 +218,7 @@
                 isFrozenRow(r) ? 'sticky-row' : ''
               ]"
               :style="[cellStyle(r, c), cellSpanSize(r, c), frozenCellStyle(r, c)]"
-              @mousedown.prevent="onCellMouseDown(r, c, $event)"
+              @mousedown="onCellMouseDown(r, c, $event)"
               @dblclick="startEditing(r, c)"
             >
               <input
@@ -264,6 +249,10 @@
         </tbody>
       </table>
     </div>
+    <span class="focus-cover" aria-hidden="true"></span>
+    <!-- 表格裡的 Tab 是移到旁邊那格：告訴使用者怎麼離開（WCAG 2.1.2） -->
+    <p :id="leaveId" :class="leave ? 'excel-leave' : 'sr-only'" data-excel-leave>{{ leave === 'ready' ? i18n.excelEditor.leaveReady : i18n.excelEditor.leaveHint }}</p>
+    </div>
 
     <!-- ===== 工作表頁籤 ===== -->
     <div v-if="showSheetTabs" class="flex items-center gap-1 px-2 py-1.5 border-t border-stroke-light bg-surface-secondary overflow-x-auto">
@@ -293,7 +282,8 @@
         <button
           v-else
           type="button"
-          class="touch-target-y px-2 py-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="touch-target-y px-2 py-0.5 rounded focus:outline-none focus-visible:ring-2"
+          :class="idx === activeSheetIndex ? 'focus-visible:ring-content-on-solid' : 'focus-visible:ring-stroke-focus'"
           :aria-current="idx === activeSheetIndex ? 'true' : undefined"
           @click.stop="switchSheet(idx)"
           @keydown.f2.prevent="startRenameSheet(idx)"
@@ -305,7 +295,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, nextTick, watch, onMounted, onBeforeUnmount, onUpdated, useId } from 'vue'
 // 座標工具與公式引擎都是純運算，抽到 formula/ 之下獨立測試
 // （公式引擎原本整包寫在這個檔案裡，而且是用 new Function 求值）
 import { cellRef, colName } from './formula/cellRef'
@@ -327,6 +317,7 @@ import { useLocale } from '../shared/config'
 import { downloadBlob } from '../shared/download'
 import { useEdgeScroll, useTouchHold } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { announce } from '../shared/useAnnouncer'
 
 /**
  * ChptExcelEditor（CHPT 主題）- 仿原生 Excel 試算表元件
@@ -448,6 +439,123 @@ const editValue = ref<string | number>('')
  */
 const editMode = ref<'enter' | 'edit'>('edit')
 const formulaBarValue = ref('')
+
+// ===== 工具列 =====
+interface Tool {
+  label: string
+  text: string
+  /** 字的樣子（粗體按鈕的 B 是粗的） */
+  look?: string
+  run: () => void
+  /** 開關類：現在是不是開著 */
+  on?: boolean
+  off?: boolean
+}
+const toolGroups = computed<Tool[][]>(() => {
+  const t = i18n.value.excelEditor
+  const { bold = false, italic = false, underline = false, align } = activeCellStyle.value
+  return [
+    [
+      { label: t.undo, text: '↩', run: undo, off: !canUndo.value },
+      { label: t.redo, text: '↪', run: redo, off: !canRedo.value },
+    ],
+    [
+      { label: t.cut, text: '✂', run: cutSelection },
+      { label: t.copy, text: '⧉', run: copySelection },
+      { label: t.paste, text: '📋', run: pasteSelection },
+    ],
+    [
+      { label: t.bold, text: 'B', look: '!font-bold', run: () => toggleStyle('bold'), on: bold },
+      { label: t.italic, text: 'I', look: 'italic', run: () => toggleStyle('italic'), on: italic },
+      { label: t.underline, text: 'U', look: 'underline', run: () => toggleStyle('underline'), on: underline },
+    ],
+    [
+      { label: t.alignLeft, text: '⇤', run: () => setAlign('left'), on: align === 'left' },
+      { label: t.alignCenter, text: '⇔', run: () => setAlign('center'), on: align === 'center' },
+      { label: t.alignRight, text: '⇥', run: () => setAlign('right'), on: align === 'right' },
+    ],
+    [
+      { label: t.insertRow, text: t.insertRowShort, run: insertRow },
+      { label: t.insertColumn, text: t.insertColumnShort, run: insertColumn },
+      { label: t.deleteRow, text: t.deleteRowShort, run: deleteRow },
+      { label: t.deleteColumn, text: t.deleteColumnShort, run: deleteColumn },
+    ],
+    [
+      { label: t.merge, text: '⊞', run: toggleMerge },
+      { label: t.sortAsc, text: 'A↑', run: () => sortRange('asc') },
+      { label: t.sortDesc, text: 'A↓', run: () => sortRange('desc') },
+      { label: t.clear, text: '🗑', run: clearSelection },
+    ],
+    [
+      { label: t.freeze, text: t.freezeShort, run: freezeToActive },
+      { label: t.unfreeze, text: t.unfreezeShort, run: unfreezePanes },
+    ],
+  ]
+})
+
+// 二十幾個按鈕只有一個 Tab 停靠點，← → 移動（跟 ChptToolbar 一樣），不然要按二十幾次 Tab 才到表格
+const toolbarRef = ref<HTMLElement | null>(null)
+const toolEls = () => [...(toolbarRef.value?.querySelectorAll<HTMLElement>('button, select') ?? [])]
+
+/** 停在哪一個；停用了的不能停，換成第一個能用的 */
+function syncToolStop(want?: HTMLElement) {
+  const els = toolEls()
+  const usable = els.filter((el) => !el.matches(':disabled'))
+  const stop = want ?? usable.find((el) => el.getAttribute('tabindex') === '0') ?? usable[0]
+  for (const el of els) el.setAttribute('tabindex', el === stop ? '0' : '-1')
+}
+
+function onToolbarKeydown(e: KeyboardEvent) {
+  if (isImeKey(e) || e.ctrlKey || e.metaKey || e.altKey) return
+  const els = toolEls().filter((el) => !el.matches(':disabled'))
+  const at = els.indexOf(e.target as HTMLElement)
+  const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+  const to = e.key === 'Home' ? 0 : e.key === 'End' ? els.length - 1 : step && (at + step + els.length) % els.length
+  if (at < 0 || (!step && e.key !== 'Home' && e.key !== 'End')) return
+  e.preventDefault()
+  els[to].focus()
+}
+
+/** 數值格式是用滑鼠、手指挑的 */
+const formatPicked = ref(false)
+function onFormatChange(e: Event) {
+  setNumFmt((e.target as HTMLSelectElement).value)
+  // 挑完回到表格，不然接著打的字會變成在選單裡找選項。用鍵盤的是一格一格換，焦點留著
+  if (formatPicked.value) focusGrid()
+}
+
+// ===== 用鍵盤離開表格 =====
+/**
+ * Tab 在表格裡是移到旁邊那格（跟 Excel 一樣），所以離開要先按 Esc，下一個 Tab 就照頁面的順序走。
+ * hint：剛走進來就按 Tab，多半是想走過去，告訴使用者怎麼離開；ready：按過 Esc 了
+ */
+const leave = ref<'' | 'hint' | 'ready'>('')
+const leaveId = `${useId()}-leave`
+/** 剛走進表格，還沒做別的事 */
+let passing = false
+
+function onGridFocus(e: FocusEvent) {
+  // 從編輯中的格子回來的不算
+  passing = !(e.relatedTarget as Element | null)?.closest?.('.grid-cell')
+}
+
+/** 這次按鍵是離開表格：交給瀏覽器 */
+function leaving(e: KeyboardEvent): boolean {
+  if (MODIFIERS.has(e.key)) return true
+  const ready = leave.value === 'ready'
+  leave.value = ''
+  if (e.key === 'Escape') {
+    leave.value = 'ready'
+    focusGrid()
+    announce(i18n.value.excelEditor.leaveReady)
+    return true
+  }
+  if (e.key !== 'Tab') passing = false
+  else if (ready) return true
+  else if (passing) leave.value = 'hint'
+  return false
+}
+const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta'])
 
 // ===== 互動狀態 =====
 const isSelecting = ref(false)
@@ -836,6 +944,9 @@ function selectRow(r: number) {
 }
 
 function onCellMouseDown(r: number, c: number, event: MouseEvent) {
+  // 編輯中的格子：點哪裡游標就到哪裡
+  if ((event.target as Element).closest?.('input')) return
+  event.preventDefault()
   tabStartC = null
   if (event.shiftKey) {
     extendSelection(r, c)
@@ -893,9 +1004,20 @@ function onDocumentMouseUp() {
 }
 
 function onGridMouseDown(e: MouseEvent) {
+  leave.value = ''
+  // 🔧 公式列、下拉選單、編輯中的格子要自己拿焦點：一律攔下來的話，用滑鼠點公式列沒有反應、數值格式的選單打不開
+  if ((e.target as Element).closest?.('input:not([readonly]), select')) return
   // 點擊容器任一處時取得焦點，使鍵盤事件能觸發
-  if (containerRef.value) containerRef.value.focus()
+  focusGrid()
   e.preventDefault?.()
+}
+
+/**
+ * 焦點放在表格上。放在外層的話，離開時的下一個是工具列，按 Tab 又繞回來。
+ * 不捲頁面：要捲的是作用中那一格（scrollActiveIntoView）
+ */
+function focusGrid() {
+  gridRef.value?.focus({ preventScroll: true })
 }
 
 // ===== 手指：直接滑是捲動，按住一下再拖是選取範圍 =====
@@ -903,6 +1025,8 @@ const hold = useTouchHold(() => gridRef.value)
 let picking: number | null = null
 
 function onCellPress(e: PointerEvent) {
+  // 公式列打到一半就點別的格子：先離開公式列，寫進原本那一格。等換了格子才離開，會寫進新的那一格
+  if (document.activeElement === formulaInputRef.value) formulaInputRef.value?.blur()
   const cell = (e.target as Element).closest<HTMLElement>('[data-rc]')
   if (picking !== null || !cell || (e.target as Element).closest('input')) return
   const [r, c] = cell.dataset.rc!.split(',').map(Number)
@@ -1116,7 +1240,7 @@ async function commitEditing() {
   }
   editing.value = null
   formulaBarValue.value = String(getCellRaw(r, c))
-  containerRef.value?.focus()
+  focusGrid()
   await nextTick()
 }
 
@@ -1149,7 +1273,7 @@ function onEditorKeydown(e: KeyboardEvent) {
     e.preventDefault()
     editing.value = null
     formulaBarValue.value = String(getCellRaw(activeR.value, activeC.value))
-    containerRef.value?.focus()
+    focusGrid()
   } else if (e.key === 'F2') {
     e.preventDefault()
     editMode.value = editMode.value === 'enter' ? 'edit' : 'enter'
@@ -1186,7 +1310,7 @@ function moveActive(dr: number, dc: number) {
   if (m && dr > 0) r = m.r + m.rows - 1
   if (m && dc > 0) c = m.c + m.cols - 1
   setActive(r + dr, c + dc)
-  containerRef.value?.focus()
+  focusGrid()
 }
 
 /**
@@ -1209,7 +1333,7 @@ function moveEnter(dir: 1 | -1) {
     tabStartC = null
     const m = mergeContaining(activeR.value, activeC.value)
     setActive((m ? m.r + m.rows - 1 : activeR.value) + 1, c)
-    containerRef.value?.focus()
+    focusGrid()
     return
   }
   tabStartC = null
@@ -1255,7 +1379,7 @@ function cycleInSelection(major: 'row' | 'col', dir: 1 | -1) {
   }
   emitSelectionChange()
   scrollActiveIntoView()
-  containerRef.value?.focus()
+  focusGrid()
 }
 
 /** 儲存格本身有沒有內容（Excel 的 Ctrl+方向鍵看的是儲存格，不是顯示值） */
@@ -1341,7 +1465,7 @@ function navigate(e: KeyboardEvent): boolean {
         extendSelection(r, c)
       }
       tabStartC = null
-      containerRef.value?.focus()
+      focusGrid()
       return true
     }
   } else if (e.key === 'Home') {
@@ -1356,7 +1480,7 @@ function navigate(e: KeyboardEvent): boolean {
   tabStartC = null
   if (e.shiftKey) extendSelection(to.r, to.c)
   else setActive(to.r, to.c)
-  containerRef.value?.focus()
+  focusGrid()
   return true
 }
 
@@ -1451,7 +1575,7 @@ function commitToSelection() {
   editing.value = null
   formulaBarValue.value = String(getCellRaw(activeR.value, activeC.value))
   emitModelValue()
-  containerRef.value?.focus()
+  focusGrid()
 }
 
 // ===== 復原 / 重做 =====
@@ -1586,6 +1710,7 @@ function setNumFmt(numFmt: string) {
 }
 
 // ===== 公式列 =====
+/** 收下公式列的內容。🔧 不動焦點：離開公式列時也會呼叫，搶回表格的話，使用者點的那個欄位就點不進去 */
 function commitFormulaBar() {
   // 多格選取時編輯的是作用中儲存格（Excel）；原本整個公式列被停用
   const r = activeR.value
@@ -1602,14 +1727,13 @@ function commitFormulaBar() {
   }
   formulaSuggestions.value = []
   formulaHint.value = null
-  containerRef.value?.focus()
 }
 
 function resetFormulaBar() {
   formulaBarValue.value = String(getCellRaw(activeR.value, activeC.value))
   formulaSuggestions.value = []
   formulaHint.value = null
-  containerRef.value?.focus()
+  focusGrid()
 }
 
 // ===== 公式插入 / 自動完成 =====
@@ -1770,14 +1894,18 @@ function updateFormulaSuggestions() {
 function onFormulaKeydown(e: KeyboardEvent) {
   if (isImeKey(e)) return
   const suggesting = formulaSuggestions.value.length > 0
-  if (e.key === 'Enter') commitFormulaBar()
-  else if (e.key === 'Escape') resetFormulaBar()
+  if (e.key === 'Enter') {
+    commitFormulaBar()
+    focusGrid()
+  } else if (e.key === 'Escape') resetFormulaBar()
   else if (e.key === 'ArrowDown' && suggesting) suggestionMove(1)
   else if (e.key === 'ArrowUp' && suggesting) suggestionMove(-1)
   else if (e.key === 'Tab') {
     if (suggesting) suggestionApply()
+    // 🔧 沒有改內容：只是經過，照頁面的順序走。一律移到旁邊那格的話，往回也出不去
+    else if (formulaBarValue.value === String(getCellRaw(activeR.value, activeC.value))) return
     else {
-      // 跟 Excel 一樣收下並移到旁邊那格。🔧 原本沒有建議時 Tab 被攔下來又什麼都不做，焦點出不去
+      // 跟 Excel 一樣收下並移到旁邊那格
       commitFormulaBar()
       moveTab(e.shiftKey ? -1 : 1)
     }
@@ -2374,6 +2502,24 @@ function onResizeMove(e: PointerEvent) {
   else activeSheet.value.rowHeights[index] = Math.max(20, size + by)
 }
 
+/** Alt+Shift+方向鍵：改作用中那一欄的寬、那一列的高（滑鼠是拖標題的邊） */
+function resizeByKey(e: KeyboardEvent): boolean {
+  const arrow = ARROWS[e.key]
+  if (!arrow || !e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return false
+  if (!props.editable) return true
+  const [dr, dc] = arrow
+  const [sizes, index, size, next] = dc
+    ? (['colWidths', activeC.value, 80, (w: number) => Math.max(48, w + dc * 8)] as const)
+    : (['rowHeights', activeR.value, 24, (h: number) => Math.max(20, h + dr * 4)] as const)
+  const from = activeSheet.value[sizes][index] ?? size
+  if (next(from) === from) return true
+  // 按著不放算一步復原
+  if (!e.repeat) pushUndo()
+  activeSheet.value[sizes][index] = next(from)
+  scrollActiveIntoView()
+  return true
+}
+
 function onResizeEnd(e: PointerEvent) {
   if (!resizing || resizing.id !== e.pointerId) return
   // 手勢被系統收走：回到原本的大小，也不留復原紀錄
@@ -2458,6 +2604,11 @@ function handleKeydown(e: KeyboardEvent) {
   // 焦點在按鈕 / 下拉選單（工作表頁籤、工具列）：Enter / 空白鍵 / F2 是按鈕自己的操作，
   // 不能被當成「移動作用格」或「開始編輯」攔掉
   if (target && (target.tagName === 'BUTTON' || target.tagName === 'SELECT')) return
+  if (leaving(e)) return
+  if (resizeByKey(e)) {
+    e.preventDefault()
+    return
+  }
   const ctrl = e.ctrlKey || e.metaKey
   // Shift+空白鍵選取整列、Ctrl+空白鍵選取整欄（要在「打字開始編輯」之前判斷）
   if (e.key === ' ' && (e.shiftKey || ctrl) && !(e.shiftKey && ctrl)) {
@@ -2639,8 +2790,11 @@ function colIndexFromName(name: string): number {
 }
 
 onMounted(() => {
-  containerRef.value?.focus()
+  syncToolStop()
+  // 一打開就能打字；頁面上已經有別的東西拿著焦點時不搶（用方向鍵切換頁籤、開著對話框）
+  if (!document.activeElement || document.activeElement === document.body) focusGrid()
 })
+onUpdated(() => syncToolStop())
 
 onBeforeUnmount(() => {
   onDocumentMouseUp()
@@ -2666,7 +2820,7 @@ defineExpose({
 <style scoped>
 /* ===== 工具列按鈕 ===== */
 .tb-btn {
-  @apply inline-flex items-center justify-center w-8 h-7 px-1 text-sm font-medium text-content-primary bg-surface-primary border border-stroke-light rounded transition-colors duration-150;
+  @apply inline-flex items-center justify-center min-w-8 h-7 px-1 whitespace-nowrap text-sm font-medium text-content-primary bg-surface-primary border border-stroke-light rounded transition-colors duration-150;
   @apply hover:bg-surface-tertiary hover:border-stroke-default disabled:opacity-40 aria-disabled:opacity-40 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed;
 }
 .tb-btn.active {
@@ -2678,6 +2832,10 @@ defineExpose({
 
 .excel-grid {
   max-height: 480px;
+}
+
+.excel-leave {
+  @apply absolute bottom-2 right-3 z-40 rounded border border-stroke-default bg-surface-primary px-2 py-1 text-xs text-content-primary shadow-md pointer-events-none;
 }
 
 /* ===== 表格 =====

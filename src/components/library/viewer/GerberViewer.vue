@@ -81,14 +81,19 @@
       <!-- SVG 畫布 -->
       <svg
         ref="svgRef"
-        class="w-full h-full"
+        class="h-full w-full focus:outline-none"
         :style="{ background: backgroundColor, touchAction: view.touchAction.value }"
+        role="img"
+        tabindex="0"
+        :aria-label="i18n.viewer.canvas(imageInfo?.sizeText ?? '')"
+        @keydown="view.key"
         @pointerdown="view.touch.down"
         @pointermove="view.touch.move"
         @pointerup="view.touch.up"
         @pointercancel="view.touch.cancel"
         @dblclick="view.touch.dblclick"
       ></svg>
+      <span class="focus-cover" aria-hidden="true" />
 
       <!-- 資訊面板 -->
       <div

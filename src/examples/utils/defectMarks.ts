@@ -44,6 +44,12 @@ export function moveMark(mark: DefectMark, dx: number, dy: number): DefectMark {
   return { ...mark, x: Math.min(1 - w, Math.max(0, mark.x + dx)), y: Math.min(1 - h, Math.max(0, mark.y + dy)) }
 }
 
+/** 框的右邊、下邊移動多少（左上角不動；不超出圖片，也不會小到看不見） */
+export function resizeMark(mark: DefectMark, dw: number, dh: number): DefectMark {
+  const size = (from: number, now: number, by: number) => Math.min(1 - from, Math.max(0.01, now + by))
+  return { ...mark, w: size(mark.x, mark.w ?? 0, dw), h: size(mark.y, mark.h ?? 0, dh) }
+}
+
 /** 下一個不重複的 id（d1、d2…；刪掉中間的也不會重複使用） */
 export function nextMarkId(marks: DefectMark[]): string {
   let max = 0

@@ -107,8 +107,8 @@ describe('固定在畫面上的：留在鍵盤上面', () => {
     expect(before).toBeGreaterThanOrEqual(472)
     keyboard.open(300)
     await nextTick()
-    // 500 - 40 - 8
-    expect(parseFloat(el.style.top)).toBe(452)
+    // 鍵盤上緣在 468，下面放不下：改到上面，440 - 8 - 40
+    expect(parseFloat(el.style.top)).toBe(392)
     keyboard.pan(60)
     await nextTick()
     expect(parseFloat(el.style.top)).toBe(before)

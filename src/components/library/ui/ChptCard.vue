@@ -1,6 +1,7 @@
 <template>
   <div
-    class="rounded-xl border border-stroke-light bg-surface-primary shadow-sm"
+    :id="clickable() && !props.title ? contentId : undefined"
+    class="rounded-xl border border-stroke-light bg-surface-primary shadow-sm sr-only-parent"
     :class="[
       props.fullWidth ? 'w-full' : '',
       paddingClass,
@@ -8,6 +9,21 @@
     ]"
     @click="handleClick"
   >
+    <!--
+      有人聽 click 的卡片：鍵盤停在這顆看不見的按鈕上，按 Enter 的 click 冒泡到外層，跟用滑鼠點一樣。
+      不把整張卡片做成 role="button"：裡面常常還有別的按鈕，按鈕裡面不能再有按鈕
+    -->
+    <template v-if="clickable()">
+      <button
+        type="button"
+        class="sr-only"
+        :aria-label="props.title || undefined"
+        :aria-labelledby="props.title ? undefined : contentId"
+        data-card-button
+      ></button>
+      <span class="focus-cover" aria-hidden="true"></span>
+    </template>
+
     <slot name="header">
       <div
         v-if="props.title || $slots.extra"
@@ -32,7 +48,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, getCurrentInstance, useAttrs, useId } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 
 /**
@@ -41,6 +57,7 @@ import ChptIcon from './ChptIcon.vue'
  * 特性：
  * - 統一的標題 / 內容 / 底部插槽結構
  * - 支援 header、extra、footer 插槽
+ * - 有聽 click 時鍵盤也停得到、按 Enter 一樣會觸發（不用自己加 tabindex）
  * - 完整 Props 型別定義
  */
 
@@ -70,6 +87,14 @@ const props = withDefaults(defineProps<ChptCardProps>(), {
 const emit = defineEmits<{
   (e: 'click', event: MouseEvent): void
 }>()
+
+const instance = getCurrentInstance()
+const attrs = useAttrs()
+/** 有人聽 click 才需要停在上面；自己寫了 tabindex 的是自己處理鍵盤，再加一個會按一次、觸發兩次 */
+const clickable = (): boolean => Boolean(instance?.vnode.props?.onClick) && attrs.tabindex === undefined
+const uid = useId()
+/** 沒有標題時，用整張卡片的內容當按鈕的名稱（使用端自己寫了 id 就用它的） */
+const contentId = computed(() => (attrs.id as string | undefined) ?? uid)
 
 const paddingClass = computed(() => {
   // 若含 header/footer 結構，內容區縮排統一用 sm；none 代表內容零間距

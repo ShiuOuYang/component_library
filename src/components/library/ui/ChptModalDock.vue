@@ -25,6 +25,7 @@
         >
           <div
             v-show="isExpanded"
+            :id="listId"
             class="flex flex-col gap-1.5 max-h-[60vh] overflow-y-auto overflow-x-hidden scrollbar-thin pr-1"
           >
             <TransitionGroup
@@ -63,6 +64,7 @@
                     class="w-6 h-6 flex items-center justify-center rounded-md
                            hover:bg-accent-subtle transition-colors text-content-tertiary hover:text-accent"
                     :title="t.modalDock.restore"
+                    :aria-label="`${t.modalDock.restore} ${modal.title}`"
                   >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                       <rect x="4" y="4" width="16" height="16" rx="2"/>
@@ -73,6 +75,7 @@
                     class="w-6 h-6 flex items-center justify-center rounded-md
                            hover:bg-danger-subtle transition-colors text-content-tertiary hover:text-danger"
                     :title="t.modalDock.close"
+                    :aria-label="`${t.modalDock.close} ${modal.title}`"
                   >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                       <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/>
@@ -87,6 +90,9 @@
         <!-- 口袋按鈕 -->
         <button type="button"
           @click="isExpanded = !isExpanded"
+          :aria-label="t.modalDock.label(minimizedCount)"
+          :aria-expanded="isExpanded"
+          :aria-controls="listId"
           class="group flex items-center gap-2 px-3.5 py-2 bg-surface-primary/95 backdrop-blur-sm
                  rounded-full shadow-lg border border-stroke-light/80
                  hover:shadow-xl hover:border-stroke-default active:scale-95
@@ -118,7 +124,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
+import { ref, useId, useTemplateRef } from 'vue'
 import { useModalManager } from '../shared/useModalManager'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
@@ -148,6 +154,7 @@ const { minimizedList, minimizedCount, restoreModal, closeModal } = useModalMana
 const dock = useTemplateRef<HTMLElement>('dock')
 useKeepFocus(() => dock.value, { back: true })
 const isExpanded = ref(true)
+const listId = useId()
 
 function handleRestore(id: string): void {
   restoreModal(id)

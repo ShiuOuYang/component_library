@@ -90,24 +90,24 @@ describe('按了之後不見了', () => {
     expect([focusedName(), row().dataset.row]).toEqual(['刪除條件', 'rule'])
   })
 
-  it('ChptList 載入更多：等載完了再交回來', async () => {
+  it('ChptList 載入更多：等載完了再交回來，停在第一筆新的', async () => {
     const items = ref([{ title: 'a' }])
     const loading = ref(false)
     show(() => h(ChptList<{ title: string }>, { items: items.value, hasMore: items.value.length < 3, loading: loading.value, onLoadMore: () => (loading.value = true) }))
-    const more = async () => {
+    const more = async (title: string) => {
       loading.value = false
-      items.value.push({ title: 'b' })
+      items.value.push({ title })
       await settle()
     }
     await press('載入更多')
     expect(focusedName()).toBe('')
-    await more()
-    expect(focusedName()).toBe('載入更多')
-    // 都載完了：停在清單上，接著按 Tab 從這裡往後走
+    await more('b')
+    expect([document.activeElement!.tagName, focusedName()]).toEqual(['LI', 'b'])
+    // 都載完了、按鈕不見了也一樣
     await press('載入更多')
-    await more()
+    await more('c')
     expect(named('載入更多')).toBeUndefined()
-    expect(document.activeElement!.tagName).toBe('UL')
+    expect([document.activeElement!.tagName, focusedName()]).toEqual(['LI', 'c'])
   })
 
   it('ChptQRCode 重新產生：停在原地', async () => {
