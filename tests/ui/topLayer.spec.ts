@@ -16,6 +16,7 @@ import { raise } from '@/components/library/shared/topLayer'
 import { useConfirm } from '@/components/library/shared/useConfirm'
 import { useNotification } from '@/components/library/shared/useNotification'
 import { useToast } from '@/components/library/shared/useToast'
+import { fakeFullscreen } from '../shared/fakeFullscreen'
 import { fakeLayout, fakeTopLayer } from '../shared/fakeLayout'
 
 /**
@@ -52,19 +53,22 @@ const front = () => top.open.filter((el) => el.isConnected).at(-1)
 const show = (render: () => ReturnType<typeof h>) => (w = mount({ render } as never, { attachTo: document.body }))
 const inside = { default: () => h('p', { 'data-inside': '' }, '內容') }
 
+/** 名稱、怎麼打開、裡面的一塊 */
+const OVERLAYS: [string, () => unknown, string][] = [
+  ['對話框', () => show(() => h(ChptModal, { modelValue: true, title: '編輯' }, inside)), '[data-inside]'],
+  ['視窗', () => show(() => h(ChptModal, { modelValue: true, mode: 'window', title: '編輯' }, inside)), '[data-inside]'],
+  ['抽屜', () => show(() => h(ChptDrawer, { modelValue: true, title: '編輯' }, inside)), '[data-inside]'],
+  ['指令面板', () => show(() => h(ChptCommandPalette, { modelValue: true, commands: [{ id: 'a', label: '開單' }] })), 'input'],
+  ['主管授權', () => show(() => h(ChptAuthorize, { modelValue: true, verify: () => null })), 'input'],
+  ['確認', async () => (show(() => h(ChptConfirmHost)), await nextTick(), void useConfirm().confirm({ title: '刪除？' })), '[role="alertdialog"], [role="dialog"]'],
+  ['訊息', async () => (show(() => h(ChptToast)), await nextTick(), useToast().success('已儲存', 0)), '[role="status"], [role="alert"]'],
+  ['通知', async () => (show(() => h(ChptNotificationHost)), await nextTick(), void useNotification().info({ title: '匯出完成', duration: 0 })), '[role="status"], [role="alert"]'],
+  ['提示', async () => (show(() => h(ChptTooltip, { content: '料號共 12 碼' }, { default: () => h('button', { type: 'button' }, '?') })), await nextTick(), document.querySelector('button')!.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))), '[role="tooltip"]'],
+  ['右鍵選單', async () => (show(() => h(ChptContextMenu, { items: [{ key: 'a', label: '複製' }] }, { default: () => h('p', { id: 'area' }, '列') })), await nextTick(), document.getElementById('area')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 20, clientY: 20 }))), '[role="menuitem"]'],
+]
+
 describe('打開清單之後才出現的，蓋在清單上面', () => {
-  it.each<[string, () => unknown, string]>([
-    ['對話框', () => show(() => h(ChptModal, { modelValue: true, title: '編輯' }, inside)), '[data-inside]'],
-    ['視窗', () => show(() => h(ChptModal, { modelValue: true, mode: 'window', title: '編輯' }, inside)), '[data-inside]'],
-    ['抽屜', () => show(() => h(ChptDrawer, { modelValue: true, title: '編輯' }, inside)), '[data-inside]'],
-    ['指令面板', () => show(() => h(ChptCommandPalette, { modelValue: true, commands: [{ id: 'a', label: '開單' }] })), 'input'],
-    ['主管授權', () => show(() => h(ChptAuthorize, { modelValue: true, verify: () => null })), 'input'],
-    ['確認', async () => (show(() => h(ChptConfirmHost)), await nextTick(), void useConfirm().confirm({ title: '刪除？' })), '[role="alertdialog"], [role="dialog"]'],
-    ['訊息', async () => (show(() => h(ChptToast)), await nextTick(), useToast().success('已儲存', 0)), '[role="status"], [role="alert"]'],
-    ['通知', async () => (show(() => h(ChptNotificationHost)), await nextTick(), void useNotification().info({ title: '匯出完成', duration: 0 })), '[role="status"], [role="alert"]'],
-    ['提示', async () => (show(() => h(ChptTooltip, { content: '料號共 12 碼' }, { default: () => h('button', { type: 'button' }, '?') })), await nextTick(), document.querySelector('button')!.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))), '[role="tooltip"]'],
-    ['右鍵選單', async () => (show(() => h(ChptContextMenu, { items: [{ key: 'a', label: '複製' }] }, { default: () => h('p', { id: 'area' }, '列') })), await nextTick(), document.getElementById('area')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 20, clientY: 20 }))), '[role="menuitem"]'],
-  ])('%s', async (_, open, part) => {
+  it.each(OVERLAYS)('%s', async (_, open, part) => {
     const list = openList()
     await open()
     await wait()
@@ -76,6 +80,42 @@ describe('打開清單之後才出現的，蓋在清單上面', () => {
     show(() => h(ChptModal, { modelValue: true, title: '編輯' }, inside))
     await wait()
     expect(top.open).toEqual([])
+  })
+})
+
+describe('看板全螢幕時，瀏覽器只畫看板裡面的東西', () => {
+  let full: ReturnType<typeof fakeFullscreen>
+  let board: HTMLElement
+  beforeEach(() => {
+    full = fakeFullscreen()
+    board = document.createElement('section')
+    document.body.append(board)
+  })
+  afterEach(() => full.restore())
+  const placeOf = (part: string) => {
+    const el = document.querySelector(part)
+    return !el ? '沒有' : board.contains(el) ? '看板裡' : '看板外'
+  }
+
+  it.each(OVERLAYS)('%s：放在看板裡；離開全螢幕後搬回來', async (_, open, part) => {
+    full.enter(board)
+    await open()
+    await wait()
+    expect(placeOf(part)).toBe('看板裡')
+    full.leave()
+    await wait()
+    expect(placeOf(part)).toBe('看板外')
+    expect(board.children).toHaveLength(0)
+  })
+
+  it.each(OVERLAYS)('%s：打開之後才全螢幕，也搬進去', async (_, open, part) => {
+    await open()
+    await wait()
+    const el = document.querySelector(part)
+    full.enter(board)
+    await wait()
+    expect(placeOf(part)).toBe('看板裡')
+    expect(document.querySelector(part)).toBe(el)
   })
 })
 

@@ -7,6 +7,7 @@ import {
   readClipboard,
   useClipboard,
 } from '@/components/library/shared/useClipboard'
+import { fakeFullscreen } from './fakeFullscreen'
 
 const originalExec = document.execCommand
 function stubClipboard(api: Partial<Clipboard> | undefined) {
@@ -57,6 +58,21 @@ describe('copyToClipboard', () => {
     expect(document.activeElement).toBe(btn)
     expect(document.querySelector('textarea')).toBeNull()
     btn.remove()
+  })
+
+  it('有元素全螢幕時從裡面複製：外面的欄位聚焦不了', async () => {
+    stubClipboard(undefined)
+    const full = fakeFullscreen()
+    const board = document.createElement('section')
+    document.body.append(board)
+    full.enter(board)
+    let isInside = false
+    document.execCommand = vi.fn(() => (isInside = board.contains(document.activeElement))) as unknown as typeof document.execCommand
+    await copyToClipboard('SN-1')
+    expect(isInside).toBe(true)
+    expect(document.querySelector('textarea')).toBeNull()
+    full.restore()
+    board.remove()
   })
 
   it('兩種都失敗時丟出原本的錯誤', async () => {

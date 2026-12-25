@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body" :disabled="props.contained">
+  <Teleport :to="teleportTo" :disabled="props.contained">
     <div
       ref="anchor"
       class="pointer-events-none"
@@ -30,6 +30,7 @@ import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
 import { formatFileSize } from '../shared/fileType'
 import { useDropZone, type DropRejectedFile } from '../shared/useDropZone'
+import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 
 /**
@@ -82,6 +83,7 @@ const emit = defineEmits<{
 }>()
 
 const i18n = useLocale()
+const teleportTo = useOverlayTarget()
 const anchor = useTemplateRef<HTMLElement>('anchor')
 /** contained：父元素；整頁：null（document） */
 const target = ref<HTMLElement | null>(null)

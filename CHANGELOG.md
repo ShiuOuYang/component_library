@@ -66,6 +66,8 @@
 
 ### 新增
 
+- **`useOverlayTarget()` 自己寫的對話框，看板全螢幕時也看得到**：用 `<Teleport>` 寫的浮層，`to` 不要寫死 `body`，改用它的值。平常就是 `body`；有元素全螢幕時放進那個元素裡，離開時搬回來，焦點、打到一半的字、捲到哪裡都留著。
+  組件庫的元件都已經有了，見下方「修正」。用法與示範見〈主題與工具元件〉的「全螢幕」。
 - **`v-stay-in-view` 浮出的選單不會被切掉**：自己寫了跟著按鈕浮出來的選單、篩選、說明卡，會放在表格、對話框、有圓角的卡片裡時加上。
   下面放不下就換到上面，左右超出就移回來，兩邊都放不下就縮矮、自己捲；外面的框會切到時，畫在整頁的最上面、跟著按鈕走。位置照樣用 class 寫，放得下就不會動；元素留在原來的地方，不用搬到 `<body>`。跟欄位一樣寬的加 `.full`。
 - **`v-top-layer` 對話框、訊息不會被選單蓋住**：自己用 `<Teleport>` 放到 `<body>` 的加上。從上面那種選單裡打開對話框時，`z-index` 再大也蓋不過選單，加了才會一起到最上面。
@@ -1793,6 +1795,13 @@
 
 ### 修正
 
+- **看板、圖表全螢幕時，對話框、訊息、提示看得到了**，不用另外設定：瀏覽器只畫全螢幕的那個元素，外面的整個停用。以前這時候打開對話框，畫面上什麼都沒有、也按不到，頁面卻在等它回答，看起來像當掉。現在放進全螢幕的元素裡，離開時搬回來。
+  - `ChptModal`（視窗模式與 `ChptModalDock`）、`ChptDrawer`、`ChptConfirmHost`、`ChptAuthorize`、`ChptCommandPalette`、`ChptContextMenu`、`ChptImageViewer`、`ChptTour`、`ChptIdleTimeout`、`ChptToast`、`ChptNotificationHost`、`ChptTooltip`、`ChptDataTooltip`、
+    `ChptChartFrame` 的放大檢視、`ChptAppShell` 的側邊選單、`ChptDropOverlay`、`ChptSortableList` 拖曳中的項目。
+  - 打開之後才進出全螢幕的也跟著搬：打到一半的字、捲到哪裡、焦點都留著。
+  - 對話框裡的圖表全螢幕時，那個對話框不動，從圖表打開的才放進圖表裡。
+  - `announce()` 念得到了：以前全螢幕時，螢幕報讀讀不到外面的報讀區。
+- **深色模式下，`ChptToast` 的訊息不會有一圈亮白的框**：框線改成跟卡片一樣的顏色，左邊那條顏色不變。
 - **浮出的清單、選單、泡泡不會被切掉**，不用另外設定：以前放在表格的最後一列、對話框、抽屜、有圓角（`overflow-hidden`）的卡片裡，會被外面的框切掉，只看得到第一項，或完全看不到；表格還會多出一條捲軸。現在整塊都看得到，捲動時跟著按鈕走。
   - 欄位：`ChptSelect`、`ChptAutocomplete`、`ChptCascader`、`ChptTreeSelect`、`ChptTimePicker`、`ChptColorPicker`、`ChptSearchInput`、`ChptFilter`、`ChptMentionInput`、`ChptExcelEditor` 的函式清單。
   - 按鈕：`ChptDropdown`（`ChptSplitButton`、`ChptToolbar` 的「更多」、`ChptChartFrame` 的選單）、`ChptMenu` 的子選單、`ChptPopconfirm`、
@@ -2129,6 +2138,9 @@
 
 ### 文件與工具
 
+- 〈主題與工具元件〉的「全螢幕」補上對話框與訊息，示範看板加了「呼叫支援」；最佳實踐的浮層與 `docs/DESIGN_SYSTEM.md` 的「浮出的面板」補上寫法。
+- `tests/shared/floatingRules.spec.ts` 多檢查一項：所有元件與範例的 `<Teleport>` 都用 `useOverlayTarget()` 決定放在哪裡。`tests/ui/topLayer.spec.ts` 把每一種浮層在全螢幕裡打開、打開之後再全螢幕各試一遍。
+- `tests/design/borderColor.spec.ts` 檢查所有元件與範例：有框線的都寫了顏色。只寫 `border` 的，深色模式會變成亮白的線。
 - 〈主題與工具元件〉新增「浮出的選單不會被切掉」與可以比較的示範；最佳實踐的浮層補上寫法，`docs/DESIGN_SYSTEM.md` 新增「浮出的面板」。
 - `tests/shared/floatingRules.spec.ts` 檢查所有元件與範例：跟著按鈕浮出來的有 `v-stay-in-view`，位置寫成 class、外面有定位、裡面自己捲的縮得矮；傳送到別處的浮層有 `v-top-layer`。`tests/ui/topLayer.spec.ts` 檢查對話框、訊息、提示打開後蓋得過這種選單。
 - `tests/design/nativeFields.spec.ts` 檢查自己寫的輸入框、下拉框有底色。

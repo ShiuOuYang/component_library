@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="teleportTo">
     <!--
       外層在面板滑出動畫結束後才移除（rendered），遮罩與面板各自有進出場動畫。
       ⚠️ 原本把位移 class 放在 enter-active-class：整段動畫期間面板都停在畫面外，結束時才瞬間跳進來；
@@ -81,6 +81,7 @@ import { vTapGuard } from '../shared/tapGuard'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'
 import { vAboveKeyboard } from '../shared/visibleArea'
+import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 
 /**
@@ -192,6 +193,7 @@ function handleBackdrop(): void {
 // ===== 無障礙 =====
 /** 標題元素的 id，供 aria-labelledby 指向 */
 const titleId = `${useId()}-title`
+const teleportTo = useOverlayTarget()
 const panelRef = useTemplateRef<HTMLElement>('panel')
 
 // 放在 handleClose 之後：useOverlay 的 watch 是 immediate 的，提前呼叫會撞上 TDZ

@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="teleportTo">
     <div v-if="kiosk.active.value" data-chpt-kiosk>
       <!-- 離開全螢幕（按 Esc、系統手勢）：請使用者點一下回去 -->
       <div
@@ -118,6 +118,7 @@ import { useOverlay } from '../shared/useOverlay'
 import { vAboveKeyboard } from '../shared/visibleArea'
 import { announce as speak } from '../shared/useAnnouncer'
 import { useKioskMode, type KioskBlock } from '../shared/useKioskMode'
+import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 
 /**
@@ -308,6 +309,7 @@ function onCornerClick(e: MouseEvent): void {
 
 // ---- PIN
 const exitOpen = ref(false)
+const teleportTo = useOverlayTarget()
 const panel = useTemplateRef<HTMLElement>('panel')
 const pinInput = useTemplateRef<InstanceType<typeof ChptPinInput>>('pinInput')
 const pinValue = ref('')

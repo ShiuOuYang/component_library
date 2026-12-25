@@ -100,6 +100,11 @@
     background: none;
   }
 
+  /* 有元素全螢幕時，對話框、訊息放在它裡面的這一層（shared/overlayTarget.ts）：看板是白字時不要跟著變白 */
+  :where([data-overlay-host]) {
+    color: var(--color-text-primary);
+  }
+
   /* 跟著按鈕浮出的面板（v-stay-in-view）放在表格裡時，不要跟著那一格置中、不換行 */
   :where([data-floating]) {
     text-align: start;

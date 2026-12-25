@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="teleportTo">
     <template v-if="props.open && step">
       <!-- 遮罩：用超大的 box-shadow 在目標周圍挖一個洞（洞本身不擋點擊，但遮罩擋住其餘地方） -->
       <div
@@ -86,6 +86,7 @@ import { useKeepFocus } from '../shared/useKeepFocus'
 import { vTapGuard } from '../shared/tapGuard'
 import { isImeKey, isInnerKey, isShortcut } from '../shared/typing'
 import { useVisibleArea, visibleArea } from '../shared/visibleArea'
+import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 
 /**
@@ -140,6 +141,7 @@ useKeepFocus(() => panelRef.value)
 const uid = useId()
 const titleId = `${uid}-title`
 const descId = `${uid}-desc`
+const teleportTo = useOverlayTarget()
 const panelRef = ref<HTMLElement | null>(null)
 const primaryRef = ref<HTMLButtonElement | null>(null)
 const current = ref(props.current)

@@ -3,6 +3,8 @@ import { h, nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptChartFrame from '@/components/library/charts/ChptChartFrame.vue'
 import { describeColumns, matrixHtml, sortRows, tableMatrix } from '@/components/library/charts/utils/dataTable'
+import { overlayHost } from '@/components/library/shared/overlayTarget'
+import { fakeFullscreen } from '../shared/fakeFullscreen'
 import { stubCanvas } from './exportLayout'
 
 let wrapper: VueWrapper | null = null
@@ -157,6 +159,88 @@ describe('ChptChartFrame 放大檢視', () => {
     await settle()
     expect(page.nextElementSibling).toBe(dialog)
     expect(document.body.style.overflow).toBe('')
+  })
+})
+
+describe('ChptChartFrame 放大檢視：看板全螢幕時', () => {
+  let full: ReturnType<typeof fakeFullscreen>
+  beforeEach(() => {
+    full = fakeFullscreen()
+    document.body.innerHTML = '<main id="page"><section id="board"><div id="card" style="z-index: 70"></div></section></main>'
+  })
+  afterEach(() => full.restore())
+  const mountIn = (at: string, props: Record<string, unknown> = {}) => {
+    wrapper = mount(ChptChartFrame, { props: { expandable: true, ...props }, slots: { default: () => h('button', { type: 'button', class: 'dot' }) }, attachTo: at })
+    return wrapper
+  }
+  /** 放大的面板外面那一層 */
+  const layer = () => $('[role="dialog"]')!.parentElement!
+  const board = () => $('#board')!
+
+  it('放在看板裡、在其他浮層的前面：蓋住看板，之後打開的對話框仍然在上面', async () => {
+    const w = mountIn('#card')
+    full.enter(board())
+    const host = overlayHost()!
+    host.append(document.createElement('i')) // 早就打開的訊息
+    await w.find('[data-toggle-expand]').trigger('click')
+    await settle()
+    expect(board().contains(host)).toBe(true)
+    expect(host.firstElementChild).toBe(layer())
+    expect($('[role="dialog"]')!.style.zIndex).toBe('70')
+    $('[data-toggle-expand]')!.click()
+    await settle()
+    expect($('[role="dialog"]')).toBeNull()
+    expect(document.activeElement).toBe($('[data-toggle-expand]'))
+  })
+
+  it('放大之後才進出全螢幕：同一個面板跟著搬，焦點留著', async () => {
+    mountIn('#card', { expanded: true })
+    await settle()
+    const panel = $('[role="dialog"]')
+    $('.dot')!.focus()
+    expect($('#page')!.nextElementSibling).toBe(layer())
+    full.enter(board())
+    await settle()
+    expect(board().contains(panel)).toBe(true)
+    expect(document.activeElement).toBe($('.dot'))
+    full.leave()
+    await settle()
+    expect($('#page')!.nextElementSibling).toBe(layer())
+    expect($('[role="dialog"]')).toBe(panel)
+    expect(document.activeElement).toBe($('.dot'))
+    expect(board().querySelector('[data-overlay-host]')).toBeNull()
+  })
+
+  it('全螢幕的就是外框自己：放在外框裡', async () => {
+    mountIn('#card', { expanded: true })
+    await settle()
+    const frame = $('.chpt-chart-frame')!
+    full.enter(frame)
+    await settle()
+    expect(frame.contains($('[role="dialog"]'))).toBe(true)
+  })
+
+  it('外框在看板的對話框裡：放在那個對話框的後面', async () => {
+    full.enter(board())
+    mountIn('#card')
+    const host = board().lastElementChild!
+    const dialog = document.createElement('div')
+    host.append(dialog)
+    wrapper!.unmount()
+    await mountIn(dialog as never).find('[data-toggle-expand]').trigger('click')
+    await settle()
+    expect(dialog.nextElementSibling).toBe(layer())
+  })
+
+  it('放大的圖表自己全螢幕：面板不動，全螢幕才不會被瀏覽器結束', async () => {
+    mountIn('#card', { expanded: true })
+    await settle()
+    const box = layer()
+    const moved = vi.spyOn(Element.prototype, 'after')
+    full.enter($('.dot')!)
+    await settle()
+    expect($('#page')!.nextElementSibling).toBe(box)
+    expect(moved).not.toHaveBeenCalled()
   })
 })
 

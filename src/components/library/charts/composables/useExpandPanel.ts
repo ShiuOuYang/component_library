@@ -1,4 +1,5 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
+import { keepPlace, overlayHost } from '../../shared/overlayTarget'
 import { useOverlay } from '../../shared/useOverlay'
 
 export interface ExpandPanelOptions {
@@ -17,6 +18,7 @@ export interface ExpandPanelOptions {
  * - 用 Teleport 搬 DOM，圖表不會重新掛載：選取、縮放、捲過的範圍都留著
  * - 搬去的容器放在「自己所在的那一層」正後面，而不是 body 的最後面：
  *   在對話框裡放大會蓋過對話框；放大後再打開的對話框、提示框仍然在上面（不管它們在頁面上寫在前或後）
+ * - 在全螢幕的看板裡放大時放在看板裡面（見 overlayTarget.ts），進出全螢幕時跟著換
  * - 焦點困在裡面、背景不捲動、關閉後焦點回到原處
  *
  * @param wanted 要不要放大
@@ -30,19 +32,33 @@ export function useExpandPanel(wanted: Readonly<Ref<boolean>>, options: ExpandPa
   /** 原位要留多高，頁面才不會往上縮 */
   const reserved = ref(0)
 
+  /** 放到自己所在的那一層的正後面 */
+  function place(el: HTMLElement): void {
+    const host = overlayHost()
+    /** 在全螢幕的元素裡、不在它的浮層裡：蓋過看板，之後打開的對話框仍然在上面 */
+    const onBoard = !!host?.parentElement?.contains(el) && !host.contains(el)
+    let top: HTMLElement = el
+    let z = 50 // 與 ChptModal / ChptDrawer 同一層
+    for (let p: HTMLElement | null = el; p && p !== document.body && p !== host; p = p.parentElement) {
+      z = Math.max(z, Number(getComputedStyle(p).zIndex) || 0)
+      top = p
+    }
+    zIndex.value = z
+    layer.value ??= document.createElement('div')
+    const box = layer.value
+    // 本來就在這一層：再放一次會讓裡面正在全螢幕的東西跳出來
+    if (box.parentElement === (onBoard ? host : top.parentElement)) return
+    const restore = keepPlace([box])
+    if (onBoard) host!.prepend(box)
+    else top.after(box)
+    restore()
+  }
+
   function sync(want: boolean): void {
     const el = root.value
     if (want && el && !open.value) {
       reserved.value = el.offsetHeight
-      let top: HTMLElement = el
-      let z = 50 // 與 ChptModal / ChptDrawer 同一層
-      for (let p: HTMLElement | null = el; p && p !== document.body; p = p.parentElement) {
-        z = Math.max(z, Number(getComputedStyle(p).zIndex) || 0)
-        top = p
-      }
-      zIndex.value = z
-      layer.value ??= document.createElement('div')
-      top.after(layer.value)
+      place(el)
       open.value = true
     } else if (!want && open.value) {
       open.value = false
@@ -52,7 +68,14 @@ export function useExpandPanel(wanted: Readonly<Ref<boolean>>, options: ExpandPa
       })
     }
   }
-  onMounted(() => sync(wanted.value))
+  const onFullscreen = () => {
+    if (open.value && root.value) place(root.value)
+  }
+  onMounted(() => {
+    sync(wanted.value)
+    document.addEventListener('fullscreenchange', onFullscreen)
+    document.addEventListener('webkitfullscreenchange', onFullscreen)
+  })
   watch(wanted, sync)
 
   useOverlay(() => open.value, panel as Ref<HTMLElement | null>, {
@@ -69,6 +92,8 @@ export function useExpandPanel(wanted: Readonly<Ref<boolean>>, options: ExpandPa
   })
 
   onBeforeUnmount(() => {
+    document.removeEventListener('fullscreenchange', onFullscreen)
+    document.removeEventListener('webkitfullscreenchange', onFullscreen)
     const el = layer.value
     if (el) void nextTick(() => el.remove())
   })

@@ -114,7 +114,7 @@
       <p class="text-sm text-content-secondary mt-4 mb-3">
         跟著按鈕浮出來的選單，放在表格、對話框、有圓角的卡片裡會被切掉，加
         <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-stay-in-view</code>；用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">&lt;Teleport&gt;</code>
-        放到 body 的對話框、訊息加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-top-layer</code>，才不會被打開它的選單蓋住。
+        放到 body 的對話框、訊息加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-top-layer</code>，才不會被打開它的選單蓋住；<code class="bg-surface-tertiary px-1 py-0.5 rounded">to</code> 用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">useOverlayTarget()</code>，看板全螢幕時才看得到。
       </p>
       <ChptCodeBlock language="html" :code="floatingCode" />
       <p class="text-xs text-content-tertiary mt-2">
@@ -606,7 +606,8 @@ const floatingCode = `<div class="relative">
   <ul v-if="open" v-stay-in-view class="absolute right-0 top-full z-dropdown mt-1 …">…</ul>
 </div>
 
-<Teleport to="body">
+<!-- const place = useOverlayTarget() -->
+<Teleport :to="place">
   <div v-if="editing" v-top-layer class="fixed inset-0 z-modal">…</div>
 </Teleport>`
 

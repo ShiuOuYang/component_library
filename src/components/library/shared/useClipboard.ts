@@ -1,5 +1,6 @@
 import { getCurrentScope, onScopeDispose, ref, shallowRef, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { toTSV } from '../excel/clipboard'
+import { overlayHost } from './overlayTarget'
 
 /**
  * useClipboard / copyToClipboard / readClipboard — 剪貼簿
@@ -59,7 +60,7 @@ function legacyCopy(text: string, html?: string): boolean {
     if (html) e.clipboardData.setData('text/html', html)
     e.preventDefault()
   }
-  document.body.appendChild(ta)
+  ;(overlayHost() ?? document.body).appendChild(ta)
   ta.focus({ preventScroll: true })
   ta.select()
   document.addEventListener('copy', onCopy, true)

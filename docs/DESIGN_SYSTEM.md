@@ -451,6 +451,7 @@ function onKeydown(event: KeyboardEvent) {
 |---|---|---|
 | 跟著按鈕、欄位的（`absolute top-full`） | 表格、對話框、`overflow-hidden` 的卡片把它切掉，或多出一條捲軸；在畫面底部時有一截在外面 | `v-stay-in-view`（`shared/stayInView.ts`），外面一層 `relative` |
 | 放到 `<body>` 的（`<Teleport>` + `fixed`） | 打開它的選單畫在瀏覽器的最上層，`z-index` 再大也蓋不過 | 最外層 `v-top-layer`（`shared/topLayer.ts`） |
+| 〃 | 看板全螢幕時，瀏覽器只畫看板裡面的東西，等於沒打開 | `:to` 用 `useOverlayTarget()`（`shared/overlayTarget.ts`），不寫死 `body` |
 
 ```html
 <div class="relative">
@@ -462,7 +463,8 @@ function onKeydown(event: KeyboardEvent) {
   </div>
 </div>
 
-<Teleport to="body">
+<!-- const place = useOverlayTarget() -->
+<Teleport :to="place">
   <div v-if="editing" v-top-layer class="fixed inset-0 z-modal">…</div>
 </Teleport>
 ```
@@ -471,6 +473,8 @@ function onKeydown(event: KeyboardEvent) {
 - 會被外面的框切掉、或被固定欄蓋住時才進最上層：元素不搬家，焦點、Tab 的順序、`contains()`、事件冒泡都不變。沒有最上層的瀏覽器（Chrome 114、Safari 17、Firefox 125 以前）改用 `position: fixed`。
 - 面板裡還有自己捲的清單時，面板用 `flex flex-col`、清單加 `min-h-0`，畫面太矮時縮的才是清單，標題與按鈕留著。`ChptPopover` 的內容在最外面那一層加 `data-fill`。
 - 一直留在頁面上的訊息區給 `v-top-layer` 一個值（最新一則的 id），來了新的就再看一次；沒有訊息時給 `false`。
+- `useOverlayTarget()` 平常是 `'body'`。有元素全螢幕時是它裡面的一層（`[data-overlay-host]`，不佔位置，字級、對齊照 `<body>` 的）；打開之後才進出全螢幕的跟著搬，焦點、打到一半的字、捲動位置都留著。
+- 用 `document.body.append()` 加上去的（報讀區、複製用的隱藏欄位）也一樣，寫成 `(overlayHost() ?? document.body).append()`。下載用的 `<a>` 不用，看不到也按得下去。
 - 面板裡的文字不會跟著表格置中、不換行（`styles/base.css` 的 `[data-floating]`）；表格、工具列用 `:deep()` 改按鈕時，排除 `[data-floating]` 裡面的。
 
 ## z-index 層級（已修正衝突）

@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="teleportTo">
     <Transition
       enter-active-class="transition-opacity duration-150 ease-out"
       enter-from-class="opacity-0"
@@ -86,6 +86,7 @@ import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import { useVisibleArea, visibleArea } from '../shared/visibleArea'
 import { isImeKey } from '../shared/typing'
+import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 
 /** tooltip 主題 */
@@ -191,6 +192,7 @@ const props = withDefaults(defineProps<ChptDataTooltipProps>(), {
 
 const emit = defineEmits<{ close: [] }>()
 
+const teleportTo = useOverlayTarget()
 const tooltipEl = ref<HTMLElement | null>(null)
 const actualSize = ref({ width: 0, height: 0 })
 const adjustedPosition = ref({ left: 0, top: 0 })

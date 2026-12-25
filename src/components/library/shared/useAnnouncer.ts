@@ -10,7 +10,8 @@
  * - 同一段文字連續報讀也會再念一次（先清空再寫入）
  * - 很短時間內的多次呼叫合併成一次報讀，不會互相蓋掉
  * - 念完一段時間後清空，不會被瀏覽模式讀到舊訊息
- * - 有開啟的對話框（aria-modal）時，報讀區暫時移進對話框裡 —— 部分螢幕閱讀器會忽略對話框外面的內容
+ * - 有開啟的對話框（aria-modal）時，報讀區暫時移進對話框裡 —— 部分螢幕閱讀器會忽略對話框外面的內容；
+ *   有元素全螢幕時移進那個元素，外面的都念不到
  * - 沒有 document（SSR）時什麼都不做
  *
  * ```ts
@@ -19,6 +20,8 @@
  * announce('儲存失敗：網路中斷', { politeness: 'assertive' })
  * ```
  */
+
+import { overlayHost } from './overlayTarget'
 
 export type AnnouncePoliteness = 'polite' | 'assertive'
 
@@ -83,14 +86,15 @@ function region(politeness: AnnouncePoliteness): Region {
   return r
 }
 
-/** 最上層開啟中的 aria-modal 對話框；沒有時是 body */
+/** 最上層開啟中的 aria-modal 對話框；沒有時是 body（或全螢幕的元素） */
 function host(): HTMLElement {
-  const modals = document.querySelectorAll<HTMLElement>('[aria-modal="true"]')
+  const layer = overlayHost()
+  const modals = (layer?.parentElement ?? document).querySelectorAll<HTMLElement>('[aria-modal="true"]')
   for (let i = modals.length - 1; i >= 0; i--) {
     const m = modals[i]
     if (m.isConnected && !m.closest('[hidden], [inert]')) return m
   }
-  return document.body
+  return layer ?? document.body
 }
 
 export function announce(message: string, options: AnnounceOptions = {}): void {

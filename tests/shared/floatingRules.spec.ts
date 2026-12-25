@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attr, directives, files, has, modifiersOf, treeOf, trees, walk, type Node } from './templates'
+import { attr, directives, files, has, modifiersOf, sources, treeOf, trees, walk, type Node } from './templates'
 
 /**
  * 浮出的面板不會被外面的框切掉、不會被別的東西蓋住（docs/DESIGN_SYSTEM.md「浮出的面板」）。
@@ -85,6 +85,20 @@ function buriedLayers(tree: Node | undefined): string[] {
   return found
 }
 
+/** 自己決定放在哪裡的：全螢幕時也要在裡面（charts/composables/useExpandPanel.ts） */
+const OWN_PLACE = ['charts/ChptChartFrame.vue']
+
+/** 寫死放到 <body> 的浮層：看板全螢幕時，瀏覽器只畫看板裡面的東西，等於沒打開 */
+function stuckLayers(tree: Node | undefined, source: string): string[] {
+  const found: string[] = []
+  walk(tree, (node) => {
+    if (node.tag !== 'Teleport') return
+    const to = directives(node, 'bind', 'to')[0]?.exp?.loc.source ?? ''
+    if (!/^\w+$/.test(to) || !new RegExp(`const ${to} = useOverlayTarget\\(\\)`).test(source)) found.push(`${lineOf(node)}`)
+  })
+  return found
+}
+
 describe('浮出的面板', () => {
   it('跟著按鈕的有 v-stay-in-view', () => {
     expect(scan(loosePanels)).toEqual([])
@@ -97,6 +111,10 @@ describe('浮出的面板', () => {
   })
   it('放到 <body> 的有 v-top-layer', () => {
     expect(scan(buriedLayers)).toEqual([])
+  })
+  it('放在哪裡由 useOverlayTarget() 決定，看板全螢幕時才看得到', () => {
+    const found = files.filter((f) => stuckLayers(trees.get(f), sources.get(f)!).length)
+    expect(found.map((f) => OWN_PLACE.find((own) => f.endsWith(own)) ?? f)).toEqual(OWN_PLACE)
   })
 })
 
@@ -116,6 +134,13 @@ describe('檢查的方法有效', () => {
     expect(run(wrongPanels, panel('v-stay-in-view v-show="a" class="absolute top-full"'))).toEqual(['2 v-show 要寫在前面'])
     expect(run(wrongPanels, '<p><i v-stay-in-view class="absolute top-full" /></p>')).toEqual(['2 外面要有一層 relative'])
     expect(run(wrongPanels, panel('v-stay-in-view class="absolute top-full"', '<ul class="overflow-y-auto" />'))).toEqual(['2 裡面有自己捲的一塊：面板用 flex'])
+  })
+  it('寫死放到 <body> 的', () => {
+    const stuck = (html: string, script = 'const place = useOverlayTarget()') => stuckLayers(treeOf(`<template>\n${html}\n</template>`), script)
+    expect(stuck('<Teleport to="body"><i /></Teleport>')).toEqual(['2'])
+    expect(stuck('<Teleport :to="other"><i /></Teleport>')).toEqual(['2'])
+    expect(stuck('<Teleport :to="place ?? 1"><i /></Teleport>')).toEqual(['2'])
+    expect(stuck('<Teleport :to="place"><i /></Teleport>')).toEqual([])
   })
   it('ChptPopover 的內容、放到 <body> 的', () => {
     expect(run(doubleScrolls, '<ChptPopover><template #content><div><ul class="overflow-auto" /></div></template></ChptPopover>')).toEqual(['2'])

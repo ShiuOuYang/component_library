@@ -9,7 +9,7 @@
   >
     <slot></slot>
 
-    <Teleport to="body">
+    <Teleport :to="teleportTo">
       <Transition
         enter-active-class="transition-opacity duration-150 ease-out"
         enter-from-class="opacity-0"
@@ -52,6 +52,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, useId } from 'vue'
 import { isImeKey } from '../shared/typing'
 import { useVisibleArea, visibleArea } from '../shared/visibleArea'
+import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 
 /**
@@ -95,6 +96,7 @@ const emit = defineEmits<{
   (e: 'hide'): void
 }>()
 
+const teleportTo = useOverlayTarget()
 const triggerEl = ref<HTMLElement | null>(null)
 const tooltipEl = ref<HTMLElement | null>(null)
 const visible = ref(false)

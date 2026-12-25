@@ -314,10 +314,10 @@
           <li>下面放不下就換到上面（往右開的子選單換到左邊），左右超出就移回來。兩邊都放不下時縮矮，自己捲</li>
           <li>外面的框會切到時，改由瀏覽器畫在整頁的最上面，跟著按鈕走，按鈕捲到看不見就跟著不見。元素還在原來的地方，Tab 的順序、<code>contains()</code>、點外面關閉都不變，不用搬到 <code>&lt;body&gt;</code></li>
           <li>打字時跳出來的清單被手機的鍵盤蓋住，會先捲上來，輸入框也留著</li>
-          <li>用 <code>&lt;Teleport&gt;</code> 放到 <code>&lt;body&gt;</code> 的（自己寫的對話框、訊息）加 <code>v-top-layer</code>。畫在最上面的選單，<code>z-index</code> 再大也蓋不過；從選單裡打開對話框時，對話框要跟著上去才看得到</li>
+          <li>用 <code>&lt;Teleport&gt;</code> 放到 <code>&lt;body&gt;</code> 的（自己寫的對話框、訊息）加 <code>v-top-layer</code>。畫在最上面的選單，<code>z-index</code> 再大也蓋不過；從選單裡打開對話框時，對話框要跟著上去才看得到。<code>to</code> 用 <code>useOverlayTarget()</code>，看板<a class="text-accent underline" href="#use-fullscreen">全螢幕</a>時才看得到</li>
         </ul>
         <p class="text-sm text-content-secondary mb-4">
-          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { vStayInView, vTopLayer } from '@/components/library'</code>
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { useOverlayTarget, vStayInView, vTopLayer } from '@/components/library'</code>
         </p>
         <StayInViewDemo />
         <ChptCodeBlock class="mt-6" :code="staySample" />
@@ -387,18 +387,21 @@
           <li>使用者按 Esc 離開時，按鈕圖示與 <code>change</code> 事件都會跟著更新</li>
           <li>瀏覽器不支援元素全螢幕（例如 iPhone）時按鈕不顯示</li>
           <li>只想要螢幕常亮（不全螢幕）：<code>useWakeLock()</code>，切到別的分頁會被瀏覽器釋放，回來時自動再要一次</li>
+          <li>全螢幕時打開的對話框、抽屜、訊息、提示、右鍵選單都看得到。瀏覽器只畫全螢幕的那個元素，組件庫會把它們放進去，離開時再搬回來，打到一半的字、捲到哪裡都留著。按全螢幕之後再按「呼叫支援」看看，那個對話框寫在看板外面</li>
+          <li>自己用 <code>&lt;Teleport&gt;</code> 寫的浮層，<code>to</code> 不要寫死 <code>body</code>，用 <code>useOverlayTarget()</code> 就一樣</li>
         </ul>
         <p class="text-sm text-content-secondary mb-4">
-          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFullscreenToggle, useFullscreen, useWakeLock } from '@/components/library'</code>
+          <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptFullscreenToggle, useFullscreen, useOverlayTarget, useWakeLock } from '@/components/library'</code>
         </p>
         <FullscreenDemo />
         <ChptCodeBlock class="mt-6" :code="fullscreenSample" />
         <ApiTable of="ChptFullscreenToggle" title="ChptFullscreenToggle Props / Events" :rows="fullscreenToggleProps" />
-        <ApiTable of="-" title="useFullscreen(target, options) / useWakeLock()" :rows="fullscreenApi" />
+        <ApiTable of="-" title="useFullscreen(target, options) / useWakeLock() / useOverlayTarget()" :rows="fullscreenApi" />
         <p class="text-sm text-content-secondary mt-4">元件 ref 另外提供 <code>enter()</code>、<code>exit()</code>、<code>toggle()</code> 與 <code>isFullscreen</code>。</p>
         <p class="text-sm text-content-secondary mt-2"><strong>注意：</strong>進入全螢幕必須在使用者操作（點擊、按鍵）當下呼叫，頁面一載入就自動全螢幕會被瀏覽器拒絕。
           全螢幕的元素要有自己的背景色（不然後面是黑的），字級也要跟著放大，示範用 <code>@change</code> 切換樣式。
-          Wake Lock 需要 https，省電模式下可能被拒（<code>error</code> 有原因）。</p>
+          Wake Lock 需要 https，省電模式下可能被拒（<code>error</code> 有原因）。
+          對話框裡有 <code>&lt;iframe&gt;</code>（內嵌的報表、PDF）時，開著它進出全螢幕，裡面會重新載入；整頁全螢幕（不給 <code>target</code>）不用搬，就不會。</p>
       </DocLazy>
     </section>
 
@@ -1137,7 +1140,9 @@ const uncoverApi = [
 
 // ---- v-stay-in-view ----
 const staySample = `<script setup>
-import { vStayInView, vTopLayer } from '@/components/library'
+import { useOverlayTarget, vStayInView, vTopLayer } from '@/components/library'
+
+const place = useOverlayTarget() // 平常是 body，看板全螢幕時放進看板
 </` + `script>
 
 <template>
@@ -1156,8 +1161,8 @@ import { vStayInView, vTopLayer } from '@/components/library'
     </div>
   </div>
 
-  <!-- 放到 body 的對話框、訊息 -->
-  <Teleport to="body">
+  <!-- 對話框、訊息 -->
+  <Teleport :to="place">
     <div v-if="editing" v-top-layer class="fixed inset-0 z-modal">…</div>
     <div v-top-layer="messages.at(-1)?.id ?? false" class="fixed right-4 top-4 z-toast">…</div>
   </Teleport>
@@ -1165,7 +1170,7 @@ import { vStayInView, vTopLayer } from '@/components/library'
 const stayApi = [
   { name: 'v-stay-in-view', type: '—', def: '—', desc: '加在用 absolute 定位的面板上。打開後整塊看得到；內容變高、頁面捲動、轉螢幕方向時跟著調整。跟 v-show 一起用時寫在它後面' },
   { name: 'v-stay-in-view.full', type: '—', def: '—', desc: '面板跟欄位一樣寬（class 寫 w-full）時加上，畫在最上面之後才知道要多寬' },
-  { name: 'v-top-layer', type: '—', def: '—', desc: '加在 Teleport 到 body 的最外層。出現時看一次：最上面沒有別的東西就什麼都不做，照 z-index' },
+  { name: 'v-top-layer', type: '—', def: '—', desc: '加在 <Teleport> 裡的最外層。出現時看一次：最上面沒有別的東西就什麼都不做，照 z-index' },
   { name: 'v-top-layer="值"', type: 'unknown', def: '—', desc: '一直留在頁面上的（訊息區）給一個值，值變了就再看一次；給 false 是現在沒有東西要顯示' },
   { name: 'data-fill', type: '屬性', def: '—', desc: 'ChptPopover 的內容裡有自己捲的清單時，加在內容最外面那一層（用 flex flex-col，清單加 min-h-0）。畫面太矮時只有清單變矮，標題與按鈕留著，不會有兩條捲軸' },
 ]
@@ -1245,7 +1250,14 @@ const fullscreenSample = `<section ref="board" :class="full ? 'text-4xl p-12' : 
 const { isSupported, isFullscreen, toggle } = useFullscreen(boardRef, { keepAwake: true })
 
 // 只要螢幕常亮（例如作業指導書頁面）
-const { request, release, active } = useWakeLock()`
+const { request, release, active } = useWakeLock()
+
+// 自己寫的對話框：平常放在 body，看板全螢幕時放進看板
+const place = useOverlayTarget()
+
+<Teleport :to="place">
+  <div v-if="open" v-top-layer class="fixed inset-0 z-modal">…</div>
+</Teleport>`
 const fullscreenToggleProps = [
   { name: 'target', type: 'HTMLElement | null', def: 'null', desc: '要全螢幕的元素；不給時整頁' },
   { name: 'keepAwake', type: 'boolean', def: 'false', desc: '全螢幕期間保持螢幕常亮（Screen Wake Lock）' },
@@ -1261,6 +1273,7 @@ const fullscreenApi = [
   { name: 'enter / exit / toggle', type: '() => Promise<boolean>', def: '—', desc: '成功回傳 true；被拒時原因在 error' },
   { name: 'isSupported', type: 'boolean', def: '—', desc: '能不能讓元素全螢幕（iPhone 為 false）' },
   { name: 'useWakeLock()', type: '{ isSupported, active, wanted, error, request, release }', def: '—', desc: 'request() 要求常亮、release() 不再需要；分頁隱藏後回來會自動再要一次' },
+  { name: 'useOverlayTarget()', type: "Ref<HTMLElement | 'body'>", def: '—', desc: '給 <Teleport :to> 用：平常是 body，有元素全螢幕時是那個元素裡面的一層。影片、圖片、iframe 全螢幕時裡面放不了別的東西，還是 body' },
 ]
 
 // ---- ChptKioskMode ----
