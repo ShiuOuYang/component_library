@@ -233,7 +233,7 @@
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDashboardGrid 儀表板格線</h2>
         <p class="text-sm text-content-secondary mb-4">
           <strong>使用時機：</strong>戰情室、產線看板這類「每個人想看的東西不一樣」的頁面。打開編輯模式後，
-          拖標題列左側的把手移動、拖右下角調整大小，其他區塊會被推開、放開後往上靠攏；
+          拖標題列左側的把手移動、拖右下角調整大小（手指也可以），其他區塊會被推開、放開後往上靠攏；拖到畫面邊緣會自己捲。
           鍵盤使用者 Tab 到把手，方向鍵移動、Shift + 方向鍵調整大小。版面用 v-model 存到後端，或用 <code>persist-key</code> 記在瀏覽器。
           寬度小於 640px 時改成一欄（手機）。
         </p>
@@ -390,7 +390,7 @@
         <p class="text-sm text-content-secondary mb-4">
           <strong>使用時機：</strong>把機台畫在廠區平面圖上，一眼看出停機的在哪一區。資料和上面的 ChptEquipmentWall <strong>是同一份</strong>
           （EquipmentItem 加上 <code>x</code> / <code>y</code>）—— 打開上面的「模擬即時更新」，這裡也會跟著變。平面圖可以是背景圖片或區域（zones），
-          座標用自己的單位（這裡是公尺）。Ctrl + 滾輪或兩指縮放、拖曳平移；點機台看明細；圖例可只突顯某個狀態。
+          座標用自己的單位（這裡是公尺）。Ctrl + 滾輪或兩指縮放、拖曳平移；點機台看明細；圖例可只突顯某個狀態。手指上下滑是捲動頁面，移動或縮放過之後才是移動圖，按「顯示整張」恢復。
           鍵盤：Tab 進入後方向鍵依位置移動（移到畫面外會自動平移）、Enter 看明細、+ / − / 0 縮放。
         </p>
         <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>

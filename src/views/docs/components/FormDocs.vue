@@ -768,7 +768,7 @@
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptImageCropper 圖片裁切</h2>
         <p class="text-sm text-content-secondary mb-4">
           <strong>使用時機：</strong>大頭照、缺陷照片、設備銘牌照片上傳前先裁好需要的範圍。拖曳框移動、拉 8 個把手調整大小、在框外拖曳重畫一個；
-          可固定比例、轉 90°、翻轉，滾輪（或雙指）縮放畫面、中鍵拖曳平移。按「裁切」用 <code>getBlob()</code> / <code>getDataURL()</code> 取得結果，
+          可固定比例、轉 90°、翻轉，滾輪（或雙指）縮放畫面、中鍵拖曳平移。手指在框外上下滑是捲動頁面，往左右拖才是重畫。按「裁切」用 <code>getBlob()</code> / <code>getDataURL()</code> 取得結果，
           可指定輸出大小（例如大頭照固定 256 × 256）。鍵盤：Tab 到裁切框後方向鍵移動（Shift 加快）、+ / − 調整大小。
         </p>
         <p class="text-sm text-content-secondary mb-4">

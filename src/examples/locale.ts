@@ -1881,7 +1881,7 @@ export const exampleZhTW: ExampleLocale = {
     allGood: '人力足夠，沒有規則提醒',
     summary: (short, warn) => [short ? `人力不足 ${short} 格` : '', warn ? `規則提醒 ${warn} 項` : ''].filter(Boolean).join(' · '),
     more: (n) => `還有 ${n} 項`,
-    hintFill: '選好班別後點格子；按住拖曳填一整段，Shift + 點填到上一次點的位置。鍵盤：方向鍵移動、按班別快捷鍵或空白鍵填入、Delete 清除',
+    hintFill: '選好班別後點格子；按住再拖填一整段，Shift + 點填到上一次點的位置。鍵盤：方向鍵移動、按班別快捷鍵或空白鍵填入、Delete 清除',
     hintSwap: '把一格拖到同一天另一個人身上互換班別（手指按住再拖，或先點一格再點要換的人）。鍵盤：空白鍵拿起、上下移動、空白鍵放下，Esc 取消',
     assigned: (name, date, shift) => `${name} ${date}：${shift}`,
     filled: (name, from, to, shift) => `${name} ${from} 到 ${to}：${shift}`,

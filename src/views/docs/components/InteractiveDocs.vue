@@ -830,7 +830,7 @@
       <DocLazy>
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptKanban 看板</h2>
         <p class="text-sm text-content-secondary mb-4">
-          <strong>使用時機：</strong>工單、異常單、改善提案這類有狀態流程的清單：每一欄是一個狀態，卡片拖到下一欄就是推進流程。
+          <strong>使用時機：</strong>工單、異常單、改善提案這類有狀態流程的清單：每一欄是一個狀態，卡片拖到下一欄就是推進流程。手指直接滑是捲動，按住一下再拖是移動卡片；拖到邊緣會自己捲。
           卡片是一個陣列（v-model），每張卡片的 <code>column-field</code> 記錄它在哪一欄。欄的 <code>limit</code> 是在製上限，超過時標紅；
           <code>can-move</code> 自訂規則 —— 這個範例不能從「待處理」直接跳到「結案」，也不能跳過品檢。
           鍵盤：Tab 到卡片，<kbd class="rounded border border-stroke-default px-1 text-xs">空白鍵</kbd>拿起、方向鍵移動、再按空白鍵放下，Escape 取消。
@@ -876,7 +876,7 @@
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptDefectAnnotator 缺陷標註</h2>
         <p class="text-sm text-content-secondary mb-4">
           <strong>使用時機：</strong>目檢、IPQC、客訴分析時在產品照片或 PCB 圖上標出缺陷位置。點一下放編號標記，或切到「框」拖出範圍；
-          標記可拖曳移動，選類型會套用到選取中的標記。座標存成 0–1 的比例，縮圖、全螢幕、列印都落在同一位置。
+          標記可拖曳移動，選類型會套用到選取中的標記。座標存成 0–1 的比例，縮圖、全螢幕、列印都落在同一位置。手指滑過照片是捲動頁面，標記按住一下（或先點一下選取）再拖。
           鍵盤：在標註區按 <kbd class="rounded border border-stroke-default px-1 text-xs">Enter</kbd> 於中央新增，Tab 到標記後方向鍵微調（Shift 加大）、Delete 刪除。
         </p>
         <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
@@ -925,7 +925,7 @@
           <strong>使用時機：</strong>比對兩張同視野的影像 —— 標準樣品與待測品、修改前後、上次與這次的 AOI 影像。
           三種方式：<strong>滑桿</strong>（拖分隔線看左右）、<strong>並排</strong>、<strong>疊圖</strong>（調透明度；「差異」模式相同處變黑、不同處發亮，缺件、偏移一眼看出）。
           三種方式與並排的兩格<strong>共用同一個縮放與位置</strong>：放大看某個零件後切換方式，看到的仍是同一塊。
-          雙擊放大 / 還原、Ctrl + 滾輪或兩指縮放、放大後拖曳平移；鍵盤 + / − / 0 縮放、方向鍵平移，分隔線可用方向鍵移動（Shift 一次 10%）。
+          雙擊放大 / 還原、Ctrl + 滾輪或兩指縮放、放大後拖曳平移（還沒放大時，手指上下滑是捲動頁面）；鍵盤 + / − / 0 縮放、方向鍵平移，分隔線可用方向鍵移動（Shift 一次 10%）。
         </p>
         <p class="text-sm text-content-secondary mb-4">
           <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptImageCompare } from '@/components/library'</code>
@@ -952,7 +952,7 @@
         <p class="text-sm text-content-secondary mb-4">
           <strong>使用時機：</strong>把一段時間的資料「重播」—— 異常前後機台參數怎麼變、一個班的狀態怎麼演變。
           拖曳播放頭或點軌道跳到某個時間；按播放依倍速往前走（60× = 1 秒播 1 分鐘）。軌道上的菱形是事件（警報、換線），點了跳過去，
-          也可以用「上一個 / 下一個事件」。拖兩端的把手只看一段，播放只在範圍內。
+          也可以用「上一個 / 下一個事件」。拖兩端的把手只看一段，播放只在範圍內。手指在軌道上往上下滑是捲動頁面，往左右拖才是移動播放頭。
           傳入 <code>useChartSync()</code> 的結果，播放頭就是圖表的十字線、範圍就是圖表的 X 軸。
         </p>
         <p class="text-sm text-content-secondary mb-4">
@@ -1000,7 +1000,7 @@
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptShiftRoster 排班表</h2>
         <p class="text-sm text-content-secondary mb-4">
           <strong>使用時機：</strong>產線、品保、設備課的輪班表。<strong>填入</strong>：選好班別後點格子，按住拖曳填一整段、Shift + 點填到上一次點的位置；
-          <strong>交換</strong>：把一格拖到同一天另一個人身上互換。下方是每天每班排了幾人 / 需要幾人（不足紅字 ▲）；
+          <strong>交換</strong>：把一格拖到同一天另一個人身上互換。用手指時先按住一下再拖，直接滑是捲動；交換也可以先點一格、再點要換的人。下方是每天每班排了幾人 / 需要幾人（不足紅字 ▲）；
           兩班之間休息不足（例如中班接隔天早班只隔 8 小時）、連續上班太多天會標 ⚠ 提醒（不阻止）。
           鍵盤：方向鍵移動、按班別快捷鍵（D / E / N / O）直接填入、Delete 清除；交換模式空白鍵拿起、上下移動、空白鍵放下。
         </p>
@@ -1069,7 +1069,7 @@
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptScheduler 週 / 日行事曆</h2>
         <p class="text-sm text-content-secondary mb-4">
           <strong>使用時機：</strong>設備預約、會議室、保養排程。週檢視看 7 天、日檢視可依<strong>資源</strong>（機台、會議室、人）分欄；時間重疊的事件自動並排。
-          空白處拖曳建立（送出 <code>create</code>，由你決定要不要新增、要不要先開表單）、拖曳事件移動（可換天 / 換資源）、拉下緣調整長度，都會吸附到 15 分鐘；
+          空白處拖曳建立（送出 <code>create</code>，由你決定要不要新增、要不要先開表單）、拖曳事件移動（可換天 / 換資源）、拉下緣調整長度，都會吸附到 15 分鐘；用手指時先按住一下再拖，直接滑是捲動，空白處點一下就建立。
           同一資源時間重疊標 ⚠。點週檢視的日期可跳到那天的日檢視。紅線是現在時間。
           鍵盤：Tab 到事件後方向鍵上下移動、左右換天 / 換資源、Shift + 上下調整長度、Delete 刪除。
         </p>
@@ -1147,8 +1147,7 @@
         <ApiTable of="ChptSortableList" title="Slots" :rows="sortSlots" />
         <ApiTable of="ChptSortableList" title="方法（ref）" :rows="sortMethods" />
         <p class="text-sm text-content-secondary mt-4">
-          <strong>注意：</strong>拖曳用指標事件實作（不用 HTML5 拖放），所以手機、平板也能拖；按 Esc 可以取消正在進行的拖曳。
-          <code>:handle="false"</code> 時整列都會攔下觸控，手指在列上無法捲動頁面 —— 清單長、主要在手機上用時建議保留把手。
+          <strong>注意：</strong>用手指時，把手放上去就能拖；<code>:handle="false"</code> 整列都能拖的，直接滑是捲動頁面，按住一下再拖才是排序。拖到邊緣會自己捲；按 Esc 可以取消正在進行的拖曳。
           <code>can-drop</code> 可以加規則，例如「檢驗站底下不能再放子步驟」。鍵盤移動時先在畫面上預覽，放下才送出 <code>update:modelValue</code>。
         </p>
       </DocLazy>
@@ -1285,7 +1284,7 @@
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLabelDesigner 標籤設計器</h2>
         <p class="text-sm text-content-secondary mb-4">
           <strong>使用時機：</strong>產品標籤、外箱 / 棧板標籤、物料標籤。以 mm 為單位設計：文字、Code 128 / Code 39 條碼、QR code、線條、方框、圖片；
-          拖曳移動與改大小，會貼齊格線、其他元素與標籤中線（洋紅色參考線）。內容寫成 <code v-pre>{{lotNo}}</code> 這種欄位，預覽、列印、匯出時代入資料。
+          拖曳移動與改大小，會貼齊格線、其他元素與標籤中線（洋紅色參考線）；手指點一下選取之後直接拖，還沒選取的按住一下再拖。內容寫成 <code v-pre>{{lotNo}}</code> 這種欄位，預覽、列印、匯出時代入資料。
           <code>v-model</code> 是版面 JSON（存到資料庫、之後再編輯），另可下載 PNG（依標籤機 DPI）、列印（一筆資料一張）、輸出 ZPL 給 Zebra 標籤機。
         </p>
         <p class="mb-4 rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-on-subtle" data-example-note>
@@ -2399,7 +2398,7 @@ const sortProps = [
   { name: 'modelValue', type: 'SortItem[]', def: '[]', desc: '項目（v-model）；巢狀時用 children' },
   { name: 'maxDepth', type: 'number', def: '1', desc: '最多幾層（1 = 平面清單）' },
   { name: 'indent', type: 'number', def: '24', desc: '每層縮排（px），也是拖曳時左右換層的距離' },
-  { name: 'handle', type: 'boolean', def: 'true', desc: '只能用把手拖；false 時整列都可以拖' },
+  { name: 'handle', type: 'boolean', def: 'true', desc: '只能用把手拖；false 時整列都可以拖（手指要先按住一下）' },
   { name: 'group', type: 'string', def: "''", desc: '同名的清單之間可以互相拖曳' },
   { name: 'put', type: 'boolean', def: 'true', desc: '接受從同 group 的其他清單拖進來' },
   { name: 'canDrop', type: '(item, parent) => boolean', def: 'null', desc: '自訂規則：能不能放到 parent 底下（null 為最上層）' },

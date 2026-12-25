@@ -192,6 +192,16 @@ src/views/docs/      組件文檔站（/docs 子頁）
 
 `tests/shared/typingRules.spec.ts` 會檢查。
 
+### 用手指也拖得動、滑得過去
+
+手機上手指一動，瀏覽器就決定這是捲動還是拖曳；整塊都攔下來的話，頁面會卡在元件上滑不動。會拖的元件一律：
+
+- 聽 `pointerdown`、`pointermove`、`pointerup`，不用滑鼠事件；`pointercancel` 是被中斷，放回原位
+- 小小的把手設 `touch-none`，手指放上去就能拖；整張卡片、整格能拖的用 `useTouchHold`（`shared/touchDrag.ts`），直接滑是捲動、按住一下再拖
+- 拖到邊緣自己捲用 `useEdgeScroll`，長按用 `useLongPress`；能平移、縮放的用 `useViewGestures`（`shared/viewGestures.ts`）
+
+`tests/shared/touchRules.spec.ts` 會檢查；圖表另外由 `tests/charts/touchAction.spec.ts` 檢查。
+
 ---
 
 ## 測試

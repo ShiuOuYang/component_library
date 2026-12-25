@@ -58,7 +58,7 @@
       <h2 class="text-2xl font-bold text-content-primary mb-2">ChptSplitter 分割面板</h2>
       <p class="text-sm text-content-secondary mb-4">
         <strong>使用時機：</strong>左邊清單 / 右邊明細、上面圖表 / 下面資料表，讓使用者自己決定比例。
-        分隔線可以拖，也可以 Tab 到之後用方向鍵調整（每次 step%，按住 Shift 為 10 倍）、Enter 收合 / 還原。
+        分隔線可以拖（手指也可以），也可以 Tab 到之後用方向鍵調整（每次 step%，按住 Shift 為 10 倍）、Enter 收合 / 還原。
       </p>
       <div class="h-64 overflow-hidden rounded-lg border border-stroke-light">
         <ChptSplitter v-model="split" aria-label="工單清單與明細" :min="20" :max="80">

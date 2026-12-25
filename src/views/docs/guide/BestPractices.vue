@@ -121,6 +121,40 @@
       </p>
     </section>
 
+    <!-- ============ 拖曳與縮放 ============ -->
+    <section id="drag" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">拖曳與縮放：手機與平板</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        看板、清單、行事曆、試算表、檢視器這些能拖的元件，用手指也能拖，不用另外設定。手指放在上面往上下滑還是捲動頁面，不會卡住。
+      </p>
+      <dl class="divide-y divide-stroke-light rounded-lg border border-stroke-light text-sm">
+        <div v-for="g in dragRules" :key="g.name" class="px-4 py-3 sm:flex sm:gap-4">
+          <dt class="shrink-0 font-semibold text-content-primary sm:w-32">{{ g.name }}</dt>
+          <dd class="text-content-secondary">{{ g.desc }}</dd>
+        </div>
+      </dl>
+
+      <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">自己寫會拖的東西時</h3>
+      <ul class="mb-3 list-disc pl-5 text-sm text-content-secondary space-y-1.5">
+        <li>
+          聽 <code class="bg-surface-tertiary px-1 py-0.5 rounded">pointerdown</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">pointermove</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">pointerup</code>，不要用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">mousedown</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">mousemove</code>：手指滑的時候沒有滑鼠事件，手機上會拖不動。
+        </li>
+        <li>
+          把手加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">touch-none</code>（<code class="bg-surface-tertiary px-1 py-0.5 rounded">touch-action: none</code>），不然手指一動瀏覽器就改成捲動頁面。只加在把手上：加在整塊的話，手指放在上面頁面就滑不動了。SVG 裡的把手還要加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">block</code> 才有作用。
+        </li>
+        <li>
+          <code class="bg-surface-tertiary px-1 py-0.5 rounded">pointercancel</code> 是被中斷，不是放開：放回原位。忘了處理的話，手指離開之後還停在「拖曳中」。
+        </li>
+        <li>
+          記住 <code class="bg-surface-tertiary px-1 py-0.5 rounded">pointerId</code>，第二根手指碰到畫面時才不會跳來跳去。
+        </li>
+      </ul>
+      <ChptCodeBlock language="html" :code="dragCode" />
+      <p class="text-sm text-content-secondary mt-4">
+        在組件庫裡新增會拖的元件時，按住再拖、拖到邊緣自己捲、長按用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">shared/touchDrag.ts</code>，平移與縮放用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">shared/viewGestures.ts</code>；<code class="bg-surface-tertiary px-1 py-0.5 rounded">tests/shared/touchRules.spec.ts</code> 會檢查有沒有處理手指。
+      </p>
+    </section>
+
     <!-- ============ 圖表的觸控 ============ -->
     <section id="touch" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">圖表：手機與平板</h2>
@@ -449,6 +483,48 @@ const darkTokenRows = [
   { name: '會自動翻轉', type: '--color-text-* / --color-bg-* / --color-border-* / --viz-axis-*', desc: '直接用，不需要寫 dark:' },
   { name: '不會翻轉', type: '--color-primary-* / --color-neutral-* / 語意色階 / --viz-cat-*', desc: '深色下需要換色階時用 dark: 指定較淺的階' },
 ]
+
+const dragRules = [
+  { name: '直接滑', desc: '捲動頁面，或捲動元件自己的捲動區。看板、行事曆、整列都能拖的清單佔滿手機畫面時，一樣滑得過去。' },
+  { name: '按住一下再拖', desc: '拿起卡片、行事曆的事件、清單的列，或在試算表、行事曆上選一段範圍。拖到邊緣會自己捲。' },
+  { name: '拖把手', desc: '分隔線、欄寬、調整大小、清單左側的六個點、視窗的標題列：手指放上去就能拖，不用按住。' },
+  { name: '長按', desc: '打開 ChptContextMenu 的選單。長按輸入框照樣是選字、貼上。' },
+  { name: '兩指', desc: '縮放圖片、組織圖、Gerber 與 PCB 檢視器；圖片與檢視器也可以點兩下，放大點到的地方。放大或移動過之後，往哪個方向滑都是移動圖；恢復成整張之後，上下滑又是捲動頁面。' },
+  { name: '拖到一半中斷', desc: '來電、跳出通知、切到別的 App：放回原位，不會停在半路。' },
+]
+
+const dragCode = `<div :style="{ width: width + 'px' }" class="relative">
+  <span
+    class="absolute inset-y-0 right-0 w-2 cursor-col-resize touch-none"
+    @pointerdown="start"
+    @pointermove="move"
+    @pointerup="end"
+    @pointercancel="cancel"
+  ></span>
+</div>
+
+<script setup lang="ts">
+const width = ref(240)
+let drag: { id: number; x: number; from: number } | null = null
+
+function start(e: PointerEvent) {
+  if (drag || (e.pointerType === 'mouse' && e.button !== 0)) return
+  drag = { id: e.pointerId, x: e.clientX, from: width.value }
+  // 手指、滑鼠移到把手外面也收得到
+  ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
+}
+function move(e: PointerEvent) {
+  if (e.pointerId === drag?.id) width.value = drag.from + e.clientX - drag.x
+}
+function end(e: PointerEvent) {
+  if (e.pointerId === drag?.id) drag = null
+}
+function cancel(e: PointerEvent) {
+  if (e.pointerId !== drag?.id) return
+  width.value = drag.from
+  drag = null
+}
+<\/script>`
 
 const gestures = [
   { name: '點一下', desc: '顯示那一筆的提示框；點圖上的空白處或圖外面收起。可以選取的圖同時選取它。' },
