@@ -405,7 +405,11 @@ const fitNames = (list: readonly SlopeItem[], max: number, beside: (it: SlopeIte
     { size: 11, min: 3 },
   )
 
-const selectedSet = computed(() => new Set(picked.value))
+/** 選取的項目，只算資料裡有的：整批換掉之後已經不在的，不寫在下面、也不讓其他的變淡 */
+const selectedSet = computed(() => {
+  const names = new Set(items.value.map((it) => it.name))
+  return new Set(picked.value.filter((name) => names.has(name)))
+})
 /** 資料裡每一筆的 key */
 const keys = computed(() => uniqueKeys(props.data.map((d) => d.name)))
 const active = useItemCursor(() => keys.value, clearHover)
@@ -420,7 +424,8 @@ const views = computed(() => {
   const hi = svgHeight.value - M.value.b
   const ly0 = spreadLabels(ys0, props.labelGap, lo, hi)
   const ly1 = spreadLabels(ys1, props.labelGap, lo, hi)
-  const anySel = selectedSet.value.size > 0
+  // 選取的被圖例收起來時，其他的照常畫
+  const anySel = list.some((it) => selectedSet.value.has(it.name))
   const act = tooltipVisible.value ? active.value : null
   const deltaOf = (it: SlopeItem) => (showDelta.value ? deltaShort(it) : '')
   const leftNames = fitNames(list, maxLabelW.value, (it) => [fmt(it.from)])
@@ -524,7 +529,7 @@ function onKeydown(event: KeyboardEvent): void {
   } else if (k === 'Escape') {
     // 🔧 分層：先關閉 tooltip，再清除選取
     if (tooltipVisible.value) clearHover()
-    else if (picked.value.length) setSelected([])
+    else if (selectedSet.value.size) setSelected([])
     else return
     event.preventDefault()
     return

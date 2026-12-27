@@ -142,7 +142,7 @@ const props = [
   { name: 'deltaLabel', type: "'pct' | 'abs' | 'none'", def: "'none'", desc: '右側標籤後面附上變化比例或變化量；寬度小於 480px 時不附（左側也只放值），tooltip 裡都有' },
   { name: 'domain', type: '[number, number] | null', def: 'null', desc: '數值範圍；不給時依資料' },
   { name: 'labelGap', type: 'number', def: '16', desc: '標籤之間最小的垂直距離（px）；高度自動時也依此決定' },
-  { name: 'selected', type: 'string[]', def: '[]', desc: '選取的項目名稱（v-model:selected）；選兩項以上時顯示前後平均' },
+  { name: 'selected', type: 'string[]', def: '[]', desc: '選取的項目名稱（v-model:selected）；選兩項以上時顯示前後平均；沒綁時自己記著。寫 :selected="[]" 則只送事件、圖上不標' },
   { name: 'hiddenDirections', type: "('up' | 'down' | 'flat')[]", def: '[]', desc: '圖例隱藏的變化方向（v-model:hiddenDirections）' },
   { name: 'showMovers', type: 'boolean', def: 'false', desc: '圖下方列出改善／惡化（不分好壞時為上升／下降）最多的項目，點一筆選取' },
   { name: 'moverCount', type: 'number', def: '3', desc: '每一組列出幾項' },

@@ -175,7 +175,12 @@
                 <ChptSwitch v-model="form.notify" label="啟用通知" color="success" />
                 <span class="text-sm text-content-secondary">{{ form.notify ? 'On' : 'Off' }}</span>
               </div>
+              <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <ChptSwitch :model-value="lineRunning" label="產線運轉" @update:model-value="toggleLine" />
+                <span class="text-sm text-content-secondary">先問過再切換，按取消就停在原本的位置</span>
+              </div>
             </div>
+            <ChptConfirmHost />
             <ChptCodeBlock :code="switchSample" />
             <ApiTable of="ChptSwitch" title="Props" :rows="switchProps" />
             <ApiTable of="ChptSwitch" title="Events" :rows="switchEvents" />
@@ -663,12 +668,13 @@
 import DocLazy from './_DocLazy.vue'
 import { revealAndScroll, lazyDemo } from './docLazy.js'
 import { computed, reactive, ref } from 'vue'
-import { ChptInput, ChptSwitch, ChptSelect, ChptButton, ChptSegmented, ChptTextarea, ChptCodeBlock } from '@/components/library'
+import { ChptInput, ChptSwitch, ChptSelect, ChptButton, ChptSegmented, ChptTextarea, ChptCodeBlock, useConfirm } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { numberInRange } from '@/components/library'
 
 // 只在下方段落用到的元件：段落渲染時才下載
 const ChptRadio = lazyDemo(() => import('@/components/library/ui/ChptRadio.vue'))
+const ChptConfirmHost = lazyDemo(() => import('@/components/library/ui/ChptConfirmHost.vue'))
 const ChptDatePicker = lazyDemo(() => import('@/components/library/ui/ChptDatePicker.vue'))
 const ChptInputNumber = lazyDemo(() => import('@/components/library/ui/ChptInputNumber.vue'))
 const ChptNumpad = lazyDemo(() => import('@/components/library/ui/ChptNumpad.vue'))
@@ -1268,7 +1274,28 @@ const selectSample = `<ChptSelect v-model="v" :options="['A','B','C']" label="�
 <!-- 上千筆選項：虛擬捲動，只渲染看得到的列 -->
 <ChptSelect v-model="part" :options="allParts" filterable virtual />`
 const radioSample = `<ChptRadio v-model="v" :items="[{label:'高',value:'high'}]" color="primary" aria-label="優先順序" />`
-const switchSample = `<ChptSwitch v-model="on" label="啟用通知" color="success" />`
+const { confirm } = useConfirm()
+const lineRunning = ref(true)
+async function toggleLine(running) {
+  const ok = await confirm({
+    title: running ? '啟動產線？' : '停止產線？',
+    message: running ? '啟動前請確認現場人員已離開設備。' : '停止後，目前在線上的板子要先收完。',
+    type: running ? 'info' : 'danger',
+    confirmText: running ? '啟動' : '停止',
+  })
+  if (ok) lineRunning.value = running
+}
+const switchSample = `<ChptSwitch v-model="on" label="啟用通知" color="success" />
+
+<!-- 先問過再切換 -->
+<ChptSwitch :model-value="running" label="產線運轉" @update:model-value="toggle" />
+
+const { confirm } = useConfirm()
+
+async function toggle(next) {
+  const ok = await confirm({ title: next ? '啟動產線？' : '停止產線？' })
+  if (ok) running.value = next // 按取消就不改，開關停在原本的位置
+}`
 const dateSample = `<ChptDatePicker v-model="d" label="單日" />
 <ChptDatePicker v-model="r" label="區間" range enable-time-picker format="yyyy-MM-dd HH:mm" />
 
@@ -1353,7 +1380,7 @@ const selectProps = [
 ]
 const selectEvents = [
   { name: 'update:modelValue', params: '(value)', desc: '選項變更' },
-  { name: 'change', params: '(value)', desc: '選取改變（下拉清單模式）' },
+  { name: 'change', params: '(value)', desc: '選取改變' },
   { name: 'search', params: '(query)', desc: '輸入搜尋文字（remote 時已防抖）' },
   { name: 'clear', params: '()', desc: '按下清除鈕' },
   { name: 'visible-change', params: '(open)', desc: '清單打開／關閉' },

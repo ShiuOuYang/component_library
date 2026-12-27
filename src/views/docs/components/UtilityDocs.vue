@@ -1048,7 +1048,7 @@ const splitterProps = [
   { name: 'min / max / step', type: 'number', def: '10 / 90 / 2', desc: '範圍與鍵盤每次調整量' },
   { name: 'ariaLabel', type: 'string', def: "'調整面板大小'", desc: '分隔線的名稱（說明它分開什麼）' },
   { name: 'disabled', type: 'boolean', def: 'false', desc: '停用' },
-  { name: 'resize-end', type: 'event (value)', def: '—', desc: '拖曳放開 / 鍵盤調整後送出（適合存偏好）' },
+  { name: 'resize-end', type: 'event (value)', def: '—', desc: '拖曳放開、鍵盤調整、收合後送出，附調整後的大小（適合存偏好）' },
 ]
 
 // ---- VirtualList ----

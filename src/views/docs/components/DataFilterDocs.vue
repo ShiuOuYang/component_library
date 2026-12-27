@@ -1159,7 +1159,7 @@ const fixedTableEvents = [
 ]
 
 const paginationProps = [
-  { name: 'currentPage', type: 'number', def: '1', desc: '目前頁碼（v-model:current-page）' },
+  { name: 'currentPage', type: 'number', def: '1', desc: '目前頁碼（v-model:current-page）。不綁時元件自己記著，資料變少、那一頁不見了會退到最後一頁' },
   { name: 'itemsPerPage', type: 'number', def: '—', desc: '每頁筆數（v-model:items-per-page）' },
   { name: 'totalItems', type: 'number', def: '0', desc: '總資料筆數' },
   { name: 'variant', type: "'full'|'compact'", def: "'full'", desc: '完整或精簡樣式' },

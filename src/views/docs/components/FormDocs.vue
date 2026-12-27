@@ -1959,7 +1959,7 @@ const maskSample = `<ChptMaskedInput v-model="sn" mask="SN-####-AAAA" uppercase 
 formatMask('0212345678', ['####-####', '(##) ####-####']).value // '(02) 1234-5678'`
 const maskProps = [
   { name: 'modelValue', type: 'string', def: "''", desc: '格式化後的值（v-model）；unmask 時為只有填入字元的值' },
-  { name: 'mask', type: 'string | string[]', def: '—', desc: '格式；陣列時依輸入長度自動選放得下最多字元的那個' },
+  { name: 'mask', type: 'string | string[]', def: '—', desc: '格式；陣列時依輸入長度自動選放得下最多字元的那個。換了格式，已經打的字照新的格式重排' },
   { name: 'tokens', type: 'Record<string, MaskTokenDef>', def: '—', desc: '自訂 / 覆寫格式字元：{ pattern, transform?, kind? }' },
   { name: 'unmask', type: 'boolean', def: 'false', desc: 'v-model 只存填入的字元（電話只存數字）' },
   { name: 'uppercase', type: 'boolean', def: 'false', desc: '英文字母轉大寫' },

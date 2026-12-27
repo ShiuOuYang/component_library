@@ -48,6 +48,7 @@
       <ApiTable of="ChptModal" title="Props（window 模式專屬）" :rows="modalWindowProps" />
       <ApiTable of="ChptModal" title="Events" :rows="modalEvents" />
       <ApiTable of="ChptModal" title="Slots" :rows="modalSlots" />
+      <ApiTable of="ChptModal" title="方法（ref）" :rows="modalMethods" />
 
       <div class="mt-6 flex gap-2 flex-wrap">
         <ChptButton size="sm" is-outline color="secondary" @click="modalOpen = true">開啟編輯對話框（表單示範）</ChptButton>
@@ -160,6 +161,7 @@
         <ApiTable of="ChptDrawer" title="Props" :rows="drawerProps" />
         <ApiTable of="ChptDrawer" title="Events" :rows="drawerEvents" />
         <ApiTable of="ChptDrawer" title="Slots" :rows="drawerSlots" />
+        <ApiTable of="ChptDrawer" title="方法（ref）" :rows="drawerMethods" />
 
         <ChptDrawer v-model="drawerOpen" title="詳細資訊" :placement="drawerPlacement" :size="380">
           <div class="space-y-4">
@@ -1022,6 +1024,15 @@ const modalSlots = [
   { name: 'title', params: '—', desc: '自訂標題（取代 title）' },
   { name: 'footer', params: '—', desc: '底部操作列（dialog 置底、window 固定）' },
 ]
+const modalMethods = [
+  { name: 'open()', type: '() => void', desc: '打開。不寫 v-model 也能用' },
+  { name: 'close()', type: '() => void', desc: '關閉（與按關閉鈕相同，會送出 close）' },
+  { name: 'minimize() / restore()', type: '() => void', desc: 'window 模式：收到口袋／還原' },
+  { name: 'maximize()', type: '() => void', desc: 'window 模式：最大化' },
+  { name: 'setPosition(x, y) / setSize(width, height)', type: '(number, number) => void', desc: 'window 模式：移到、改成指定的位置與大小（px），不會超出畫面' },
+  { name: 'center()', type: '() => void', desc: 'window 模式：移到畫面中間' },
+  { name: 'modalId', type: 'string', desc: '視窗的 id（沒有指定時自動產生）' },
+]
 
 const drawerProps = [
   { name: 'modelValue', type: 'boolean', def: 'false', desc: '開關（v-model）' },
@@ -1041,6 +1052,10 @@ const drawerEvents = [
 const drawerSlots = [
   { name: 'default', params: '—', desc: '主體內容' },
   { name: 'footer', params: '—', desc: '底部操作列' },
+]
+const drawerMethods = [
+  { name: 'open()', type: '() => void', desc: '打開。不寫 v-model 也能用' },
+  { name: 'close()', type: '() => void', desc: '關閉（與按關閉鈕相同，會送出 close）' },
 ]
 
 const popconfirmProps = [

@@ -175,7 +175,7 @@ async function play(component: Component, given: Props, models: string[], bound:
 }
 
 /** 走幾步之後畫面變了幾次；兩邊不一樣時，是第幾步、哪一行 */
-export async function twin(component: Component, props: Props = {}, { seed = 1, steps = 10 } = {}): Promise<{ changes: number; difference: string | null }> {
+export async function twin(component: Component, props: Props = {}, { seed = 1, steps = 12 } = {}): Promise<{ changes: number; difference: string | null }> {
   const models = modelsOf(component).filter((name) => !(name in props))
   const bound = await play(component, props, models, true, seed, steps)
   const free = await play(component, props, models, false, seed, steps)

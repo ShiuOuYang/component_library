@@ -126,7 +126,7 @@ const props = [
   { name: 'showMean', type: 'boolean', def: 'true', desc: '畫每組的平均線' },
   { name: 'highlightLatest', type: 'boolean', def: 'true', desc: '最新一期的點實心強調' },
   { name: 'reference', type: 'number | null', def: 'null', desc: '參考線（目標）' },
-  { name: 'selected', type: 'string | null', def: 'null', desc: '選取的組（v-model:selected）' },
+  { name: 'selected', type: 'string | null', def: 'null', desc: '選取的組（v-model:selected）；沒綁時自己記著。寫 :selected="null" 則只送事件、圖上不標' },
   { name: 'showTrend', type: 'boolean', def: 'false', desc: '每組畫直線趨勢（最小平方法），標題列寫出上升、下降最多的組' },
   { name: 'showIndex', type: 'boolean', def: 'false', desc: '組名下方寫季節指數：該組平均 ÷ 各組平均的平均 × 100；平均不是正數時不顯示' },
   { name: 'compare', type: '[string, string] | null', def: 'null', desc: '比較的兩期 [起點, 終點]（v-model:compare）；每組上方寫出變化，面板太窄時只在提示框顯示' },

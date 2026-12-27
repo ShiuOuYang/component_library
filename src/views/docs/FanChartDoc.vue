@@ -169,7 +169,7 @@ const props = [
   { name: 'forecastStart', type: 'string | null', def: 'null', desc: '從這一期起打底標成預測' },
   { name: 'reference / referenceLabel', type: 'number | null / string', def: "null / ''", desc: '參考線（目標、規格）與名稱' },
   { name: 'domain', type: '[number, number] | null', def: 'null', desc: '數值軸範圍；不給時依資料' },
-  { name: 'selected', type: 'string | null', def: 'null', desc: '選取的期（v-model:selected）' },
+  { name: 'selected', type: 'string | null', def: 'null', desc: '選取的期（v-model:selected）；沒綁時自己記著。寫 :selected="null" 則只送事件、圖上不標' },
   { name: 'showCoverage', type: 'boolean', def: 'false', desc: '列出實際值落在每一層的比例與理論值，明顯不符時標出太窄或太寬（需要 actualField）' },
   { name: 'rangeSelectable', type: 'boolean', def: 'false', desc: '可拖曳選一段期間，與其他期比較中位數與最外層帶的寬度' },
   { name: 'range', type: '[string, string] | null', def: 'null', desc: '選取的一段 [起, 迄] 期別（v-model:range）；需要 rangeSelectable' },

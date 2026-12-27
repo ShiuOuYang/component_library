@@ -34,6 +34,7 @@ describe('順序換了：選取的還是同一個', () => {
 /** 停在同一個位置、同一段數值範圍的（直方圖的一格、第幾筆），換了一批資料還是在那裡；代碼沒有換的（key、實驗因子的 A、B）也是 */
 const BY_PLACE: Record<string, RegExp> = {
   AbcXyzChart: /abc-rect/,
+  CandlestickChart: /data-candle-hit/,
   CapabilityHistogram: /ch-/,
   ContourPlot: /data-plot-area/,
   CorrelationMatrix: /./,
@@ -46,6 +47,7 @@ const BY_PLACE: Record<string, RegExp> = {
   MarimekkoChart: /SPAN|data-col-/,
   OeeChart: /line|text|rect/,
   ParallelCoordinatesChart: /data-hit/,
+  StackedAreaChart: /data-layer/,
   StackedBarChart: /SPAN/,
 }
 /** 圖例、篩選鈕是設定，換了資料還是照著篩 */

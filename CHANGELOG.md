@@ -66,6 +66,7 @@
 
 ### 新增
 
+- **`ChptDrawer` 可以用 `open()`、`close()` 打開、關閉**：跟 `ChptModal` 一樣，不用另外準備一個變數。
 - **`useOverlayTarget()` 自己寫的對話框，看板全螢幕時也看得到**：用 `<Teleport>` 寫的浮層，`to` 不要寫死 `body`，改用它的值。平常就是 `body`；有元素全螢幕時放進那個元素裡，離開時搬回來，焦點、打到一半的字、捲到哪裡都留著。
   組件庫的元件都已經有了，見下方「修正」。用法與示範見〈主題與工具元件〉的「全螢幕」。
 - **`v-stay-in-view` 浮出的選單不會被切掉**：自己寫了跟著按鈕浮出來的選單、篩選、說明卡，會放在表格、對話框、有圓角的卡片裡時加上。
@@ -1258,6 +1259,21 @@
 
 ### 變更
 
+- **元件不寫 `v-model` 也能用**：自己記著目前的值，只想知道改了什麼的接 `@change` 就好。以前這些元件點了只送出事件，畫面停在原本的值（有些當下動了，下一次重畫又跳回去）。寫了 `v-model` 的照舊
+  - 輸入與選取：`ChptSwitch`、`ChptCheckbox`、`ChptRadio`、`ChptCheckCard`、`ChptSegmented`、`ChptSelect`、`ChptSlider`、`ChptRate`、`ChptDatePicker`、`ChptCalendar`、`ChptTimePicker`、`ChptTimeRangePicker`、`ChptColorPicker`、`ChptCascader`、`ChptTree`、`ChptTreeSelect`、`ChptTransfer`、`ChptEditableText`、`ChptReasonPicker`、`ChptQueryBuilder`。
+  - 清單與版面：`ChptFilter`、`ChptFilterBar`、`ChptMasterDetail`、`ChptCommentThread`、`ChptSavedViews` 的檢視清單；`ChptPagination`（資料變少、那一頁不見了會退到最後一頁）；`ChptMenu`（沒有 router、項目都沒寫 `to` 時，標出最後點的那一項）。
+  - 浮層：`ChptModal` 的 `open()`、`ChptCommandPalette` 的快捷鍵、`ChptKioskMode` 的 `enter()`，以前沒綁就打不開。
+  - 現場作業：`ChptWeighStation`、`ChptCountingScale`、`ChptSerialCollector`、`ChptStockCount`、`ChptLotSplit`、`ChptHelpRequest`、`ChptLabelSheet`、`ChptPhotoCapture`、`ChptCameraScanner`、`ChptWasteLog` 的產出單位；`ChptExtinguisherCheck`、`ChptSpillResponse` 的紀錄。
+- **圖表點了就標出來，不用綁 `v-model:selected`**：以前這些圖沒綁時，點了只送出事件、圖上沒有變化。只想做自己的事（開明細、換頁）、不想標出來的，寫 `:selected="null"`（`SlopeChart` 是 `:selected="[]"`）
+  - 選取：`CandlestickChart`、`CyclePlotChart`、`DendrogramChart`、`DotPlotChart`、`FanChart`、`ForestPlotChart`、`PunchCardChart`、`SlopeChart`、`StackedAreaChart`、`StackedBarChart`、`SurvivalChart`、`TernaryChart`、`VariwideChart`。`ForestPlotChart`、`SurvivalChart` 的 `showComparison` 也不用再綁。
+  - 點圖例隱藏：`DotPlotChart`、`StackedBarChart`、`TernaryChart`。加上的改善點：`ReliabilityGrowthChart`。
+- **可以先問過再改**：拆成 `:model-value` 和 `@update:model-value`，你把值改掉之前，畫面停在原本的；按了取消、存檔失敗時什麼都不用做，再按一次會再問一次。以前單選、原生的下拉、單位的選單，瀏覽器先切過去就停在那裡，再選同一個也不會送事件
+  - `ChptSwitch`、`ChptCheckbox`、`ChptCheckCard`、`ChptRadio`、`ChptSegmented`、`ChptSelect`、`ChptSlider`、`ChptRate`、`ChptDatePicker`、`ChptTimePicker`、`ChptColorPicker`、`ChptCascader`、`ChptTreeSelect`、`ChptTransfer`、`ChptPagination`、`ChptModal`、`ChptDrawer`。
+  - 打字的：時間、色碼、`ChptNumberRange`、`ChptUnitInput`、`ChptDurationInput` 打了不收的值，離開後改回原本的。
+  - 自己頁面用 `v-value.lazy` 加 `@change` 的輸入框也一樣。要等伺服器回應、又想馬上看到新的值，就先改過去，失敗了再改回來。
+  - 寫法見最佳實踐的〈v-model 可以不寫，也可以先問過再改〉，可以按的示範在 `ChptSwitch`。
+- **`ChptSelect` 是原生下拉時也送 `change`**：以前只有多選、搜尋那些自訂的清單才送。
+- **`ChptOrgChart` 綁了 `v-model:selected`，點一下不會把圖移走**：以前點到的那一格會被移到正中央，手指底下換成別的。外面改了選取才會移過去。
 - **`ChptFilter` 的多選下拉（`type="dropdown"`）可以用鍵盤操作**，不用另外設定：↓ 打開並移到第一項，↑ ↓ 換項、空白鍵勾選，Esc 收起、焦點回到按鈕；焦點移到別的欄位時自己收起來。清單最高由 128px 改成 256px，「全部」固定在上面；沒有選項時會寫出來。
 - **`ChptExcelEditor` 的函式清單，螢幕報讀念得出來**：在公式列打到一半跳出的清單，↑ ↓ 選到哪一個就念哪一個。以前只看得到。
 - **圖表用鍵盤也能縮放**，不用另外設定：＋ － 以目前這一點為中心縮放、0 看全部；放大後方向鍵走到看得到的範圍外時，畫面跟著移。那張圖本來就能縮放時才有。
@@ -1795,6 +1811,16 @@
 
 ### 修正
 
+- **`ChptSplitter` 的 `resize-end` 送出調整後的大小**：綁了 `v-model` 時，用鍵盤調整或收合，以前送的是調整前的，存下來的大小會差一步。
+- **圖表的兩個比較選單可以只清掉一邊**（`StackedBarChart`、`DotPlotChart`、`CyclePlotChart` 綁了 `v-model:compare` 時）：以前清掉一邊，另一邊也跟著不見。
+- **`SlopeChart` 選取的項目換了資料已經不在、或被圖例收起來時，其他的不會是淡的**：以前整張圖都變淡（已經不在資料裡的，下面還寫著「已選 1 項」）。
+- **`DendrogramChart` 移動切線時，螢幕報讀念的是新的群數**：綁了 `v-model:cut-height` 時，以前念的是移動前的。
+- **`ChptMaskedInput` 換了格式（切換國碼、料號種類），已經打的字照新的格式排好**：以前要再打一個字才會換。
+- **`ChptSearchInput` 按 Enter，送出的是框裡看到的字**：外面晚一點才收下時，以前送的是前一次的。
+- **`ChptTimeScrubber` 沒綁 `v-model:range` 時，拖出來的範圍看得到**：以前只有兩端的把手會動，沒有範圍的顏色與起訖時間。
+- **`ChptRefreshControl`、`usePolling()` 的更新函式一呼叫就丟出錯誤時，照樣顯示、寫出錯誤**：以前整個元件畫不出來。
+- **`ChptImageCropper` 綁了 `v-model:aspect` 時，換比例只送一次事件**：以前 `update:modelValue`、`change` 各送兩次。
+- **`ChptCartonPack` 沒寫 `v-model` 時，「共幾箱」會跟著加**：以前一直是 0。
 - **看板、圖表全螢幕時，對話框、訊息、提示看得到了**，不用另外設定：瀏覽器只畫全螢幕的那個元素，外面的整個停用。以前這時候打開對話框，畫面上什麼都沒有、也按不到，頁面卻在等它回答，看起來像當掉。現在放進全螢幕的元素裡，離開時搬回來。
   - `ChptModal`（視窗模式與 `ChptModalDock`）、`ChptDrawer`、`ChptConfirmHost`、`ChptAuthorize`、`ChptCommandPalette`、`ChptContextMenu`、`ChptImageViewer`、`ChptTour`、`ChptIdleTimeout`、`ChptToast`、`ChptNotificationHost`、`ChptTooltip`、`ChptDataTooltip`、
     `ChptChartFrame` 的放大檢視、`ChptAppShell` 的側邊選單、`ChptDropOverlay`、`ChptSortableList` 拖曳中的項目。
@@ -2138,6 +2164,9 @@
 
 ### 文件與工具
 
+- 最佳實踐新增〈v-model 可以不寫，也可以先問過再改〉；`ChptSwitch` 加了先問過再切換的示範；`ChptModal`、`ChptDrawer` 補上方法表。
+- `tests/ui/ownValue.spec.ts`、`tests/charts/ownValue.spec.ts`：每個元件、圖表寫與不寫 `v-model` 各掛一次，按一樣的按鈕、打一樣的字，每一步的畫面都要一樣。新元件要在 `tests/ui/ownValueSamples.ts` 加一筆參數。
+- `tests/shared/controlledRules.spec.ts`：原生的勾選框、單選、下拉、滑桿綁 `:checked`、`:value` 時要有 `v-controlled`。`tests/shared/realEvent.ts`：真的瀏覽器每呼叫完一個監聽就先處理 Promise，jsdom 不會；要看先後順序的測試用它送事件。
 - 〈主題與工具元件〉的「全螢幕」補上對話框與訊息，示範看板加了「呼叫支援」；最佳實踐的浮層與 `docs/DESIGN_SYSTEM.md` 的「浮出的面板」補上寫法。
 - `tests/shared/floatingRules.spec.ts` 多檢查一項：所有元件與範例的 `<Teleport>` 都用 `useOverlayTarget()` 決定放在哪裡。`tests/ui/topLayer.spec.ts` 把每一種浮層在全螢幕裡打開、打開之後再全螢幕各試一遍。
 - `tests/design/borderColor.spec.ts` 檢查所有元件與範例：有框線的都寫了顏色。只寫 `border` 的，深色模式會變成亮白的線。

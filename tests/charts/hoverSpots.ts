@@ -6,11 +6,16 @@ import { CHART_SAMPLES } from './samples'
 /** 跨圖表的測試共用：圖上可以指的地方、像瀏覽器一樣移動滑鼠、抄下畫面 */
 
 const classOf = (e: Element): string => e.getAttribute('class') ?? ''
+/** 改過的 background，jsdom 會把拆開的每一項也印出來；剛建立的只印一項 */
+function styleOf(value: string): string {
+  const parts = value.split(/; ?/)
+  return (parts.some((p) => p.startsWith('background:')) ? parts.filter((p) => !p.startsWith('background-')) : parts).sort().join('; ')
+}
 /** 屬性與樣式的先後順序、空的 style 跟更新過幾次有關，不影響畫面：都排序過，空的不寫。不看 el.style：jsdom 解析樣式很慢 */
 function attrsOf(e: Element): string {
   const out: string[] = []
   for (const { name, value } of e.attributes) {
-    if (!name.startsWith('aria-value') && !(name === 'style' && !value)) out.push(` ${name}="${name === 'style' ? value.split(/; ?/).sort().join('; ') : value.replace(/[<>"]/g, '·')}"`)
+    if (!name.startsWith('aria-value') && !(name === 'style' && !value)) out.push(` ${name}="${name === 'style' ? styleOf(value) : value.replace(/[<>"]/g, '·')}"`)
   }
   return out.sort().join('')
 }

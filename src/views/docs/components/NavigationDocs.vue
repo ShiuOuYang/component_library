@@ -46,7 +46,7 @@
       <p class="text-sm text-content-secondary mt-4">
         <strong>注意：</strong>照 WAI-ARIA 的 disclosure navigation，<strong>不是</strong> role="menu" —— 網站導覽用清單 + 連結，
         螢幕閱讀器才會用平常的方式瀏覽、每個連結都能 Tab 到。有 <code>to</code> / <code>href</code> 的項目是真正的 &lt;a&gt;（可中鍵開新分頁），
-        作用中的頁面帶 aria-current="page"；沒有 v-model 時依目前路由自動比對。
+        作用中的頁面帶 aria-current="page"。
       </p>
     </section>
 
@@ -297,7 +297,7 @@ const items = [
 ]`
 const menuProps = [
   { name: 'items', type: 'MenuItem[]', def: '—', desc: '選單項目（見下表）' },
-  { name: 'modelValue', type: 'Key | null', def: '—', desc: '作用中的項目（v-model）；不綁時依路由比對 item.to（取最長前綴）' },
+  { name: 'modelValue', type: 'Key | null', def: '—', desc: '作用中的項目（v-model）；不綁時依路由比對 item.to（取最長前綴），沒有 router 或項目都沒寫 to 時是最後點的那一項' },
   { name: 'openKeys', type: 'Key[]', def: '—', desc: '內嵌模式展開中的子選單（v-model:openKeys）' },
   { name: 'mode', type: "'vertical' | 'horizontal'", def: "'vertical'", desc: '側欄或頂部列' },
   { name: 'collapsed', type: 'boolean', def: 'false', desc: '側欄收合成只剩圖示（子選單改為浮出）' },

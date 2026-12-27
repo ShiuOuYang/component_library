@@ -336,7 +336,7 @@
         <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
           <li>組件庫的元件都已經處理好了，這是給你自己寫的輸入框用的</li>
           <li><code>v-value</code> 取代 <code>:value</code>：選好字才觸發一次 <code>@input</code>。內容改寫成別的樣子（轉大寫、加千分位）時，游標留在原來的地方</li>
-          <li><code>v-value.lazy</code> 搭配 <code>@change</code>：離開或按 Enter 才收的欄位。打到一半頁面更新，打的字還在；綁的內容換了就跟著換</li>
+          <li><code>v-value.lazy</code> 搭配 <code>@change</code>：離開或按 Enter 才收的欄位。打到一半頁面更新，打的字還在；綁的內容換了就跟著換；送出後你沒有改綁的內容（檢查沒過、按了取消），就回到原本的</li>
           <li><code>v-live</code> 加在 <code>v-model</code> 的輸入框上：Android 的英文鍵盤打完一個字才更新，加了之後邊打邊更新</li>
           <li>按 Enter、Esc、方向鍵要做事的，先用 <code>isImeKey(event)</code> 跳過輸入法在用的按鍵。不要用 <code>@keyup.enter</code>：放開按鍵時已經選好字，分不出來</li>
           <li>按方向鍵、字母、數字、＋－ 要做事的，先用 <code>isShortcut(event)</code> 跳過瀏覽器的快捷鍵。只看 <code>event.key</code> 的話，全選（Ctrl + A）會被當成 a，上一頁（Alt + ←）會被當成 ←</li>
@@ -1204,7 +1204,7 @@ function onKeydown(event) {
 </template>`
 const typingApi = [
   { name: 'v-value="值"', type: 'string | number | null', def: '—', desc: '取代 :value。可用在 input（文字、數字、日期…）與 textarea；勾選框、單選、滑桿照常用 :checked、:value' },
-  { name: 'v-value.lazy="值"', type: 'string | number | null', def: '—', desc: '離開或按 Enter 才收的欄位（@change）。有焦點、打到一半時，頁面更新不改回去' },
+  { name: 'v-value.lazy="值"', type: 'string | number | null', def: '—', desc: '離開或按 Enter 才收的欄位（@change）。有焦點、打到一半時，頁面更新不改回去；@change 之後綁的內容沒變，就回到原本的' },
   { name: 'v-live', type: '—', def: '—', desc: '加在 v-model 的文字輸入框上，不用給值。v-model.lazy、數字、密碼不需要' },
   { name: 'isImeKey(event)', type: '(event: KeyboardEvent) => boolean', def: '—', desc: '這一下按鍵是輸入法在用的（選字、確認、取消），不要當成送出或關閉。Safari 確認選字的 Enter 也認得' },
   { name: 'isInnerKey(event)', type: '(event: KeyboardEvent) => boolean', def: '—', desc: '按鍵掛在清單、卡片的外層時用：這一下是裡面的輸入框、按鈕要用的，外層不要拿去移動或選取。按鈕只算 Enter 和空白鍵' },

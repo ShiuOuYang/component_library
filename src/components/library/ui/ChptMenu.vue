@@ -46,14 +46,15 @@ import { useOwnValue } from '../shared/useOwnValue'
  *   - 浮出子選單（水平 / 收合模式）：Escape 關閉並把焦點還給按鈕；焦點離開或點外面也會關
  *   - 收合模式的文字仍保留給螢幕閱讀器（sr-only），滑鼠停留時以 title 顯示
  *
- * 作用中的項目：有 v-model 時用它；沒有時依目前路由自動比對 item.to（取最長的前綴）。
+ * 作用中的項目：有 v-model 時用它；沒有時依目前路由自動比對 item.to（取最長的前綴），
+ * 沒有 router 或項目都沒寫 to 時記著最後點的那一項。
  */
 
 export type { MenuItem } from './chptMenuContext'
 
 interface ChptMenuProps {
   items: MenuItem[]
-  /** v-model：作用中的項目 key（不綁時依路由自動判斷） */
+  /** v-model：作用中的項目 key（不綁時依路由判斷，沒有路由可比對時記著點過的） */
   modelValue?: MenuKey | null
   /** v-model:openKeys：內嵌模式展開中的子選單 */
   openKeys?: MenuKey[]

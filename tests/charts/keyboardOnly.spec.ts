@@ -369,22 +369,21 @@ describe('StackedAreaChart：↑↓ 換系列', () => {
     expect(await press('Escape')).toBe(false)
   })
 
-  it('離開圖就放開；綁了 v-model:selected 的照舊留著', async () => {
-    await open('StackedAreaChart')
-    await tabTo(plot())
-    await press('ArrowUp')
-    expect(faded()).toBeGreaterThan(0)
-    ;(focused() as HTMLElement).blur()
-    await nextTick()
-    expect(faded()).toBe(0)
-    w.unmount()
-    await open('StackedAreaChart', { selected: null })
-    await tabTo(plot())
-    await press('ArrowUp')
-    expect(w.props('selected')).not.toBeNull()
-    ;(focused() as HTMLElement).blur()
-    await nextTick()
-    expect(faded()).toBeGreaterThan(0)
+  it('↑↓ 選到的，離開圖還在；:selected 固定不選的，離開就放開', async () => {
+    const leave = async (extra: Record<string, unknown>) => {
+      await open('StackedAreaChart', extra)
+      await tabTo(plot())
+      await press('ArrowUp')
+      expect(faded()).toBeGreaterThan(0)
+      ;(focused() as HTMLElement).blur()
+      await nextTick()
+      const left = faded()
+      w.unmount()
+      return left
+    }
+    expect(await leave({})).toBeGreaterThan(0)
+    expect(await leave({ selected: null })).toBeGreaterThan(0)
+    expect(await leave({ selected: null, 'onUpdate:selected': () => {} })).toBe(0)
   })
 })
 
