@@ -219,6 +219,18 @@ describe('ChptTimeScrubber', () => {
     await btn('暫停').trigger('click')
   })
 
+  it('沒綁 v-model:range：拖出來的範圍一樣看得到，看全部可以取消', async () => {
+    const free = mount(ChptTimeScrubber, { props: { start: START, end: END }, attachTo: document.body })
+    mounted.push(free)
+    const handle = free.findAll('[role="slider"]').find((s) => s.attributes('aria-label') === '範圍開始')!
+    expect(free.text()).not.toContain('範圍 ')
+    for (let i = 0; i < 3; i++) await handle.trigger('keydown', { key: 'ArrowRight', shiftKey: true })
+    expect(free.text()).toContain('範圍 08:30:00 – 09:40:00')
+    await free.findAll('button').find((b) => b.text() === '看全部')!.trigger('click')
+    expect(free.text()).not.toContain('範圍 ')
+    expect(free.emitted('update:range')!.at(-1)).toEqual([null])
+  })
+
   it('範圍：拖兩端把手、播放頭拉回範圍內、拉回全部時為 null；看全部按鈕；鍵盤移動把手', async () => {
     const { w, range, minutes, emitted } = mountIt({ modelValue: START + 10 * MIN })
     const handles = () => w.findAll('[role="slider"]').filter((s) => s.attributes('aria-label')?.startsWith('範圍'))

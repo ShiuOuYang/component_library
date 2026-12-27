@@ -220,6 +220,35 @@ describe('ChptPagination', () => {
     })
   })
 
+  describe('沒綁 v-model', () => {
+    it.each(['full', 'compact'])('%s：換頁、改每頁筆數都自己記著', async (variant) => {
+      const w = mount(ChptPagination, { props: { variant, totalItems: 95 } })
+      const button = (name: string) => w.findAll('button').find((b) => b.attributes('aria-label') === name || b.text() === name)!
+      const page = () => (variant === 'full' ? w.find('[aria-current="page"]').text() : w.find<HTMLInputElement>('input[aria-label="目前頁碼"]').element.value)
+      await button(variant === 'full' ? '3' : '下一頁').trigger('click')
+      expect(page()).toBe(variant === 'full' ? '3' : '2')
+      const size = w.find<HTMLInputElement>('[aria-label="每頁筆數"]')
+      await size.setValue('50')
+      // 每頁筆數改了：回到第一頁
+      expect([size.element.value, page()]).toEqual(['50', '1'])
+      expect(w.emitted('update:itemsPerPage')).toEqual([[50]])
+    })
+
+    it('筆數變少，正在看的那一頁沒了：退到最後一頁；有綁的由外面決定', async () => {
+      const free = mount(ChptPagination, { props: { variant: 'compact', totalItems: 100, itemsPerPage: 20 } })
+      const bound = mountPagination({ currentPage: 5 })
+      const page = (w: ReturnType<typeof mountPagination>) => (w.find('input[aria-label="目前頁碼"]').element as HTMLInputElement).value
+      await free.find('button[aria-label="最後一頁"]').trigger('click')
+      expect(page(free)).toBe('5')
+      for (const w of [free, bound]) await w.setProps({ totalItems: 45 })
+      expect([page(free), free.emitted('update:currentPage')!.at(-1)]).toEqual(['3', [3]])
+      expect([page(bound), bound.emitted('update:currentPage')]).toEqual(['5', undefined])
+      // 沒有資料時停在原來的，資料回來再看
+      await free.setProps({ totalItems: 0 })
+      expect(free.emitted('update:currentPage')).toHaveLength(2)
+    })
+  })
+
   describe('無障礙名稱', () => {
     it('full 模式的每頁筆數下拉有名稱（axe select-name）', () => {
       const wrapper = mount(ChptPagination, { props: { variant: 'full', totalItems: 95, itemsPerPage: 20 } })

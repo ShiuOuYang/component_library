@@ -167,6 +167,17 @@ describe('ChptSplitter', () => {
     expect(w.props('modelValue')).toBe(55)
   })
 
+  it('resize-end 送出改完的大小（鍵盤、收合都是）；沒綁 v-model 也一樣', async () => {
+    const free = mount(ChptSplitter, { props: { ariaLabel: '清單與明細' }, attachTo: document.body })
+    for (const w of [mountSplitter({ modelValue: 50 }), free]) {
+      for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'ArrowLeft', 'End', 'Enter', 'Enter']) await sep(w).trigger('keydown', { key })
+      // 已經到底了再按，照樣送目前的大小
+      expect(w.emitted('resize-end')?.map(([size]) => size)).toEqual([52, 50, 10, 10, 90, 10, 90])
+      expect(sep(w).attributes('aria-valuenow')).toBe('90')
+    }
+    free.unmount()
+  })
+
   it('拖曳依滑鼠位置換算百分比，夾在 min / max 內', async () => {
     const w = mountSplitter()
     ;(w.element as HTMLElement).getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 400, right: 1000, bottom: 400, x: 0, y: 0, toJSON() {} }) as DOMRect

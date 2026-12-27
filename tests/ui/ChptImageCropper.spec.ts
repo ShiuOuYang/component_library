@@ -222,6 +222,15 @@ describe('ChptImageCropper', () => {
     expect((emitted.change.at(-1) as { rotation: number }).rotation).toBe(0)
   })
 
+  it('綁了 v-model:aspect：在工具列選比例，結果只送一次', async () => {
+    const { btn, emitted } = await mountIt({ aspectOptions: [{ label: '自由', value: null }, { label: '1:1', value: 1 }] })
+    const count = () => [emitted.rect.length, emitted.change.length, emitted.aspect?.length ?? 0]
+    const [rects, changes] = count()
+    await btn('1:1').trigger('click')
+    await nextTick()
+    expect(count()).toEqual([rects + 1, changes + 1, 1])
+  })
+
   it('外部改 aspect；鍵盤移動與縮放', async () => {
     const { rect, aspect, box } = await mountIt()
     aspect.value = 2

@@ -6,7 +6,7 @@
         {{ t.packed }} <strong class="text-lg tabular-nums text-content-primary">{{ packed }}</strong><template v-if="total"> / {{ total }}</template>
         {{ unitLabel }}
       </span>
-      <span class="text-sm text-content-secondary" data-carton-count>{{ t.cartonCount(modelValue.length, closedCount) }}</span>
+      <span class="text-sm text-content-secondary" data-carton-count>{{ t.cartonCount(list.length, closedCount) }}</span>
     </div>
     <div v-if="total" class="h-1.5 overflow-hidden rounded-full bg-surface-tertiary" aria-hidden="true">
       <div class="h-full rounded-full bg-primary transition-[width]" :style="{ width: `${Math.min(100, (packed / total) * 100)}%` }" />

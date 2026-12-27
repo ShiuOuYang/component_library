@@ -53,6 +53,13 @@ describe('ChptSearchInput', () => {
     expect(searches(w)).toEqual(['SMT', ''])
   })
 
+  it('Enter 送的是框裡看到的字：外面晚一點才收下，或只給一開始的值', async () => {
+    const w = mountIt({ 'onUpdate:modelValue': () => {} })
+    await type(w, 'SMT')
+    await input(w).trigger('keydown', { key: 'Enter' })
+    expect(searches(w)).toEqual(['SMT'])
+  })
+
   it('Enter 立刻送出（取消等待中的），同一個值再按 Enter 也會再送', async () => {
     vi.useFakeTimers()
     const w = mountIt()
