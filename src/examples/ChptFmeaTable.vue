@@ -114,6 +114,7 @@
               <select
                 v-if="props.editable"
                 :value="clampRating(r['severity'])"
+                v-controlled
                 :aria-label="ratingLabel(r, 'severity')"
                 :title="highSev(r) ? t.fmea.highSeverity : undefined"
                 class="h-7 w-12 rounded border border-stroke-default bg-surface-primary px-1 text-center text-sm tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
@@ -133,6 +134,7 @@
               <select
                 v-if="props.editable"
                 :value="clampRating(r['occurrence'])"
+                v-controlled
                 :aria-label="ratingLabel(r, 'occurrence')"
                 :title="false ? t.fmea.highSeverity : undefined"
                 class="h-7 w-12 rounded border border-stroke-default bg-surface-primary px-1 text-center text-sm tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
@@ -151,6 +153,7 @@
               <select
                 v-if="props.editable"
                 :value="clampRating(r['detection'])"
+                v-controlled
                 :aria-label="ratingLabel(r, 'detection')"
                 :title="false ? t.fmea.highSeverity : undefined"
                 class="h-7 w-12 rounded border border-stroke-default bg-surface-primary px-1 text-center text-sm tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
@@ -208,6 +211,7 @@
                   {{ t.fmea.specialLabel }}
                   <select
                     :value="r.special ?? ''"
+                    v-controlled
                     class="h-control-sm rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
                     @change="patch(r.id, { special: (($event.target as HTMLSelectElement).value || null) as FmeaRow['special'] })"
                   >
@@ -225,7 +229,7 @@
                 <li v-for="a in r.actions ?? []" :key="a.id" class="flex flex-wrap items-center gap-2 rounded-md border border-stroke-light bg-surface-primary px-2 py-1.5" :data-action="a.id">
                   <template v-if="props.editable">
                     <label class="touch-target inline-flex items-center gap-1 text-xs text-content-secondary">
-                      <input type="checkbox" :checked="!!a.done" class="rounded border-stroke-default" @change="patchAction(r, a.id, { done: ($event.target as HTMLInputElement).checked })" />
+                      <input type="checkbox" :checked="!!a.done" v-controlled class="rounded border-stroke-default" @change="patchAction(r, a.id, { done: ($event.target as HTMLInputElement).checked })" />
                       {{ t.fmea.done }}
                     </label>
                     <input
@@ -279,6 +283,7 @@
                   <select
                     v-if="props.editable"
                     :value="clampRating(r.revised[f])"
+                    v-controlled
                     :aria-label="t.fmea.labeled(t.fmea.revisedTitle, t.fmea.ratingNames[f])"
                     :title="false ? t.fmea.highSeverity : undefined"
                     class="h-7 w-12 rounded border border-stroke-default bg-surface-primary px-1 text-center text-sm tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
@@ -352,6 +357,7 @@ import {
 } from '@/components/library/shared/fmea'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
+import { vControlled } from '@/components/library/shared/controlled'
 
 export interface ChptFmeaTableProps {
   /** FMEA 項目（v-model） */

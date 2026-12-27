@@ -170,6 +170,21 @@ describe('ChptOrgChart', () => {
     expect(pre.n('a2').attributes('tabindex')).toBe('0')
   })
 
+  it('點節點時圖不移動；外面改成別人才移到看得到的地方', async () => {
+    const { n, selected, transform } = mountIt({ defaultExpandDepth: 1 })
+    await nextTick()
+    const before = transform()
+    await n('a').trigger('click')
+    await nextTick()
+    await nextTick()
+    expect(selected.value).toBe('a')
+    expect(transform()).toEqual(before)
+    selected.value = 'b11'
+    await nextTick()
+    await nextTick()
+    expect(transform()).not.toEqual(before)
+  })
+
   it('鍵盤（由上往下）：↑ 上層、↓ 下層（未展開先展開）、←→ 兄弟、Home / End、Enter 選取、空白鍵展開收合、* 展開兄弟', async () => {
     const { w, n, selected, vm } = mountIt({ defaultExpandDepth: 1 })
     const active = () => document.activeElement?.getAttribute('data-node')

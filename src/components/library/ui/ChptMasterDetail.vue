@@ -26,17 +26,17 @@
           v-for="(item, i) in props.items"
           :key="keyAt(i)"
           role="option"
-          :aria-selected="keyAt(i) === props.modelValue"
+          :aria-selected="keyAt(i) === model"
           :tabindex="i === focusIndex ? 0 : -1"
           class="relative cursor-pointer border-b border-stroke-light px-4 py-3 text-sm outline-none hover:bg-surface-secondary focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
-          :class="keyAt(i) === props.modelValue ? 'bg-accent-subtle text-accent-on-subtle hover:bg-accent-subtle-hover' : 'text-content-primary'"
+          :class="keyAt(i) === model ? 'bg-accent-subtle text-accent-on-subtle hover:bg-accent-subtle-hover' : 'text-content-primary'"
           :data-key="keyAt(i)"
           data-master-detail-item
           @click="choose(i)"
           @focus="focusIndex = i"
         >
-          <span v-if="keyAt(i) === props.modelValue" class="absolute inset-y-0 left-0 w-1 bg-accent-solid" aria-hidden="true" />
-          <slot name="item" :item="item" :index="i" :selected="keyAt(i) === props.modelValue">{{ String(item) }}</slot>
+          <span v-if="keyAt(i) === model" class="absolute inset-y-0 left-0 w-1 bg-accent-solid" aria-hidden="true" />
+          <slot name="item" :item="item" :index="i" :selected="keyAt(i) === model">{{ String(item) }}</slot>
         </li>
       </ul>
       <div v-else class="flex flex-1 items-center justify-center p-6 text-center text-sm text-content-secondary" data-master-detail-list-empty>
@@ -95,6 +95,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isImeKey, isInnerKey, isShortcut } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 
 defineOptions({ name: 'ChptMasterDetail' })
 
@@ -144,6 +145,8 @@ const emit = defineEmits<{
   /** 兩頁模式按「返回清單」 */
   (e: 'back'): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<ItemKey | null>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.masterDetail)
@@ -156,7 +159,7 @@ function keyOf(item: T): ItemKey {
 }
 const keys = computed(() => props.items.map(keyOf))
 const keyAt = (i: number): ItemKey => keys.value[i]
-const selectedIndex = computed(() => (props.modelValue === null || props.modelValue === undefined ? -1 : keys.value.indexOf(props.modelValue)))
+const selectedIndex = computed(() => (model.value === null || model.value === undefined ? -1 : keys.value.indexOf(model.value)))
 const selectedItem = computed<T | undefined>(() => (selectedIndex.value >= 0 ? props.items[selectedIndex.value] : undefined))
 
 // ---- 版面：依容器寬度 ----
@@ -224,7 +227,7 @@ function select(i: number, fromUser = true): void {
   const item = props.items[i]
   if (item === undefined) return
   focusIndex.value = i
-  if (keyAt(i) !== props.modelValue) emit('update:modelValue', keyAt(i))
+  if (keyAt(i) !== model.value) model.value = keyAt(i)
   if (fromUser) emit('select', item)
 }
 

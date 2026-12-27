@@ -88,6 +88,7 @@
                 <input
                   type="checkbox"
                   :checked="compareIds.includes(e.id)"
+                  v-controlled
                   v-disabled="!compareIds.includes(e.id) && compareIds.length >= 2"
                   :aria-label="t.auditTrail.compareLabel(`${dateOf(e.at)} ${timeOf(e.at)}`, e.user)"
                   @change="toggleCompare(e.id)"
@@ -152,6 +153,7 @@ import {
 } from '../shared/auditTrail'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vUncoverFocus } from '../shared/uncoverFocus'
+import { vControlled } from '../shared/controlled'
 
 export interface ChptAuditTrailProps {
   /** 紀錄（順序不拘，元件依時間由新到舊排列） */

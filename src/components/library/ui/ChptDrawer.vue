@@ -6,7 +6,7 @@
          離場時外層的 v-if 直接拿掉整塊，面板的滑出動畫根本沒機會跑。
     -->
     <!-- 滑出動畫期間不擋住背後的點擊 -->
-    <div v-if="rendered" v-top-layer v-tap-guard v-above-keyboard class="fixed inset-0 z-50" :class="modelValue ? '' : 'pointer-events-none'">
+    <div v-if="rendered" v-top-layer v-tap-guard v-above-keyboard class="fixed inset-0 z-50" :class="isOpen ? '' : 'pointer-events-none'">
       <!-- 遮罩 -->
       <Transition
         appear
@@ -16,7 +16,7 @@
         leave-to-class="opacity-0"
       >
         <div
-          v-if="modelValue"
+          v-if="isOpen"
           class="fixed inset-0"
           aria-hidden="true"
           :style="{ backgroundColor: `rgba(0,0,0,${props.backdropOpacity})` }"
@@ -34,7 +34,7 @@
         @after-leave="rendered = false"
       >
         <div
-          v-if="modelValue"
+          v-if="isOpen"
           ref="panel"
             role="dialog"
             aria-modal="true"
@@ -83,6 +83,7 @@ import { useLocale } from '../shared/config'
 import { vAboveKeyboard } from '../shared/visibleArea'
 import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptDrawer（CHPT 主題） - 抽屜 / 側滑面板
@@ -139,6 +140,8 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
   (e: 'close'): void
 }>()
+/** 開著嗎；沒綁 v-model 時自己記著（用 ref 的 open()／close() 開關） */
+const isOpen = useOwnValue<boolean>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 /** 面板定位 class */
 const panelClasses = computed(() => {
@@ -173,16 +176,16 @@ const offscreenClass = computed(() => {
 })
 
 /** 外層是否還在 DOM：開啟時立刻放上，關閉時等面板滑出動畫結束才拿掉 */
-const rendered = ref(props.modelValue)
+const rendered = ref(isOpen.value)
 watch(
-  () => props.modelValue,
+  () => isOpen.value,
   (open) => {
     if (open) rendered.value = true
   }
 )
 
 function handleClose(): void {
-  emit('update:modelValue', false)
+  isOpen.value = false
   emit('close')
 }
 
@@ -197,9 +200,18 @@ const teleportTo = useOverlayTarget()
 const panelRef = useTemplateRef<HTMLElement>('panel')
 
 // 放在 handleClose 之後：useOverlay 的 watch 是 immediate 的，提前呼叫會撞上 TDZ
-useOverlay(() => props.modelValue, panelRef, {
+useOverlay(() => isOpen.value, panelRef, {
   onEscape: () => handleClose(),
   closeOnEscape: () => props.closable && props.closeOnEscape,
+})
+
+defineExpose({
+  /** 打開 */
+  open: () => {
+    isOpen.value = true
+  },
+  /** 關閉（與按關閉鈕相同，會送出 close） */
+  close: handleClose,
 })
 </script>
 

@@ -32,6 +32,7 @@
           :max="props.max"
           :step="props.step"
           :value="pair[0]"
+          v-controlled
           v-disabled="props.disabled"
           :aria-label="thumbLabel(t.rangeStart)"
           :aria-valuetext="format(pair[0])"
@@ -48,6 +49,7 @@
           :max="props.max"
           :step="props.step"
           :value="pair[1]"
+          v-controlled
           v-disabled="props.disabled"
           :aria-label="thumbLabel(t.rangeEnd)"
           :aria-valuetext="format(pair[1])"
@@ -78,6 +80,7 @@
         :max="props.max"
         :step="props.step"
         :value="clamped"
+        v-controlled
         v-disabled="props.disabled"
         :aria-valuetext="displayValue"
         :style="{ '--fill': fillPercent + '%' }"
@@ -105,6 +108,8 @@ import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { isTouch } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
+import { vControlled } from '../shared/controlled'
 
 /**
  * ChptSlider（CHPT 主題） - 滑桿
@@ -176,6 +181,8 @@ const emit = defineEmits<{
   /** 放開（或鍵盤操作完成）時觸發一次 */
   (e: 'change', value: SliderValue): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<SliderValue>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 const id = useId()
 const labelId = `${id}-label`
@@ -184,7 +191,7 @@ const t = computed(() => i18n.value.slider)
 useKeepFocus()
 
 const clamp = (v: number) => Math.min(props.max, Math.max(props.min, v))
-const clamped = computed(() => clamp(Array.isArray(props.modelValue) ? props.modelValue[0] : props.modelValue))
+const clamped = computed(() => clamp(Array.isArray(model.value) ? model.value[0] : model.value))
 
 function percentOf(v: number): number {
   const span = props.max - props.min
@@ -210,7 +217,7 @@ const hasMarks = computed(() => normalizedMarks.value.length > 0)
 
 /** 目前的 [下限, 上限]：限制在範圍內並排好順序；傳單一數字時視為從最小值開始 */
 const pair = computed<[number, number]>(() => {
-  const v = props.modelValue
+  const v = model.value
   const [a, b] = Array.isArray(v) ? v : [props.min, v]
   const lo = clamp(Math.min(a, b))
   const hi = clamp(Math.max(a, b))
@@ -251,7 +258,7 @@ function onRangeInput(which: 0 | 1, event: Event): void {
   // 不讓原生把手越過另一個：把值拉回來
   const own = next[which]
   if (Number(input.value) !== own) input.value = String(own)
-  emit('update:modelValue', next)
+  model.value = next
 }
 
 /** 用這次的原生值算，不依賴父層是否已經把 v-model 傳回來 */
@@ -286,13 +293,13 @@ function jumpTo(event: MouseEvent): void {
   const next = setThumb(which, raw)
   // 擋掉接著的 mousedown，否則焦點會被移到 body
   event.preventDefault()
-  emit('update:modelValue', next)
+  model.value = next
   emit('change', next)
   ;(which === 0 ? lowRef : highRef).value?.focus()
 }
 
 function onInput(event: Event): void {
-  emit('update:modelValue', Number((event.target as HTMLInputElement).value))
+  model.value = Number((event.target as HTMLInputElement).value)
 }
 
 function onChange(event: Event): void {

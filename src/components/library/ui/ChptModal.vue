@@ -9,7 +9,7 @@
       leave-to-class="opacity-0"
     >
       <div
-        v-if="modelValue"
+        v-if="isOpen"
         v-top-layer
         v-tap-guard
         v-above-keyboard
@@ -80,7 +80,7 @@
       leave-to-class="opacity-0"
     >
       <div
-        v-if="modelValue"
+        v-if="isOpen"
         v-show="!isMinimized"
         v-top-layer="!isMinimized && currentZIndex"
         v-tap-guard
@@ -225,6 +225,7 @@ import { isCramped, revealField, useVisibleArea, vAboveKeyboard } from '../share
 import { isShortcut } from '../shared/typing'
 import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptModal（CHPT 主題） - 通用模態框 / 多視窗
@@ -349,6 +350,8 @@ const emit = defineEmits<{
   (e: 'maximize'): void
   (e: 'restore'): void
 }>()
+/** 開著嗎；沒綁 v-model 時自己記著（用 ref 的 open()／close() 開關） */
+const isOpen = useOwnValue<boolean>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 // ===== 共用 =====
 const slots = useSlots()
@@ -604,7 +607,7 @@ function handleClose(): void {
     isMinimized.value = false
     unregisterMinimized(modalId)
   }
-  emit('update:modelValue', false)
+  isOpen.value = false
   emit('close')
 }
 function handleBackdrop(): void {
@@ -619,7 +622,7 @@ function handleBackdrop(): void {
  */
 useOverlay(
   // window 模式最小化到口袋時不算開啟，否則焦點會被困在看不見的面板裡
-  () => props.modelValue && !(props.mode === 'window' && isMinimized.value),
+  () => isOpen.value && !(props.mode === 'window' && isMinimized.value),
   panelRef,
   {
     onEscape: () => handleClose(),
@@ -647,11 +650,11 @@ function handleBringToFront(): void {
  * 按一次 Escape 會三個一起關；現在只有堆疊最上層會收到。
  */
 function handleWindowResize(): void {
-  if (props.mode === 'window' && props.modelValue) constrainToViewport()
+  if (props.mode === 'window' && isOpen.value) constrainToViewport()
 }
 
 // ===== watch modelValue =====
-watch(() => props.modelValue, (newVal) => {
+watch(() => isOpen.value, (newVal) => {
   if (!newVal) return
   if (props.mode === 'window') {
     // 畫之前就要定好大小：畫好的時候焦點已經移進去
@@ -669,7 +672,7 @@ watch(() => props.defaultMaximized, (newVal) => {
 
 onMounted(() => {
   window.addEventListener('resize', handleWindowResize)
-  if (props.modelValue && props.mode === 'window') {
+  if (isOpen.value && props.mode === 'window') {
     nextTick(() => { registerZIndex(modalId); bringToFront(modalId); initializeModal() })
   }
 })
@@ -686,7 +689,9 @@ onUnmounted(() => {
 // ===== 外部控制 API =====
 defineExpose({
   modalId,
-  open: () => emit('update:modelValue', true),
+  open: () => {
+    isOpen.value = true
+  },
   close: handleClose,
   minimize: doMinimize,
   maximize: () => { if (props.mode === 'window' && !isMaximized.value) toggleMaximize() },

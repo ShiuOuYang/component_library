@@ -152,7 +152,7 @@ const props = [
   { name: 'showMean', type: 'boolean', def: 'false', desc: '畫加權平均線（Σ 比率 × 量 ÷ Σ 量）' },
   { name: 'showValues', type: 'boolean', def: 'true', desc: '長條上方寫數值（放得下時）' },
   { name: 'color / gap', type: 'string / number', def: '主色 / 2', desc: '未超標的長條顏色／長條間隔（px）' },
-  { name: 'selected', type: 'string | null', def: 'null', desc: '選取的類別（v-model:selected）' },
+  { name: 'selected', type: 'string | null', def: 'null', desc: '選取的類別（v-model:selected）；沒綁時自己記著。寫 :selected="null" 則只送事件、圖上不標' },
   { name: 'width / height', type: 'number', def: '640 / 320', desc: '尺寸' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '寬度跟著容器／防抖毫秒' },
   { name: 'title / categoryLabel', type: 'string', def: "''", desc: '標題／類別的名稱（資料表表頭）' },

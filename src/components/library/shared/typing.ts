@@ -7,7 +7,9 @@
  * - v-value：取代輸入框的 :value
  *   - 組字中（還是注音、拼音）不觸發 @input，選好字才觸發一次
  *   - 內容被改寫時（轉大寫、加千分位）游標留在原來的地方，不跳到最後
- *   - v-value.lazy：離開或按 Enter 才收的（搭配 @change）。打到一半畫面更新 —— 定時刷新、倒數計時 —— 不把打的字蓋掉
+ *   - 打的字外面沒有全收（只收數字、去掉空白、超過上限），離開時照收下的顯示；打的時候不改，字才不會打到一半不見
+ *   - v-value.lazy：離開或按 Enter 才收的（搭配 @change）。打到一半畫面更新 —— 定時刷新、倒數計時 —— 不把打的字蓋掉；
+ *     送出去了外面沒收下（超過範圍、確認視窗按了取消），改回原本的
  * - v-live：加在 v-model 的輸入框上，在 Android 也能邊打邊找
  *
  * 手機、平板的螢幕鍵盤：
@@ -17,7 +19,7 @@
  *
  * 元件庫裡打字的輸入框都用這些，不用 :value（tests/shared/typingRules.spec.ts、keyboardRules.spec.ts 會檢查）
  */
-import { computed, getCurrentInstance, onMounted, ref, type ComputedRef, type ObjectDirective } from 'vue'
+import { computed, getCurrentInstance, nextTick, onMounted, ref, type ComputedRef, type ObjectDirective } from 'vue'
 
 type Field = HTMLInputElement | HTMLTextAreaElement
 
@@ -72,11 +74,17 @@ export function isUnfinished(event: Event): boolean {
 }
 
 interface State {
+  /** 綁的內容 */
+  bound: unknown
   /** 已經收下的內容 */
   seen: string
   composing: boolean
   /** 打了還沒送出 */
   typing: boolean
+  /** 這次打字之前綁的內容 */
+  before: unknown
+  /** 離開時照外面收下的顯示 */
+  follows: boolean
 }
 
 const STATE = new WeakMap<Field, State>()
@@ -105,7 +113,7 @@ function write(el: Field, next: string, focused: boolean): void {
 
 export const vValue: ObjectDirective<Field, unknown, 'lazy'> = {
   created(el, { modifiers }) {
-    const state: State = { seen: '', composing: false, typing: false }
+    const state: State = { bound: undefined, seen: '', composing: false, typing: false, before: undefined, follows: false }
     STATE.set(el, state)
     keepSearch(el)
     el.addEventListener('compositionstart', () => {
@@ -117,7 +125,10 @@ export const vValue: ObjectDirective<Field, unknown, 'lazy'> = {
       (event) => {
         state.typing = true
         if (state.composing && isUnfinished(event)) event.stopImmediatePropagation()
-        else state.seen = el.value
+        else {
+          state.seen = el.value
+          state.before = state.bound
+        }
       },
       true
     )
@@ -134,13 +145,33 @@ export const vValue: ObjectDirective<Field, unknown, 'lazy'> = {
     for (const type of ['keydown', 'change', 'blur']) el.addEventListener(type, sent, true)
   },
   // 屬性（min、max、type）都設好之後才放得進去
-  beforeMount(el, { value }) {
+  beforeMount(el, { value, modifiers }, { props }) {
     el.value = text(value)
     const state = STATE.get(el)
-    if (state) state.seen = el.value
+    if (!state) return
+    state.bound = value
+    state.seen = el.value
+    // 以下要排在元件自己的 @input、@change 後面，不能在 created 掛（原因見 controlled.ts 開頭）
+    // 離開才送的：自己有接 @change 才算問過外面；接在外層、或離開時（@blur）才送的，這時還沒輪到它
+    state.follows = !!modifiers.lazy && !!props?.onChange
+    // 邊打邊送的：打了字、綁的跟著變過，才算有在收。只拿來當一開始的內容、另外記著等按儲存的，打的字要留著
+    if (!modifiers.lazy)
+      el.addEventListener('input', () => void nextTick(() => (state.follows ||= state.bound !== state.before)))
+    // 外面沒收下時值沒變、不會重畫，要自己改回去
+    el.addEventListener('change', () =>
+      void nextTick(() => {
+        if (!state.follows || state.composing) return
+        const next = text(state.bound)
+        // 數字欄位打了不是數字的（1e、-），讀出來是空的，畫面上還看得到打的
+        if (next === '' ? el.value === '' && !el.validity?.badInput : el.value === next || sameNumber(el, state.bound)) return
+        write(el, next, el.ownerDocument.activeElement === el)
+        state.seen = el.value
+      })
+    )
   },
   beforeUpdate(el, { value, oldValue, modifiers }) {
     const state = STATE.get(el)
+    if (state) state.bound = value
     const next = text(value)
     if (!state || el.value === next) return
     const focused = el.ownerDocument.activeElement === el

@@ -75,6 +75,7 @@ import {
 } from '../shared/cameraScan'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptCameraScanner（CHPT 主題） - 用相機掃 QR Code / 條碼
@@ -136,6 +137,8 @@ const emit = defineEmits<{
   (e: 'ready', info: { native: boolean; formats: string[] }): void
   (e: 'update:active', active: boolean): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const cameraOn = useOwnValue<boolean>(() => props.active, (v) => emit('update:active', v), 'active')
 useKeepFocus()
 
 const video = useTemplateRef<HTMLVideoElement>('video')
@@ -229,13 +232,13 @@ const running = () => state.value === 'scanning' || state.value === 'starting'
 
 /** 由畫面上的按鈕或 ref 開關相機：同步更新 v-model:active */
 async function start(): Promise<void> {
-  if (!props.active) emit('update:active', true)
+  if (!cameraOn.value) cameraOn.value = true
   await startCamera()
 }
 
 function stop(): void {
   stopCamera()
-  if (props.active) emit('update:active', false)
+  if (cameraOn.value) cameraOn.value = false
 }
 
 async function switchCamera(): Promise<void> {
@@ -300,14 +303,14 @@ function onScanned(code: DetectedCode): void {
 
 // 分頁切到背景時關閉相機，回來再開（手機上背景開著相機很耗電，也會一直亮著相機燈）
 function onVisibility(): void {
-  if (!props.active) return
+  if (!cameraOn.value) return
   if (document.hidden && running()) stopCamera()
   else if (!document.hidden && state.value === 'idle') void startCamera()
 }
 
 // 外部切換 active：相機已經是那個狀態時不重複開關（按鈕開相機時也會送出 update:active，父層再傳回來）
 watch(
-  () => props.active,
+  () => cameraOn.value,
   (on) => {
     if (on && !running()) void startCamera()
     else if (!on && running()) stopCamera()
@@ -316,7 +319,7 @@ watch(
 
 onMounted(() => {
   document.addEventListener('visibilitychange', onVisibility)
-  if (props.active) void startCamera()
+  if (cameraOn.value) void startCamera()
 })
 
 onBeforeUnmount(() => {

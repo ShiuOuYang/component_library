@@ -106,9 +106,9 @@
       </span>
     </div>
 
-    <p v-if="!props.modelValue.length" class="text-sm text-content-tertiary" data-photo-empty>{{ t.empty }}</p>
+    <p v-if="!model.length" class="text-sm text-content-tertiary" data-photo-empty>{{ t.empty }}</p>
     <ul v-else class="grid grid-cols-3 gap-2 sm:grid-cols-4" :aria-label="t.list" data-photo-list>
-      <li v-for="(photo, i) in props.modelValue" :key="photo.id" class="group relative overflow-hidden rounded-md border border-stroke-light bg-surface-secondary" data-photo-item>
+      <li v-for="(photo, i) in model" :key="photo.id" class="group relative overflow-hidden rounded-md border border-stroke-light bg-surface-secondary" data-photo-item>
         <button
           type="button"
           class="block aspect-square w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
@@ -145,6 +145,7 @@ import { useLocale } from '../shared/config'
 import { cameraAvailability, classifyCameraError, type CameraErrorKind } from '../shared/cameraScan'
 import { compressImage, photoFileName, photoStampText, releasePhotos, renderPhoto, type PhotoItem } from '../shared/photoCapture'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptPhotoCapture（CHPT 主題） - 拍照存證
@@ -217,6 +218,10 @@ const emit = defineEmits<{
   /** 相機開不起來或圖片解不開 */
   (e: 'error', kind: PhotoCaptureError): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const cameraOn = useOwnValue<boolean>(() => props.active, (v) => emit('update:active', v), 'active')
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<PhotoItem[]>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 const locale = useLocale()
 useKeepFocus()
@@ -243,13 +248,13 @@ let seq = 0
 /** 這個元件產生、還在清單裡的網址；卸載時不釋放（照片交給父層了），刪除時釋放 */
 const owned = new Set<string>()
 
-const full = computed(() => props.max > 0 && props.modelValue.length >= props.max)
-const remaining = computed(() => (props.max > 0 ? Math.max(0, props.max - props.modelValue.length) : Infinity))
-const countText = computed(() => t.value.count(props.modelValue.length, props.max))
+const full = computed(() => props.max > 0 && model.value.length >= props.max)
+const remaining = computed(() => (props.max > 0 ? Math.max(0, props.max - model.value.length) : Infinity))
+const countText = computed(() => t.value.count(model.value.length, props.max))
 const errorText = computed(() =>
   errorKind.value === 'decode' ? t.value.decodeFailed : locale.value.cameraScanner.errors[errorKind.value],
 )
-const viewerImages = computed(() => props.modelValue.map((p, i) => ({ src: p.url, alt: t.value.photo(i + 1, timeText(p.takenAt)) })))
+const viewerImages = computed(() => model.value.map((p, i) => ({ src: p.url, alt: t.value.photo(i + 1, timeText(p.takenAt)) })))
 
 function timeText(date: Date): string {
   return photoStampText(date)
@@ -319,7 +324,7 @@ const running = () => state.value === 'live' || state.value === 'starting'
 
 /** 開啟相機（同步 v-model:active） */
 async function start(): Promise<void> {
-  if (!props.active) emit('update:active', true)
+  if (!cameraOn.value) cameraOn.value = true
   await startCamera()
 }
 
@@ -327,7 +332,7 @@ async function start(): Promise<void> {
 function stop(): void {
   stopCamera()
   state.value = 'idle'
-  if (props.active) emit('update:active', false)
+  if (cameraOn.value) cameraOn.value = false
 }
 
 async function switchCamera(): Promise<void> {
@@ -363,7 +368,7 @@ function add(result: { blob: Blob; width: number; height: number }, source: Phot
 
 function afterAdd(list: PhotoItem[], added: PhotoItem[]): void {
   if (!added.length) return
-  emit('update:modelValue', list)
+  model.value = list
   for (const item of added) emit('capture', item)
   say(t.value.captured(list.length, props.max))
   if (props.max > 0 && list.length >= props.max && running()) stop()
@@ -384,7 +389,7 @@ async function capture(): Promise<PhotoItem | null> {
       type: props.type,
       stamp: stampFor(takenAt),
     })
-    const list = [...props.modelValue]
+    const list = [...model.value]
     const item = add(result, 'camera', takenAt, list)
     afterAdd(list, [item])
     return item
@@ -402,7 +407,7 @@ function pickFiles(): void {
 }
 
 async function addFiles(files: File[]): Promise<PhotoItem[]> {
-  const list = [...props.modelValue]
+  const list = [...model.value]
   const added: PhotoItem[] = []
   for (const file of files) {
     if (props.max > 0 && list.length >= props.max) break
@@ -430,20 +435,20 @@ async function onFiles(event: Event): Promise<void> {
 }
 
 function remove(index: number): void {
-  const item = props.modelValue[index]
+  const item = model.value[index]
   if (!item) return
-  const list = props.modelValue.filter((_, i) => i !== index)
+  const list = model.value.filter((_, i) => i !== index)
   if (owned.delete(item.url)) releasePhotos([item])
-  emit('update:modelValue', list)
+  model.value = list
   emit('remove', item)
   say(t.value.removed(index + 1))
 }
 
 /** 清空所有照片（並釋放元件產生的網址） */
 function clear(): void {
-  const mine = props.modelValue.filter((p) => owned.delete(p.url))
+  const mine = model.value.filter((p) => owned.delete(p.url))
   releasePhotos(mine)
-  emit('update:modelValue', [])
+  model.value = []
 }
 
 function openViewer(index: number): void {
@@ -452,13 +457,13 @@ function openViewer(index: number): void {
 }
 
 function onVisibility(): void {
-  if (!props.active) return
+  if (!cameraOn.value) return
   if (document.hidden && running()) stopCamera()
   else if (!document.hidden && state.value === 'idle') void startCamera()
 }
 
 watch(
-  () => props.active,
+  () => cameraOn.value,
   (on) => {
     if (on && !running()) void startCamera()
     else if (!on && running()) stopCamera()
@@ -474,7 +479,7 @@ watch(
 
 onMounted(() => {
   document.addEventListener('visibilitychange', onVisibility)
-  if (props.active) void startCamera()
+  if (cameraOn.value) void startCamera()
 })
 
 onBeforeUnmount(() => {

@@ -45,6 +45,7 @@ import { DURATION_SECONDS, formatDuration, parseDuration, roundDuration, type Du
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { AS_TYPED, isImeKey, isShortcut } from '../shared/typing'
+import { useGiveBack } from '../shared/useOwnValue'
 
 /**
  * ChptDurationInput（CHPT 主題） - 時長輸入
@@ -179,6 +180,10 @@ watch(
     }
   },
 )
+const giveBack = useGiveBack(() => {
+  inner.value = props.modelValue ?? null
+  text.value = format(toSeconds(inner.value))
+})
 // 顯示方式或語系改變：重新格式化（輸入中不打擾）
 watch(formatOptions, () => {
   if (!focused.value && !parseError.value) text.value = format(toSeconds(inner.value))
@@ -193,6 +198,7 @@ function setSeconds(sec: number | null): void {
   inner.value = next
   emit('update:modelValue', next)
   emit('change', next, old)
+  giveBack()
 }
 
 function commit(): void {

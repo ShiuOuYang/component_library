@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptCheckbox from '@/components/library/ui/ChptCheckbox.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import { enUS } from '@/components/library/shared/locale'
 import type { ChptCheckboxItem } from '@/components/library/ui/ChptCheckbox.vue'
+import { listenIn, really } from '../shared/realEvent'
 
 const ITEMS: ChptCheckboxItem[] = [
   { label: 'SMT', value: 'smt' },
@@ -66,6 +67,27 @@ describe('ChptCheckbox', () => {
     expect(model.value).toHaveLength(4)
     await all().trigger('change') // 全選 → 全部取消（停用的保留）
     expect(model.value).toEqual(['pack'])
+  })
+
+  it('外面沒收下（例如按了取消）：勾選、半選的橫線都回到原本的樣子，再按一次還會問', async () => {
+    const stop = listenIn()
+    const asked = vi.fn()
+    mountIt({ checkAll: true, 'onUpdate:modelValue': asked }, ['smt'])
+    /** 瀏覽器先自己勾好、拿掉半選，才送 change */
+    const press = async (el: HTMLInputElement) => {
+      el.checked = !el.checked
+      el.indeterminate = false
+      await really(el, new Event('change', { bubbles: true }))
+      return [el.checked, el.indeterminate]
+    }
+    for (let i = 1; i <= 2; i++) {
+      expect(await press(all().element as HTMLInputElement)).toEqual([false, true])
+      expect(asked).toHaveBeenCalledTimes(i)
+    }
+    expect(await press(inputs()[0].element as HTMLInputElement)).toEqual([true, false])
+    expect(await press(inputs()[1].element as HTMLInputElement)).toEqual([false, false])
+    expect(asked.mock.lastCall).toEqual([['smt', 'dip']])
+    stop()
   })
 
   it('max：到上限其餘停用並提示；全選只補到上限', async () => {

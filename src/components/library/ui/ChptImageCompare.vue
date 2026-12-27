@@ -12,6 +12,7 @@
             step="5"
             class="w-28 accent-[rgb(var(--t-accent))] pointer-coarse:h-control-sm"
             :value="opacity"
+            v-controlled
             v-disabled="difference"
             :aria-valuetext="`${opacity}%`"
             @input="setOpacity(Number(($event.target as HTMLInputElement).value))"
@@ -123,6 +124,7 @@ import { isTouch } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useViewGestures } from '../shared/viewGestures'
 import { isShortcut } from '../shared/typing'
+import { vControlled } from '../shared/controlled'
 
 /**
  * ChptImageCompare（CHPT 主題） - 影像比對

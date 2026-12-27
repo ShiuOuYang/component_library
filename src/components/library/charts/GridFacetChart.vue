@@ -34,6 +34,7 @@
         <select
           class="h-7 rounded-md border border-stroke-light bg-surface-primary px-1.5 text-xs text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :value="sortState"
+          v-controlled
           data-facet-sort
           @change="setSort(($event.target as HTMLSelectElement).value as GridFacetSort)"
         >
@@ -225,6 +226,7 @@ import type {
 } from './types/chart.types'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
+import { vControlled } from '../shared/controlled'
 import { yAxisTicks, yTickCountFor } from './composables/dualAxis/frameLayout';
 import { domainsOverlap } from './composables/dualAxis/helpers';
 import { CELL_RELAY, type CellRelay } from './composables/faceChart/cellRelay';

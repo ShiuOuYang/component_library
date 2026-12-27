@@ -232,6 +232,7 @@ import { nameClipper } from '../shared/textClip'
 import { useLocale } from '../shared/config'
 import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * SurvivalChart —— 存活曲線（Kaplan–Meier）
@@ -346,6 +347,8 @@ const emit = defineEmits<{
   (e: 'update:lifeLevel', level: number): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+/** 目前選取的；沒綁 v-model:selected 時自己記著 */
+const picked = useOwnValue<string | null>(() => props.selected, (v) => emit('update:selected', v), 'selected')
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
@@ -461,8 +464,8 @@ watch(
 )
 const probe = computed(() => (internalProbe.value !== null && Number.isFinite(internalProbe.value) && groups.value.length ? internalProbe.value : null))
 const selIndex = computed(() => {
-  if (props.selected === null) return null
-  const i = groups.value.findIndex((g) => g.key === String(props.selected))
+  if (picked.value === null) return null
+  const i = groups.value.findIndex((g) => g.key === String(picked.value))
   return i < 0 ? null : i
 })
 
@@ -576,7 +579,7 @@ function setProbe(v: number | null): void {
   liveText.value = v === null ? t.value.cleared : probeText.value
 }
 function setSelected(k: string | null): void {
-  emit('update:selected', k)
+  picked.value = k
 }
 function toggleSelect(i: number): void {
   const g = groups.value[i]

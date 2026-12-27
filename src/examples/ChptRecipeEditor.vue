@@ -87,6 +87,7 @@
                     v-else-if="typeOf(p) === 'select'"
                     :id="`${uid}-${p.key}`"
                     :value="draft[p.key] ?? ''"
+                    v-controlled
                     v-disabled="props.readonly"
                     :class="[CONTROL, 'min-w-32', { 'border-danger-solid': errors[p.key] }]"
                     :aria-invalid="!!errors[p.key] || undefined"
@@ -216,6 +217,7 @@ import { vDisabled } from '@/components/library/shared/disabled'
 import { AS_TYPED, vLive, vValue } from '@/components/library/shared/typing'
 import type { AuditEntry } from '@/components/library/shared/auditTrail'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { vControlled } from '@/components/library/shared/controlled'
 
 export interface RecipeSavePayload {
   /** 儲存後的完整參數值 */

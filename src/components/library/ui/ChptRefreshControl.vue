@@ -33,6 +33,7 @@
       <span class="whitespace-nowrap">{{ t.auto }}</span>
       <select
         :value="autoInterval"
+        v-controlled
         v-disabled="props.disabled"
         class="h-8 rounded-md border border-stroke-default bg-surface-primary px-2 text-sm text-content-primary shadow-sm focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus disabled:opacity-60 aria-disabled:opacity-60"
         data-refresh-interval
@@ -62,6 +63,7 @@ import { usePolling } from '../shared/usePolling'
 import { readStoredString, writeStoredString } from '../shared/safeStorage'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vControlled } from '../shared/controlled'
 
 interface ChptRefreshControlProps {
   /** 抓資料的函式（可以 async）；拿到 AbortSignal，丟錯算失敗 */

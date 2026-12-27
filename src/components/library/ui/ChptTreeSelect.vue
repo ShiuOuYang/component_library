@@ -83,10 +83,10 @@
             ref="tree"
             :data="treeData"
             :load="props.load ? cachedLoad : undefined"
-            :model-value="props.multiple ? null : (props.modelValue as Key | null)"
+            :model-value="props.multiple ? null : (model as Key | null)"
             :selectable="!props.multiple"
             :checkable="props.multiple"
-            :checked="props.multiple ? (props.modelValue as Key[] | null) ?? [] : []"
+            :checked="props.multiple ? (model as Key[] | null) ?? [] : []"
             :filter-text="query"
             :default-expand-all="props.defaultExpandAll"
             :expanded="expanded"
@@ -118,6 +118,7 @@ import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vStayInView } from '../shared/stayInView'
 import { isTouch } from '../shared/touchDrag'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptTreeSelect（CHPT 主題） - 樹狀下拉選擇
@@ -197,6 +198,8 @@ const emit = defineEmits<{
   /** 懶載入失敗 */
   (e: 'load-error', node: TreeNode, error: unknown): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<Key | Key[] | null>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 const { id, errorId, invalid, describedBy, required, labelledBy } = useFormField(() => props.errorText)
@@ -290,7 +293,7 @@ function pathOf(key: Key): TreeNode[] {
 // ---- 顯示 ----
 
 const selectedKeys = computed<Key[]>(() => {
-  const v = props.modelValue
+  const v = model.value
   if (v === null || v === undefined) return []
   return Array.isArray(v) ? v : [v]
 })
@@ -362,7 +365,7 @@ function toggle(): void {
 }
 
 function commit(value: Key | Key[] | null): void {
-  emit('update:modelValue', value)
+  model.value = value
   emit('change', value)
 }
 

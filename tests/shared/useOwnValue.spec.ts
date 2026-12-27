@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref, type WritableComputedRef } from 'vue'
-import { useOwnValue } from '@/components/library/shared/useOwnValue'
+import { useGiveBack, useOwnValue } from '@/components/library/shared/useOwnValue'
 
 let model: WritableComputedRef<string>
 let size: WritableComputedRef<number>
@@ -68,5 +68,24 @@ describe('useOwnValue', () => {
     props.value = { modelValue: '外面的' }
     await nextTick()
     expect(w.text()).toBe('外面的|50')
+  })
+})
+
+describe('useGiveBack', () => {
+  const back = vi.fn()
+  const Field = { props: ['modelValue'], emits: ['update:modelValue'], setup: () => ({ giveBack: useGiveBack(back) }), render: () => h('i') }
+
+  it.each([
+    ['有綁、有接更新', { modelValue: 1, 'onUpdate:modelValue': () => {} }, 1],
+    ['只給一開始的值', { modelValue: 1 }, 0],
+    ['只接更新', { 'onUpdate:modelValue': () => {} }, 0],
+  ])('%s', async (_, props, times) => {
+    back.mockClear()
+    w = mount(Field, { props })
+    ;(w.vm as unknown as { giveBack: () => void }).giveBack()
+    // 等外面傳回來之後才改
+    expect(back).not.toHaveBeenCalled()
+    await nextTick()
+    expect(back).toHaveBeenCalledTimes(times)
   })
 })

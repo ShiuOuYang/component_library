@@ -54,6 +54,22 @@ describe('usePolling', () => {
     expect(fn).toHaveBeenCalledTimes(2)
   })
 
+  it('一開始那次就直接丟出錯誤：onError 裡讀得到 usePolling 回傳的東西', async () => {
+    const seen: unknown[] = []
+    const p = run(() =>
+      usePolling(
+        () => {
+          throw new Error('沒有網址')
+        },
+        { interval: 1000, onError: () => void seen.push(p.failures.value, p.loading.value) },
+      ),
+    )
+    await flush()
+    expect(seen).toHaveLength(2)
+    expect(p.error.value).toMatchObject({ message: '沒有網址' })
+    expect(p.loading.value).toBe(false)
+  })
+
   it('不重疊：還沒回來時 refresh 回傳同一個 Promise、不排下一次', async () => {
     let resolve!: () => void
     const fn = vi.fn(() => new Promise<void>((r) => (resolve = r)))

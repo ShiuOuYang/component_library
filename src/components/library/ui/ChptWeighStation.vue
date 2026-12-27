@@ -75,9 +75,9 @@
     </div>
 
     <!-- 紀錄 -->
-    <div v-if="props.modelValue.length" class="flex min-w-0 flex-col gap-1.5 border-t border-stroke-light pt-3" data-weigh-records>
+    <div v-if="model.length" class="flex min-w-0 flex-col gap-1.5 border-t border-stroke-light pt-3" data-weigh-records>
       <p class="flex flex-wrap justify-between gap-x-3 text-sm text-content-secondary">
-        <span>{{ t.count(props.modelValue.length) }}</span>
+        <span>{{ t.count(model.length) }}</span>
         <span class="tabular-nums" data-weigh-total>{{ t.total(fmt(total), unit) }}</span>
       </p>
       <ol class="flex max-h-56 flex-col gap-1 overflow-y-auto">
@@ -87,7 +87,7 @@
           class="flex min-w-0 items-center gap-2 rounded-md border border-stroke-light bg-surface-secondary px-2 py-1 text-sm"
           :data-weigh-record="r.id"
         >
-          <span class="w-7 shrink-0 text-right text-xs tabular-nums text-content-tertiary">{{ props.modelValue.length - i }}</span>
+          <span class="w-7 shrink-0 text-right text-xs tabular-nums text-content-tertiary">{{ model.length - i }}</span>
           <span class="min-w-0 flex-1 truncate whitespace-nowrap font-mono tabular-nums text-content-primary">{{ fmt(r.net) }} {{ r.unit }}</span>
           <span v-if="r.status !== 'none'" class="text-xs font-semibold" :class="r.status === 'low' || r.status === 'high' ? 'text-danger-on-subtle' : 'text-success-on-subtle'">
             {{ t.verdict[r.status] }}
@@ -123,6 +123,7 @@ import { normalizeSpec, specStatus, type SpecLimits, type SpecStatus } from '../
 import { isStableSeries, netWeight, pushWeightSample, roundWeight, type WeightSample } from '../shared/weigh'
 import type { ScaleReading } from '../shared/useSerialPort'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptWeighStation（CHPT 主題） - 秤重站
@@ -217,6 +218,10 @@ const emit = defineEmits<{
   /** 想記錄但不合格（allow-ng 為 false） */
   (e: 'reject', net: number, status: SpecStatus): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const tareNo = useOwnValue<number>(() => props.tare, (v) => emit('update:tare', v), 'tare')
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<WeighRecord[]>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.weighStation)
@@ -246,7 +251,7 @@ const parsed = computed<ScaleReading | null>(() => {
 })
 const unit = computed(() => props.unit || parsed.value?.unit || '')
 const gross = computed(() => (parsed.value ? roundWeight(parsed.value.value, props.decimals) : null))
-const tareValue = computed(() => props.tare || 0)
+const tareValue = computed(() => tareNo.value || 0)
 const net = computed(() => (gross.value === null ? null : netWeight(gross.value, tareValue.value, props.decimals)))
 
 // ---- 穩定
@@ -324,10 +329,11 @@ function capture(source: 'auto' | 'manual' = 'manual'): WeighRecord | null {
     source,
   }
   waitingRemoval.value = true
-  emit('update:modelValue', [...props.modelValue, record])
+  const records = [...model.value, record]
+  model.value = records
   emit('capture', record)
   beep.play(isNg(status) ? 'warn' : 'ok')
-  speak(t.value.captured(props.modelValue.length + 1, fmt(record.net), record.unit))
+  speak(t.value.captured(records.length, fmt(record.net), record.unit))
   return record
 }
 
@@ -339,25 +345,22 @@ watch(
 )
 
 function remove(id: string): void {
-  emit(
-    'update:modelValue',
-    props.modelValue.filter((r) => r.id !== id),
-  )
+  model.value = model.value.filter((r) => r.id !== id)
 }
 
 /** 扣重：把目前毛重當容器重量 */
 function tareNow(): void {
   if (props.disabled || gross.value === null) return
-  emit('update:tare', gross.value)
+  tareNo.value = gross.value
   speak(t.value.tared(fmt(gross.value), unit.value))
 }
 
 function clearTare(): void {
-  emit('update:tare', 0)
+  tareNo.value = 0
 }
 
-const total = computed(() => roundWeight(props.modelValue.reduce((sum, r) => sum + r.net, 0), props.decimals))
-const recentRecords = computed(() => props.modelValue.slice(-props.maxRecords).reverse())
+const total = computed(() => roundWeight(model.value.reduce((sum, r) => sum + r.net, 0), props.decimals))
+const recentRecords = computed(() => model.value.slice(-props.maxRecords).reverse())
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const clock = (ms: number) => {

@@ -14,6 +14,7 @@
             type="checkbox"
             class="size-4 accent-[rgb(var(--t-accent-solid))]"
             :checked="side.allState === 'all'"
+            v-controlled
             :indeterminate="side.allState === 'some'"
             v-disabled="props.disabled || !side.selectable.length"
             :aria-label="t.transfer.selectAll(side.title)"
@@ -56,6 +57,7 @@
               type="checkbox"
               class="size-4 shrink-0 accent-[rgb(var(--t-accent-solid))]"
               :checked="checked[side.key].has(item.key)"
+              v-controlled
               v-disabled="item.disabled || props.disabled"
               @change="toggleOne(side.key, item.key)"
             />
@@ -113,6 +115,8 @@ import { vDisabled } from '../shared/disabled'
 import { AS_TYPED, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
+import { vControlled } from '../shared/controlled'
 
 /**
  * ChptTransfer（CHPT 主題） - 穿梭框
@@ -186,6 +190,8 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: Key[]): void
   (e: 'change', value: Key[], direction: 'left' | 'right', movedKeys: Key[]): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<Key[]>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 const uid = useId()
@@ -198,14 +204,14 @@ const byKey = computed(() => new Map(props.data.map((item) => [item.key, item]))
 
 const targetItems = computed(() => {
   if (props.targetOrder === 'push') {
-    return props.modelValue.map((k) => byKey.value.get(k)).filter((x): x is TransferItem => !!x)
+    return model.value.map((k) => byKey.value.get(k)).filter((x): x is TransferItem => !!x)
   }
-  const set = new Set(props.modelValue)
+  const set = new Set(model.value)
   return props.data.filter((item) => set.has(item.key))
 })
 
 const sourceItems = computed(() => {
-  const set = new Set(props.modelValue)
+  const set = new Set(model.value)
   return props.data.filter((item) => !set.has(item.key))
 })
 
@@ -235,9 +241,9 @@ const sides = computed(() =>
   })
 )
 
-// 資料或已選值從外面改掉時，清掉已經不在該側的勾選
+// 移過去了、資料或已選值從外面改掉時，清掉已經不在該側的勾選（外面沒收下的還在原來那邊，勾選留著）
 watch(
-  () => [props.modelValue, props.data],
+  () => [model.value, props.data],
   () => {
     const sets = { source: new Set(sourceItems.value.map((i) => i.key)), target: new Set(targetItems.value.map((i) => i.key)) }
     for (const side of ['source', 'target'] as const) {
@@ -267,13 +273,12 @@ function move(to: Side): void {
   let next: Key[]
   if (to === 'target') {
     next = props.targetOrder === 'push'
-      ? [...props.modelValue, ...props.data.filter((i) => movingSet.has(i.key)).map((i) => i.key)]
-      : props.data.filter((i) => movingSet.has(i.key) || props.modelValue.includes(i.key)).map((i) => i.key)
+      ? [...model.value, ...props.data.filter((i) => movingSet.has(i.key)).map((i) => i.key)]
+      : props.data.filter((i) => movingSet.has(i.key) || model.value.includes(i.key)).map((i) => i.key)
   } else {
-    next = props.modelValue.filter((k) => !movingSet.has(k))
+    next = model.value.filter((k) => !movingSet.has(k))
   }
-  moving.forEach((k) => checked[from].delete(k))
-  emit('update:modelValue', next)
+  model.value = next
   emit('change', next, to === 'target' ? 'right' : 'left', moving)
   const title = to === 'target' ? titleLabels.value[1] : titleLabels.value[0]
   liveMessage.value = t.value.transfer.moved(moving.length, title)

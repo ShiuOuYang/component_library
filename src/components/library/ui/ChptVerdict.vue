@@ -48,6 +48,7 @@ import { announce as speak } from '../shared/useAnnouncer'
 import { useBeep } from '../shared/useBeep'
 import { usePrefersReducedMotion } from '../shared/useMediaQuery'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptVerdict（CHPT 主題） - 判定大字
@@ -115,6 +116,8 @@ const emit = defineEmits<{
   /** 按下 NG 的「確認」 */
   (e: 'acknowledge'): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<VerdictValue>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.verdict)
@@ -123,7 +126,7 @@ const beep = useBeep({ muted: () => !props.sound })
 const reduceMotion = usePrefersReducedMotion()
 
 const current = computed<'ok' | 'ng' | 'warn' | 'pending' | 'idle'>(() => {
-  const v = props.modelValue
+  const v = model.value
   return v === 'ok' || v === 'ng' || v === 'warn' || v === 'pending' ? v : 'idle'
 })
 
@@ -166,8 +169,8 @@ let resetTimer: ReturnType<typeof setTimeout> | undefined
 function reset(): void {
   clearTimeout(resetTimer)
   resetTimer = undefined
-  if (props.modelValue === null) return
-  emit('update:modelValue', null)
+  if (model.value === null) return
+  model.value = null
   emit('reset')
 }
 
@@ -177,7 +180,7 @@ function acknowledgeNg(): void {
 }
 
 watch(
-  () => props.modelValue,
+  () => model.value,
   (value, old) => {
     if (value === old) return
     clearTimeout(resetTimer)

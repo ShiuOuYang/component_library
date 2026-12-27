@@ -11,6 +11,7 @@
     </label>
 
     <VueDatePicker
+      ref="picker"
       :uid="formItem ? undefined : uid"
       :aria-labels="ariaLabels"
       :model-value="innerModelValue"
@@ -41,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, h, inject, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, defineAsyncComponent, h, inject, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import type { ModelValue } from '@vuepic/vue-datepicker'
 
 /**
@@ -78,6 +79,7 @@ import {
   type ShiftDef,
 } from '../shared/datePresets'
 import { isImeKey } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptDatePicker（CHPT 主題） - 日期選擇元件
@@ -190,21 +192,20 @@ const presetDates = computed(() => {
   })
 })
 
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: ChptDatePickerValue): void
+  (e: 'clear'): void
+}>()
+
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<ChptDatePickerValue | null | undefined, ChptDatePickerValue>(() => props.modelValue, (v) => emit('update:modelValue', v))
+
 /**
  * VueDatePicker 的 ModelValue 不含 null，也不接受 [Date | string, Date | string]
  * 這種混合元素的 tuple（它要的是 Date[] 或 string[] 同質陣列）。
  * 這裡把 null 收斂成 undefined，區間值交由 VueDatePicker 自行解析。
  */
-const innerModelValue = computed<ModelValue | undefined>(() =>
-  props.modelValue === null || props.modelValue === undefined
-    ? undefined
-    : (props.modelValue as ModelValue)
-)
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: ChptDatePickerValue): void
-  (e: 'clear'): void
-}>()
+const innerModelValue = computed<ModelValue | undefined>(() => (model.value ?? undefined) as ModelValue | undefined)
 
 /**
  * 紅框：自己的 errorText，或所在 ChptFormItem 的驗證錯誤。
@@ -317,10 +318,17 @@ function restoreFocus(): void {
 /** 尺寸 class */
 const sizeClass = computed(() => `chpt-date-picker--${props.size}`)
 
+const picker = useTemplateRef<{ parseModel?: () => void }>('picker')
+
 /** 值變更事件 */
 function handleUpdate(value: ChptDatePickerValue): void {
-  emit('update:modelValue', value)
-  if (!value) emit('clear')
+  model.value = value
+  if (value) return
+  emit('clear')
+  // 按清除時套件自己先把字拿掉，外面沒收下也不會放回去：照目前的值重新顯示
+  void nextTick(() => {
+    if (model.value) picker.value?.parseModel?.()
+  })
 }
 </script>
 

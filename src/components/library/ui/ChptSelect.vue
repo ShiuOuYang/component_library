@@ -8,7 +8,8 @@
     <select
       v-if="!custom"
       :id="id"
-      :value="props.modelValue"
+      :value="model"
+      v-controlled
       v-disabled="props.disabled"
       :aria-invalid="invalid ? 'true' : undefined"
       :aria-describedby="describedBy"
@@ -205,6 +206,8 @@ import { useFormField } from '../shared/formContext'
 import type { ComponentSize, Recordable, SelectOption } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vStayInView } from '../shared/stayInView'
+import { useOwnValue } from '../shared/useOwnValue'
+import { vControlled } from '../shared/controlled'
 
 /**
  * ChptSelect（CHPT 主題） - 下拉選單
@@ -324,6 +327,8 @@ const emit = defineEmits<{
   /** 選單打開 / 關閉 */
   (e: 'visible-change', open: boolean): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<SelectModelValue>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 /**
@@ -404,7 +409,7 @@ function handleChange(event: Event): void {
   if (props.numberValue && value !== '') {
     value = Number(value)
   }
-  emit('update:modelValue', value)
+  commit(value)
 }
 
 // ============ 自訂模式 ============
@@ -478,7 +483,7 @@ const rows = computed<Row[]>(() => {
 })
 
 const selectedValues = computed<SelectValue[]>(() => {
-  const v = props.modelValue
+  const v = model.value
   if (props.multiple) return Array.isArray(v) ? v : v === '' || v === null || v === undefined ? [] : [v]
   return v === '' || v === null || v === undefined || Array.isArray(v) ? [] : [v]
 })
@@ -639,7 +644,7 @@ function typeahead(char: string): void {
 onBeforeUnmount(() => clearTimeout(typeTimer))
 
 function commit(next: SelectModelValue) {
-  emit('update:modelValue', next)
+  model.value = next
   emit('change', next)
 }
 

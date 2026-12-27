@@ -146,7 +146,7 @@ const props = [
   { name: 'target', type: 'number | null', def: 'null', desc: '目標線' },
   { name: 'movingAverage', type: 'number', def: '0', desc: '收值移動平均的期數（0 或 1 不畫）' },
   { name: 'upColor / downColor', type: 'string', def: "''（主色）", desc: '收高於開的填色、收低於開的外框色' },
-  { name: 'selected', type: 'string | null', def: 'null', desc: '選取的期別（v-model:selected）' },
+  { name: 'selected', type: 'string | null', def: 'null', desc: '選取的期別（v-model:selected）；沒綁時自己記著。寫 :selected="null" 則只送事件、圖上不標' },
   { name: 'rangeSelectable', type: 'boolean', def: 'false', desc: '可拖曳選一段期間看彙總（開到收、最高最低、平均振幅、超出界限的期數）' },
   { name: 'range', type: '[string, string] | null', def: 'null', desc: '選取的一段 [起, 迄] 期別（v-model:range）' },
   { name: 'showAmplitude', type: 'boolean', def: 'false', desc: '下方加每期振幅（高 − 低）的小圖與平均線；總高度不變' },

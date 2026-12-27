@@ -80,6 +80,7 @@ import { announce as speak } from '../shared/useAnnouncer'
 import type { ChemClass } from '../shared/chemStorage'
 import { nextSpillId, SPILL_SMALL_LIMITS, spillPlan, type SpillRecord, type SpillRejectKind, type SpillStepKey } from '../shared/spillResponse'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
 
 export interface SpillChemical {
   id: string
@@ -124,6 +125,8 @@ const emit = defineEmits<{
   (e: 'complete', record: SpillRecord): void
   (e: 'reject', kind: SpillRejectKind): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const log = useOwnValue<SpillRecord[]>(() => props.history, (v) => emit('update:history', v), 'history')
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.spillResponse)
@@ -220,7 +223,7 @@ function start(input?: { chemical: string; volume: number; indoor?: boolean }): 
   const ind = input ? input.indoor !== false : indoor.value
   const p = spillPlan({ classes: chem.classes, volume: vol, indoor: ind }, props.limits)
   const r: SpillRecord = {
-    id: nextSpillId(props.history, at),
+    id: nextSpillId(log.value, at),
     chemical: chem.id,
     name: chem.name,
     classes: chem.classes.slice(),
@@ -258,7 +261,7 @@ function check(key: SpillStepKey): boolean {
   const next: SpillRecord = { ...r, steps, ...(done ? { doneAt: at } : {}) }
   commit(next)
   if (done) {
-    emit('update:history', [...props.history, next])
+    log.value = [...log.value, next]
     emit('complete', next)
     speak(live.value.text)
   } else show(t.value.checked(t.value.steps[key]), 'ok')

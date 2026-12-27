@@ -172,7 +172,7 @@ const props = [
   { name: 'range', type: '[string, string] | null', def: 'null', desc: '選取的一段 [起, 迄]（v-model:range），值是期別欄位的內容' },
   { name: 'curve', type: "'monotone' | 'linear' | 'step'", def: "'monotone'", desc: '平滑／折線／階梯' },
   { name: 'hidden', type: 'string[]', def: '[]', desc: '隱藏的系列（v-model:hidden）；至少留一個顯示' },
-  { name: 'selected', type: 'string | null', def: 'null', desc: '選取的系列（v-model:selected）' },
+  { name: 'selected', type: 'string | null', def: 'null', desc: '選取的系列（v-model:selected）；沒綁時自己記著。寫 :selected="null" 則只送事件、圖上不標' },
   { name: 'colors', type: 'string[] | null', def: 'null', desc: '各系列顏色（依 series 原順序）；預設用主題色盤' },
   { name: 'width / height', type: 'number', def: '640 / 320', desc: '尺寸（高度不含標題列）' },
   { name: 'autoResize / debounceDelay', type: 'boolean / number', def: 'false / 100', desc: '跟著容器大小（容器沒有固定高度時用 height）／防抖毫秒' },

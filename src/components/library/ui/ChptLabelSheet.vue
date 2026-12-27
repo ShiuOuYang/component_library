@@ -89,6 +89,7 @@ import {
   type LabelSheetPreset,
 } from '../shared/labelSheet'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptLabelSheet（CHPT 主題） - 標籤排版列印
@@ -150,6 +151,8 @@ const emit = defineEmits<{
   /** 開始列印（列印對話框打開前） */
   (e: 'print'): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const startNow = useOwnValue<number>(() => props.startAt, (v) => emit('update:startAt', v), 'startAt')
 
 defineSlots<{
   /** 一張標籤的內容 */
@@ -169,7 +172,7 @@ const MM = 96 / 25.4
 const layout = computed(() => resolveLabelLayout(props.layout))
 const problems = computed(() => validateLabelSheet(layout.value))
 const capacity = computed(() => labelSheetCapacity(layout.value))
-const startIndex = computed(() => Math.min(Math.max(0, capacity.value - 1), Math.max(0, Math.floor(props.startAt) - 1)))
+const startIndex = computed(() => Math.min(Math.max(0, capacity.value - 1), Math.max(0, Math.floor(startNow.value) - 1)))
 const pages = computed(() =>
   problems.value.includes('invalid') ? [] : paginateLabels(props.items, layout.value, { startAt: startIndex.value, copies: props.copies }),
 )
@@ -180,7 +183,7 @@ const summary = computed(() => t.value.summary(labelCount.value, pages.value.len
 
 function setStart(slot: number): void {
   const value = slot + 1
-  if (value !== props.startAt) emit('update:startAt', value)
+  if (value !== startNow.value) startNow.value = value
   speak(t.value.startHere(value))
 }
 

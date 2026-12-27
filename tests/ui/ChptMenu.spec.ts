@@ -142,6 +142,19 @@ describe('ChptMenu：作用中項目', () => {
     expect(byText(w, '總覽').attributes('aria-current')).toBeUndefined() // '/' 不是所有路徑的前綴
   })
 
+  it('沒有 v-model：項目沒寫網址時記著點過的，有沒有 router 都一樣', async () => {
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', component: { template: '<div/>' } }] })
+    for (const plugins of [[], [router]]) {
+      const w = mount(ChptMenu, { props: { items: [{ key: 'a', label: '早班' }, { key: 'b', label: '晚班' }] }, global: { plugins }, attachTo: document.body })
+      await byText(w, '晚班').trigger('click')
+      expect(byText(w, '晚班').attributes('aria-current')).toBe('page')
+      await byText(w, '早班').trigger('click')
+      expect([byText(w, '早班'), byText(w, '晚班')].map((x) => x.attributes('aria-current'))).toEqual(['page', undefined])
+      expect(w.emitted('update:modelValue')).toEqual([['b'], ['a']])
+      w.unmount()
+    }
+  })
+
   it('有 router 時點站內連結交給 router.push', async () => {
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', component: { template: '<div/>' } }] })
     router.push('/')

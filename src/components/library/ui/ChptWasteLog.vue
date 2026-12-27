@@ -43,7 +43,7 @@
         </div>
         <ChptButton v-if="reading !== null && reading !== undefined" size="sm" is-outline color="secondary" icon="scale" data-waste-use-reading @click="weightInput = reading">{{ t.useReading(fmt(reading), unit) }}</ChptButton>
         <div v-if="sources.length" class="w-40">
-          <ChptSelect :model-value="source" :options="sources" size="sm" :label="t.source" :placeholder="t.source" data-waste-source @update:model-value="(v) => emit('update:source', String(v ?? ''))" />
+          <ChptSelect :model-value="sourceNow" :options="sources" size="sm" :label="t.source" :placeholder="t.source" data-waste-source @update:model-value="(v) => (sourceNow = String(v ?? ''))" />
         </div>
         <div v-if="current.hazardous" class="w-52">
           <ChptInput v-model="manifestInput" code size="sm" full-width :label="t.manifest" :placeholder="t.manifestHint" data-waste-manifest />
@@ -101,6 +101,7 @@ import {
   type WasteTotal,
 } from '../shared/wasteLog'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
 
 const props = withDefaults(
   defineProps<{
@@ -163,6 +164,8 @@ const t = computed(() => i18n.value.wasteLog)
 useKeepFocus()
 const beep = useBeep({ muted: () => !props.sound })
 
+/** 來源；沒綁 v-model:source 時自己記著 */
+const sourceNow = useOwnValue<string>(() => props.source, (v) => emit('update:source', v), 'source')
 const list = shallowRef<WasteEntry[]>(props.modelValue)
 watch(
   () => props.modelValue,
@@ -278,7 +281,7 @@ function submit(): WasteEntry | null {
     category: cat.code,
     weight: weightInput.value as number,
     ...(cat.hazardous ? { manifest } : {}),
-    ...(props.source ? { source: props.source } : {}),
+    ...(sourceNow.value ? { source: sourceNow.value } : {}),
     at,
     ...(props.operator ? { by: props.operator } : {}),
   }

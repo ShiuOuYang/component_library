@@ -120,6 +120,7 @@ import { announce as speak } from '../shared/useAnnouncer'
 import { useKioskMode, type KioskBlock } from '../shared/useKioskMode'
 import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptKioskMode（CHPT 主題） - 現場平板模式
@@ -201,6 +202,8 @@ const emit = defineEmits<{
   /** PIN 碼錯誤 / 錯太多次被鎖定 */
   (e: 'error', kind: 'pin' | 'locked'): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<boolean>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.kioskMode)
@@ -247,25 +250,25 @@ async function doExit(): Promise<void> {
 }
 
 watch(
-  () => props.modelValue,
+  () => model.value,
   (v) => {
     if (v && !kiosk.active.value) void doEnter()
     else if (!v && kiosk.active.value) void doExit()
   },
 )
 onMounted(() => {
-  if (props.modelValue) void doEnter()
+  if (model.value) void doEnter()
 })
 
 /** 進入平板模式（在點擊當下呼叫才能全螢幕） */
 function enter(): Promise<boolean> {
-  if (!props.modelValue) emit('update:modelValue', true)
+  if (!model.value) model.value = true
   return doEnter()
 }
 
 /** 不用 PIN 直接離開（例如後台遠端解除） */
 function exit(): Promise<void> {
-  if (props.modelValue) emit('update:modelValue', false)
+  if (model.value) model.value = false
   return doExit()
 }
 
@@ -370,7 +373,7 @@ async function submit(value: string): Promise<void> {
   if (ok) {
     failures.value = 0
     error.value = ''
-    if (props.modelValue) emit('update:modelValue', false)
+    if (model.value) model.value = false
     await doExit()
     return
   }

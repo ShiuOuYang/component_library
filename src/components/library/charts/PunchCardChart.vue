@@ -237,6 +237,7 @@ import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * PunchCardChart —— 打卡圖（類別 × 類別的氣泡矩陣）
@@ -346,6 +347,8 @@ const emit = defineEmits<{
   (e: 'update:range', range: PunchCardRange | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+/** 目前選取的；沒綁 v-model:selected 時自己記著 */
+const picked = useOwnValue<PunchCardSelection | null>(() => props.selected, (v) => emit('update:selected', v), 'selected')
 useKeepFocus()
 
 const containerRef = ref<HTMLElement | null>(null)
@@ -429,7 +432,7 @@ const tooltipVisible = ref(false)
 const liveText = ref('')
 const cur = computed(() => (tooltipVisible.value && activeRow.value !== null && activeCol.value !== null ? { r: activeRow.value, c: activeCol.value } : null))
 const selCell = computed(() => {
-  const s = props.selected
+  const s = picked.value
   if (!s) return null
   const r = grid.value.rows.indexOf(String(s.row))
   const c = grid.value.cols.indexOf(String(s.col))
@@ -555,14 +558,14 @@ function clearHover(): void {
 }
 
 function setSelected(s: PunchCardSelection | null): void {
-  emit('update:selected', s)
+  picked.value = s
   if (!s) liveText.value = t.value.cleared
 }
 function toggleSelect(r: number, c: number): void {
   const e = cellEvent(r, c)
   emit('cell-click', e)
   const was = selCell.value?.r === r && selCell.value?.c === c
-  emit('update:selected', was ? null : { row: e.row, col: e.col })
+  picked.value = was ? null : { row: e.row, col: e.col }
   liveText.value = `${e.row} · ${colText(e.col)}${t.value.separator}${was ? t.value.unselected : t.value.isSelected}`
 }
 

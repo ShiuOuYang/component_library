@@ -94,7 +94,7 @@ const sample = `<ReliabilityGrowthChart
 const props = [
   { name: 'failures', type: 'number[]', def: '—', desc: '各次故障發生時的累積運轉時間（會自動排序、略過 0 與非數值）' },
   { name: 'endTime', type: 'number | null', def: 'null', desc: '觀測結束時間；沒給時用最後一次故障' },
-  { name: 'changePoints', type: 'number[]', def: '[]', desc: '改善點（v-model:changePoints），前後分段各自估計' },
+  { name: 'changePoints', type: 'number[]', def: '[]', desc: '改善點（v-model:changePoints），前後分段各自估計；沒綁時自己記著' },
   { name: 'mtbfTarget', type: 'number | null', def: 'null', desc: '目標 MTBF；用最後一段推估達成時間' },
   { name: 'unit', type: 'string', def: '語系（小時）', desc: '時間單位' },
   { name: 'readonly', type: 'boolean', def: 'false', desc: '不能新增或移除改善點' },

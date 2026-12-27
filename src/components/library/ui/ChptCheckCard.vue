@@ -30,6 +30,7 @@
           :name="name"
           :value="String(option.value)"
           :checked="isChecked(option)"
+          v-controlled
           v-disabled="isDisabled(option)"
           :aria-labelledby="`${id}-o${i}-title`"
           :aria-describedby="optionDescribedBy(option, i)"
@@ -81,6 +82,8 @@ import { vDisabled } from '../shared/disabled'
 import { FORM_ITEM_KEY, useFormField } from '../shared/formContext'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
+import { vControlled } from '../shared/controlled'
 
 /**
  * ChptCheckCard（CHPT 主題） - 選擇卡片
@@ -139,6 +142,8 @@ const emit = defineEmits<{
   /** 使用者改變選擇 */
   (e: 'change', value: CheckCardValue): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<CheckCardValue | undefined, CheckCardValue>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 const i18n = useLocale()
 useKeepFocus()
@@ -148,7 +153,7 @@ const name = `${id}-name`
 const limitId = `${id}-limit`
 
 const selected = computed<(string | number)[]>(() => {
-  const v = props.modelValue
+  const v = model.value
   if (Array.isArray(v)) return v
   return v === null || v === undefined ? [] : [v]
 })
@@ -177,7 +182,7 @@ function toggle(option: CheckCardOption): void {
   } else {
     next = option.value
   }
-  emit('update:modelValue', next)
+  model.value = next
   emit('change', next)
 }
 </script>

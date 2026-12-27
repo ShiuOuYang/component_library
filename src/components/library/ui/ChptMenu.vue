@@ -29,6 +29,7 @@ import ChptMenuNode from './ChptMenuNode.vue'
 import { MENU_KEY, type MenuItem, type MenuKey } from './chptMenuContext'
 import { useOptionalRouter } from '../shared/useOptionalRouter'
 import { useLocale } from '../shared/config'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptMenu（CHPT 主題） - 導覽選單
@@ -45,14 +46,15 @@ import { useLocale } from '../shared/config'
  *   - 浮出子選單（水平 / 收合模式）：Escape 關閉並把焦點還給按鈕；焦點離開或點外面也會關
  *   - 收合模式的文字仍保留給螢幕閱讀器（sr-only），滑鼠停留時以 title 顯示
  *
- * 作用中的項目：有 v-model 時用它；沒有時依目前路由自動比對 item.to（取最長的前綴）。
+ * 作用中的項目：有 v-model 時用它；沒有時依目前路由自動比對 item.to（取最長的前綴），
+ * 沒有 router 或項目都沒寫 to 時記著最後點的那一項。
  */
 
 export type { MenuItem } from './chptMenuContext'
 
 interface ChptMenuProps {
   items: MenuItem[]
-  /** v-model：作用中的項目 key（不綁時依路由自動判斷） */
+  /** v-model：作用中的項目 key（不綁時依路由判斷，沒有路由可比對時記著點過的） */
   modelValue?: MenuKey | null
   /** v-model:openKeys：內嵌模式展開中的子選單 */
   openKeys?: MenuKey[]
@@ -153,7 +155,15 @@ const routeKey = computed<MenuKey | null>(() => {
   return best?.key ?? null
 })
 
-const activeKey = computed<MenuKey | null>(() => (props.modelValue !== undefined ? props.modelValue : routeKey.value))
+/** 點過的；沒綁 v-model 時自己記著 */
+const picked = useOwnValue<MenuKey | null | undefined, MenuKey>(() => props.modelValue, (key) => emit('update:modelValue', key))
+/** 項目有寫 to、又有 router：以目前網址為準（按瀏覽器的上一頁、從別的地方換頁也對） */
+const routed = computed(() => !!router && leaves.value.some((item) => item.to))
+
+const activeKey = computed<MenuKey | null>(() => {
+  if (props.modelValue !== undefined) return props.modelValue
+  return routed.value ? routeKey.value : (picked.value ?? null)
+})
 const activePath = computed(() => new Set(ancestorsOf(activeKey.value)))
 
 // ---- 展開狀態 ----
@@ -226,7 +236,7 @@ function select(item: MenuItem, event: MouseEvent): void {
     router.push(item.to)
   }
   popupPath.value = []
-  emit('update:modelValue', item.key)
+  picked.value = item.key
   emit('select', item)
 }
 

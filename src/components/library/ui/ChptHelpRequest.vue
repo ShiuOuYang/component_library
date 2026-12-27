@@ -106,6 +106,7 @@ import { useLocale } from '../shared/config'
 import { useBeep } from '../shared/useBeep'
 import { announce as speak } from '../shared/useAnnouncer'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptHelpRequest（CHPT 主題） - 呼叫支援（工站端）
@@ -206,6 +207,8 @@ const emit = defineEmits<{
   /** 等待超過門檻（level 從 1 開始） */
   (e: 'escalate', call: HelpCall, level: number): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<HelpCall[]>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.helpRequest)
@@ -233,7 +236,7 @@ let ticker: ReturnType<typeof setInterval> | null = null
 const labelOf = (category: string): string => props.categories.find((c) => c.value === category)?.label ?? category
 const activeBy = computed(() => {
   const map = new Map<string, HelpCall>()
-  for (const c of props.modelValue) if (!map.has(c.category)) map.set(c.category, c)
+  for (const c of model.value) if (!map.has(c.category)) map.set(c.category, c)
   return map
 })
 
@@ -300,7 +303,7 @@ function call(category: string): HelpCall | null {
   }
   now.value = created.createdAt
   levels.set(created.id, 0)
-  emit('update:modelValue', [...props.modelValue, created])
+  model.value = [...model.value, created]
   emit('call', created)
   beep.play('warn')
   speak(t.value.called(labelOf(category)))
@@ -310,10 +313,7 @@ function call(category: string): HelpCall | null {
 function close(call: HelpCall): HelpCallResult {
   const closedAt = Date.now()
   levels.delete(call.id)
-  emit(
-    'update:modelValue',
-    props.modelValue.filter((c) => c.id !== call.id),
-  )
+  model.value = model.value.filter((c) => c.id !== call.id)
   return {
     ...call,
     closedAt,
@@ -334,18 +334,18 @@ function resolve(call: HelpCall): void {
 
 /** 標記回應（給沒有後端的單機情境或示範；有後端時直接更新 v-model 即可） */
 function acknowledge(id: string, responder?: string): void {
-  const list = props.modelValue.map((c) =>
+  const list = model.value.map((c) =>
     c.id === id && c.status === 'waiting' ? { ...c, status: 'acknowledged' as const, acknowledgedAt: Date.now(), ...(responder ? { responder } : {}) } : c,
   )
-  emit('update:modelValue', list)
+  model.value = list
 }
 
 // ---- 回應通知：清單中某筆從 waiting 變成 acknowledged
 watch(
-  () => props.modelValue.map((c) => `${c.id}:${c.status}`).join('|'),
+  () => model.value.map((c) => `${c.id}:${c.status}`).join('|'),
   (_next, prevKey) => {
     const prev = new Map((prevKey ?? '').split('|').filter(Boolean).map((p) => p.split(':') as [string, string]))
-    for (const c of props.modelValue) {
+    for (const c of model.value) {
       if (c.status === 'acknowledged' && prev.get(c.id) === 'waiting') {
         beep.play('ok')
         speak(t.value.ackAnnounce(labelOf(c.category), c.responder ?? ''))
@@ -357,7 +357,7 @@ watch(
 // ---- 升級：每一級只送一次；掛上元件時已經超過的不補送
 const levels = new Map<string, number>()
 function checkEscalation(silent = false): void {
-  for (const c of props.modelValue) {
+  for (const c of model.value) {
     const level = levelOf(c)
     const before = levels.get(c.id)
     levels.set(c.id, level)
@@ -366,14 +366,14 @@ function checkEscalation(silent = false): void {
     beep.play('ng')
     speak(t.value.escalateAnnounce(labelOf(c.category), thresholds.value[level - 1]), { politeness: 'assertive' })
   }
-  for (const id of [...levels.keys()]) if (!props.modelValue.some((c) => c.id === id)) levels.delete(id)
+  for (const id of [...levels.keys()]) if (!model.value.some((c) => c.id === id)) levels.delete(id)
 }
 
 watch(
-  () => props.modelValue.map((c) => c.id).join('|'),
+  () => model.value.map((c) => c.id).join('|'),
   () => {
     // 新加入的呼叫（後端推來的）先記下目前等級，不補送
-    for (const c of props.modelValue) if (!levels.has(c.id)) levels.set(c.id, levelOf(c))
+    for (const c of model.value) if (!levels.has(c.id)) levels.set(c.id, levelOf(c))
   },
 )
 
@@ -381,7 +381,7 @@ onMounted(() => {
   now.value = Date.now()
   checkEscalation(true)
   ticker = setInterval(() => {
-    if (!props.modelValue.length) return
+    if (!model.value.length) return
     now.value = Date.now()
     checkEscalation()
   }, 1000)

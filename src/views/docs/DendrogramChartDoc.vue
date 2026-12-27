@@ -181,7 +181,7 @@ const props = [
   { name: 'showQuality', type: 'boolean', def: 'false', desc: '列出分群清楚度（輪廓係數）、建議的群數、比較像別群的項目' },
   { name: 'clusters', type: 'number | null', def: '3', desc: '群數（沒給 cutHeight 時用；null 時不切）。使用者拖過切線後，資料更新時維持他切成的群數' },
   { name: 'cutHeight', type: 'number | null', def: 'null', desc: '切的距離（v-model:cut-height），優先於 clusters' },
-  { name: 'selected', type: 'string | null', def: 'null', desc: '選取的項目（v-model:selected）' },
+  { name: 'selected', type: 'string | null', def: 'null', desc: '選取的項目（v-model:selected）；沒綁時自己記著。寫 :selected="null" 則只送事件、圖上不標' },
   { name: 'colors', type: 'string[] | null', def: 'null', desc: '各群的顏色；未指定時用類別色，超過色數的群用「其他」色' },
   { name: 'rowHeight', type: 'number', def: '22', desc: '每列高度（px）；沒給時在 ChptChartFrame 裡配合外框加高（最多兩倍）或縮一點' },
   { name: 'width', type: 'number', def: '640', desc: '寬度' },

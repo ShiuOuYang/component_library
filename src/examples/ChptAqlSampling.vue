@@ -21,6 +21,7 @@
         <select
           class="h-control-sm rounded-md border border-stroke-default bg-surface-primary px-2 text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70 aria-disabled:opacity-70"
           :value="record.level"
+          v-controlled
           v-disabled="props.readonly"
           @change="patch({ level: ($event.target as HTMLSelectElement).value as AqlLevel })"
         >
@@ -63,6 +64,7 @@
                 <select
                   class="rounded border border-stroke-default bg-surface-primary px-1.5 py-0.5 text-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70 aria-disabled:opacity-70"
                   :value="r.aql"
+                  v-controlled
                   v-disabled="props.readonly"
                   :aria-label="t.aql.aqlFor(r.label)"
                   @change="onAql(r.cls.key, ($event.target as HTMLSelectElement).value)"
@@ -174,6 +176,7 @@ import {
   type AqlVerdict,
 } from '@/components/library/shared/aql'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { vControlled } from '@/components/library/shared/controlled'
 
 export interface AqlDefectClass {
   key: string

@@ -309,6 +309,7 @@ import { MANY_DOTS, dotLayers, dotRadius } from './utils/thin'
 import { uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { isShortcut } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * TernaryChart —— 三元圖
@@ -428,6 +429,10 @@ const emit = defineEmits<{
   (e: 'update:zone', index: number | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+/** 目前隱藏的組；沒綁 v-model:hidden-groups 時自己記著 */
+const hiddenKeys = useOwnValue<string[]>(() => props.hiddenGroups, (v) => emit('update:hiddenGroups', v), 'hiddenGroups')
+/** 目前選取的；沒綁 v-model:selected 時自己記著 */
+const picked = useOwnValue<string | null>(() => props.selected, (v) => emit('update:selected', v), 'selected')
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
@@ -435,7 +440,7 @@ const AXES: TernaryAxis[] = ['a', 'b', 'c']
 
 // === 資料 ===
 const allGroups = computed(() => ternaryGroups(props.data, props.groupField || undefined))
-const hidden = computed(() => new Set(props.hiddenGroups))
+const hidden = computed(() => new Set(hiddenKeys.value))
 const colorOfGroup = (g: string) => {
   if (props.groupColors[g]) return props.groupColors[g]
   const i = allGroups.value.indexOf(g)
@@ -449,7 +454,7 @@ const points = computed(() =>
     cField: props.cField,
     labelField: props.labelField,
     groupField: props.groupField || undefined,
-    hidden: props.hiddenGroups,
+    hidden: hiddenKeys.value,
   })
 )
 
@@ -592,7 +597,7 @@ const tooltipVisible = ref(false)
 const legendHover = useHoverKey(() => allGroups.value)
 const liveText = ref('')
 const cur = computed(() => (tooltipVisible.value ? active.value : null))
-const selPoint = computed(() => (props.selected === null ? null : (points.value.find((p) => p.key === String(props.selected)) ?? null)))
+const selPoint = computed(() => (picked.value === null ? null : (points.value.find((p) => p.key === String(picked.value)) ?? null)))
 
 const positions = computed(() => points.value.map((p) => xy(p)))
 /** 圖例滑過別組、不在選的區域裡、選了別的點 */
@@ -688,7 +693,7 @@ function clearHover(): void {
 }
 
 function setSelected(label: string | null): void {
-  emit('update:selected', label)
+  picked.value = label
   if (label === null) liveText.value = t.value.cleared
 }
 function toggleSelect(i: number): void {
@@ -696,7 +701,7 @@ function toggleSelect(i: number): void {
   if (!p) return
   emit('point-click', p)
   const was = selPoint.value?.index === p.index
-  emit('update:selected', was ? null : p.key)
+  picked.value = was ? null : p.key
   liveText.value = `${p.label}${t.value.separator}${was ? t.value.unselected : t.value.isSelected}`
 }
 function toggleGroup(key: string): void {
@@ -707,7 +712,7 @@ function toggleGroup(key: string): void {
     next.add(key)
   }
   legendHover.value = null
-  emit('update:hiddenGroups', allGroups.value.filter((g) => next.has(g)))
+  hiddenKeys.value = allGroups.value.filter((g) => next.has(g))
   liveText.value = next.has(key) ? t.value.hiddenText(key) : t.value.shownText(key)
 }
 

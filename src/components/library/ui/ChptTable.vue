@@ -87,6 +87,7 @@
                     type="checkbox"
                     class="table-check"
                     :checked="!hiddenSet.has(leaf.id)"
+                    v-controlled
                     v-disabled="!hiddenSet.has(leaf.id) && hiddenSet.size >= settingLeaves.length - 1"
                     @change="toggleColumnVisible(leaf.id)"
                   />
@@ -175,6 +176,7 @@
                     type="checkbox"
                     class="table-check"
                     :checked="pageSelectionState === 'all'"
+                    v-controlled
                     :indeterminate="pageSelectionState === 'some'"
                     v-disabled="selectablePageKeys.length === 0"
                     :aria-label="props.virtual ? t.common.selectAll : locale.selectPage"
@@ -339,6 +341,7 @@
                         class="table-check"
                         :name="singleSelect ? `${uid}-select` : undefined"
                         :checked="selectedKeySet.has(keyOf(item, index + renderStart))"
+                        v-controlled
                         v-disabled="!canSelectRow(item)"
                         :aria-label="t.table.selectRow(rowLabelOf(item, index + renderStart))"
                         @change="toggleRow(item, index + renderStart)"
@@ -391,6 +394,7 @@
                           data-cell-editor
                           class="cell-editor-input"
                           :value="editDraft"
+                          v-controlled
                           :aria-label="column.title"
                           :aria-invalid="editError ? 'true' : undefined"
                           :aria-describedby="editError ? `${uid}-edit-error` : undefined"
@@ -546,6 +550,7 @@ import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useSteadyPlace } from '../shared/useSteadyPlace'
 import { vUncoverFocus } from '../shared/uncoverFocus'
+import { vControlled } from '../shared/controlled'
 
 // === 型別定義 ===
 export type DataRow = Record<string, unknown>

@@ -97,6 +97,27 @@ describe('SlopeChart', () => {
     expect(tip().exists()).toBe(false)
   })
 
+  it('選取的不在資料裡、或被圖例收起來：其他的不變淡，Esc 也不攔；回來了照樣選著', async () => {
+    mountIt({ selected: ['已經停產'] })
+    const opacities = () => w!.findAll('[data-item]').map((g) => (g.element as SVGElement).style.opacity)
+    const escape = () => {
+      const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+      plot().element.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    expect(opacities()).toEqual(['1', '1', '1', '1'])
+    expect(w!.find('[data-selected-text]').exists()).toBe(false)
+    expect(escape()).toBe(false)
+    await w!.setProps({ data: [...DATA, { name: '已經停產', from: 70, to: 75 }] })
+    expect(opacities()).toEqual(['0.25', '0.25', '0.25', '0.25', '1'])
+    expect(w!.find('[data-selected-text]').text()).toContain('已選 1 項')
+    // 選的是變差的那一條，再把變差的收起來
+    await w!.setProps({ data: DATA, selected: ['L2'] })
+    await w!.find('[data-dir="down"]').trigger('click')
+    expect(opacities()).toEqual(['1', '1', '1'])
+    expect(w!.find('[data-selected-text]').text()).toContain('已選 1 項')
+  })
+
   it('沒有資料、英文語系、窄版只放值', () => {
     mountIt({ data: [] })
     expect(w!.text()).toContain('沒有資料')

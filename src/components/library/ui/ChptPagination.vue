@@ -4,8 +4,8 @@
     class="flex items-center justify-between border-t border-stroke-light bg-surface-primary px-4 py-3 sm:px-6"
   >
     <div class="flex flex-1 justify-between sm:hidden">
-      <button type="button" @click="prevPage" v-disabled="currentPage === 1" class="relative inline-flex items-center rounded-md border border-stroke-default bg-surface-primary h-control-sm px-4 text-sm font-medium text-content-primary hover:bg-surface-secondary disabled:opacity-50 aria-disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed">{{ t.prev }}</button>
-      <button type="button" @click="nextPage" v-disabled="currentPage === totalPages" class="relative ml-3 inline-flex items-center rounded-md border border-stroke-default bg-surface-primary h-control-sm px-4 text-sm font-medium text-content-primary hover:bg-surface-secondary disabled:opacity-50 aria-disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed">{{ t.next }}</button>
+      <button type="button" @click="prevPage" v-disabled="pageNo === 1" class="relative inline-flex items-center rounded-md border border-stroke-default bg-surface-primary h-control-sm px-4 text-sm font-medium text-content-primary hover:bg-surface-secondary disabled:opacity-50 aria-disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed">{{ t.prev }}</button>
+      <button type="button" @click="nextPage" v-disabled="pageNo === totalPages" class="relative ml-3 inline-flex items-center rounded-md border border-stroke-default bg-surface-primary h-control-sm px-4 text-sm font-medium text-content-primary hover:bg-surface-secondary disabled:opacity-50 aria-disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed">{{ t.next }}</button>
     </div>
     <div class="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
       <div class="flex items-center gap-4">
@@ -13,14 +13,14 @@
           {{ t.range(startItem, endItem, totalItems) }}
         </p>
         <div v-if="showPageSize" class="flex items-center gap-2">
-          <select :value="itemsPerPage" :aria-label="t.perPageLabel" @change="updateItemsPerPage" class="block w-full rounded-md border-0 bg-surface-primary py-1 pl-2 pr-8 text-content-primary ring-1 ring-inset ring-stroke-default focus:ring-2 focus:ring-stroke-focus sm:text-sm sm:leading-6 cursor-pointer">
+          <select :value="perPage" v-controlled :aria-label="t.perPageLabel" @change="updateItemsPerPage" class="block w-full rounded-md border-0 bg-surface-primary py-1 pl-2 pr-8 text-content-primary ring-1 ring-inset ring-stroke-default focus:ring-2 focus:ring-stroke-focus sm:text-sm sm:leading-6 cursor-pointer">
             <option v-for="option in pageSizeOptions" :key="option" :value="option">{{ t.pageSizeOption(option) }}</option>
           </select>
         </div>
       </div>
       <div>
         <nav class="isolate inline-flex -space-x-px rounded-md shadow-sm" :aria-label="props.ariaLabel || t.nav">
-          <button type="button" @click="prevPage" v-disabled="currentPage === 1" class="relative inline-flex items-center focus-visible:z-20 rounded-l-md h-control-sm px-2 text-content-disabled ring-1 ring-inset ring-stroke-default hover:bg-surface-secondary disabled:opacity-50 aria-disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed">
+          <button type="button" @click="prevPage" v-disabled="pageNo === 1" class="relative inline-flex items-center focus-visible:z-20 rounded-l-md h-control-sm px-2 text-content-disabled ring-1 ring-inset ring-stroke-default hover:bg-surface-secondary disabled:opacity-50 aria-disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed">
             <span class="sr-only">{{ t.prev }}</span>
             <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd"/></svg>
           </button>
@@ -29,13 +29,13 @@
               v-if="page !== '...'"
               type="button"
               :aria-label="t.page(Number(page))"
-              :aria-current="page === currentPage ? 'page' : undefined"
+              :aria-current="page === pageNo ? 'page' : undefined"
               @click="changePage(page)"
-              :class="[page === currentPage ? 'relative z-10 inline-flex items-center focus-visible:z-20 bg-accent-solid px-4 py-2 text-sm font-semibold text-white' : 'relative inline-flex items-center focus-visible:z-20 px-4 py-2 text-sm font-semibold text-content-primary ring-1 ring-inset ring-stroke-default hover:bg-surface-secondary']"
+              :class="[page === pageNo ? 'relative z-10 inline-flex items-center focus-visible:z-20 bg-accent-solid px-4 py-2 text-sm font-semibold text-white' : 'relative inline-flex items-center focus-visible:z-20 px-4 py-2 text-sm font-semibold text-content-primary ring-1 ring-inset ring-stroke-default hover:bg-surface-secondary']"
             >{{ page }}</button>
             <span v-else aria-hidden="true" class="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-content-primary ring-1 ring-inset ring-stroke-default">...</span>
           </template>
-          <button type="button" @click="nextPage" v-disabled="currentPage === totalPages" class="relative inline-flex items-center focus-visible:z-20 rounded-r-md h-control-sm px-2 text-content-disabled ring-1 ring-inset ring-stroke-default hover:bg-surface-secondary disabled:opacity-50 aria-disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed">
+          <button type="button" @click="nextPage" v-disabled="pageNo === totalPages" class="relative inline-flex items-center focus-visible:z-20 rounded-r-md h-control-sm px-2 text-content-disabled ring-1 ring-inset ring-stroke-default hover:bg-surface-secondary disabled:opacity-50 aria-disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed">
             <span class="sr-only">{{ t.next }}</span>
             <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd"/></svg>
           </button>
@@ -51,30 +51,32 @@
 
     <div v-if="showPageSize" class="flex items-center gap-1 text-xs text-content-primary border border-stroke-default rounded px-2 h-control-sm" :class="bgColor">
       <span>{{ t.perPageBefore }}</span>
-      <input type="number" inputmode="numeric" v-value.lazy="itemsPerPage" min="1" max="1000" :aria-label="t.perPageLabel" class="w-12 h-control-xs border border-stroke-default rounded-sm text-center px-1 text-xs bg-surface-primary focus:outline-none focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus" @change="handlePageSizeInput" />
+      <input type="number" inputmode="numeric" v-value.lazy="perPage" min="1" max="1000" :aria-label="t.perPageLabel" class="w-12 h-control-xs border border-stroke-default rounded-sm text-center px-1 text-xs bg-surface-primary focus:outline-none focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus" @change="handlePageSizeInput" />
       <span>{{ t.perPageAfter }}</span>
     </div>
 
     <div class="flex items-center rounded border border-stroke-default overflow-hidden" :class="bgColor">
-      <button type="button" :class="btnClass" class="border-r" @click="changePage(1)" v-disabled="currentPage === 1" :title="t.first" :aria-label="t.first"><span aria-hidden="true" class="text-xs">«</span></button>
-      <button type="button" :class="btnClass" class="border-r" @click="changePage(currentPage - 1)" v-disabled="currentPage === 1" :title="t.prev" :aria-label="t.prev"><span aria-hidden="true" class="text-xs">‹</span></button>
+      <button type="button" :class="btnClass" class="border-r" @click="changePage(1)" v-disabled="pageNo === 1" :title="t.first" :aria-label="t.first"><span aria-hidden="true" class="text-xs">«</span></button>
+      <button type="button" :class="btnClass" class="border-r" @click="changePage(pageNo - 1)" v-disabled="pageNo === 1" :title="t.prev" :aria-label="t.prev"><span aria-hidden="true" class="text-xs">‹</span></button>
       <div class="flex items-center h-control-sm px-1 bg-surface-primary border-r border-stroke-default">
-        <input type="number" inputmode="numeric" v-value.lazy="currentPage" min="1" :max="totalPages" :aria-label="t.current" class="w-10 h-control-xs text-center border border-stroke-default rounded-sm text-xs px-1 bg-surface-primary focus:outline-none focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus" @change="handlePageInput" />
+        <input type="number" inputmode="numeric" v-value.lazy="pageNo" min="1" :max="totalPages" :aria-label="t.current" class="w-10 h-control-xs text-center border border-stroke-default rounded-sm text-xs px-1 bg-surface-primary focus:outline-none focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus" @change="handlePageInput" />
         <span class="mx-1 text-content-primary text-xs">/</span>
         <span class="text-xs text-content-primary">{{ totalPages || 0 }}</span>
       </div>
-      <button type="button" :class="btnClass" class="border-r" @click="changePage(currentPage + 1)" v-disabled="currentPage === totalPages || totalPages === 0" :title="t.next" :aria-label="t.next"><span aria-hidden="true" class="text-xs">›</span></button>
-      <button type="button" :class="btnClass" @click="changePage(totalPages)" v-disabled="currentPage === totalPages || totalPages === 0" :title="t.last" :aria-label="t.last"><span aria-hidden="true" class="text-xs">»</span></button>
+      <button type="button" :class="btnClass" class="border-r" @click="changePage(pageNo + 1)" v-disabled="pageNo === totalPages || totalPages === 0" :title="t.next" :aria-label="t.next"><span aria-hidden="true" class="text-xs">›</span></button>
+      <button type="button" :class="btnClass" @click="changePage(totalPages)" v-disabled="pageNo === totalPages || totalPages === 0" :title="t.last" :aria-label="t.last"><span aria-hidden="true" class="text-xs">»</span></button>
     </div>
   </nav>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { vDisabled } from '../shared/disabled'
 import { vValue } from '../shared/typing'
 import { useConfig } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useGiven, useOwnValue } from '../shared/useOwnValue'
+import { vControlled } from '../shared/controlled'
 
 /**
  * ChptPagination（CHPT 主題） - 分頁元件
@@ -132,6 +134,10 @@ const emit = defineEmits<{
   (e: 'update:itemsPerPage', value: number): void
   (e: 'change', page: number): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const perPage = useOwnValue<number>(() => props.itemsPerPage, (v) => emit('update:itemsPerPage', v), 'itemsPerPage')
+/** 目前的值；沒綁 v-model 時自己記著 */
+const pageNo = useOwnValue<number>(() => props.currentPage, (v) => emit('update:currentPage', v), 'currentPage')
 useKeepFocus()
 
 /** 每頁筆數的合法範圍，與 compact 模式輸入框的 min / max 一致 */
@@ -141,14 +147,14 @@ const MAX_PAGE_SIZE = 1000
 /**
  * 實際生效的每頁筆數。
  *
- * ⚠️ 不能直接信任 props.itemsPerPage：compact 模式的 <input type="number">
+ * ⚠️ 不能直接信任 perPage.value：compact 模式的 <input type="number">
  *    上的 min/max 只是瀏覽器提示，使用者照樣能打 0 或負數送出 change。
  *    itemsPerPage = 0 會讓 Math.ceil(n / 0) 變成 Infinity，而 `|| 0` 擋不掉
  *    （Infinity 是 truthy），畫面上的總頁數就會直接顯示 "Infinity"，
  *    上一頁／下一頁的 disabled 判斷也跟著失效。
  */
 const effectivePageSize = computed(() => {
-  const size = Math.floor(Number(props.itemsPerPage))
+  const size = Math.floor(Number(perPage.value))
   if (!Number.isFinite(size) || size < MIN_PAGE_SIZE) return MIN_PAGE_SIZE
   return Math.min(size, MAX_PAGE_SIZE)
 })
@@ -162,19 +168,19 @@ const totalPages = computed(() => {
 /** 起始項目 */
 const startItem = computed(() => {
   if (props.totalItems <= 0) return 0
-  return (props.currentPage - 1) * effectivePageSize.value + 1
+  return (pageNo.value - 1) * effectivePageSize.value + 1
 })
 
 /** 結束項目 */
 const endItem = computed(() => {
-  const end = props.currentPage * effectivePageSize.value
+  const end = pageNo.value * effectivePageSize.value
   return end > props.totalItems ? props.totalItems : end
 })
 
 /** full 模式顯示的頁碼（含省略號） */
 const displayedPages = computed<(number | string)[]>(() => {
   const total = totalPages.value
-  const current = props.currentPage
+  const current = pageNo.value
   const delta = 2
   const range: number[] = []
   const rangeWithDots: (number | string)[] = []
@@ -212,18 +218,23 @@ function changePage(page: number | string): void {
   const n = Number(page)
   if (!Number.isFinite(n)) return
   const p = Math.max(1, Math.min(n, totalPages.value))
-  if (p !== props.currentPage) {
-    emit('update:currentPage', p)
+  if (p !== pageNo.value) {
+    pageNo.value = p
     emit('change', p)
   }
 }
-const prevPage = () => changePage(props.currentPage - 1)
-const nextPage = () => changePage(props.currentPage + 1)
+// 資料變少（刪掉幾筆、換了篩選），自己記著的那一頁不見了：退到最後一頁。有綁頁碼的由外面決定
+const { bound: pageGiven } = useGiven('currentPage')
+watch(totalPages, (total) => {
+  if (total > 0 && pageNo.value > total && !pageGiven()) changePage(total)
+})
+const prevPage = () => changePage(pageNo.value - 1)
+const nextPage = () => changePage(pageNo.value + 1)
 
 function updateItemsPerPage(event: Event): void {
   const size = parseInt((event.target as HTMLSelectElement).value, 10)
-  emit('update:itemsPerPage', size)
-  emit('update:currentPage', 1)
+  perPage.value = size
+  pageNo.value = 1
   emit('change', 1)
 }
 
@@ -251,10 +262,10 @@ function handlePageSizeInput(event: Event): void {
   const size = Math.min(Math.max(val, MIN_PAGE_SIZE), MAX_PAGE_SIZE)
   // 夾過之後要把畫面上的值同步回來，否則輸入框會停在使用者打的 0
   if (size !== val) input.value = String(size)
-  if (size === props.itemsPerPage) return
-  emit('update:itemsPerPage', size)
-  if (props.currentPage !== 1) {
-    emit('update:currentPage', 1)
+  if (size === perPage.value) return
+  perPage.value = size
+  if (pageNo.value !== 1) {
+    pageNo.value = 1
     emit('change', 1)
   }
 }

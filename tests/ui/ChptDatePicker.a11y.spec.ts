@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import ChptDatePicker from '@/components/library/ui/ChptDatePicker.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
@@ -96,5 +96,40 @@ describe('ChptDatePicker 無障礙', () => {
     root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
     dp.vm.$emit('closed')
     expect(document.activeElement).toBe(other)
+  })
+})
+
+describe('ChptDatePicker 清除', () => {
+  const clear = async () => {
+    ;(document.querySelector('.dp--clear-btn') as HTMLElement).click()
+    await nextTick()
+    await nextTick()
+    return input().value
+  }
+  it('外面沒收下：框裡還是原本的日期，再按一次還會問', async () => {
+    const asked = vi.fn()
+    await mountPicker({ modelValue: new Date(2026, 2, 12), clearable: true, 'onUpdate:modelValue': asked })
+    const shown = input().value
+    expect(shown).toContain('2026')
+    expect(await clear()).toBe(shown)
+    expect(await clear()).toBe(shown)
+    expect(asked.mock.calls).toEqual([[null], [null]])
+  })
+
+  it('外面收下、或沒綁 v-model：框裡清空', async () => {
+    const day = ref<Date | null>(new Date(2026, 2, 12))
+    wrapper = mount({ render: () => h(ChptDatePicker, { modelValue: day.value, clearable: true, 'onUpdate:modelValue': (v: unknown) => (day.value = v as Date | null) }) }, { attachTo: document.body })
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    expect(await clear()).toBe('')
+    wrapper.unmount()
+    const onClear = vi.fn()
+    const w = await mountPicker({ clearable: true, onClear })
+    w.findComponent({ name: 'VueDatePicker' }).vm.$emit('update:model-value', new Date(2026, 2, 20))
+    await nextTick()
+    await nextTick()
+    expect(input().value).toContain('2026')
+    expect(await clear()).toBe('')
+    expect(onClear).toHaveBeenCalledOnce()
   })
 })

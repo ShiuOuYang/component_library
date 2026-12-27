@@ -256,6 +256,7 @@ import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * CandlestickChart —— 高低圖
@@ -359,6 +360,8 @@ const emit = defineEmits<{
   (e: 'update:range', range: [string, string] | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+/** 目前選取的；沒綁 v-model:selected 時自己記著 */
+const picked = useOwnValue<string | null>(() => props.selected, (v) => emit('update:selected', v), 'selected')
 useKeepFocus()
 
 const containerRef = ref<HTMLElement | null>(null)
@@ -443,7 +446,7 @@ const active = ref<number | null>(null)
 const tooltipVisible = ref(false)
 const liveText = ref('')
 const cur = computed(() => (tooltipVisible.value ? active.value : null))
-const selCandle = computed(() => (props.selected === null ? null : (candles.value.find((c) => c.key === String(props.selected)) ?? null)))
+const selCandle = computed(() => (picked.value === null ? null : (candles.value.find((c) => c.key === String(picked.value)) ?? null)))
 
 const candleViews = computed(() => {
   const y = yScale.value
@@ -598,7 +601,7 @@ watch(candles, (l) => {
 })
 
 function setSelected(p: string | null): void {
-  emit('update:selected', p)
+  picked.value = p
   if (p === null) liveText.value = t.value.cleared
 }
 function toggleSelect(i: number): void {
@@ -606,7 +609,7 @@ function toggleSelect(i: number): void {
   if (!c) return
   emit('candle-click', c)
   const was = selCandle.value?.key === c.key
-  emit('update:selected', was ? null : c.key)
+  picked.value = was ? null : c.key
   liveText.value = `${periodText(c.key)}${t.value.separator}${was ? t.value.unselected : t.value.isSelected}`
 }
 

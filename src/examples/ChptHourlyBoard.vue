@@ -77,6 +77,7 @@
                   class="max-w-40 rounded border bg-surface-primary px-1.5 py-0.5 text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-70 aria-disabled:opacity-70"
                   :class="[r.needsReason ? 'border-warning-solid' : 'border-stroke-default', tv ? 'text-base' : 'text-sm']"
                   :value="r.slot.reason ?? ''"
+                  v-controlled
                   :aria-label="t.hourlyBoard.reasonLabel(slotText(r.slot))"
                   :aria-invalid="r.needsReason || undefined"
                   @change="onReason(r.slot, ($event.target as HTMLSelectElement).value)"
@@ -129,6 +130,7 @@ import { fromMinutes, hourlySummary, patchSlot, type HourlySlot } from '@/exampl
 import { vDisabled } from '@/components/library/shared/disabled'
 import { vValue } from '@/components/library/shared/typing'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { vControlled } from '@/components/library/shared/controlled'
 
 export interface HourlyReason {
   code: string

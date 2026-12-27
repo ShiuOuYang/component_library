@@ -5,7 +5,8 @@
     <select
       :id="id"
       :aria-label="label ? undefined : (placeholderText || t.filter.label)"
-      :value="modelValue"
+      :value="model"
+      v-controlled
       @change="handleSelectChange"
       v-disabled="disabled"
       class="border border-stroke-default rounded-md shadow-sm focus:outline-none focus:ring-1 focus:border-stroke-focus focus:ring-stroke-focus"
@@ -60,13 +61,13 @@
         <template v-else>
           <div class="shrink-0 px-2 py-1 border-b border-stroke-light">
             <label class="flex items-center pointer-coarse:py-1 hover:bg-surface-secondary cursor-pointer">
-              <input type="checkbox" :checked="isAllSelected" :indeterminate="isIndeterminate" @change="toggleAll" class="rounded border-stroke-default text-accent focus:ring-stroke-focus">
+              <input type="checkbox" :checked="isAllSelected" v-controlled :indeterminate="isIndeterminate" @change="toggleAll" class="rounded border-stroke-default text-accent focus:ring-stroke-focus">
               <span class="ml-2 text-xs font-medium text-content-primary">{{ t.common.all }}</span>
             </label>
           </div>
           <div class="min-h-0 overflow-auto py-1">
             <label v-for="option in options" :key="getOptionValue(option)" class="flex items-center px-2 py-1 pointer-coarse:py-2 hover:bg-surface-secondary cursor-pointer">
-              <input type="checkbox" :checked="arrayValue.includes(getOptionValue(option))" @change="toggleOption(getOptionValue(option))" class="rounded border-stroke-default text-accent focus:ring-stroke-focus">
+              <input type="checkbox" :checked="arrayValue.includes(getOptionValue(option))" v-controlled @change="toggleOption(getOptionValue(option))" class="rounded border-stroke-default text-accent focus:ring-stroke-focus">
               <span class="ml-2 text-xs text-content-primary">{{ getOptionLabel(option) }}</span>
             </label>
           </div>
@@ -137,6 +138,8 @@ import type { ComponentSize } from '../shared/types/ui.types'
 import type { Recordable, SelectOption } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
+import { vControlled } from '../shared/controlled'
 
 /**
  * ChptFilter（CHPT 主題） - 過濾選擇元件
@@ -213,6 +216,8 @@ const props = withDefaults(defineProps<ChptFilterProps>(), {
 const emit = defineEmits<{
   (e: 'update:modelValue', value: ChptFilterValue): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<ChptFilterValue | undefined, ChptFilterValue>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 /**
@@ -276,7 +281,7 @@ function handleSelectChange(event: Event): void {
   const value = (event.target as HTMLSelectElement).value
   // 🔧 下拉框給的一律是字串：找回選項原本的值，選項是數字時才比得到
   const own = [props.allValue, ...props.options.map(getOptionValue)].find((v) => String(v) === value)
-  emit('update:modelValue', own ?? value)
+  model.value = own ?? value
 }
 
 /** 沒傳 placeholder 時用語系的「全部」 */
@@ -284,7 +289,7 @@ const placeholderText = computed(() => props.placeholder ?? t.value.common.all)
 
 // ===== dropdown / tag（多選） =====
 const arrayValue = computed<SelectOption['value'][]>(() =>
-  Array.isArray(props.modelValue) ? (props.modelValue as SelectOption['value'][]) : []
+  Array.isArray(model.value) ? (model.value as SelectOption['value'][]) : []
 )
 
 const displayText = computed(() => {
@@ -311,15 +316,15 @@ function toggleOption(value: SelectOption['value']): void {
   const index = now.indexOf(value)
   if (index > -1) now.splice(index, 1)
   else now.push(value)
-  emit('update:modelValue', now)
+  model.value = now
 }
 
 function toggleAll(): void {
-  emit('update:modelValue', isAllSelected.value ? [] : [...allOptionValues.value])
+  model.value = isAllSelected.value ? [] : [...allOptionValues.value]
 }
 
 function clearAll(): void {
-  emit('update:modelValue', [])
+  model.value = []
 }
 
 // ===== tag 專屬：搜尋 =====
@@ -334,13 +339,13 @@ const filteredOptions = computed(() => {
 
 function selectAll(): void {
   const merged = [...new Set([...arrayValue.value, ...filteredOptions.value.map(getOptionValue)])]
-  emit('update:modelValue', merged)
+  model.value = merged
 }
 
 function unselectAll(): void {
   const filteredValues = filteredOptions.value.map(getOptionValue)
   const remaining = arrayValue.value.filter((v) => !filteredValues.includes(v))
-  emit('update:modelValue', remaining)
+  model.value = remaining
 }
 
 // ===== dropdown 專屬：開關與鍵盤 =====

@@ -206,7 +206,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, toRaw, watch } from 'vue'
+import { computed, nextTick, ref, toRaw, watch } from 'vue'
 import * as d3 from 'd3'
 import ChartHiddenTable from './ChartHiddenTable.vue'
 import { chartPalette, chartTheme } from './chartTheme'
@@ -238,6 +238,7 @@ import {
 import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { isShortcut } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * DendrogramChart —— 樹狀分群圖（階層分群）
@@ -348,6 +349,8 @@ const emit = defineEmits<{
   (e: 'clusters-change', clusters: string[][]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+/** 目前選取的；沒綁 v-model:selected 時自己記著 */
+const picked = useOwnValue<string | null>(() => props.selected, (v) => emit('update:selected', v), 'selected')
 useKeepFocus()
 
 const containerRef = ref<HTMLElement | null>(null)
@@ -582,8 +585,8 @@ const curNode = computed(() => {
 const tooltipVisible = computed(() => curLeaf.value !== null || curNode.value !== null)
 const liveText = ref('')
 const selLeaf = computed(() => {
-  if (props.selected === null) return null
-  const i = leafIndex.value.get(String(props.selected))
+  if (picked.value === null) return null
+  const i = leafIndex.value.get(String(picked.value))
   return i === undefined ? null : leaves.value[i]
 })
 
@@ -718,7 +721,7 @@ function clearHover(): void {
 watch(() => hoverAt.value !== null && !tooltipVisible.value, (gone) => gone && clearHover(), { flush: 'post' })
 
 function setSelected(k: string | null): void {
-  emit('update:selected', k)
+  picked.value = k
   if (k === null) liveText.value = t.value.cleared
 }
 function toggleSelect(i: number): void {
@@ -726,7 +729,7 @@ function toggleSelect(i: number): void {
   if (!leaf) return
   emit('leaf-click', leaf)
   const was = selLeaf.value?.key === leaf.key
-  emit('update:selected', was ? null : leaf.key)
+  picked.value = was ? null : leaf.key
   liveText.value = `${labelText(leaf.key)}${t.value.separator}${was ? t.value.unselected : t.value.isSelected}`
 }
 
@@ -741,7 +744,10 @@ function setCut(v: number): void {
   emit('update:cutHeight', next)
 }
 function announceClusters(): void {
-  if (cut.value !== null) liveText.value = t.value.clustersLive(clusterList.value.length, fmt(cut.value))
+  // 🔧 綁了 v-model:cut-height 時，外面把新的高度傳回來之後才是現在的群數，不然會念到改之前的
+  void nextTick(() => {
+    if (cut.value !== null) liveText.value = t.value.clustersLive(clusterList.value.length, fmt(cut.value))
+  })
 }
 function setClusters(k: number): void {
   const r = root.value

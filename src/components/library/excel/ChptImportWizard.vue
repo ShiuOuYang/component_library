@@ -63,6 +63,7 @@
             <select
               :id="`${uid}-map-${f.key}`"
               :value="mapping[f.key] ?? ''"
+              v-controlled
               :class="[selectClass, f.required && mapping[f.key] == null ? 'border-danger' : '']"
               :aria-invalid="f.required && mapping[f.key] == null ? 'true' : undefined"
               @change="setMapping(f.key, ($event.target as HTMLSelectElement).value)"
@@ -188,6 +189,7 @@ import {
 } from '../shared/importWizard'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vUncoverFocus } from '../shared/uncoverFocus'
+import { vControlled } from '../shared/controlled'
 
 defineOptions({ name: 'ChptImportWizard' })
 

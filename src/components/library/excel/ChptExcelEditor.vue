@@ -44,6 +44,7 @@
         <select
           class="h-7 px-2 text-xs text-content-primary bg-surface-primary border border-stroke-light rounded focus:outline-none focus:ring-1 focus:ring-success"
           :value="activeNumFmt"
+          v-controlled
           @pointerdown="formatPicked = true"
           @keydown="formatPicked = false"
           @change="onFormatChange"
@@ -330,6 +331,7 @@ import { downloadBlob } from '../shared/download'
 import { useEdgeScroll, useTouchHold } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { announce } from '../shared/useAnnouncer'
+import { vControlled } from '../shared/controlled'
 
 /**
  * ChptExcelEditor（CHPT 主題）- 仿原生 Excel 試算表元件

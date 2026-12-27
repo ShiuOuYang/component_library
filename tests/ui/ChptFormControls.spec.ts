@@ -11,10 +11,15 @@ describe('ChptSlider', () => {
     expect(input.attributes('min')).toBe('0')
     expect(input.attributes('max')).toBe('50')
     expect(input.attributes('step')).toBe('5')
-    await input.setValue('35')
-    expect(w.emitted('update:modelValue')?.at(-1)).toEqual([35])
+    const thumb = input.element as HTMLInputElement
+    thumb.value = '35'
+    await input.trigger('input')
+    expect(w.emitted('update:modelValue')).toEqual([[35]])
+    expect(w.emitted('change')).toBeUndefined()
     await input.trigger('change')
-    expect(w.emitted('change')?.at(-1)).toEqual([35])
+    expect(w.emitted('change')).toEqual([[35]])
+    // 外面沒收下：放開之後回到原本的
+    expect(thumb.value).toBe('20')
   })
 
   it('已填滿的比例反映在 --fill', () => {

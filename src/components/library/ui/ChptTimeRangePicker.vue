@@ -76,6 +76,7 @@ import ChptTimePicker from './ChptTimePicker.vue'
 import { FORM_ITEM_KEY } from '../shared/formContext'
 import { useLocale } from '../shared/config'
 import type { ComponentSize } from '../shared/types/ui.types'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptTimeRangePicker（CHPT 主題） - 時間區間
@@ -143,6 +144,8 @@ const emit = defineEmits<{
   /** 任一邊確定改變時（同 ChptTimePicker 的 change） */
   (e: 'change', value: TimeRange): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<TimeRange | null, TimeRange>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.timePicker)
@@ -155,8 +158,8 @@ const errorId = `${uid}-error`
 const formItem = inject(FORM_ITEM_KEY, null)
 const groupLabelledBy = computed(() => (props.label ? labelId : formItem?.labelId?.value))
 
-const start = computed(() => props.modelValue?.[0] ?? null)
-const end = computed(() => props.modelValue?.[1] ?? null)
+const start = computed(() => model.value?.[0] ?? null)
+const end = computed(() => model.value?.[1] ?? null)
 
 /** 'HH:mm(:ss)' → 一天中的第幾秒（值都是 ChptTimePicker 正規化過的） */
 function toSeconds(text: string | null): number | null {
@@ -195,7 +198,7 @@ function set(which: 0 | 1, value: string | null): void {
   const next: TimeRange = [start.value, end.value]
   next[which] = value
   pending = next
-  emit('update:modelValue', next)
+  model.value = next
 }
 function emitChange(): void {
   emit('change', pending ?? [start.value, end.value])

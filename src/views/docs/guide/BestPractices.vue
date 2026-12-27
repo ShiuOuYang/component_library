@@ -261,6 +261,38 @@
       </p>
     </section>
 
+    <!-- ============ v-model 可以不寫、先問過再改 ============ -->
+    <section id="values" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">v-model 可以不寫，也可以先問過再改</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        開關、勾選、下拉、日期、分頁、對話框都有這三種接法；圖表的選取、圖例也可以不寫。
+      </p>
+      <dl class="divide-y divide-stroke-light rounded-lg border border-stroke-light text-sm">
+        <div v-for="g in valueRules" :key="g.name" class="px-4 py-3 sm:flex sm:gap-4">
+          <dt class="shrink-0 font-semibold text-content-primary sm:w-32">{{ g.name }}</dt>
+          <dd class="text-content-secondary">{{ g.desc }}</dd>
+        </div>
+      </dl>
+      <ChptCodeBlock class="mt-4" language="html" :code="valueCode" />
+
+      <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">先問過再改</h3>
+      <ul class="list-disc pl-5 text-sm text-content-secondary space-y-1.5">
+        <li>
+          可以這樣接的：<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptSwitch</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptCheckbox</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptCheckCard</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptRadio</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptSegmented</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptSelect</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptSlider</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptRate</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptDatePicker</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTimePicker</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptColorPicker</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptCascader</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTreeSelect</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTransfer</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptPagination</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptModal</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptDrawer</code>。
+        </li>
+        <li>要等伺服器回應、又想馬上看到新的值，就先改過去，失敗了再改回來。</li>
+        <li>
+          原生的 <code class="bg-surface-tertiary px-1 py-0.5 rounded">&lt;input type="checkbox"&gt;</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">&lt;select&gt;</code> 按下去瀏覽器就先切過去了，問完不改也不會自己切回來，要先問的請用上面的元件。
+        </li>
+        <li>
+          自己包的元件用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">defineModel()</code>，外面寫不寫 <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-model</code> 都能用。
+        </li>
+      </ul>
+      <p class="text-sm text-content-secondary mt-4">
+        可以按的示範在<router-link class="text-accent underline" to="/docs/components/form-atoms#chpt-switch">ChptSwitch 開關</router-link>。
+      </p>
+    </section>
+
     <!-- ============ 圖表的觸控 ============ -->
     <section id="touch" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">圖表：手機與平板</h2>
@@ -703,6 +735,29 @@ const phoneRules = [
   { name: '頁面不放大', desc: '在 iPhone 上點進輸入框，整頁不會放大、左右晃。' },
   { name: '連點兩下', desc: '第二下不會按到剛換上來的東西：刪除之後往上補的下一筆、「上鎖」換成的「解鎖」、跳出來的「確定」。一直按同一顆（＋、－）照常。' },
 ]
+
+const valueRules = [
+  { name: '不寫', desc: '元件自己記著目前的值，按了照常會動。只想知道改了什麼，接 @change 或 @update:model-value 就好。紀錄、清單這類資料（Props 說明寫必填的）還是要寫，元件改的是你的資料。' },
+  { name: 'v-model', desc: '照你的值顯示。重新載入、換了一筆，元件跟著換。' },
+  { name: '先問過再改', desc: '拆成 :model-value 和 @update:model-value。你把值改掉之前，畫面停在原本的；按了取消、存檔失敗時什麼都不用做，再按一次會再問一次。' },
+]
+const valueCode = `<!-- 不寫 v-model：只想知道改了什麼 -->
+<ChptSwitch label="夜班" @change="(on) => log('夜班', on)" />
+
+<!-- 先問過再改 -->
+<ChptSwitch :model-value="line.running" label="產線運轉" @update:model-value="toggle" />
+
+<script setup>
+const { confirm } = useConfirm()
+
+async function toggle(running) {
+  const ok = await confirm({ title: running ? '啟動產線？' : '停止產線？' })
+  if (!ok) return // 取消：開關停在原本的位置
+
+  await api.setRunning(line.id, running) // 失敗會丟出錯誤，開關也停在原本的位置
+  line.running = running
+}
+<\/script>`
 
 const phoneCode = `<ChptInput v-model="partNo" code label="料號" @keydown.enter="search" />
 <ChptInputNumber v-model="temperature" signed unit="℃" label="溫度" />

@@ -121,6 +121,7 @@ import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vStayInView } from '../shared/stayInView'
 import { isShortcut } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptCascader（CHPT 主題） - 級聯選擇
@@ -198,6 +199,8 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: Value[] | null): void
   (e: 'change', value: Value[] | null, nodes: CascaderOption[]): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<Value[] | null>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 const { id, errorId, invalid, describedBy, required, labelledBy } = useFormField(() => props.errorText)
@@ -268,10 +271,10 @@ function columnLabel(level: number): string {
   return resolve(activePath.value)[level - 1]?.label ?? t.value.cascader.level(level + 1)
 }
 
-const selectedNodes = computed(() => resolve(props.modelValue ?? []))
+const selectedNodes = computed(() => resolve(model.value ?? []))
 
 const displayText = computed(() => {
-  const path = props.modelValue ?? []
+  const path = model.value ?? []
   if (!path.length) return ''
   const nodes = selectedNodes.value
   // 延遲載入的子層還沒載過時，找不到的部分直接顯示值本身
@@ -279,7 +282,7 @@ const displayText = computed(() => {
   return props.showAllLevels ? labels.join(props.separator) : labels[labels.length - 1]
 })
 
-const showClear = computed(() => props.clearable && !props.disabled && !!props.modelValue?.length)
+const showClear = computed(() => props.clearable && !props.disabled && !!model.value?.length)
 
 // ---- 焦點 ----
 
@@ -306,7 +309,7 @@ function enabledIndexes(level: number): number[] {
 async function open(): Promise<void> {
   if (props.disabled || isOpen.value) return
   // 從目前的值開始（只保留還對得上選項的那一段）
-  const nodes = resolve(props.modelValue ?? [])
+  const nodes = resolve(model.value ?? [])
   activePath.value = nodes.map((n) => n.value)
   isOpen.value = true
   const level = Math.max(0, nodes.length - 1)
@@ -328,7 +331,7 @@ function toggle(): void {
 
 function commit(path: Value[]): void {
   const value = path.length ? [...path] : null
-  emit('update:modelValue', value)
+  model.value = value
   emit('change', value, resolve(path))
 }
 

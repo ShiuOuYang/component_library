@@ -189,6 +189,7 @@ import { uniqueKeys } from './utils/trackItems'
 import { useLocale } from '../shared/config'
 import { clipNames } from '../shared/textClip'
 import { isShortcut } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * SlopeChart —— 斜率圖
@@ -273,6 +274,8 @@ const emit = defineEmits<{
   (e: 'update:hiddenDirections', directions: SlopeDirection[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+/** 目前選取的；沒綁 v-model:selected 時自己記著 */
+const picked = useOwnValue<string[]>(() => props.selected, (v) => emit('update:selected', v), 'selected')
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
@@ -360,7 +363,7 @@ const moverGroups = computed(() => {
     { key: 'losses', label: neutral ? t.value.downMost : t.value.decliners, items: movers.value.losses },
   ]
 })
-const selStats = computed(() => slopeSelectionStats(items.value, props.selected))
+const selStats = computed(() => slopeSelectionStats(items.value, picked.value))
 const statsChange = computed(() => {
   const s = selStats.value
   if (!s) return ''
@@ -402,7 +405,11 @@ const fitNames = (list: readonly SlopeItem[], max: number, beside: (it: SlopeIte
     { size: 11, min: 3 },
   )
 
-const selectedSet = computed(() => new Set(props.selected))
+/** 選取的項目，只算資料裡有的：整批換掉之後已經不在的，不寫在下面、也不讓其他的變淡 */
+const selectedSet = computed(() => {
+  const names = new Set(items.value.map((it) => it.name))
+  return new Set(picked.value.filter((name) => names.has(name)))
+})
 /** 資料裡每一筆的 key */
 const keys = computed(() => uniqueKeys(props.data.map((d) => d.name)))
 const active = useItemCursor(() => keys.value, clearHover)
@@ -417,7 +424,8 @@ const views = computed(() => {
   const hi = svgHeight.value - M.value.b
   const ly0 = spreadLabels(ys0, props.labelGap, lo, hi)
   const ly1 = spreadLabels(ys1, props.labelGap, lo, hi)
-  const anySel = selectedSet.value.size > 0
+  // 選取的被圖例收起來時，其他的照常畫
+  const anySel = list.some((it) => selectedSet.value.has(it.name))
   const act = tooltipVisible.value ? active.value : null
   const deltaOf = (it: SlopeItem) => (showDelta.value ? deltaShort(it) : '')
   const leftNames = fitNames(list, maxLabelW.value, (it) => [fmt(it.from)])
@@ -491,7 +499,7 @@ watch(shown, () => {
 })
 
 function setSelected(names: string[]): void {
-  emit('update:selected', names)
+  picked.value = names
   liveText.value = names.length ? t.value.selected(names.length) : t.value.cleared
 }
 function toggleSelect(index: number): void {
@@ -499,7 +507,7 @@ function toggleSelect(index: number): void {
   if (!it) return
   emit('item-click', it)
   const was = selectedSet.value.has(it.name)
-  emit('update:selected', was ? props.selected.filter((n) => n !== it.name) : [...props.selected, it.name])
+  picked.value = was ? picked.value.filter((n) => n !== it.name) : [...picked.value, it.name]
   liveText.value = `${it.name}${t.value.separator}${was ? t.value.unselected : t.value.isSelected}`
 }
 
@@ -521,7 +529,7 @@ function onKeydown(event: KeyboardEvent): void {
   } else if (k === 'Escape') {
     // 🔧 分層：先關閉 tooltip，再清除選取
     if (tooltipVisible.value) clearHover()
-    else if (props.selected.length) setSelected([])
+    else if (selectedSet.value.size) setSelected([])
     else return
     event.preventDefault()
     return

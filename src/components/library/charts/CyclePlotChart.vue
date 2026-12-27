@@ -18,12 +18,12 @@
     <!-- 比較兩期 -->
     <div v-if="(props.comparable && orders.length > 1) || comparison" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" :data-export-ignore="comparison ? undefined : ''" data-compare>
       <template v-if="props.comparable">
-        <select :value="compareLocal[0]" :class="selectCls" :aria-label="t.compareFrom" data-compare-from @change="pickCompare(0, ($event.target as HTMLSelectElement).value)">
+        <select :value="compareLocal[0]" v-controlled :class="selectCls" :aria-label="t.compareFrom" data-compare-from @change="pickCompare(0, ($event.target as HTMLSelectElement).value)">
           <option value="">{{ t.compareNone }}</option>
           <option v-for="o in orders" :key="o" :value="o">{{ ordText(o) }}</option>
         </select>
         <span aria-hidden="true">→</span>
-        <select :value="compareLocal[1]" :class="selectCls" :aria-label="t.compareTo" data-compare-to @change="pickCompare(1, ($event.target as HTMLSelectElement).value)">
+        <select :value="compareLocal[1]" v-controlled :class="selectCls" :aria-label="t.compareTo" data-compare-to @change="pickCompare(1, ($event.target as HTMLSelectElement).value)">
           <option value="">{{ t.compareNone }}</option>
           <option v-for="o in orders" :key="o" :value="o">{{ ordText(o) }}</option>
         </select>
@@ -210,6 +210,8 @@ import { cycleCompare, cycleDomain, cycleExtremes, cycleIndexes, cycleOrders, cy
 import { countTicks, decimalsIn, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { isShortcut } from '../shared/typing'
+import { vControlled } from '../shared/controlled'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * CyclePlotChart —— 週期子序列圖
@@ -318,6 +320,8 @@ const emit = defineEmits<{
   (e: 'update:compare', compare: [string, string] | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+/** 目前選取的；沒綁 v-model:selected 時自己記著 */
+const picked = useOwnValue<string | null>(() => props.selected, (v) => emit('update:selected', v), 'selected')
 useKeepFocus()
 
 const containerRef = ref<HTMLElement | null>(null)
@@ -378,7 +382,11 @@ const compareLocal = ref<[string, string]>(props.compare ? [...props.compare] : 
 // 🔧 比較內容：寫在 template 裡的陣列每次重繪都是新的，不能把使用者選的蓋掉
 watch(
   () => JSON.stringify(props.compare),
-  () => (compareLocal.value = props.compare ? [...props.compare] : ['', ''])
+  () => {
+    // 🔧 只清掉一邊時送出的是 null：另一邊已經選好的留著，換一個就好
+    if (!props.compare && !(compareLocal.value[0] && compareLocal.value[1])) return
+    compareLocal.value = props.compare ? [...props.compare] : ['', '']
+  }
 )
 const comparison = computed(() => {
   const [a, b] = compareLocal.value
@@ -452,7 +460,7 @@ const activePoint = useItemCursor(() => (activePanel.value === null ? [] : panel
 const tooltipVisible = ref(false)
 const liveText = ref('')
 const cur = computed(() => (tooltipVisible.value && activePanel.value !== null && activePoint.value !== null ? { p: activePanel.value, i: activePoint.value } : null))
-const selPanel = computed(() => (props.selected === null ? null : (panels.value.find((p) => p.key === String(props.selected)) ?? null)))
+const selPanel = computed(() => (picked.value === null ? null : (panels.value.find((p) => p.key === String(picked.value)) ?? null)))
 const curOrder = computed(() => (cur.value ? (panels.value[cur.value.p]?.points[cur.value.i]?.order ?? null) : null))
 
 const panelViews = computed(() => {
@@ -546,7 +554,7 @@ function clearHover(): void {
 }
 
 function setSelected(c: string | null): void {
-  emit('update:selected', c)
+  picked.value = c
   if (c === null) liveText.value = t.value.cleared
 }
 function toggleSelect(p: number): void {
@@ -554,7 +562,7 @@ function toggleSelect(p: number): void {
   if (!panel) return
   emit('panel-click', panel)
   const was = selPanel.value?.key === panel.key
-  emit('update:selected', was ? null : panel.key)
+  picked.value = was ? null : panel.key
   liveText.value = `${cycText(panel.key)}${t.value.separator}${was ? t.value.unselected : t.value.isSelected}`
 }
 

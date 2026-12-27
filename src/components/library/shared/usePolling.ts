@@ -123,7 +123,9 @@ export function usePolling(fn: (signal: AbortSignal | undefined) => unknown, opt
     loading.value = true
     inflight = (async () => {
       try {
-        const result = await fn(signal)
+        // 🔧 fn 直接丟出錯誤（不是回傳失敗的 Promise）時也晚一步才處理：
+        //   一開始就抓的那次，呼叫的人還沒拿到這裡回傳的東西，onError 裡讀不到
+        const result = await (async () => fn(signal))()
         if (stopped || signal?.aborted) return false
         lastUpdated.value = Date.now()
         error.value = null

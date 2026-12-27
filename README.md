@@ -192,6 +192,16 @@ src/views/docs/      組件文檔站（/docs 子頁）
 
 `tests/shared/typingRules.spec.ts` 會檢查。
 
+### 不寫 v-model 也能用，外面沒收下就回到原本的
+
+沒寫 `v-model` 時元件自己記著目前的值；寫了就照外面的值顯示，外面問過再決定、不收下時停在原本的。元件一律：
+
+- 可以不寫的 `v-model` 用 `useOwnValue()`（`shared/useOwnValue.ts`），畫面讀它，不直接讀 `props`。外面有綁的時候，寫進去之後要等外面收下才讀得到新的值：事件要送的、要唸出來的先算好再寫
+- 原生的勾選框、單選、下拉、滑桿綁 `:checked`、`:value` 時加 `v-controlled`（`shared/controlled.ts`）：按下去瀏覽器會先切過去，外面沒收下時要切回來
+- 新元件在 `tests/ui/ownValueSamples.ts` 加一筆參數（圖表在 `tests/charts/samples.ts`）：同樣的操作，寫和不寫 `v-model` 的畫面要一樣
+
+`tests/shared/controlledRules.spec.ts`、`tests/ui/ownValue.spec.ts`、`tests/charts/ownValue.spec.ts` 會檢查。
+
 ### 用手指也拖得動、滑得過去
 
 手機上手指一動，瀏覽器就決定這是捲動還是拖曳；整塊都攔下來的話，頁面會卡在元件上滑不動。會拖的元件一律：

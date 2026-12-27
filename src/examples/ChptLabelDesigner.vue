@@ -194,12 +194,12 @@
             </label>
             <label class="ld-field">
               <span>{{ t.ld.rotation }}</span>
-              <select class="ld-input" :value="single.rotation ?? 0" data-prop="rotation" @change="patch({ rotation: Number(($event.target as HTMLSelectElement).value) as LabelRotation })">
+              <select class="ld-input" :value="single.rotation ?? 0" v-controlled data-prop="rotation" @change="patch({ rotation: Number(($event.target as HTMLSelectElement).value) as LabelRotation })">
                 <option v-for="r in [0, 90, 180, 270]" :key="r" :value="r">{{ r }}°</option>
               </select>
             </label>
             <label class="touch-target ld-field flex-row items-center gap-1 self-end pb-1">
-              <input type="checkbox" :checked="!!single.locked" data-prop="locked" @change="patch({ locked: ($event.target as HTMLInputElement).checked })" />
+              <input type="checkbox" :checked="!!single.locked" v-controlled data-prop="locked" @change="patch({ locked: ($event.target as HTMLInputElement).checked })" />
               <span>{{ t.ld.locked }}</span>
             </label>
           </div>
@@ -217,13 +217,13 @@
               </label>
               <label class="ld-field">
                 <span>{{ t.ld.textAlign }}</span>
-                <select class="ld-input" :value="single.align ?? 'left'" data-prop="align" @change="patch({ align: ($event.target as HTMLSelectElement).value as 'left' | 'center' | 'right' })">
+                <select class="ld-input" :value="single.align ?? 'left'" v-controlled data-prop="align" @change="patch({ align: ($event.target as HTMLSelectElement).value as 'left' | 'center' | 'right' })">
                   <option v-for="a in ['left', 'center', 'right'] as const" :key="a" :value="a">{{ t.ld.textAligns[a] }}</option>
                 </select>
               </label>
             </div>
             <label class="touch-target ld-field flex-row items-center gap-1">
-              <input type="checkbox" :checked="!!single.bold" data-prop="bold" @change="patch({ bold: ($event.target as HTMLInputElement).checked })" />
+              <input type="checkbox" :checked="!!single.bold" v-controlled data-prop="bold" @change="patch({ bold: ($event.target as HTMLInputElement).checked })" />
               <span>{{ t.ld.bold }}</span>
             </label>
           </template>
@@ -236,19 +236,19 @@
             <div v-if="single.type === 'barcode'" class="grid grid-cols-2 gap-2">
               <label class="ld-field">
                 <span>{{ t.ld.format }}</span>
-                <select class="ld-input" :value="single.format" data-prop="format" @change="patch({ format: ($event.target as HTMLSelectElement).value as BarcodeFormat })">
+                <select class="ld-input" :value="single.format" v-controlled data-prop="format" @change="patch({ format: ($event.target as HTMLSelectElement).value as BarcodeFormat })">
                   <option value="code128">Code 128</option>
                   <option value="code39">Code 39</option>
                 </select>
               </label>
               <label class="touch-target ld-field flex-row items-center gap-1 self-end pb-1">
-                <input type="checkbox" :checked="!!single.showText" data-prop="showText" @change="patch({ showText: ($event.target as HTMLInputElement).checked })" />
+                <input type="checkbox" :checked="!!single.showText" v-controlled data-prop="showText" @change="patch({ showText: ($event.target as HTMLInputElement).checked })" />
                 <span>{{ t.ld.showText }}</span>
               </label>
             </div>
             <label v-else class="ld-field">
               <span>{{ t.ld.level }}</span>
-              <select class="ld-input" :value="single.level ?? 'M'" data-prop="level" @change="patch({ level: ($event.target as HTMLSelectElement).value as 'L' | 'M' | 'Q' | 'H' })">
+              <select class="ld-input" :value="single.level ?? 'M'" v-controlled data-prop="level" @change="patch({ level: ($event.target as HTMLSelectElement).value as 'L' | 'M' | 'Q' | 'H' })">
                 <option v-for="l in ['L', 'M', 'Q', 'H']" :key="l" :value="l">{{ l }}</option>
               </select>
             </label>
@@ -265,7 +265,7 @@
               </label>
             </div>
             <label v-if="single.type === 'rect'" class="touch-target ld-field flex-row items-center gap-1">
-              <input type="checkbox" :checked="!!single.fill" data-prop="fill" @change="patch({ fill: ($event.target as HTMLInputElement).checked })" />
+              <input type="checkbox" :checked="!!single.fill" v-controlled data-prop="fill" @change="patch({ fill: ($event.target as HTMLInputElement).checked })" />
               <span>{{ t.ld.fill }}</span>
             </label>
           </template>
@@ -303,7 +303,7 @@
             </label>
             <label class="ld-field">
               <span>DPI</span>
-              <select class="ld-input" :value="doc.dpi ?? 203" data-doc="dpi" @change="commit({ ...doc, dpi: Number(($event.target as HTMLSelectElement).value) })">
+              <select class="ld-input" :value="doc.dpi ?? 203" v-controlled data-doc="dpi" @change="commit({ ...doc, dpi: Number(($event.target as HTMLSelectElement).value) })">
                 <option v-for="d in [203, 300, 600]" :key="d" :value="d">{{ d }}</option>
               </select>
             </label>
@@ -387,6 +387,7 @@ import {
 import { downloadBlob } from '@/components/library/shared/download'
 import { isTouch, useEdgeScroll, useTouchHold } from '@/components/library/shared/touchDrag'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { vControlled } from '@/components/library/shared/controlled'
 
 /**
  * ChptLabelDesigner - 標籤設計器

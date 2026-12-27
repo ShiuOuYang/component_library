@@ -145,7 +145,7 @@ const props = [
   { name: 'rowHeight', type: 'number', def: '30', desc: '每列高度（px），圖的高度依列數決定；沒給時在 ChptChartFrame 裡配合外框加高（最多兩倍）或縮一點' },
   { name: 'showTotals', type: 'boolean', def: 'true', desc: '右側每列合計、下方每欄合計的長條' },
   { name: 'color', type: 'string | null', def: 'null', desc: '圓點顏色；不給時用主色' },
-  { name: 'selected', type: 'PunchCardSelection | null', def: 'null', desc: '選取的格子 { row, col }（v-model:selected）' },
+  { name: 'selected', type: 'PunchCardSelection | null', def: 'null', desc: '選取的格子 { row, col }（v-model:selected）；沒綁時自己記著。寫 :selected="null" 則只送事件、圖上不標' },
   { name: 'sizeBy', type: "'all' | 'row' | 'col'", def: "'all'", desc: '圓點大小以全部、該列或該欄的最大值為準（v-model:size-by）；不是 all 時圖上方會註明不同列／欄不能互相比大小' },
   { name: 'showSizeBy', type: 'boolean', def: 'false', desc: '顯示「全部 / 各列 / 各欄」切換' },
   { name: 'rangeSelectable', type: 'boolean', def: 'false', desc: '可拖曳或用 Shift 加方向鍵圈選一塊格子' },

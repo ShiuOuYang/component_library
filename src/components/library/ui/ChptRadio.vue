@@ -27,11 +27,12 @@
           type="radio"
           :name="groupName"
           :value="item.value"
-          v-model="innerModelValue"
+          :checked="isChecked(item)"
+          v-controlled
           v-disabled="item.disabled"
           class="absolute opacity-0 w-0 h-0"
           :aria-label="item.label"
-          @change="emit('change', item.value, item)"
+          @change="choose(item)"
         />
         <span
           v-if="isChecked(item)"
@@ -63,6 +64,8 @@ import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
 import type { ColorVariant, Direction } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
+import { vControlled } from '../shared/controlled'
 
 /**
  * ChptRadio（CHPT 主題） - 單選群組元件
@@ -137,13 +140,15 @@ const emit = defineEmits<{
 }>()
 useKeepFocus()
 
-/** v-model 雙向綁定 */
-const innerModelValue = computed({
-  get: () => props.modelValue,
-  set: (value: string | number | boolean | null) => emit('update:modelValue', value),
-})
+/** 目前選的；沒綁 v-model 時自己記著 */
+const model = useOwnValue<string | number | boolean | undefined, string | number | boolean>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
-const isChecked = (item: ChptRadioItem): boolean => innerModelValue.value === item.value
+const isChecked = (item: ChptRadioItem): boolean => model.value === item.value
+
+function choose(item: ChptRadioItem): void {
+  model.value = item.value
+  emit('change', item.value, item)
+}
 
 /** 外圈尺寸 class */
 const sizeClass = computed(() => {

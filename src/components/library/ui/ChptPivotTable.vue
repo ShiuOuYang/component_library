@@ -47,6 +47,7 @@
             <select
               v-if="zone === 'values'"
               :value="chip.agg"
+              v-controlled
               class="max-w-[6.5rem] rounded border border-stroke-light bg-surface-primary px-1 text-xs pointer-coarse:h-control-sm text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
               :aria-label="t.pivot.aggFor(labelOf(chip.field))"
               @change="setAgg(i, ($event.target as HTMLSelectElement).value as PivotAgg)"
@@ -204,6 +205,7 @@ import {
 } from '../shared/pivot'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vUncoverFocus } from '../shared/uncoverFocus'
+import { vControlled } from '../shared/controlled'
 
 /**
  * ChptPivotTable（CHPT 主題） - 樞紐分析表

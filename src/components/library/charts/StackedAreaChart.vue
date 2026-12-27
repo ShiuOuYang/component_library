@@ -212,6 +212,7 @@ import { useLocale } from '../shared/config'
 import { isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 import { MANY_DOTS, lineRows } from './utils/thin'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * StackedAreaChart —— 堆疊面積圖
@@ -312,6 +313,8 @@ const emit = defineEmits<{
   (e: 'update:range', range: [string, string] | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+/** 目前選取的；沒綁 v-model:selected 時自己記著 */
+const picked = useOwnValue<string | null>(() => props.selected, (v) => emit('update:selected', v), 'selected')
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth, effectiveHeight } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
@@ -415,9 +418,9 @@ const active = ref<number | null>(null)
 const liveText = ref('')
 const cur = computed(() => (active.value !== null && active.value < n.value ? active.value : null))
 const tooltipVisible = computed(() => cur.value !== null)
-const selLayer = computed<StackLayer | null>(() => (props.selected === null ? null : (stack.value.layers.find((l) => l.key === String(props.selected)) ?? null)))
+const selLayer = computed<StackLayer | null>(() => (picked.value === null ? null : (stack.value.layers.find((l) => l.key === String(picked.value)) ?? null)))
 
-/** 用 ↑ ↓ 停在哪一個系列：沒綁 v-model:selected 時也看得出來，按 Enter 才知道會點到誰 */
+/** 用 ↑ ↓ 停在哪一個系列：外面固定不選取（:selected 給 null）時也看得出來，按 Enter 才知道會點到誰 */
 const keyAt = ref<string | null>(null)
 const onLayer = computed(() => selLayer.value ?? stack.value.layers.find((l) => l.key === keyAt.value) ?? null)
 
@@ -569,11 +572,11 @@ function toggleHidden(key: string): void {
   const list = allKeys.value.filter((k) => next.has(k))
   emit('update:hidden', list)
   liveText.value = t.value.toggled(seriesLabel(key), !next.has(key))
-  if (next.has(key) && props.selected === key) setSelected(null)
+  if (next.has(key) && picked.value === key) setSelected(null)
 }
 function setSelected(k: string | null): void {
   keyAt.value = null
-  emit('update:selected', k)
+  picked.value = k
   if (k === null) liveText.value = t.value.cleared
 }
 function onLayerClick(key: string): void {
@@ -583,7 +586,7 @@ function onLayerClick(key: string): void {
 function toggleSelect(key: string): void {
   emit('series-click', key)
   const was = selLayer.value?.key === key
-  emit('update:selected', was ? null : key)
+  picked.value = was ? null : key
   liveText.value = `${seriesLabel(key)}${t.value.separator}${was ? t.value.unselected : t.value.isSelected}`
 }
 
@@ -618,7 +621,7 @@ function onKeydown(event: KeyboardEvent): void {
     // ↑ 往上一層（畫面上方）
     const ni = ci < 0 ? (k === 'ArrowUp' ? keys.length - 1 : 0) : (ci + (k === 'ArrowUp' ? 1 : -1) + keys.length) % keys.length
     keyAt.value = keys[ni]
-    emit('update:selected', keys[ni])
+    picked.value = keys[ni]
     liveText.value = `${seriesLabel(keys[ni])}${t.value.separator}${t.value.isSelected}`
     return
   }

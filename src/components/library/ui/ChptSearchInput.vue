@@ -351,7 +351,8 @@ function onKeydown(e: KeyboardEvent): void {
     case 'Enter': {
       e.preventDefault()
       if (isOpen.value && active.value >= 0) return choose(active.value)
-      const v = model.value ?? ''
+      // 照框裡看到的送：外面還沒收下（或晚一點才收下）時，model 還是舊的字
+      const v = inputRef.value?.value ?? model.value ?? ''
       addRecent(v)
       send(v, true)
       close()

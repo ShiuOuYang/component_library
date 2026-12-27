@@ -95,6 +95,7 @@ import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isInnerKey, isShortcut } from '../shared/typing'
 import { SOLID_SELECTED } from '../shared/toggleClasses'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptCalendar（CHPT 主題） - 月曆
@@ -148,6 +149,8 @@ const emit = defineEmits<{
   (e: 'update:month', value: string): void
   (e: 'select', date: Date, dateString: string): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<string | Date | null, string | Date>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 const titleId = `${useId()}-title`
@@ -177,7 +180,7 @@ const today = () => {
 
 // ---- 狀態 ----
 
-const selected = computed(() => parse(props.modelValue))
+const selected = computed(() => parse(model.value))
 const selectedKey = computed(() => (selected.value ? toKey(selected.value) : ''))
 
 /** 鍵盤焦點所在的日期；顯示的月份永遠是它所在的月份 */
@@ -276,7 +279,7 @@ async function moveTo(date: Date, moveDomFocus: boolean): Promise<void> {
 
 function select(cell: Cell): void {
   if (cell.disabled) return
-  emit('update:modelValue', props.valueType === 'date' ? cell.date : cell.key)
+  model.value = props.valueType === 'date' ? cell.date : cell.key
   emit('select', cell.date, cell.key)
 }
 

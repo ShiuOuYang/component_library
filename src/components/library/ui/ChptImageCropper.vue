@@ -236,6 +236,8 @@ const aspectNow = ref<number | null>(props.aspect)
 watch(
   () => props.aspect,
   (a) => {
+    // 自己在工具列選的、外面收下後傳回來：已經套用過了，不再送一次
+    if (a === aspectNow.value) return
     aspectNow.value = a
     if (rect.value && a) {
       rect.value = applyAspect(rect.value, a, bounds.value)
