@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createSSRApp, defineComponent, h, nextTick, vModelText, withDirectives, type PropType } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createSSRApp, defineComponent, h, nextTick, ref, vModelText, withDirectives, type PropType } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { AS_TYPED, isImeKey, isInnerKey, plainNumber, useEnterHint, useNumberKeyboard, vLive, vValue } from '@/components/library/shared/typing'
 import { commit, compose, imeKey, type } from './ime'
+import { listenIn, really } from './realEvent'
 
 type Field = HTMLInputElement & HTMLTextAreaElement
 
@@ -293,6 +294,107 @@ describe('v-value.lazy', () => {
     el.focus()
     await set('B')
     expect(el.value).toBe('B')
+  })
+})
+
+describe('v-value：外面沒收下時，離開後改回收下的', () => {
+  let stop = () => {}
+  beforeEach(() => (stop = listenIn()))
+  afterEach(() => stop())
+
+  /** take：外面收到打的字之後改成什麼；null 是不收 */
+  function field(start: unknown, take: (text: string) => unknown, { lazy = false, outer = false, attrs = {} }: { lazy?: boolean; outer?: boolean; attrs?: Record<string, unknown> } = {}) {
+    const bound = ref(start)
+    const got: string[] = []
+    const heard = (e: Event) => {
+      const { value } = e.target as Field
+      got.push(value)
+      const next = take(value)
+      if (next !== null) bound.value = next
+    }
+    const on = { [lazy ? 'onChange' : 'onInput']: heard }
+    w = mount(
+      { render: () => h('div', outer ? on : {}, [withDirectives(h('input', { ...attrs, ...(outer ? {} : on) }), [[vValue, bound.value, '', { lazy } as Record<'lazy', true>]])]) },
+      { attachTo: document.body }
+    )
+    const el = w.element.firstElementChild as Field
+    return {
+      el,
+      bound,
+      got,
+      /** 一個字一個字打；瀏覽器在畫面更新之後才收到下一個字 */
+      typed: async (keys: string) => {
+        el.focus()
+        for (const key of keys) {
+          el.value += key
+          await really(el, new InputEvent('input', { bubbles: true, data: key }))
+        }
+        return el.value
+      },
+      /** 離開或按 Enter */
+      leave: async () => {
+        await really(el, new Event('change', { bubbles: true }))
+        return el.value
+      },
+    }
+  }
+
+  it('離開才送的：收下的留著，拒絕的改回來；再打一樣的還會再問', async () => {
+    const limit = field(5, (text) => (Number(text) <= 10 ? Number(text) : null), { lazy: true })
+    limit.el.value = ''
+    expect(await limit.typed('8')).toBe('8')
+    expect(await limit.leave()).toBe('8')
+    limit.el.value = ''
+    await limit.typed('99')
+    expect(await limit.leave()).toBe('8')
+    limit.el.value = ''
+    await limit.typed('99')
+    expect(await limit.leave()).toBe('8')
+    expect(limit.got).toEqual(['8', '99', '99'])
+    // 打的跟綁的是同一個數字，寫法不同的不動（離開後怎麼顯示由元件決定）
+    limit.el.value = ''
+    await limit.typed('8.0')
+    expect(await limit.leave()).toBe('8.0')
+  })
+
+  it('離開才送的：接在外層的 @change 收得到打的字', async () => {
+    const page = field('1', (text) => text, { lazy: true, outer: true })
+    page.el.value = ''
+    await page.typed('3')
+    expect(await page.leave()).toBe('3')
+    expect(page.got).toEqual(['3'])
+  })
+
+  it('數字欄位打了不是數字的（1e），讀出來是空的、畫面上還看得到：也清掉', async () => {
+    const { el, leave } = field(null, () => null, { lazy: true, attrs: { type: 'number' } })
+    const wrote = vi.spyOn(el, 'value', 'set')
+    await leave()
+    expect(wrote).not.toHaveBeenCalled()
+    vi.spyOn(el, 'validity', 'get').mockReturnValue({ badInput: true } as ValidityState)
+    await leave()
+    expect(wrote).toHaveBeenCalledWith('')
+  })
+
+  it('邊打邊送的：只收數字時，多打的字離開後不見；打的時候不改', async () => {
+    const digits = field('', (text) => text.replace(/\D/g, ''))
+    expect(await digits.typed('12a')).toBe('12a')
+    expect(digits.bound.value).toBe('12')
+    expect(await digits.leave()).toBe('12')
+  })
+
+  it('邊打邊送的：外面只給一開始的內容、另外記著等按儲存的，打的字留著', async () => {
+    const draft = field('舊的', () => null)
+    await draft.typed('改過')
+    expect(await draft.leave()).toBe('舊的改過')
+    expect(draft.got.at(-1)).toBe('舊的改過')
+  })
+
+  it('還在選字時不改', async () => {
+    const digits = field('', (text) => text.replace(/\D/g, ''))
+    await digits.typed('1')
+    digits.el.dispatchEvent(new CompositionEvent('compositionstart'))
+    digits.el.value = '1ㄊ'
+    expect(await digits.leave()).toBe('1ㄊ')
   })
 })
 

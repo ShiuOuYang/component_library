@@ -9,10 +9,10 @@
     <label v-if="props.checkAll && props.items.length" class="flex items-center gap-2 cursor-pointer font-medium" :class="[props.labelSize, props.labelColor]" data-check-all>
       <span class="relative flex shrink-0 items-center justify-center rounded border-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stroke-focus has-[:focus-visible]:ring-offset-1" :class="boxClass(allState !== 'none')" :style="boxStyle">
         <input
-          ref="allInput"
           type="checkbox"
           class="absolute h-0 w-0 opacity-0"
           :checked="allState === 'all'"
+          :indeterminate="allState === 'some'"
           v-controlled
           :aria-checked="allState === 'some' ? 'mixed' : allState === 'all'"
           v-disabled="!togglable.length"
@@ -79,7 +79,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId, watchEffect } from 'vue'
+import { computed, useId } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
@@ -187,7 +187,6 @@ function toggle(item: ChptCheckboxItem): void {
   emit('click', item)
   emit('change', next, item)
 }
-const allInput = ref<HTMLInputElement | null>(null)
 
 /**
  * 原本多了 `&& !item.disabled`：停用但已勾選的項目畫成沒勾，
@@ -231,9 +230,6 @@ const allState = computed<'none' | 'some' | 'all'>(() => {
   const n = togglable.value.filter(isChecked).length
   if (n === 0) return 'none'
   return n === togglable.value.length ? 'all' : 'some'
-})
-watchEffect(() => {
-  if (allInput.value) allInput.value.indeterminate = allState.value === 'some'
 })
 function toggleAll() {
   const keep = model.value.filter((v) => !togglable.value.some((i) => i.value === v))

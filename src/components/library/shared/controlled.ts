@@ -9,6 +9,10 @@
  *
  * 用法：<input type="checkbox" :checked="on" v-controlled @change="…">、<select :value="picked" v-controlled @change="…">
  * （用 v-model 綁元件自己的變數不需要，一定收得下。tests/shared/controlledRules.spec.ts 會檢查）
+ *
+ * ⚠️ 監聽要掛在元件自己的 @change 後面（beforeMount，不能在 created）：真的有人按的時候，瀏覽器在「每一個」監聽函式之間
+ *    都會先跑完排隊的工作。掛在前面的話，還沒輪到 @change 就先改回去了，選了等於沒選。
+ *    程式送的 dispatchEvent 是一次跑完所有監聽，這種錯測不出來（要用 tests/shared/realEvent.ts）
  */
 import { nextTick, type ObjectDirective, type VNode } from 'vue'
 
@@ -35,15 +39,10 @@ function groupOf(el: Control): Control[] {
   return Array.from(el.ownerDocument.getElementsByName(el.name)) as Control[]
 }
 
-/** 這次的事件處理完、畫面更新之後再做（等兩次：指令比元件自己的 @change 先收到，那時還沒有排更新畫面） */
-export const whenSettled = (run: () => void): void => void nextTick().then(() => nextTick(run))
-
 export const vControlled: ObjectDirective<Control> = {
-  created(el) {
-    el.addEventListener('change', () => whenSettled(() => groupOf(el).forEach(restore)))
-  },
   beforeMount(el, _, vnode) {
     DRAWN.set(el, vnode)
+    el.addEventListener('change', () => void nextTick(() => groupOf(el).forEach(restore)))
   },
   updated(el, _, vnode) {
     DRAWN.set(el, vnode)

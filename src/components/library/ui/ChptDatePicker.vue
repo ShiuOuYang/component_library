@@ -11,6 +11,7 @@
     </label>
 
     <VueDatePicker
+      ref="picker"
       :uid="formItem ? undefined : uid"
       :aria-labels="ariaLabels"
       :model-value="innerModelValue"
@@ -41,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, h, inject, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, defineAsyncComponent, h, inject, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import type { ModelValue } from '@vuepic/vue-datepicker'
 
 /**
@@ -317,10 +318,17 @@ function restoreFocus(): void {
 /** 尺寸 class */
 const sizeClass = computed(() => `chpt-date-picker--${props.size}`)
 
+const picker = useTemplateRef<{ parseModel?: () => void }>('picker')
+
 /** 值變更事件 */
 function handleUpdate(value: ChptDatePickerValue): void {
   model.value = value
-  if (!value) emit('clear')
+  if (value) return
+  emit('clear')
+  // 按清除時套件自己先把字拿掉，外面沒收下也不會放回去：照目前的值重新顯示
+  void nextTick(() => {
+    if (model.value) picker.value?.parseModel?.()
+  })
 }
 </script>
 
