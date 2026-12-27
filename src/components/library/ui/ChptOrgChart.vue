@@ -280,8 +280,11 @@ const selectedKey = ref<string | null>(props.selected === null ? null : orgKey(p
 watch(
   () => props.selected,
   (v) => {
-    selectedKey.value = v === null ? null : orgKey(v)
-    if (selectedKey.value) revealPath(selectedKey.value)
+    const key = v === null ? null : orgKey(v)
+    // 在圖上點的，外面收下之後傳回來：點的地方不移動，外面改成別的才展開、移到中央
+    if (key === selectedKey.value) return
+    selectedKey.value = key
+    if (key) revealPath(key)
   }
 )
 /** 選取節點到根節點的連線標成強調色 */

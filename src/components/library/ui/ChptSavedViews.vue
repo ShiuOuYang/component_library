@@ -30,8 +30,8 @@
         <div ref="panel" class="flex flex-col" data-fill data-saved-views-panel>
           <p class="border-b border-stroke-light px-3 py-2 text-sm font-semibold text-content-primary">{{ t.title }}</p>
 
-          <ul v-if="props.views.length" class="max-h-72 overflow-y-auto py-1" data-saved-views-list>
-            <li v-for="view in props.views" :key="view.id" class="relative" :data-saved-view="view.id">
+          <ul v-if="list.length" class="max-h-72 overflow-y-auto py-1" data-saved-views-list>
+            <li v-for="view in list" :key="view.id" class="relative" :data-saved-view="view.id">
               <!-- 重新命名：這一列換成輸入框 -->
               <form v-if="editing === view.id" class="flex flex-col gap-1 px-3 py-2" @submit.prevent="commitRename(view)">
                 <div class="flex items-center gap-2">
@@ -145,6 +145,7 @@ import { vLive } from '../shared/typing'
 import { isSame, snapshot } from '../shared/useUnsavedChanges'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptSavedViews（CHPT 主題） - 已存檢視
@@ -208,6 +209,8 @@ const emit = defineEmits<{
   (e: 'update', view: SavedView): void
   (e: 'remove', view: SavedView): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const list = useOwnValue<SavedView[]>(() => props.views, (v) => emit('update:views', v), 'views')
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.savedViews)
@@ -219,9 +222,9 @@ const ACTION =
   'relative z-10 inline-flex size-7 shrink-0 items-center justify-center rounded text-content-secondary hover:bg-surface-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
 
 // ---- 狀態 ----
-const innerActive = ref<string | null>(props.modelValue)
-const activeId = computed(() => (props.modelValue !== null ? props.modelValue : innerActive.value))
-const active = computed(() => props.views.find((v) => v.id === activeId.value) ?? null)
+/** 目前的檢視；沒綁 v-model 時自己記著 */
+const activeId = useOwnValue<string | null>(() => props.modelValue, (v) => emit('update:modelValue', v))
+const active = computed(() => list.value.find((v) => v.id === activeId.value) ?? null)
 const modified = computed(() => !!active.value && props.state !== undefined && !isSame(props.state, active.value.state))
 
 const isOpen = ref(false)
@@ -244,12 +247,11 @@ function setOpen(v: boolean): void {
 }
 
 function setActive(id: string | null): void {
-  innerActive.value = id
-  emit('update:modelValue', id)
+  activeId.value = id
 }
 
 function setViews(next: SavedView[]): void {
-  emit('update:views', next)
+  list.value = next
 }
 
 let seq = 0
@@ -277,7 +279,7 @@ function saveActive(): void {
   const view = active.value
   if (!view || view.builtin) return
   const updated = { ...view, state: snapshot(props.state) }
-  setViews(props.views.map((v) => (v.id === view.id ? updated : v)))
+  setViews(list.value.map((v) => (v.id === view.id ? updated : v)))
   emit('update', updated)
   say(t.value.saved(view.name))
 }
@@ -291,7 +293,7 @@ function focusIn(selector: string): void {
 
 function validate(name: string, exceptId?: string): string {
   if (!name) return t.value.required
-  if (props.views.some((v) => v.id !== exceptId && v.name.trim().toLowerCase() === name.toLowerCase())) return t.value.duplicate
+  if (list.value.some((v) => v.id !== exceptId && v.name.trim().toLowerCase() === name.toLowerCase())) return t.value.duplicate
   return ''
 }
 
@@ -322,7 +324,7 @@ function commitCreate(): void {
   draftError.value = validate(name)
   if (draftError.value) return
   const view: SavedView = { id: newId(), name, state: snapshot(props.state) }
-  setViews([...props.views, view])
+  setViews([...list.value, view])
   setActive(view.id)
   emit('create', view)
   editing.value = null
@@ -337,7 +339,7 @@ function commitRename(view: SavedView): void {
   editing.value = null
   if (name !== view.name) {
     const updated = { ...view, name }
-    setViews(props.views.map((v) => (v.id === view.id ? updated : v)))
+    setViews(list.value.map((v) => (v.id === view.id ? updated : v)))
     emit('update', updated)
     say(t.value.renamed(name))
   }
@@ -347,8 +349,8 @@ function commitRename(view: SavedView): void {
 // ---- 刪除 / 預設 ----
 function remove(view: SavedView): void {
   if (view.builtin) return
-  const index = props.views.findIndex((v) => v.id === view.id)
-  const next = props.views.filter((v) => v.id !== view.id)
+  const index = list.value.findIndex((v) => v.id === view.id)
+  const next = list.value.filter((v) => v.id !== view.id)
   setViews(next)
   emit('remove', view)
   if (activeId.value === view.id) setActive(null)
@@ -360,14 +362,14 @@ function remove(view: SavedView): void {
 
 function toggleDefault(view: SavedView): void {
   const makeDefault = !view.isDefault
-  setViews(props.views.map((v) => ({ ...v, isDefault: makeDefault ? v.id === view.id : false })))
+  setViews(list.value.map((v) => ({ ...v, isDefault: makeDefault ? v.id === view.id : false })))
   say(makeDefault ? t.value.defaultSet(view.name) : t.value.defaultUnset(view.name))
 }
 
 // ---- 載入時套用目前檢視或預設檢視 ----
 onMounted(() => {
   if (!props.applyOnMount) return
-  const view = active.value ?? props.views.find((v) => v.isDefault)
+  const view = active.value ?? list.value.find((v) => v.isDefault)
   if (!view) return
   if (view.id !== activeId.value) setActive(view.id)
   if (!isSame(view.state, props.state)) emit('apply', snapshot(view.state), view)

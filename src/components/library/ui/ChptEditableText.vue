@@ -11,7 +11,7 @@
       data-editable-display
       @click="startEdit"
     >
-      <span class="min-w-0 break-words" :class="props.multiline ? 'whitespace-pre-wrap' : ''">{{ isEmpty ? props.placeholder || t.empty : props.modelValue }}</span>
+      <span class="min-w-0 break-words" :class="props.multiline ? 'whitespace-pre-wrap' : ''">{{ isEmpty ? props.placeholder || t.empty : model }}</span>
       <!-- 名稱以畫面上的文字開頭（WCAG 2.5.3），再補上「編輯 ○○」說明用途 -->
       <span class="sr-only">{{ t.sep }}{{ t.edit(props.label) }}</span>
       <ChptIcon
@@ -94,6 +94,7 @@ import { vDisabled } from '../shared/disabled'
 import { isImeKey, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptEditableText（CHPT 主題） - 行內文字編輯
@@ -162,6 +163,8 @@ const emit = defineEmits<{
   /** 取消編輯 */
   (e: 'cancel'): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<string>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.editableText)
@@ -175,7 +178,7 @@ const editing = ref(false)
 const draft = ref('')
 const error = ref('')
 
-const isEmpty = computed(() => !props.modelValue)
+const isEmpty = computed(() => !model.value)
 
 const textSize = computed(
   () =>
@@ -190,7 +193,7 @@ const textSize = computed(
 
 async function startEdit(): Promise<void> {
   if (props.disabled || editing.value) return
-  draft.value = props.modelValue
+  draft.value = model.value
   error.value = ''
   editing.value = true
   emit('edit')
@@ -225,9 +228,9 @@ function commit(returnFocus = true): boolean {
     if (returnFocus) field.value?.focus()
     return false
   }
-  const old = props.modelValue
+  const old = model.value
   if (value !== old) {
-    emit('update:modelValue', value)
+    model.value = value
     emit('change', value, old)
   }
   void finish(returnFocus)

@@ -28,12 +28,12 @@
     <!-- 比較兩個系列 -->
     <div v-if="(props.comparable && allSeries.length > 1) || pair" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" :data-export-ignore="pair ? undefined : ''" data-compare>
       <template v-if="props.comparable && allSeries.length > 1">
-        <select :value="compareDraft[0]" :class="selectCls" :aria-label="t.compareFrom" data-compare-from @change="pickCompare(0, ($event.target as HTMLSelectElement).value)">
+        <select :value="compareDraft[0]" v-controlled :class="selectCls" :aria-label="t.compareFrom" data-compare-from @change="pickCompare(0, ($event.target as HTMLSelectElement).value)">
           <option value="">{{ t.compareNone }}</option>
           <option v-for="s in visibleSeries" :key="s.key" :value="s.key">{{ s.label }}</option>
         </select>
         <span aria-hidden="true">→</span>
-        <select :value="compareDraft[1]" :class="selectCls" :aria-label="t.compareTo" data-compare-to @change="pickCompare(1, ($event.target as HTMLSelectElement).value)">
+        <select :value="compareDraft[1]" v-controlled :class="selectCls" :aria-label="t.compareTo" data-compare-to @change="pickCompare(1, ($event.target as HTMLSelectElement).value)">
           <option value="">{{ t.compareNone }}</option>
           <option v-for="s in visibleSeries" :key="s.key" :value="s.key">{{ s.label }}</option>
         </select>
@@ -243,6 +243,8 @@ import {
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { isShortcut } from '../shared/typing'
+import { vControlled } from '../shared/controlled'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * DotPlotChart —— 點圖（Cleveland dot plot）
@@ -347,6 +349,10 @@ const emit = defineEmits<{
   (e: 'update:compare', compare: DotPlotCompare | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+/** 目前隱藏的系列；沒綁 v-model:hidden-series 時自己記著 */
+const hiddenKeys = useOwnValue<string[]>(() => props.hiddenSeries, (v) => emit('update:hiddenSeries', v), 'hiddenSeries')
+/** 目前選取的；沒綁 v-model:selected 時自己記著 */
+const picked = useOwnValue<string | null>(() => props.selected, (v) => emit('update:selected', v), 'selected')
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
@@ -361,7 +367,7 @@ useTouchHover(containerRef, {
 // === 資料 ===
 const allSeries = computed<DotSeries[]>(() => (props.series.length ? props.series : inferDotSeries(props.data, props.categoryField)))
 const colorOf = (i: number) => allSeries.value[i]?.color ?? chartPalette.categorical[i % chartPalette.categorical.length]
-const hidden = computed(() => new Set(props.hiddenSeries))
+const hidden = computed(() => new Set(hiddenKeys.value))
 const visibleSeries = computed(() => allSeries.value.map((s, i) => ({ key: s.key, label: s.label ?? s.key, color: colorOf(i) })).filter((s) => !hidden.value.has(s.key)))
 const legend = computed(() => allSeries.value.map((s, i) => ({ key: s.key, label: s.label ?? s.key, color: colorOf(i), hidden: hidden.value.has(s.key) })))
 const seriesLabel = (key: string) => allSeries.value.find((s) => s.key === key)?.label ?? key
@@ -373,7 +379,11 @@ const selectCls =
 const compareDraft = ref<[string, string]>(props.compare ? [...props.compare] : ['', ''])
 watch(
   () => (props.compare ? JSON.stringify(props.compare) : ''),
-  () => (compareDraft.value = props.compare ? [...props.compare] : ['', '']),
+  () => {
+    // 🔧 只清掉一邊時送出的是 null：另一邊已經選好的留著，換一個就好
+    if (!props.compare && !(compareDraft.value[0] && compareDraft.value[1])) return
+    compareDraft.value = props.compare ? [...props.compare] : ['', '']
+  },
 )
 /** 兩個系列都看得到、而且不是同一個，才算比較 */
 const pair = computed<DotPlotCompare | null>(() => {
@@ -402,7 +412,7 @@ function pickCompare(side: 0 | 1, key: string): void {
 }
 
 const rows = computed(() =>
-  dotPlotRows(props.data, { categoryField: props.categoryField, series: allSeries.value, hidden: props.hiddenSeries, sort: props.sort, compare: pair.value }),
+  dotPlotRows(props.data, { categoryField: props.categoryField, series: allSeries.value, hidden: hiddenKeys.value, sort: props.sort, compare: pair.value }),
 )
 const widest = computed(() => widestRow(rows.value))
 const empty = computed(() => !rows.value.length || rows.value.every((r) => !r.values.length))
@@ -486,7 +496,7 @@ const tooltipVisible = ref(false)
 const legendHover = useHoverKey(() => allSeries.value.map((s) => s.key))
 const liveText = ref('')
 const cur = computed(() => (tooltipVisible.value && activeRow.value !== null && activeDot.value !== null ? { r: activeRow.value, d: activeDot.value } : null))
-const selRow = computed(() => (props.selected === null ? null : (rows.value.find((r) => r.key === String(props.selected)) ?? null)))
+const selRow = computed(() => (picked.value === null ? null : (rows.value.find((r) => r.key === String(picked.value)) ?? null)))
 
 /** 起點到終點的箭頭；兩點太近時不畫（只留右側數字） */
 function diffArrow(x0: number, x1: number, y: number, value: number) {
@@ -579,7 +589,7 @@ function clearHover(): void {
 }
 
 function setSelected(c: string | null): void {
-  emit('update:selected', c)
+  picked.value = c
   if (c === null) liveText.value = t.value.cleared
 }
 function toggleSelect(r: number): void {
@@ -587,7 +597,7 @@ function toggleSelect(r: number): void {
   if (!row) return
   emit('row-click', row)
   const was = selRow.value?.key === row.key
-  emit('update:selected', was ? null : row.key)
+  picked.value = was ? null : row.key
   liveText.value = `${catText(row.key)}${t.value.separator}${was ? t.value.unselected : t.value.isSelected}`
 }
 function toggleSeries(key: string): void {
@@ -599,7 +609,7 @@ function toggleSeries(key: string): void {
     next.add(key)
   }
   legendHover.value = null
-  emit('update:hiddenSeries', allSeries.value.map((s) => s.key).filter((k) => next.has(k)))
+  hiddenKeys.value = allSeries.value.map((s) => s.key).filter((k) => next.has(k))
   liveText.value = next.has(key) ? t.value.hiddenText(label) : t.value.shownText(label)
 }
 

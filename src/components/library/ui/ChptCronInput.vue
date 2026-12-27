@@ -20,14 +20,14 @@
     <div v-if="simple.mode !== 'custom'" class="flex flex-wrap items-center gap-2 text-content-primary">
       <template v-if="simple.mode === 'minutes'">
         <span>{{ t.cron.every }}</span>
-        <select :class="selectClass" :value="simple.every" v-disabled="props.readonly" :aria-label="t.cron.everyMinutes" @change="patch({ every: num($event) })">
+        <select :class="selectClass" :value="simple.every" v-controlled v-disabled="props.readonly" :aria-label="t.cron.everyMinutes" @change="patch({ every: num($event) })">
           <option v-for="n in [1, 2, 5, 10, 15, 20, 30]" :key="n" :value="n">{{ n }}</option>
         </select>
         <span>{{ t.cron.minutesUnit }}</span>
       </template>
       <template v-else-if="simple.mode === 'hourly'">
         <span>{{ t.cron.everyHourAt }}</span>
-        <select :class="selectClass" :value="simple.minute" v-disabled="props.readonly" :aria-label="t.cron.minute" @change="patch({ minute: num($event) })">
+        <select :class="selectClass" :value="simple.minute" v-controlled v-disabled="props.readonly" :aria-label="t.cron.minute" @change="patch({ minute: num($event) })">
           <option v-for="n in 60" :key="n" :value="n - 1">{{ pad(n - 1) }}</option>
         </select>
         <span>{{ t.cron.minuteUnit }}</span>
@@ -66,11 +66,11 @@
         </div>
         <span class="inline-flex items-center gap-1">
           <span>{{ t.cron.time }}</span>
-          <select :class="selectClass" :value="simple.hour" v-disabled="props.readonly" :aria-label="t.cron.hour" @change="patch({ hour: num($event) })">
+          <select :class="selectClass" :value="simple.hour" v-controlled v-disabled="props.readonly" :aria-label="t.cron.hour" @change="patch({ hour: num($event) })">
             <option v-for="n in 24" :key="n" :value="n - 1">{{ pad(n - 1) }}</option>
           </select>
           <span>:</span>
-          <select :class="selectClass" :value="simple.minute" v-disabled="props.readonly" :aria-label="t.cron.minute" @change="patch({ minute: num($event) })">
+          <select :class="selectClass" :value="simple.minute" v-controlled v-disabled="props.readonly" :aria-label="t.cron.minute" @change="patch({ minute: num($event) })">
             <option v-for="n in 60" :key="n" :value="n - 1">{{ pad(n - 1) }}</option>
           </select>
         </span>
@@ -138,6 +138,7 @@ import {
 } from '../shared/cron'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { SOLID_SELECTED } from '../shared/toggleClasses'
+import { vControlled } from '../shared/controlled'
 
 export interface ChptCronInputProps {
   /** cron 表達式（v-model，5 欄：分 時 日 月 週） */

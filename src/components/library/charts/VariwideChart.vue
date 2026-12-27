@@ -211,6 +211,7 @@ import { largestArea, variwideDomain, variwideExcess, variwideImprove, variwideL
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { isShortcut } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * VariwideChart —— 寬度可變長條圖
@@ -324,6 +325,8 @@ const emit = defineEmits<{
   (e: 'update:improved', categories: string[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+/** 目前選取的；沒綁 v-model:selected 時自己記著 */
+const selectedKey = useOwnValue<string | null>(() => props.selected, (v) => emit('update:selected', v), 'selected')
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
@@ -439,7 +442,7 @@ const active = useItemCursor(() => bars.value.map((b) => b.key), clearHover)
 const tooltipVisible = ref(false)
 const liveText = ref('')
 const cur = computed(() => (tooltipVisible.value ? active.value : null))
-const selBar = computed(() => (props.selected === null ? null : (bars.value.find((b) => b.key === String(props.selected)) ?? null)))
+const selBar = computed(() => (selectedKey.value === null ? null : (bars.value.find((b) => b.key === String(selectedKey.value)) ?? null)))
 
 const barViews = computed(() => {
   const y = yScale.value
@@ -503,7 +506,7 @@ function clearHover(): void {
 }
 
 function setSelected(c: string | null): void {
-  emit('update:selected', c)
+  selectedKey.value = c
   if (c === null) liveText.value = t.value.cleared
 }
 function toggleSelect(i: number): void {
@@ -511,7 +514,7 @@ function toggleSelect(i: number): void {
   if (!b) return
   emit('bar-click', b)
   const was = selBar.value?.key === b.key
-  emit('update:selected', was ? null : b.key)
+  selectedKey.value = was ? null : b.key
   liveText.value = `${catText(b.key)}${t.value.separator}${was ? t.value.unselected : t.value.isSelected}`
 }
 

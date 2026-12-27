@@ -31,13 +31,13 @@
       >
         <span
           class="inline-flex size-5 shrink-0 items-center justify-center rounded ring-1 ring-inset ring-black/15"
-          :style="props.modelValue ? { backgroundColor: props.modelValue } : undefined"
+          :style="model ? { backgroundColor: model } : undefined"
           aria-hidden="true"
         >
-          <ChptIcon v-if="!props.modelValue" :size="16">format_color_reset</ChptIcon>
+          <ChptIcon v-if="!model" :size="16">format_color_reset</ChptIcon>
         </span>
         <!-- 按鈕名稱：色碼（或「未設定」）；只顯示色塊時放在 sr-only -->
-        <span :id="valueId" :class="props.showText ? 'font-mono uppercase' : 'sr-only'">{{ props.modelValue || t.colorPicker.unset }}</span>
+        <span :id="valueId" :class="props.showText ? 'font-mono uppercase' : 'sr-only'">{{ model || t.colorPicker.unset }}</span>
         <ChptIcon :size="16" color="current" class="text-content-tertiary">expand_more</ChptIcon>
       </button>
 
@@ -47,7 +47,8 @@
             {{ t.colorPicker.custom }}
             <input
               type="color"
-              :value="props.modelValue || '#000000'"
+              :value="model || '#000000'"
+              v-controlled
               class="h-9 w-full cursor-pointer rounded border border-stroke-default bg-surface-primary p-0.5"
               @input="onNativeInput"
               @change="onNativeInput"
@@ -81,14 +82,14 @@
               :key="color"
               type="button"
               :aria-label="color"
-              :aria-pressed="color === props.modelValue"
+              :aria-pressed="color === model"
               :title="color"
               class="relative size-6 rounded ring-1 ring-inset ring-black/15 transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-stroke-focus"
               :style="{ backgroundColor: color }"
               @click="pick(color, close)"
             >
               <span
-                v-if="color === props.modelValue"
+                v-if="color === model"
                 class="absolute inset-0 m-auto size-2 rounded-full ring-2 ring-surface-primary"
                 :style="{ backgroundColor: readableOn(color) }"
                 aria-hidden="true"
@@ -114,7 +115,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptPopover from './ChptPopover.vue'
 import { vDisabled } from '../shared/disabled'
@@ -123,6 +124,8 @@ import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
+import { vControlled } from '../shared/controlled'
 
 /**
  * ChptColorPicker（CHPT 主題） - 顏色選擇
@@ -172,6 +175,8 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: string | null): void
   (e: 'change', value: string | null): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<string | null>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 const { id, errorId, invalid, describedBy, required, labelledBy } = useFormField(() => props.errorText)
@@ -185,11 +190,11 @@ const buttonLabelledBy = computed(() =>
 )
 
 const isOpen = ref(false)
-const hexDraft = ref(props.modelValue ?? '')
+const hexDraft = ref(model.value ?? '')
 const hexError = ref('')
 
 watch(
-  () => props.modelValue,
+  () => model.value,
   (v) => {
     hexDraft.value = v ?? ''
     hexError.value = ''
@@ -207,9 +212,13 @@ function normalizeHex(input: string): string | null {
 const normalizedPresets = computed(() => [...new Set(props.presets.map(normalizeHex).filter((c): c is string => !!c))])
 
 function update(value: string | null): void {
-  if (value === props.modelValue) return
-  emit('update:modelValue', value)
+  if (value === model.value) return
+  model.value = value
   emit('change', value)
+  // 外面沒收下：打的字也改回目前的值（不然離開輸入框時又送一次）
+  void nextTick(() => {
+    hexDraft.value = model.value ?? ''
+  })
 }
 
 function onNativeInput(event: Event): void {
@@ -224,7 +233,7 @@ function onHexInput(event: Event): void {
 function commitHex(): void {
   if (!hexDraft.value.trim()) {
     if (props.clearable) update(null)
-    else hexDraft.value = props.modelValue ?? ''
+    else hexDraft.value = model.value ?? ''
     return
   }
   const hex = normalizeHex(hexDraft.value)

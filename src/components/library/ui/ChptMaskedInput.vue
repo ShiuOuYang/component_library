@@ -100,6 +100,7 @@ import {
 } from '../shared/inputMask'
 import type { ComponentSize } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
 import ChptIcon from './ChptIcon.vue'
 import { AS_TYPED, isImeKey, isShortcut, useEnterHint } from '../shared/typing'
 
@@ -273,11 +274,14 @@ function syncScroll() {
   if (ghostRef.value && inputRef.value) ghostRef.value.scrollLeft = inputRef.value.scrollLeft
 }
 
+/** 通知過外面的值；沒綁 v-model 時自己記著，清空時才知道有沒有變 */
+const sent = useOwnValue<string | undefined, string>(() => props.modelValue, (v) => emit('update:modelValue', v))
+
 // ---- 外部改 v-model ----
 watch(
-  () => [props.modelValue, masks.value, props.unmask, props.uppercase] as const,
+  () => [sent.value, masks.value, props.unmask, props.uppercase] as const,
   () => {
-    const v = props.modelValue ?? ''
+    const v = sent.value ?? ''
     if (v === modelOf(state.value)) return
     const { index, result } = run(v, props.unmask)
     maskIndex.value = index
@@ -285,6 +289,22 @@ watch(
     writeInput()
   },
   { immediate: true }
+)
+// 🔧 換了格式（切換國碼、料號種類）：已經打的字照新格式排好。以前值沒變就不動，要再打一個字才會換
+watch(
+  () => JSON.stringify([props.mask, props.uppercase]),
+  () => {
+    const was = state.value
+    if (!was.value) return
+    // 有可省略的位置（IP）時，只看填入的字元切不回原來的分段，整串拿去排
+    const loose = masks.value.some((items) => items.some((it) => it.type === 'slot' && it.optional))
+    const synced = modelOf(was) === (sent.value ?? '')
+    const { index, result } = run(loose ? was.value : was.raw, !loose)
+    maskIndex.value = index
+    state.value = result
+    writeInput()
+    if (synced && modelOf(result) !== modelOf(was)) sent.value = modelOf(result)
+  }
 )
 onMounted(() => writeInput())
 
@@ -322,7 +342,7 @@ function commit(text: string, caret: { raw: number } | { pos: number }, rejected
 
   const model = modelOf(result)
   if (model !== modelOf(before) || before.value !== result.value) {
-    if (model !== (props.modelValue ?? '')) emit('update:modelValue', model)
+    if (model !== (sent.value ?? '')) sent.value = model
     const now = current()
     emit('accept', now)
     if (now.complete && !wasComplete) {
@@ -383,7 +403,7 @@ function clear() {
   state.value = empty
   maskIndex.value = 0
   writeInput()
-  if (had && (props.modelValue ?? '') !== '') emit('update:modelValue', '')
+  if (had && (sent.value ?? '') !== '') sent.value = ''
   emit('clear')
   inputRef.value?.focus()
 }

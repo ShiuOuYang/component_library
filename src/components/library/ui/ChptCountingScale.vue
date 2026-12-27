@@ -27,7 +27,7 @@
       />
       <div class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-content-secondary">
         <span>{{ t.net }} <strong class="tabular-nums text-content-primary" data-counting-net>{{ net === null ? '\u2014' : fmtW(net) }}</strong> {{ unit }}</span>
-        <span>{{ t.unitWeight }} <strong class="tabular-nums text-content-primary" data-counting-unit-weight>{{ unitWeight ? fmtUw(unitWeight) : '\u2014' }}</strong> {{ unitWeight ? unit : '' }}</span>
+        <span>{{ t.unitWeight }} <strong class="tabular-nums text-content-primary" data-counting-unit-weight>{{ pieceWeight ? fmtUw(pieceWeight) : '\u2014' }}</strong> {{ pieceWeight ? unit : '' }}</span>
         <span>{{ t.tare }} <span class="tabular-nums" data-counting-tare-value>{{ tareValue ? fmtW(tareValue) : '\u2014' }}</span> {{ tareValue ? unit : '' }}</span>
       </div>
     </div>
@@ -44,19 +44,19 @@
     </div>
 
     <!-- 提示 -->
-    <p v-if="!unitWeight" class="text-sm text-content-secondary" data-counting-hint>{{ t.sampleHint(sampleSize, pieceUnit) }}</p>
+    <p v-if="!pieceWeight" class="text-sm text-content-secondary" data-counting-hint>{{ t.sampleHint(sampleCount, pieceUnit) }}</p>
     <p v-if="warning" class="flex items-start gap-1.5 rounded-md bg-warning-subtle px-2.5 py-1.5 text-sm text-warning-on-subtle" data-counting-warning>
       <ChptIcon :size="16" color="current" class="mt-0.5 shrink-0">warning</ChptIcon>{{ warning }}
     </p>
 
     <!-- 操作 -->
     <div v-if="!disabled" class="flex flex-wrap items-end gap-2">
-      <ChptSegmented v-model="sampleSizeModel" :options="sampleOptions" size="sm" :aria-label="t.sampleSize" data-counting-sample-size />
-      <ChptButton size="sm" :is-outline="Boolean(unitWeight)" icon="scale" :disabled="!canSample" data-counting-sample @click="takeSample()">
-        {{ unitWeight ? t.resample(sampleSize) : t.sample(sampleSize) }}
+      <ChptSegmented v-model="sampleCount" :options="sampleOptions" size="sm" :aria-label="t.sampleSize" data-counting-sample-size />
+      <ChptButton size="sm" :is-outline="Boolean(pieceWeight)" icon="scale" :disabled="!canSample" data-counting-sample @click="takeSample()">
+        {{ pieceWeight ? t.resample(sampleCount) : t.sample(sampleCount) }}
       </ChptButton>
       <ChptButton size="sm" is-outline color="secondary" icon="exposure_neg_1" :disabled="gross === null" data-counting-tare @click="tareNow">{{ t.tareAction }}</ChptButton>
-      <ChptButton v-if="unitWeight" size="sm" is-outline color="secondary" icon="restart_alt" data-counting-clear @click="clearUnitWeight">{{ t.clear }}</ChptButton>
+      <ChptButton v-if="pieceWeight" size="sm" is-outline color="secondary" icon="restart_alt" data-counting-clear @click="clearUnitWeight">{{ t.clear }}</ChptButton>
       <ChptButton v-if="confirmable" size="sm" icon="check" :disabled="!canConfirm" data-counting-confirm @click="confirm()">{{ t.confirm }}</ChptButton>
     </div>
   </div>
@@ -75,6 +75,7 @@ import { isStableSeries, netWeight, pushWeightSample, roundWeight, type WeightSa
 import { countPieces, enhanceUnitWeight, sampleQuality, unitWeightFromSample } from '../shared/countingScale'
 import type { ScaleReading } from '../shared/useSerialPort'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptCountingScale（CHPT 主題） - 點數秤
@@ -169,6 +170,12 @@ const emit = defineEmits<{
   /** 按下確認 */
   (e: 'confirm', record: CountingRecord): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const sampleCount = useOwnValue<number>(() => props.sampleSize, (v) => emit('update:sampleSize', v), 'sampleSize')
+/** 目前的值；沒綁 v-model 時自己記著 */
+const tareNo = useOwnValue<number>(() => props.tare, (v) => emit('update:tare', v), 'tare')
+/** 目前的值；沒綁 v-model 時自己記著 */
+const savedWeight = useOwnValue<number | null>(() => props.unitWeight, (v) => emit('update:unitWeight', v), 'unitWeight')
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.countingScale)
@@ -184,7 +191,7 @@ const parsed = computed<ScaleReading | null>(() => {
 })
 const unit = computed(() => props.unit || parsed.value?.unit || '')
 const gross = computed(() => (parsed.value ? roundWeight(parsed.value.value, props.decimals) : null))
-const tareValue = computed(() => props.tare || 0)
+const tareValue = computed(() => tareNo.value || 0)
 const net = computed(() => (gross.value === null ? null : netWeight(gross.value, tareValue.value, props.decimals)))
 
 const samples = ref<WeightSample[]>([])
@@ -214,16 +221,12 @@ const stable = computed(() => {
 const phase = computed<'stable' | 'moving' | 'none'>(() => (!parsed.value ? 'none' : stable.value ? 'stable' : 'moving'))
 
 // ---- 數量
-const unitWeight = computed(() => (props.unitWeight && props.unitWeight > 0 ? props.unitWeight : null))
-const count = computed(() => (net.value === null ? null : countPieces(net.value, unitWeight.value)))
+const pieceWeight = computed(() => (savedWeight.value && savedWeight.value > 0 ? savedWeight.value : null))
+const count = computed(() => (net.value === null ? null : countPieces(net.value, pieceWeight.value)))
 /** 單重是用幾個算出來的（取樣後為樣品數，修正後變大） */
 const basis = ref(0)
 const sampleNet = ref<number | null>(null)
 
-const sampleSizeModel = computed({
-  get: () => props.sampleSize,
-  set: (v: number) => emit('update:sampleSize', v),
-})
 const sampleOptions = computed(() => props.sampleSizes.map((n) => ({ label: String(n), value: n })))
 
 const canSample = computed(() => stable.value && net.value !== null && net.value > 0 && !props.disabled)
@@ -235,7 +238,7 @@ const fmtUw = (n: number): string => {
   return Number(n.toFixed(digits)).toString()
 }
 
-function takeSample(pieces: number = props.sampleSize): boolean {
+function takeSample(pieces: number = sampleCount.value): boolean {
   if (!canSample.value || !(pieces > 0)) {
     beep.play('ng')
     speak(t.value.cannotSample, { politeness: 'assertive' })
@@ -245,7 +248,7 @@ function takeSample(pieces: number = props.sampleSize): boolean {
   if (!uw) return false
   basis.value = pieces
   sampleNet.value = net.value
-  emit('update:unitWeight', uw)
+  savedWeight.value = uw
   emit('sample', uw, pieces)
   beep.play('ok')
   speak(t.value.sampled(fmtUw(uw), unit.value))
@@ -254,19 +257,19 @@ function takeSample(pieces: number = props.sampleSize): boolean {
 
 function tareNow(): void {
   if (gross.value === null || props.disabled) return
-  emit('update:tare', gross.value)
+  tareNo.value = gross.value
   speak(t.value.tared)
 }
 
 function clearUnitWeight(): void {
   basis.value = 0
   sampleNet.value = null
-  emit('update:unitWeight', null)
+  savedWeight.value = null
 }
 
 function confirm(): CountingRecord | null {
-  if (!canConfirm.value || !count.value || !unitWeight.value || net.value === null) return null
-  const record: CountingRecord = { count: count.value.count, net: net.value, unitWeight: unitWeight.value, at: Date.now() }
+  if (!canConfirm.value || !count.value || !pieceWeight.value || net.value === null) return null
+  const record: CountingRecord = { count: count.value.count, net: net.value, unitWeight: pieceWeight.value, at: Date.now() }
   emit('confirm', record)
   beep.play('done')
   speak(t.value.confirmed(record.count, props.pieceUnit))
@@ -275,17 +278,17 @@ function confirm(): CountingRecord | null {
 
 // 單重修正（穩定時）
 watch([stable, net], () => {
-  if (!props.enhance || !stable.value || net.value === null || !unitWeight.value || basis.value <= 0) return
+  if (!props.enhance || !stable.value || net.value === null || !pieceWeight.value || basis.value <= 0) return
   const c = count.value
   if (c && c.offset > props.offsetWarn) return
-  const next = enhanceUnitWeight(net.value, unitWeight.value, basis.value, { maxOffset: Math.min(0.2, props.offsetWarn) })
+  const next = enhanceUnitWeight(net.value, pieceWeight.value, basis.value, { maxOffset: Math.min(0.2, props.offsetWarn) })
   if (!next) return
   basis.value = next.basis
-  emit('update:unitWeight', next.unitWeight)
+  savedWeight.value = next.unitWeight
 })
 // 外部改了單重（例如載入存好的）：不知道用幾個算的，不做修正
 watch(
-  () => props.unitWeight,
+  () => savedWeight.value,
   (v) => {
     if (!v) basis.value = 0
   },

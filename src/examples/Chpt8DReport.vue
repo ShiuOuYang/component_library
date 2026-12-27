@@ -91,7 +91,7 @@
                 <input v-value.lazy="m.name" :aria-label="t.eightD.member" :placeholder="t.eightD.member" :class="INPUT" class="w-32" @change="patchItem('members', m.id, { name: inputValue($event) })" />
                 <input v-value.lazy="m.role ?? ''" :aria-label="t.eightD.role" :placeholder="t.eightD.role" :class="INPUT" class="w-40" @change="patchItem('members', m.id, { role: inputValue($event) })" />
                 <label class="touch-target inline-flex items-center gap-1 text-xs text-content-secondary">
-                  <input type="radio" :name="`${uid}-leader`" :checked="!!m.leader" @change="setLeader(m.id)" />
+                  <input type="radio" :name="`${uid}-leader`" :checked="!!m.leader" v-controlled @change="setLeader(m.id)" />
                   {{ t.eightD.leader }}
                 </label>
                 <button type="button" :class="ICON_BTN" :aria-label="t.eightD.removeMember(m.name || t.eightD.untitled)" @click="removeItem('members', m.id)">
@@ -157,7 +157,7 @@
             </label>
           </fieldset>
           <label class="touch-target inline-flex items-center gap-2 text-sm text-content-primary lg:col-span-2">
-            <input type="checkbox" :checked="!!step.rootCause?.verified" v-disabled="!editable" @change="patch({ rootCause: { ...(step.rootCause ?? {}), verified: checkedValue($event) } })" />
+            <input type="checkbox" :checked="!!step.rootCause?.verified" v-controlled v-disabled="!editable" @change="patch({ rootCause: { ...(step.rootCause ?? {}), verified: checkedValue($event) } })" />
             {{ t.eightD.verified }}
           </label>
           <slot name="d4" :report="report" />
@@ -169,7 +169,7 @@
             <li v-for="a in step.actions ?? []" :key="a.id" class="flex flex-wrap items-center gap-2 rounded-md border border-stroke-light px-2 py-1.5" :data-action="a.id">
               <template v-if="editable">
                 <label class="touch-target inline-flex items-center gap-1 text-xs text-content-secondary">
-                  <input type="checkbox" :checked="!!a.done" @change="patchItem('actions', a.id, { done: checkedValue($event) })" />
+                  <input type="checkbox" :checked="!!a.done" v-controlled @change="patchItem('actions', a.id, { done: checkedValue($event) })" />
                   {{ t.eightD.actionDone }}
                 </label>
                 <input v-value.lazy="a.text" :aria-label="t.eightD.action" :placeholder="t.eightD.action" :class="INPUT" class="min-w-48 flex-1" @change="patchItem('actions', a.id, { text: inputValue($event) })" />
@@ -194,7 +194,7 @@
         <fieldset v-if="active === 'd7'" class="flex min-w-0 flex-col gap-1.5 sr-only-parent">
           <legend class="sr-only">{{ t.eightD.steps.d7 }}</legend>
           <label v-for="k in PREVENTION_ITEMS" :key="k" class="touch-target inline-flex items-center gap-2 text-sm text-content-primary">
-            <input type="checkbox" :checked="!!step.prevention?.[k]" v-disabled="!editable" :data-prevention="k" @change="patch({ prevention: { ...(step.prevention ?? {}), [k]: checkedValue($event) } })" />
+            <input type="checkbox" :checked="!!step.prevention?.[k]" v-controlled v-disabled="!editable" :data-prevention="k" @change="patch({ prevention: { ...(step.prevention ?? {}), [k]: checkedValue($event) } })" />
             {{ t.eightD.prevention[k] }}
           </label>
         </fieldset>
@@ -261,6 +261,7 @@ import {
   type EightDStepKey,
   type EightDStepState,
 } from '@/examples/utils/eightD'
+import { vControlled } from '@/components/library/shared/controlled'
 
 export interface Chpt8DReportProps {
   /** 8D 報告（v-model） */

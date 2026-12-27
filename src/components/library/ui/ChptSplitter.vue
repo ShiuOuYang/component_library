@@ -111,11 +111,14 @@ const clamp = (v: number) => Math.min(props.max, Math.max(props.min, v))
 
 const startStyle = computed(() => ({ flexBasis: `${size.value}%`, flexGrow: 0, flexShrink: 0 }))
 
-function set(value: number): void {
+/** @returns 夾過之後的大小（有綁 v-model 時 size 要等外面傳回來，還不能讀） */
+function set(value: number): number {
   const next = +clamp(value).toFixed(2)
-  if (next === size.value) return
-  inner.value = next
-  emit('update:modelValue', next)
+  if (next !== size.value) {
+    inner.value = next
+    emit('update:modelValue', next)
+  }
+  return next
 }
 
 // ---- 收合 / 還原 ----
@@ -123,14 +126,13 @@ function set(value: number): void {
 let beforeCollapse: number | null = null
 function toggleCollapse(): void {
   if (props.disabled) return
+  let to = props.min
   if (size.value <= props.min && beforeCollapse !== null) {
-    set(beforeCollapse)
+    to = beforeCollapse
     beforeCollapse = null
-  } else {
-    beforeCollapse = size.value
-    set(props.min)
-  }
-  emit('resize-end', size.value)
+  } else beforeCollapse = size.value
+  // 🔧 送出改完的大小：以前綁了 v-model 時送的是改之前的
+  emit('resize-end', set(to))
 }
 
 // ---- 鍵盤 ----
@@ -141,18 +143,19 @@ function onKeydown(event: KeyboardEvent): void {
   const step = props.step * (event.shiftKey ? 10 : 1)
   const dec = horizontal.value ? 'ArrowLeft' : 'ArrowUp'
   const inc = horizontal.value ? 'ArrowRight' : 'ArrowDown'
+  let to = size.value
   switch (event.key) {
     case dec:
-      set(size.value - step)
+      to -= step
       break
     case inc:
-      set(size.value + step)
+      to += step
       break
     case 'Home':
-      set(props.min)
+      to = props.min
       break
     case 'End':
-      set(props.max)
+      to = props.max
       break
     case 'Enter':
       toggleCollapse()
@@ -161,7 +164,7 @@ function onKeydown(event: KeyboardEvent): void {
       return
   }
   event.preventDefault()
-  emit('resize-end', size.value)
+  emit('resize-end', set(to))
 }
 
 // ---- 拖曳 ----

@@ -16,7 +16,7 @@
       :aria-setsize="row.setSize"
       :aria-posinset="row.posInSet"
       :aria-expanded="row.hasChildren ? isExpanded(row.node.key) : undefined"
-      :aria-selected="props.selectable && !props.checkable ? row.node.key === props.modelValue : undefined"
+      :aria-selected="props.selectable && !props.checkable ? row.node.key === model : undefined"
       :aria-checked="props.checkable ? ariaChecked(row.node) : undefined"
       :aria-disabled="row.node.disabled ? 'true' : undefined"
       :aria-busy="loading.has(row.node.key) ? 'true' : undefined"
@@ -26,7 +26,7 @@
         rowHeight,
         row.node.disabled
           ? 'cursor-not-allowed text-content-disabled'
-          : props.selectable && row.node.key === props.modelValue && !props.checkable
+          : props.selectable && row.node.key === model && !props.checkable
             ? 'cursor-pointer bg-accent-subtle text-accent-on-subtle'
             : 'cursor-pointer text-content-primary hover:bg-surface-tertiary',
       ]"
@@ -103,6 +103,7 @@ import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isInnerKey, isShortcut } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptTree（CHPT 主題） - 樹狀清單
@@ -199,6 +200,10 @@ const emit = defineEmits<{
   /** 懶載入失敗 */
   (e: 'load-error', node: TreeNode, error: unknown): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const checkedKeys = useOwnValue<Key[]>(() => props.checked, (v) => emit('update:checked', v), 'checked')
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<Key | null, Key>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 const rowHeight = computed(() => (props.size === 'sm' ? 'h-7' : 'h-8'))
@@ -381,7 +386,7 @@ const rows = computed<Row[]>(() => {
 // 勾選（三態）
 // ---------------------------------------------------------------------------
 
-const checkedSet = computed(() => new Set(props.checked))
+const checkedSet = computed(() => new Set(checkedKeys.value))
 
 type CheckState = 'checked' | 'unchecked' | 'mixed'
 
@@ -446,7 +451,7 @@ function toggleCheck(node: TreeNode): void {
   }
 
   const keys = [...next]
-  emit('update:checked', keys)
+  checkedKeys.value = keys
   emit('check', node, turnOn, keys)
 }
 
@@ -511,7 +516,7 @@ function inheritCheck(node: TreeNode, children: TreeNode[]): void {
     kids(n).forEach(add)
   }
   children.forEach(add)
-  if (next.size !== checkedSet.value.size) emit('update:checked', [...next])
+  if (next.size !== checkedSet.value.size) checkedKeys.value = [...next]
 }
 
 /** 展開了、但還沒載入的節點：載入（受控的 expanded、預設展開、* 都會走到這裡）；失敗過的要使用者重試 */
@@ -564,7 +569,7 @@ watch(
       return
     }
     if (focusKey.value === null || !list.some((r) => r.node.key === focusKey.value)) {
-      const selected = list.find((r) => r.node.key === props.modelValue)
+      const selected = list.find((r) => r.node.key === model.value)
       focusKey.value = (selected ?? list[0]).node.key
     }
   },
@@ -578,7 +583,7 @@ function focusRow(key: Key): void {
 
 function select(node: TreeNode): void {
   if (node.disabled) return
-  if (props.selectable && node.key !== props.modelValue) emit('update:modelValue', node.key)
+  if (props.selectable && node.key !== model.value) model.value = node.key
   emit('select', node)
 }
 
@@ -663,7 +668,7 @@ defineExpose({
   expandAll: () => setExpanded(new Set(allParentKeys(props.data))),
   collapseAll: () => setExpanded(new Set()),
   /** 所有完整勾選的節點（含父節點） */
-  getCheckedNodes: () => props.checked.map((k) => index.value.byKey.get(k)).filter(Boolean) as TreeNode[],
+  getCheckedNodes: () => checkedKeys.value.map((k) => index.value.byKey.get(k)).filter(Boolean) as TreeNode[],
   /** 部分勾選的父節點 key（例如送出「有權限的模組」時需要一起帶上） */
   getHalfCheckedKeys: () => [...stateCache.value].filter(([, s]) => s === 'mixed').map(([k]) => k),
   focus: () => focusKey.value !== null && focusRow(focusKey.value),

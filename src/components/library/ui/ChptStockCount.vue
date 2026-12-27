@@ -114,6 +114,7 @@ import {
   type StockVariance,
 } from '../shared/stockCount'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptStockCount（CHPT 主題） - 盤點
@@ -179,6 +180,8 @@ const emit = defineEmits<{
   /** 全部盤完 */
   (e: 'complete', summary: StockCountSummary): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<StockCounts>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.stockCount)
@@ -192,11 +195,11 @@ const activeCode = ref<string | null>(null)
 
 const rows = computed(() =>
   props.items.map((item) => {
-    const counted = props.modelValue[item.code]
+    const counted = model.value[item.code]
     return { item, counted: typeof counted === 'number' ? counted : null, variance: stockVariance(item.systemQty, counted, props.tolerance) }
   }),
 )
-const summary = computed(() => summarizeStockCount(props.items, props.modelValue, props.tolerance))
+const summary = computed(() => summarizeStockCount(props.items, model.value, props.tolerance))
 const progressPct = computed(() => (summary.value.total ? Math.round((summary.value.counted / summary.value.total) * 100) : 0))
 
 const filterOptions = computed(() => {
@@ -248,8 +251,8 @@ function setCount(code: string, qty: number | null): void {
   const item = props.items.find((i) => i.code === code)
   if (!item || props.disabled) return
   const before = summary.value.pending
-  const next: StockCounts = { ...props.modelValue, [code]: qty }
-  emit('update:modelValue', next)
+  const next: StockCounts = { ...model.value, [code]: qty }
+  model.value = next
   emit('count', item, qty)
   const after = summarizeStockCount(props.items, next, props.tolerance)
   if (before > 0 && after.pending === 0 && after.total > 0) {
@@ -286,7 +289,7 @@ function locate(code: string): StockItem | undefined {
     return undefined
   }
   if (props.scanMode === 'increment' && !props.disabled) {
-    const current = props.modelValue[item.code]
+    const current = model.value[item.code]
     const qty = (typeof current === 'number' ? current : 0) + 1
     setCount(item.code, qty)
     beep.play('ok')

@@ -17,12 +17,12 @@
     </div>
     <!-- 選一段時段：可跨過起點（例如 22 時～5 時） -->
     <div v-if="props.spanSelectable && result.sectors.length > 1" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" :data-export-ignore="spanSummary ? undefined : ''" data-span>
-      <select :value="spanLocal[0]" :class="selectCls" :aria-label="t.spanFrom" data-span-from @change="pickSpan(0, ($event.target as HTMLSelectElement).value)">
+      <select :value="spanLocal[0]" v-controlled :class="selectCls" :aria-label="t.spanFrom" data-span-from @change="pickSpan(0, ($event.target as HTMLSelectElement).value)">
         <option value="">{{ t.spanNone }}</option>
         <option v-for="s in result.sectors" :key="s" :value="s">{{ sectorText(s) }}</option>
       </select>
       <span aria-hidden="true">→</span>
-      <select :value="spanLocal[1]" :class="selectCls" :aria-label="t.spanTo" data-span-to @change="pickSpan(1, ($event.target as HTMLSelectElement).value)">
+      <select :value="spanLocal[1]" v-controlled :class="selectCls" :aria-label="t.spanTo" data-span-to @change="pickSpan(1, ($event.target as HTMLSelectElement).value)">
         <option value="">{{ t.spanNone }}</option>
         <option v-for="s in result.sectors" :key="s" :value="s">{{ sectorText(s) }}</option>
       </select>
@@ -184,6 +184,7 @@ import { peakCell, radialHeatmap, radialSpan, type RadialAggregate, type RadialC
 import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { isShortcut } from '../shared/typing'
+import { vControlled } from '../shared/controlled'
 
 /**
  * RadialHeatmapChart —— 環狀熱度圖

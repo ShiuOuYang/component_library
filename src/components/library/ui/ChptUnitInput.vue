@@ -26,6 +26,7 @@
       </div>
       <select
         :value="current?.value"
+        v-controlled
         v-disabled="props.disabled || props.readonly || unitList.length < 2"
         :aria-label="t.unit(props.label)"
         class="shrink-0 cursor-pointer rounded-md border border-stroke-default bg-surface-primary pl-2 pr-7 text-content-primary shadow-sm focus:border-stroke-focus focus:outline-none focus:ring-1 focus:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:bg-surface-tertiary aria-disabled:bg-surface-tertiary disabled:text-content-disabled aria-disabled:text-content-disabled"
@@ -48,6 +49,8 @@ import { vDisabled } from '../shared/disabled'
 import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { baseUnitOf, fromBaseUnit, resolveUnits, toBaseUnit, type UnitDef, type UnitPresetName } from '../shared/units'
 import type { ComponentSize } from '../shared/types/ui.types'
+import { vControlled } from '../shared/controlled'
+import { useGiveBack } from '../shared/useOwnValue'
 
 /**
  * ChptUnitInput（CHPT 主題） - 數值＋單位
@@ -129,21 +132,19 @@ const base = computed(() => baseUnitOf(unitList.value))
 
 // 非受控時也能用
 const innerUnit = ref(props.unit ?? props.defaultUnit ?? base.value?.value ?? '')
-watch(
-  () => props.unit,
-  (u) => {
-    if (u !== undefined) innerUnit.value = u
-  },
-)
+function followUnit(): void {
+  if (props.unit !== undefined) innerUnit.value = props.unit
+}
+watch(() => props.unit, followUnit)
+const giveBackUnit = useGiveBack(followUnit, 'unit')
 const current = computed<UnitDef | undefined>(() => unitList.value.find((u) => u.value === innerUnit.value) ?? unitList.value[0])
 
 const innerValue = ref<number | null>(props.modelValue ?? null)
-watch(
-  () => props.modelValue,
-  (v) => {
-    innerValue.value = v ?? null
-  },
-)
+function follow(): void {
+  innerValue.value = props.modelValue ?? null
+}
+watch(() => props.modelValue, follow)
+const giveBack = useGiveBack(follow)
 
 /** 沒有指定小數位數時最多顯示幾位（換算常有很長的小數；存的基準值不受影響） */
 const AUTO_DECIMALS = 4
@@ -161,6 +162,7 @@ function onValue(v: number | null): void {
   if (next === innerValue.value) return
   innerValue.value = next
   emit('update:modelValue', next)
+  giveBack()
 }
 function onChange(v: number | null, old: number | null): void {
   const u = current.value
@@ -171,6 +173,7 @@ function onUnit(value: string): void {
   if (value === innerUnit.value) return
   innerUnit.value = value
   emit('update:unit', value)
+  giveBackUnit()
 }
 
 const conversion = computed(() => {

@@ -11,8 +11,9 @@
     <input
       type="checkbox"
       role="switch"
-      :checked="props.modelValue"
-      :aria-checked="props.modelValue"
+      :checked="model"
+      :aria-checked="model"
+      v-controlled
       v-disabled="props.disabled"
       :aria-label="props.label ? undefined : props.ariaLabel || undefined"
       class="peer sr-only"
@@ -20,12 +21,12 @@
     />
     <span
       class="relative inline-flex items-center rounded-full transition-colors duration-200 flex-shrink-0 peer-focus-visible:ring-2 peer-focus-visible:ring-stroke-focus peer-focus-visible:ring-offset-2"
-      :class="[trackSizeClass, props.modelValue ? onColorClass : 'bg-stroke-medium']"
+      :class="[trackSizeClass, model ? onColorClass : 'bg-stroke-medium']"
       aria-hidden="true"
     >
       <span
         class="inline-block rounded-full bg-surface-primary shadow transform transition-transform duration-200 pointer-events-none"
-        :class="[knobSizeClass, props.modelValue ? knobOnTranslateClass : 'translate-x-0.5']"
+        :class="[knobSizeClass, model ? knobOnTranslateClass : 'translate-x-0.5']"
       ></span>
     </span>
 
@@ -42,6 +43,8 @@
 import { computed } from 'vue'
 import { vDisabled } from '../shared/disabled'
 import type { ColorVariant } from '../shared/types/ui.types'
+import { useOwnValue } from '../shared/useOwnValue'
+import { vControlled } from '../shared/controlled'
 
 /**
  * ChptSwitch（CHPT 主題） - 開關切換元件
@@ -82,12 +85,14 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
   (e: 'change', value: boolean): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<boolean>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 /** 切換狀態 */
 function toggle(): void {
   if (props.disabled) return
-  const next = !props.modelValue
-  emit('update:modelValue', next)
+  const next = !model.value
+  model.value = next
   emit('change', next)
 }
 

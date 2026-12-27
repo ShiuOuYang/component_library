@@ -40,7 +40,7 @@
             </button>
           </div>
           <label v-if="props.allowNot" class="touch-target-sm inline-flex items-center gap-1 text-xs text-content-secondary">
-            <input type="checkbox" class="h-3.5 w-3.5 accent-[rgb(var(--t-accent-solid))]" :checked="!!(row.node as QbGroup).not" v-disabled="props.readonly" @change="update(row.node.id, { not: ($event.target as HTMLInputElement).checked })" />
+            <input type="checkbox" class="h-3.5 w-3.5 accent-[rgb(var(--t-accent-solid))]" :checked="!!(row.node as QbGroup).not" v-controlled v-disabled="props.readonly" @change="update(row.node.id, { not: ($event.target as HTMLInputElement).checked })" />
             {{ t.queryBuilder.not }}
           </label>
           <span class="text-xs text-content-tertiary">{{ t.queryBuilder.groupHint((row.node as QbGroup).combinator === 'and') }}</span>
@@ -63,6 +63,7 @@
           <select
             :class="selectClass"
             :value="(row.node as QbRule).field"
+            v-controlled
             v-disabled="props.readonly"
             :aria-label="t.queryBuilder.field"
             @change="changeField(row.node as QbRule, ($event.target as HTMLSelectElement).value)"
@@ -74,6 +75,7 @@
             <select
               :class="selectClass"
               :value="(row.node as QbRule).op"
+              v-controlled
               v-disabled="props.readonly"
               :aria-label="t.queryBuilder.operator"
               @change="changeOp(row.node as QbRule, ($event.target as HTMLSelectElement).value as QbOperator)"
@@ -87,6 +89,7 @@
                   v-if="f.type === 'select' || f.type === 'boolean'"
                   :class="selectClass"
                   :value="String((row.node as QbRule).value ?? '')"
+                  v-controlled
                   v-disabled="props.readonly"
                   :aria-label="t.queryBuilder.value"
                   @change="setValue(row.node as QbRule, parseOption(f, ($event.target as HTMLSelectElement).value))"
@@ -200,6 +203,8 @@ import {
 } from '../shared/queryBuilder'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { SOLID_SELECTED } from '../shared/toggleClasses'
+import { useOwnValue } from '../shared/useOwnValue'
+import { vControlled } from '../shared/controlled'
 
 export interface ChptQueryBuilderProps {
   /** 可用的欄位 */
@@ -232,6 +237,8 @@ const props = withDefaults(defineProps<ChptQueryBuilderProps>(), {
 const emit = defineEmits<{
   (e: 'update:modelValue', query: QbGroup): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<QbGroup | null, QbGroup>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 const role = (name: string) => `rgb(var(--t-${name}))`
@@ -242,10 +249,10 @@ const inputClass =
 
 // ---- 狀態 ----
 const fallback = createGroup()
-const query = computed<QbGroup>(() => props.modelValue ?? fallback)
+const query = computed<QbGroup>(() => model.value ?? fallback)
 function commit(next: QbGroup): void {
   if (props.readonly) return
-  emit('update:modelValue', next)
+  model.value = next
 }
 const update = (id: string, patch: Partial<QbRule> | Partial<QbGroup>) => commit(updateNode(query.value, id, patch))
 const announcement = ref('')

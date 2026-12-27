@@ -18,12 +18,12 @@
     <!-- 比較兩個類別：各系列的變化 -->
     <div v-if="(props.comparable && layout.length > 1) || comparison" class="flex flex-wrap items-center gap-2 text-xs text-content-secondary" :data-export-ignore="comparison ? undefined : ''" data-compare>
       <template v-if="props.comparable">
-        <select :value="compareDraft[0]" :class="selectCls" :aria-label="t.compareFrom" data-compare-from @change="pickCompare(0, ($event.target as HTMLSelectElement).value)">
+        <select :value="compareDraft[0]" v-controlled :class="selectCls" :aria-label="t.compareFrom" data-compare-from @change="pickCompare(0, ($event.target as HTMLSelectElement).value)">
           <option value="">{{ t.compareNone }}</option>
           <option v-for="c in layout" :key="c.index" :value="c.key">{{ catText(c.key) }}</option>
         </select>
         <span aria-hidden="true">→</span>
-        <select :value="compareDraft[1]" :class="selectCls" :aria-label="t.compareTo" data-compare-to @change="pickCompare(1, ($event.target as HTMLSelectElement).value)">
+        <select :value="compareDraft[1]" v-controlled :class="selectCls" :aria-label="t.compareTo" data-compare-to @change="pickCompare(1, ($event.target as HTMLSelectElement).value)">
           <option value="">{{ t.compareNone }}</option>
           <option v-for="c in layout" :key="c.index" :value="c.key">{{ catText(c.key) }}</option>
         </select>
@@ -242,6 +242,8 @@ import {
 import { countTicks, numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { isShortcut } from '../shared/typing'
+import { vControlled } from '../shared/controlled'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * StackedBarChart —— 堆疊長條圖（直立）
@@ -355,6 +357,10 @@ const emit = defineEmits<{
   (e: 'update:compare', compare: [string, string] | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+/** 目前隱藏的系列；沒綁 v-model:hidden-series 時自己記著 */
+const hiddenKeys = useOwnValue<string[]>(() => props.hiddenSeries, (v) => emit('update:hiddenSeries', v), 'hiddenSeries')
+/** 目前選取的；沒綁 v-model:selected 時自己記著 */
+const picked = useOwnValue<StackedBarSelection | null>(() => props.selected, (v) => emit('update:selected', v), 'selected')
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
@@ -398,7 +404,7 @@ function setBase(key: string | null): void {
 // === 資料 ===
 const allSeries = computed<StackedSeries[]>(() => (props.series.length ? props.series : inferSeries(props.data, props.categoryField)))
 const colorOf = (i: number) => allSeries.value[i]?.color ?? chartPalette.categorical[i % chartPalette.categorical.length]
-const hidden = computed(() => new Set(props.hiddenSeries))
+const hidden = computed(() => new Set(hiddenKeys.value))
 const visibleSeries = computed(() =>
   baseFirst(
     allSeries.value.map((s, i) => ({ key: s.key, label: s.label ?? s.key, color: colorOf(i) })).filter((s) => !hidden.value.has(s.key)),
@@ -409,7 +415,7 @@ const visibleSeries = computed(() =>
 /** 目前指定的最底層系列名稱；沒指定或被隱藏時為空字串 */
 const baseShown = computed(() => (baseLocal.value ? (visibleSeries.value.find((s) => s.key === baseLocal.value)?.label ?? '') : ''))
 const layout = computed(() =>
-  stackLayout(props.data, { categoryField: props.categoryField, series: allSeries.value, mode: modeLocal.value, hidden: props.hiddenSeries, sort: props.sort, base: baseLocal.value }),
+  stackLayout(props.data, { categoryField: props.categoryField, series: allSeries.value, mode: modeLocal.value, hidden: hiddenKeys.value, sort: props.sort, base: baseLocal.value }),
 )
 const totalsBySeries = computed(() => seriesTotals(stackLayout(props.data, { categoryField: props.categoryField, series: allSeries.value, mode: 'grouped' })))
 const legend = computed(() =>
@@ -431,7 +437,11 @@ const selectCls =
 const compareDraft = ref<[string, string]>(props.compare ? [...props.compare] : ['', ''])
 watch(
   () => (props.compare ? JSON.stringify(props.compare) : ''),
-  () => (compareDraft.value = props.compare ? [...props.compare] : ['', '']),
+  () => {
+    // 🔧 只清掉一邊時送出的是 null：另一邊已經選好的留著，換一個就好
+    if (!props.compare && !(compareDraft.value[0] && compareDraft.value[1])) return
+    compareDraft.value = props.compare ? [...props.compare] : ['', '']
+  },
 )
 const comparePair = computed(() => {
   const [a, b] = compareDraft.value
@@ -514,7 +524,7 @@ const cur = computed(() => (tooltipVisible.value && activeCol.value !== null && 
 /** 類別名稱：放不下時隔幾個標一個或截短；滑到的那一個寫完整 */
 const xLabels = computed(() => strongTicks(xTicks.value, [cur.value?.c], { name: (i) => catNames.value[i], at: xCenter, fontSize: 10, width: svgWidth.value }))
 const selSeg = computed(() => {
-  const s = props.selected
+  const s = picked.value
   if (!s) return null
   const c = layout.value.find((x) => x.key === String(s.category))
   const seg = c?.segments.find((x) => x.series === String(s.series))
@@ -619,7 +629,7 @@ function clearHover(): void {
 }
 
 function setSelected(s: StackedBarSelection | null): void {
-  emit('update:selected', s)
+  picked.value = s
   if (!s) liveText.value = t.value.cleared
 }
 function toggleSelect(c: number, s: number): void {
@@ -627,7 +637,7 @@ function toggleSelect(c: number, s: number): void {
   if (!e) return
   emit('segment-click', e)
   const was = selSeg.value?.category === e.category && selSeg.value?.series === e.series
-  emit('update:selected', was ? null : { category: e.category, series: e.series })
+  picked.value = was ? null : { category: e.category, series: e.series }
   liveText.value = `${catText(e.category)} · ${e.label}${t.value.separator}${was ? t.value.unselected : t.value.isSelected}`
 }
 function toggleSeries(key: string): void {
@@ -640,7 +650,7 @@ function toggleSeries(key: string): void {
     next.add(key)
   }
   legendHover.value = null
-  emit('update:hiddenSeries', allSeries.value.map((s) => s.key).filter((k) => next.has(k)))
+  hiddenKeys.value = allSeries.value.map((s) => s.key).filter((k) => next.has(k))
   liveText.value = next.has(key) ? t.value.hiddenText(label) : t.value.shownText(label)
 }
 

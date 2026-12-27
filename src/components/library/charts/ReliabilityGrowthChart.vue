@@ -187,6 +187,7 @@ import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { vScrollRegion } from '../shared/scrollRegion'
 import { isShortcut } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ReliabilityGrowthChart —— 可靠度成長圖（Crow-AMSAA）
@@ -256,6 +257,8 @@ const emit = defineEmits<{
   (e: 'segment-click', index: number): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+/** 目前的改善點；沒綁 v-model:change-points 時自己記著 */
+const changes = useOwnValue<number[]>(() => props.changePoints, (v) => emit('update:changePoints', v), 'changePoints')
 
 const containerRef = ref<HTMLElement | null>(null)
 const { effectiveWidth } = useAutoResize(containerRef, props, (s) => emit('chart-resize', s))
@@ -273,7 +276,7 @@ const svgHeight = useFrameHeight(props, { min: () => 180 })
 
 const times = computed(() => props.failures.filter((v) => Number.isFinite(v) && v > 0).sort((a, b) => a - b))
 const endT = computed(() => Math.max(props.endTime ?? 0, times.value.length ? times.value[times.value.length - 1] : 0))
-const segments = computed(() => growthSegments(times.value, props.changePoints, endT.value))
+const segments = computed(() => growthSegments(times.value, changes.value, endT.value))
 const cuts = computed(() => segments.value.slice(1).map((s) => s.start))
 const current = computed(() => segments.value[segments.value.length - 1]?.fit ?? null)
 const targetT = computed(() => (current.value && props.mtbfTarget ? timeToMtbf(current.value, props.mtbfTarget) : null))
@@ -373,15 +376,12 @@ const canAdd = (v: number | null) => v !== null && v > 0 && v < endT.value && !c
 function addCut(v: number) {
   if (props.readonly || !canAdd(v)) return
   const next = [...cuts.value, v].sort((a, b) => a - b)
-  emit('update:changePoints', next)
+  changes.value = next
   announcement.value = t.value.added(hours(v))
   draftCut.value = null
 }
 function removeCut(v: number) {
-  emit(
-    'update:changePoints',
-    cuts.value.filter((c) => c !== v),
-  )
+  changes.value = cuts.value.filter((c) => c !== v)
   announcement.value = t.value.removed(hours(v))
 }
 function onPlotClick(e: MouseEvent) {

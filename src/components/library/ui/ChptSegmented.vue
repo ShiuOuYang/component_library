@@ -11,14 +11,14 @@
       ref="buttons"
       type="button"
       role="radio"
-      :aria-checked="option.value === props.modelValue"
+      :aria-checked="option.value === model"
       :tabindex="index === focusIndex ? 0 : -1"
       v-disabled="props.disabled || option.disabled"
       class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
       :class="[
         sizeClass,
         props.block ? 'flex-1' : '',
-        option.value === props.modelValue
+        option.value === model
           ? 'bg-surface-primary text-content-primary shadow-sm'
           : 'text-content-secondary hover:text-content-primary disabled:hover:text-content-secondary aria-disabled:hover:text-content-secondary',
         option.disabled ? 'opacity-50' : '',
@@ -38,6 +38,7 @@ import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isShortcut } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptSegmented（CHPT 主題） - 分段控制器
@@ -87,6 +88,8 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: SegmentValue): void
   (e: 'change', value: SegmentValue): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<SegmentValue | undefined, SegmentValue>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 const buttons = useTemplateRef<HTMLButtonElement[]>('buttons')
@@ -100,7 +103,7 @@ const normalized = computed<SegmentOption[]>(() =>
  * （radiogroup 的規則：整組只有一個 tabindex=0）
  */
 const focusIndex = computed(() => {
-  const selected = normalized.value.findIndex((o) => o.value === props.modelValue && !o.disabled)
+  const selected = normalized.value.findIndex((o) => o.value === model.value && !o.disabled)
   if (selected !== -1) return selected
   return Math.max(0, normalized.value.findIndex((o) => !o.disabled))
 })
@@ -123,8 +126,8 @@ const iconSize = computed(() => ({ xs: 14, sm: 16, md: 18, lg: 20 })[props.size]
 
 function select(option: SegmentOption, index: number): void {
   if (props.disabled || option.disabled) return
-  if (option.value !== props.modelValue) {
-    emit('update:modelValue', option.value)
+  if (option.value !== model.value) {
+    model.value = option.value
     emit('change', option.value)
   }
   nextTick(() => buttons.value?.[index]?.focus())

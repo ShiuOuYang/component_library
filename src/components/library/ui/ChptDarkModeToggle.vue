@@ -6,6 +6,7 @@
         <input
           type="checkbox"
           :checked="mode === 'system'"
+          v-controlled
           class="cursor-pointer"
           @change="handleFollowSystem(($event.target as HTMLInputElement).checked)"
         />
@@ -73,6 +74,7 @@ import { computed, onMounted, watch } from 'vue'
 import { useDarkMode, type ChptThemeMode } from '../shared/useDarkMode'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vControlled } from '../shared/controlled'
 
 /**
  * ChptDarkModeToggle（CHPT 主題） - 深色模式切換元件

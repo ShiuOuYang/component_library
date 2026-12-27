@@ -123,6 +123,7 @@ import { downloadBlob } from '../shared/download'
 import { announce as speak } from '../shared/useAnnouncer'
 import { checkSerial, normalizeSerial, serialsToCsv, serialsToText, type SerialRejectReason } from '../shared/serials'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptSerialCollector（CHPT 主題） - 序號收集
@@ -207,6 +208,8 @@ const emit = defineEmits<{
   /** 清空 */
   (e: 'clear'): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<string[]>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.serialCollector)
@@ -223,7 +226,7 @@ const BANNER: Record<State, string> = {
 }
 const ICON: Record<State, string> = { idle: 'barcode_scanner', ok: 'check_circle', error: 'block', full: 'task_alt' }
 
-const list = computed(() => props.modelValue)
+const list = computed(() => model.value)
 const full = computed(() => props.target != null && props.target > 0 && list.value.length >= props.target)
 const rows = computed(() => {
   const r = list.value.map((code, index) => ({ code, index }))
@@ -295,7 +298,7 @@ async function add(raw: string): Promise<boolean> {
   }
   const next = [...list.value, code]
   last.value = { code, ok: true, message: '' }
-  emit('update:modelValue', next)
+  model.value = next
   emit('add', code)
   const done = props.target != null && props.target > 0 && next.length >= props.target
   if (done) {
@@ -321,7 +324,7 @@ function remove(index: number): void {
   const code = list.value[index]
   if (code === undefined) return
   const next = list.value.filter((_, i) => i !== index)
-  emit('update:modelValue', next)
+  model.value = next
   emit('remove', code, index)
   if (last.value?.code === code) last.value = null
   speak(t.value.removed(code))
@@ -345,7 +348,7 @@ function clear(): void {
   clearArmed.value = false
   if (clearTimer) clearTimeout(clearTimer)
   last.value = null
-  emit('update:modelValue', [])
+  model.value = []
   emit('clear')
   speak(t.value.cleared)
 }

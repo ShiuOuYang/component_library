@@ -65,6 +65,7 @@ import ChptInputNumber from './ChptInputNumber.vue'
 import { FORM_ITEM_KEY } from '../shared/formContext'
 import { useLocale } from '../shared/config'
 import type { ComponentSize } from '../shared/types/ui.types'
+import { useGiveBack } from '../shared/useOwnValue'
 
 /**
  * ChptNumberRange（CHPT 主題） - 數值區間輸入
@@ -162,14 +163,12 @@ function normalizeValue(v: NumberRangeValue | null | undefined): NumberRangeValu
 }
 // 非受控時也能用
 const inner = ref<NumberRangeValue>(normalizeValue(props.modelValue))
-watch(
-  () => props.modelValue,
-  (v) => {
-    inner.value = normalizeValue(v)
-  },
-)
+function follow(): void {
+  inner.value = normalizeValue(props.modelValue)
+}
+watch(() => props.modelValue, follow)
+const giveBack = useGiveBack(follow)
 const value = computed(() => inner.value)
-
 
 function update(index: 0 | 1, v: number | null): void {
   const old = value.value
@@ -179,6 +178,7 @@ function update(index: 0 | 1, v: number | null): void {
   inner.value = next
   emit('update:modelValue', next)
   emit('change', next, old)
+  giveBack()
 }
 
 const startInput = useTemplateRef<InstanceType<typeof ChptInputNumber>>('startInput')

@@ -41,6 +41,7 @@
               <select
                 v-if="c.type === 'attribute'"
                 :value="valueAt(c, s - 1) ?? ''"
+                v-controlled
                 v-disabled="props.readonly"
                 :aria-label="t.cellLabel(c.label, s)"
                 :aria-invalid="judge(c, s - 1) === 'ng' || undefined"
@@ -120,6 +121,7 @@ import { vDisabled } from '@/components/library/shared/disabled'
 import { isImeKey, useNumberKeyboard, vValue } from '@/components/library/shared/typing'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
+import { vControlled } from '@/components/library/shared/controlled'
 
 export interface ChptMeasurementSheetProps {
   /** 量測特性 */

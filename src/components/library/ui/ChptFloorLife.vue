@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-3" role="group" :aria-label="t.region" data-chpt-floor-life>
-    <div v-if="modelValue.length" class="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-floor-life-summary>
+    <div v-if="model.length" class="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-floor-life-summary>
       <span class="text-content-secondary">{{ t.openCount(counts.open) }}</span>
       <span :class="counts.warning ? 'font-medium text-warning' : 'text-content-secondary'">{{ t.warningCount(counts.warning) }}</span>
       <span :class="counts.expired ? 'font-medium text-danger' : 'text-content-secondary'">{{ t.expiredCount(counts.expired) }}</span>
@@ -131,6 +131,7 @@ import {
   type FloorLifeStatus,
 } from '../shared/floorLife'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptFloorLife（CHPT 主題） - 暴露時間管理
@@ -189,6 +190,8 @@ const emit = defineEmits<{
   (e: 'expire', item: FloorLifeItem): void
   (e: 'remove', item: FloorLifeItem): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<FloorLifeItem[]>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.floorLife)
@@ -203,7 +206,7 @@ onMounted(() => {
 
 const URGENCY: Record<FloorLifeStatus, number> = { expired: 0, warning: 1, ok: 2 }
 const cards = computed(() => {
-  const list = props.modelValue.map((item, index) => ({ item, index, state: floorLifeState(item, now.value, props.warnRatio) }))
+  const list = model.value.map((item, index) => ({ item, index, state: floorLifeState(item, now.value, props.warnRatio) }))
   if (!props.sortByUrgency) return list
   return list.sort(
     (a, b) =>
@@ -263,9 +266,9 @@ function remainingText(state: FloorLifeState): string {
 /** 取出、收回或烘烤；不能做時回傳 false */
 function act(id: string, action: FloorLifeAction): boolean {
   if (props.disabled) return false
-  const index = props.modelValue.findIndex((i) => i.id === id)
+  const index = model.value.findIndex((i) => i.id === id)
   if (index < 0) return false
-  const item = props.modelValue[index]
+  const item = model.value[index]
   const at = Date.now()
   if (!canFloorLifeAction(item, action, at)) return false
   if (action === 'open' && props.blockExpired && floorLifeState(item, at, props.warnRatio).status === 'expired') {
@@ -274,11 +277,11 @@ function act(id: string, action: FloorLifeAction): boolean {
     return false
   }
   const next = applyFloorLifeAction(item, action, at, props.operator || undefined)
-  const list = props.modelValue.slice()
+  const list = model.value.slice()
   list[index] = next
   if (action === 'reset') lastStatus.delete(id)
   now.value = at
-  emit('update:modelValue', list)
+  model.value = list
   emit('action', next, action)
   beep.play(action === 'reset' ? 'done' : 'tap')
   speak(t.value.actionAnnounce[action](id))
@@ -301,10 +304,10 @@ function requestReset(id: string): void {
 
 function remove(id: string): void {
   if (props.disabled) return
-  const item = props.modelValue.find((i) => i.id === id)
+  const item = model.value.find((i) => i.id === id)
   if (!item) return
   lastStatus.delete(id)
-  emit('update:modelValue', props.modelValue.filter((i) => i.id !== id))
+  model.value = model.value.filter((i) => i.id !== id)
   emit('remove', item)
   speak(t.value.removed(id))
 }

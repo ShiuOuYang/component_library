@@ -146,6 +146,7 @@ import {
 } from '../shared/numpad'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isShortcut } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptNumpad（CHPT 主題） - 螢幕數字鍵盤
@@ -233,12 +234,14 @@ const emit = defineEmits<{
   /** 按 Esc 還原時 */
   (e: 'cancel'): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<number | null>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 const root = useTemplateRef<HTMLDivElement>('root')
 
 /** 正在輸入的文字 */
-const text = ref(numpadText(props.modelValue))
+const text = ref(numpadText(model.value))
 /** 目前的文字是「原本的值」：按數字會取代、按刪除才修改 */
 const fresh = ref(true)
 /** 在「選取」狀態按了 ±：接著按數字時保留負號（± 2 0 → -20） */
@@ -295,7 +298,7 @@ const errorText = computed(() => {
 
 // 外部改了值（或確定後父層傳回來）：顯示新值，回到「選取」狀態
 watch(
-  () => props.modelValue,
+  () => model.value,
   (v) => {
     if (fresh.value || parseNumpad(text.value) !== (v ?? null)) {
       text.value = numpadText(v)
@@ -355,14 +358,14 @@ function confirm(): boolean {
   text.value = numpadText(value)
   fresh.value = true
   signTouched = false
-  if (value !== (props.modelValue ?? null)) emit('update:modelValue', value)
+  if (value !== (model.value ?? null)) model.value = value
   emit('confirm', value)
   return true
 }
 
 /** 還原成目前的 v-model 值 */
 function cancel(): void {
-  text.value = numpadText(props.modelValue)
+  text.value = numpadText(model.value)
   fresh.value = true
   signTouched = false
   error.value = null
@@ -385,7 +388,7 @@ function onKeydown(event: KeyboardEvent): void {
   }
   if (event.key === 'Escape') {
     // 有改過才攔下 Esc；沒改過時讓外層（例如 Modal）照常關閉
-    if (error.value || text.value !== numpadText(props.modelValue)) {
+    if (error.value || text.value !== numpadText(model.value)) {
       event.preventDefault()
       event.stopPropagation()
       cancel()

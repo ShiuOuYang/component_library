@@ -6,19 +6,19 @@
     class="inline-flex items-center gap-0.5"
   >
     <template v-for="n in props.count" :key="n">
-      <span v-if="isPartial(n, props.modelValue)" class="relative inline-flex" data-rate-partial>
+      <span v-if="isPartial(n, model)" class="relative inline-flex" data-rate-partial>
         <ChptIcon :size="iconSize" :fill="0" weight="400" color="current" class="text-stroke-dark">{{ props.icon }}</ChptIcon>
-        <span class="absolute inset-y-0 left-0 overflow-hidden" :style="{ width: `${fracOf(n, props.modelValue) * 100}%` }">
+        <span class="absolute inset-y-0 left-0 overflow-hidden" :style="{ width: `${fracOf(n, model) * 100}%` }">
           <ChptIcon :size="iconSize" :fill="1" weight="400" color="current" :class="filledClass">{{ props.icon }}</ChptIcon>
         </span>
       </span>
       <ChptIcon
         v-else
         :size="iconSize"
-        :fill="fillOf(n, props.modelValue)"
+        :fill="fillOf(n, model)"
         weight="400"
         color="current"
-        :class="fillOf(n, props.modelValue) ? filledClass : 'text-stroke-dark'"
+        :class="fillOf(n, model) ? filledClass : 'text-stroke-dark'"
       >{{ props.icon }}</ChptIcon>
     </template>
     <span v-if="props.showText && currentText" class="ml-1.5 text-sm text-content-secondary" aria-hidden="true">{{ currentText }}</span>
@@ -33,8 +33,8 @@
       :tabindex="props.disabled ? -1 : 0"
       aria-valuemin="0"
       :aria-valuemax="props.count"
-      :aria-valuenow="props.modelValue"
-      :aria-valuetext="valueText(props.modelValue)"
+      :aria-valuenow="model"
+      :aria-valuetext="valueText(model)"
       :aria-label="labelledBy ? undefined : ariaLabelText"
       :aria-labelledby="labelledBy"
       :aria-disabled="props.disabled || undefined"
@@ -86,7 +86,7 @@
         v-for="n in props.count"
         :key="n"
         role="radio"
-        :aria-checked="props.modelValue === n"
+        :aria-checked="model === n"
         :aria-label="labelOf(n)"
         :tabindex="props.disabled ? -1 : n === tabStop ? 0 : -1"
         class="inline-flex rounded p-0.5 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
@@ -113,6 +113,7 @@ import ChptIcon from './ChptIcon.vue'
 import { useFormField } from '../shared/formContext'
 import { useLocale } from '../shared/config'
 import { isShortcut } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptRate（CHPT 主題） - 評分
@@ -174,12 +175,14 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: number): void
   (e: 'change', value: number): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<number>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 const { id, invalid, describedBy, required, labelledBy } = useFormField(() => undefined)
 const group = useTemplateRef<HTMLElement>('group')
 
 const hover = ref(0)
-const shown = computed(() => hover.value || props.modelValue)
+const shown = computed(() => hover.value || model.value)
 
 const iconSize = computed(() => ({ sm: 16, md: 20, lg: 28 })[props.size])
 /**
@@ -206,29 +209,29 @@ const labelOf = (n: number) => textOf(n) || t.value.rate.star(n)
 /** slider 的 aria-valuetext：「3.5 星」，有 texts 時加上文字 */
 const valueText = (value: number) => [t.value.rate.star(value), value ? textOf(value) : ''].filter(Boolean).join(' ')
 
-const currentText = computed(() => (props.modelValue ? (props.allowHalf ? textOf(props.modelValue) || t.value.rate.star(snap(props.modelValue)) : labelOf(props.modelValue)) : ''))
+const currentText = computed(() => (model.value ? (props.allowHalf ? textOf(model.value) || t.value.rate.star(snap(model.value)) : labelOf(model.value)) : ''))
 const shownText = computed(() => (shown.value ? (props.allowHalf ? textOf(shown.value) || t.value.rate.star(shown.value) : labelOf(shown.value)) : ''))
 const readonlyLabel = computed(() => {
-  const value = props.allowHalf ? snap(props.modelValue) : props.modelValue
+  const value = props.allowHalf ? snap(model.value) : model.value
   const base = `${ariaLabelText.value} ${value} / ${props.count}`
-  const text = props.allowHalf ? textOf(value) : props.texts[props.modelValue - 1]
+  const text = props.allowHalf ? textOf(value) : props.texts[model.value - 1]
   return text ? `${base}（${text}）` : base
 })
 
 /** 可 Tab 的那一顆：目前分數；未評分時是第一顆 */
-const tabStop = computed(() => (props.modelValue >= 1 && props.modelValue <= props.count ? props.modelValue : 1))
+const tabStop = computed(() => (model.value >= 1 && model.value <= props.count ? model.value : 1))
 
 function set(value: number): void {
   const step = props.allowHalf ? Math.round(value * 2) / 2 : Math.round(value)
   const next = Math.min(props.count, Math.max(0, step))
-  if (next === props.modelValue) return
-  emit('update:modelValue', next)
+  if (next === model.value) return
+  model.value = next
   emit('change', next)
 }
 
 function choose(n: number): void {
   if (props.disabled) return
-  set(props.allowClear && n === props.modelValue ? 0 : n)
+  set(props.allowClear && n === model.value ? 0 : n)
   hover.value = 0
 }
 
@@ -241,7 +244,7 @@ function pointValue(n: number, event: MouseEvent): number {
 function onSliderKeydown(event: KeyboardEvent): void {
   if (isShortcut(event)) return
   if (props.disabled) return
-  const current = props.modelValue
+  const current = model.value
   let next: number
   switch (event.key) {
     case 'ArrowRight':
@@ -285,7 +288,7 @@ async function focusStar(n: number): Promise<void> {
 function onKeydown(event: KeyboardEvent): void {
   if (isShortcut(event)) return
   if (props.disabled) return
-  const current = props.modelValue
+  const current = model.value
   let next: number | null = null
   switch (event.key) {
     case 'ArrowRight':

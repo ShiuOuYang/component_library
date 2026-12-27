@@ -33,14 +33,14 @@
                 <span v-if="r.fmeaId" class="mt-0.5 block text-[11px] text-content-tertiary" data-fmea-link>{{ t.fromFmea }}</span>
               </td>
               <td class="px-2 py-1.5">
-                <select v-if="!props.readonly" :class="[CELL, 'min-w-20']" :value="r.kind ?? 'product'" :aria-label="t.cellLabel(t.cols.kind, r.characteristic)" data-field="kind" @change="patch(r.id, { kind: value($event) as 'product' | 'process' })">
+                <select v-if="!props.readonly" :class="[CELL, 'min-w-20']" :value="r.kind ?? 'product'" v-controlled :aria-label="t.cellLabel(t.cols.kind, r.characteristic)" data-field="kind" @change="patch(r.id, { kind: value($event) as 'product' | 'process' })">
                   <option value="product">{{ t.kinds.product }}</option>
                   <option value="process">{{ t.kinds.process }}</option>
                 </select>
                 <span v-else class="whitespace-nowrap text-content-secondary">{{ t.kinds[r.kind ?? 'product'] }}</span>
               </td>
               <td class="px-2 py-1.5">
-                <select v-if="!props.readonly" :class="[CELL, 'min-w-16']" :value="r.special ?? ''" :aria-label="t.cellLabel(t.cols.special, r.characteristic)" data-field="special" @change="patch(r.id, { special: (value($event) || null) as 'CC' | 'SC' | null })">
+                <select v-if="!props.readonly" :class="[CELL, 'min-w-16']" :value="r.special ?? ''" v-controlled :aria-label="t.cellLabel(t.cols.special, r.characteristic)" data-field="special" @change="patch(r.id, { special: (value($event) || null) as 'CC' | 'SC' | null })">
                   <option value="">—</option>
                   <option value="CC">CC</option>
                   <option value="SC">SC</option>
@@ -117,6 +117,7 @@ import {
   type ControlPlanIssueCode,
   type ControlPlanRow,
 } from '@/examples/utils/controlPlan'
+import { vControlled } from '@/components/library/shared/controlled'
 
 /**
  * ChptControlPlan —— 控制計畫表

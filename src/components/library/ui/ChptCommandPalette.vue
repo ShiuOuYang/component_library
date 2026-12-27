@@ -101,6 +101,7 @@ import { formatHotkey, highlightParts, matchHotkey, scoreCommand } from '../shar
 import { useLocale } from '../shared/config'
 import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptCommandPalette（CHPT 主題） - 指令面板（Ctrl / ⌘ + K）
@@ -170,6 +171,8 @@ const emit = defineEmits<{
   /** 執行了一個指令（在 perform / 切換頁面之前送出） */
   (e: 'select', item: CommandItem): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<boolean>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 const { router } = useOptionalRouter()
 const teleportTo = useOverlayTarget()
@@ -177,7 +180,7 @@ const panel = useTemplateRef<HTMLElement>('panel')
 const input = useTemplateRef<HTMLInputElement>('input')
 const scroller = useTemplateRef<HTMLElement>('scroller')
 
-const open = computed(() => props.modelValue)
+const open = computed(() => model.value)
 const query = ref('')
 const active = ref(0)
 const uid = useId()
@@ -185,7 +188,7 @@ const listId = `${uid}-list`
 const optionId = (i: number) => `${uid}-opt-${i}`
 
 function setOpen(value: boolean): void {
-  emit('update:modelValue', value)
+  model.value = value
 }
 function close(): void {
   setOpen(false)

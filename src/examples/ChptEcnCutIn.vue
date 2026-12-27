@@ -34,6 +34,7 @@
                   v-if="!props.readonly"
                   class="rounded border border-stroke-default bg-surface-primary px-1.5 py-1 text-xs text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
                   :value="b.action"
+                  v-controlled
                   :aria-label="t.actionFor(b.location)"
                   data-action
                   @change="setAction(b.id, ($event.target as HTMLSelectElement).value as OldStockAction)"
@@ -61,6 +62,7 @@
           <select
             class="rounded border border-stroke-default bg-surface-primary px-1.5 py-1 text-xs text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-60 aria-disabled:opacity-60"
             :value="mandatory ?? ''"
+            v-controlled
             v-disabled="props.readonly"
             data-mandatory
             @change="setMandatory(($event.target as HTMLSelectElement).value || null)"
@@ -128,6 +130,7 @@ import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import { OLD_STOCK_ACTIONS, cutInPlan, type CutInPeriod, type OldStockAction, type StockBucket } from '@/examples/utils/ecnCutIn'
 import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
+import { vControlled } from '@/components/library/shared/controlled'
 
 /**
  * ChptEcnCutIn —— 工程變更切換點

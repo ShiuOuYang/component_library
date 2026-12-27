@@ -134,6 +134,7 @@ import { announce as speak } from '../shared/useAnnouncer'
 import { checkLotSplit, childLotId, roundQty, splitByCount, splitByPack, type LotSplitCheck, type LotSplitMode } from '../shared/lotSplit'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isImeKey } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptLotSplit（CHPT 主題） - 拆批數量
@@ -208,12 +209,14 @@ const emit = defineEmits<{
   /** 子批改變時（含合計檢查結果） */
   (e: 'change', value: LotSplitChange): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<LotSplitRow[]>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.lotSplit)
 useKeepFocus()
 
-const rows = computed(() => props.modelValue)
+const rows = computed(() => model.value)
 const packInput = ref<number | null>(props.packSize)
 const countInput = ref<number | null>(null)
 const modeInput = ref<LotSplitMode>(props.mode)
@@ -281,7 +284,7 @@ function percent(qty: number | null): string {
 
 function commit(list: Array<{ key?: string; qty: number | null }>): void {
   const next: LotSplitRow[] = list.map((r, i) => ({ key: r.key ?? newKey(), qty: r.qty, lotId: lotIdOf(i) }))
-  emit('update:modelValue', next)
+  model.value = next
   const c = checkLotSplit(
     props.total,
     next.map((r) => r.qty),
@@ -324,8 +327,9 @@ function addLot(qty?: number | null): void {
   if (props.disabled || rows.value.length >= props.maxLots) return
   const remaining = check.value.remaining
   const value = qty !== undefined ? qty : remaining > 0 ? (props.maxQty != null ? Math.min(remaining, props.maxQty) : remaining) : null
+  const id = lotIdOf(rows.value.length)
   commit([...rows.value, { qty: value }])
-  speak(t.value.added(lotIdOf(rows.value.length)))
+  speak(t.value.added(id))
 }
 
 function remove(i: number): void {

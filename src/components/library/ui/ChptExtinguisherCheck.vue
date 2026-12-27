@@ -77,6 +77,7 @@ import {
   type ExtUnit,
 } from '../shared/extinguisher'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
 
 const props = withDefaults(
   defineProps<{
@@ -111,6 +112,8 @@ const emit = defineEmits<{
   (e: 'fail', record: ExtRecord, unit: ExtUnit): void
   (e: 'reject', kind: ExtRejectKind): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const history = useOwnValue<ExtRecord[]>(() => props.records, (v) => emit('update:records', v), 'records')
 
 const i18n = useLocale()
 const t = computed(() => i18n.value.extinguisherCheck)
@@ -188,12 +191,12 @@ function commit(i: number, unit: ExtUnit, rec: ExtRecord): void {
   next[i] = unit
   units.value = next
   emit('update:modelValue', next)
-  emit('update:records', [...props.records, rec])
+  history.value = [...history.value, rec]
   emit('check', rec, unit)
 }
 function record(unit: ExtUnit, kind: ExtRecord['kind'], pass: boolean, extra: Partial<ExtRecord> = {}): ExtRecord {
   const at = Date.now()
-  return { id: nextExtRecordId(props.records, at), unit: unit.id, at, kind, pass, ...extra, ...(props.operator ? { by: props.operator } : {}) }
+  return { id: nextExtRecordId(history.value, at), unit: unit.id, at, kind, pass, ...extra, ...(props.operator ? { by: props.operator } : {}) }
 }
 
 /** 每月檢查；items 未給的項目視為正常，任一項不合格需填說明並停用 */

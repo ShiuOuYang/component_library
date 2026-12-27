@@ -32,7 +32,7 @@
       />
       <div class="absolute right-1 flex items-center">
         <button
-          v-if="props.clearable && props.modelValue && !props.disabled"
+          v-if="props.clearable && model && !props.disabled"
           type="button"
           :aria-label="t.clear"
           class="inline-flex h-control-xs min-w-control-xs items-center justify-center rounded text-content-tertiary hover:text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
@@ -124,6 +124,7 @@ import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vStayInView } from '../shared/stayInView'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptTimePicker（CHPT 主題） - 時間選擇
@@ -184,6 +185,8 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: string | null): void
   (e: 'change', value: string | null): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<string | null>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 const { id, errorId, invalid, describedBy, required } = useFormField(() => props.errorText)
@@ -234,7 +237,7 @@ const minSec = computed(() => parse(props.min) ?? 0)
 const maxSec = computed(() => parse(props.max) ?? 24 * 3600 - 1)
 const inRange = (t: number) => t >= minSec.value && t <= maxSec.value
 
-const valueSec = computed(() => parse(props.modelValue))
+const valueSec = computed(() => parse(model.value))
 const parts = computed<Record<Unit, number | null>>(() => {
   const v = valueSec.value
   if (v === null) return { h: null, m: null, s: null }
@@ -244,31 +247,30 @@ const parts = computed<Record<Unit, number | null>>(() => {
 // ---- 輸入框 ----
 
 const draft = ref('')
-watch(
-  () => [props.modelValue, props.showSeconds],
-  () => {
-    draft.value = valueSec.value === null ? '' : formatSeconds(valueSec.value)
-  },
-  { immediate: true }
-)
+function showValue(): void {
+  draft.value = valueSec.value === null ? '' : formatSeconds(valueSec.value)
+}
+watch(() => [model.value, props.showSeconds], showValue, { immediate: true })
 
 function update(total: number | null): void {
   const next = total === null ? null : formatSeconds(total)
   draft.value = next ?? ''
-  if (next === props.modelValue) return
-  emit('update:modelValue', next)
+  if (next === model.value) return
+  model.value = next
   emit('change', next)
+  // 外面沒收下：字也改回目前的值
+  void nextTick(showValue)
 }
 
 function commitDraft(): void {
   if (!draft.value.trim()) {
-    if (props.modelValue !== null) update(null)
+    if (model.value !== null) update(null)
     return
   }
   const t = parse(draft.value)
   if (t === null || !inRange(t)) {
     // 打錯或超出範圍：還原
-    draft.value = valueSec.value === null ? '' : formatSeconds(valueSec.value)
+    showValue()
     return
   }
   update(props.showSeconds ? t : t - (t % 60))

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import ChptPagination from '@/components/library/ui/ChptPagination.vue'
 
 /**
@@ -141,13 +141,24 @@ describe('ChptPagination', () => {
     })
 
     it('夾過之後輸入框顯示的值會同步回來', async () => {
-      const wrapper = mountPagination()
+      const wrapper = mountPagination({ 'onUpdate:itemsPerPage': (n: number) => void wrapper.setProps({ itemsPerPage: n }) })
       const input = pageSizeInput(wrapper)
       const el = input.element as HTMLInputElement
       el.value = '0'
       await input.trigger('change')
-
       expect(el.value).toBe('1')
+      await flushPromises()
+      expect(el.value).toBe('1')
+    })
+
+    it('外面沒收下時，輸入框回到目前的每頁筆數', async () => {
+      const wrapper = mountPagination({ itemsPerPage: 20 })
+      const el = pageSizeInput(wrapper).element as HTMLInputElement
+      el.value = '50'
+      await pageSizeInput(wrapper).trigger('change')
+      await flushPromises()
+      expect(wrapper.emitted('update:itemsPerPage')).toEqual([[50]])
+      expect(el.value).toBe('20')
     })
 
     it('清空輸入框不會送出 NaN，而是還原成目前的值', async () => {

@@ -224,6 +224,7 @@ import { numberText, ticksFormat } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { isShortcut } from '../shared/typing'
 import { maxOf, minOf } from './utils/extent'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ForestPlotChart —— 信賴區間圖
@@ -326,6 +327,8 @@ const emit = defineEmits<{
   (e: 'update:statusFilter', status: ForestStatus[]): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+/** 目前選取的；沒綁 v-model:selected 時自己記著 */
+const picked = useOwnValue<string | null>(() => props.selected, (v) => emit('update:selected', v), 'selected')
 useKeepFocus()
 
 const containerRef = ref<HTMLElement | null>(null)
@@ -447,7 +450,7 @@ const active = useItemCursor(() => rows.value.map((r) => r.key), clearHover)
 const tooltipVisible = ref(false)
 const liveText = ref('')
 const cur = computed(() => (tooltipVisible.value ? active.value : null))
-const selRow = computed(() => (props.selected === null ? null : (allRows.value.find((r) => r.key === String(props.selected)) ?? null)))
+const selRow = computed(() => (picked.value === null ? null : (allRows.value.find((r) => r.key === String(picked.value)) ?? null)))
 /** 與選取的組比較，依差異大小排序 */
 const diffs = computed(() => {
   const base = selRow.value
@@ -523,7 +526,7 @@ function clearHover(): void {
 }
 
 function setSelected(k: string | null): void {
-  emit('update:selected', k)
+  picked.value = k
   if (k === null) liveText.value = t.value.cleared
 }
 function toggleSelect(r: number): void {
@@ -531,7 +534,7 @@ function toggleSelect(r: number): void {
   if (!row) return
   emit('row-click', row)
   const was = selRow.value?.key === row.key
-  emit('update:selected', was ? null : row.key)
+  picked.value = was ? null : row.key
   liveText.value = `${labelText(row.key)}${t.value.separator}${was ? t.value.unselected : t.value.isSelected}`
 }
 

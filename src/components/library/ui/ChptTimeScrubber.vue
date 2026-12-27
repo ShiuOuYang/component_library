@@ -9,7 +9,7 @@
       </div>
       <span class="min-w-[9rem] font-mono text-sm tabular-nums text-content-primary">{{ fmt(cursor) }}</span>
       <ChptSegmented :model-value="speed" :options="speedOptions" :aria-label="t.timeScrubber.speed" size="xs" @update:model-value="(v) => setSpeed(Number(v))" />
-      <span v-if="props.range" class="ml-auto flex items-center gap-1 text-xs text-content-secondary">
+      <span v-if="range" class="ml-auto flex items-center gap-1 text-xs text-content-secondary">
         {{ t.timeScrubber.range(fmt(lo), fmt(hi)) }}
         <button
           type="button"
@@ -23,7 +23,7 @@
     <div ref="track" class="relative h-16 touch-pan-y select-none" @pointerdown="onTrackDown" @pointermove="onTrackMove" @pointerup="onTrackUp" @pointercancel="onTrackUp">
       <!-- 底條與範圍 -->
       <div class="absolute inset-x-0 top-7 h-2 rounded-full bg-surface-tertiary"></div>
-      <div v-if="props.range" class="absolute top-7 h-2" :style="{ left: pct(lo), width: pctW(lo, hi), background: 'color-mix(in srgb, rgb(var(--t-accent)) 22%, transparent)' }"></div>
+      <div v-if="range" class="absolute top-7 h-2" :style="{ left: pct(lo), width: pctW(lo, hi), background: 'color-mix(in srgb, rgb(var(--t-accent)) 22%, transparent)' }"></div>
       <div class="absolute top-7 h-2 rounded-l-full" :style="{ left: pct(lo), width: pctW(lo, cursor), background: 'rgb(var(--t-accent))' }"></div>
 
       <!-- 事件標記 -->
@@ -362,7 +362,7 @@ function onHandleDown(e: PointerEvent, side: 'start' | 'end'): void {
   ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
   handleSide = side
   handlePointer = e.pointerId
-  rangeBefore = props.range ? [lo.value, hi.value] : null
+  rangeBefore = range.value ? [lo.value, hi.value] : null
 }
 function moveHandle(side: 'start' | 'end', ms: number): void {
   const minGap = Math.max(1000, span.value / 200)

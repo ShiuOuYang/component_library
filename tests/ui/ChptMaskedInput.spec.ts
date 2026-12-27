@@ -166,6 +166,54 @@ describe('ChptMaskedInput', () => {
     expect(tw.input().value).toBe('0912-345-678')
   })
 
+  it('沒綁 v-model：清空、把字刪光也會通知', async () => {
+    const got = vi.fn()
+    const w = mount(ChptMaskedInput, { props: { mask: '####-##', clearable: true, 'onUpdate:modelValue': got }, attachTo: document.body })
+    mounted.push(w)
+    const type = (text: string) => w.get('input').setValue(text)
+    await type('1234')
+    await type('')
+    await type('56')
+    await w.get('button').trigger('click')
+    expect(w.get('input').element.value).toBe('')
+    expect(got.mock.calls.flat()).toEqual(['1234', '', '56', ''])
+  })
+
+  it('換格式：已經打的字照新格式排好，值也跟著換；IP 不會切錯段', async () => {
+    const mask = ref<string | string[]>('SN-####')
+    const model = ref('SN-12')
+    const uppercase = ref(false)
+    const w = mount({ render: () => h(ChptMaskedInput, { mask: mask.value, uppercase: uppercase.value, modelValue: model.value, 'onUpdate:modelValue': (v?: string) => (model.value = v ?? '') }) }, { attachTo: document.body })
+    mounted.push(w)
+    const shown = () => w.get('input').element.value
+    mask.value = '+81-####'
+    await nextTick()
+    await nextTick()
+    expect([shown(), model.value]).toEqual(['+81-12', '+81-12'])
+    model.value = '192.168.1.20'
+    mask.value = MASK_PRESETS.ipv4
+    await nextTick()
+    mask.value = `${MASK_PRESETS.ipv4}:####`
+    await nextTick()
+    await nextTick()
+    expect([shown(), model.value]).toEqual(['192.168.1.20', '192.168.1.20'])
+    // 外面給的本來就不是排好的：只換畫面，不去改外面的
+    model.value = '1234567'
+    mask.value = '####-####'
+    await nextTick()
+    expect([shown(), model.value]).toEqual(['1234-567', '1234567'])
+    mask.value = '##-#####'
+    await nextTick()
+    await nextTick()
+    expect([shown(), model.value]).toEqual(['12-34567', '1234567'])
+    // 空的時候沒有東西要排
+    model.value = ''
+    await nextTick()
+    uppercase.value = true
+    await nextTick()
+    expect([shown(), model.value]).toEqual(['', ''])
+  })
+
   it('validate：IP 填完但數值不對時標紅、不送 complete', async () => {
     const { input, type, emitted, w } = mountIt({ mask: MASK_PRESETS.ipv4, validate: validIPv4, showMask: false })
     expect(input().getAttribute('placeholder')).toBe('')

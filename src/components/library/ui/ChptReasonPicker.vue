@@ -105,6 +105,7 @@ import { isEditableTarget } from '../shared/scanDetector'
 import { filterReasons, pushRecentReason, reasonCategories, recentReasons, type ReasonCode, type ReasonTone } from '../shared/reasonCodes'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useSteadyPlace } from '../shared/useSteadyPlace'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptReasonPicker（CHPT 主題） - 原因代碼選擇
@@ -168,6 +169,8 @@ const emit = defineEmits<{
   /** 點選一個原因（取消選取不會送出） */
   (e: 'select', reason: ReasonCode): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<string | string[] | null>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
 const TONE: Record<ReasonTone, string> = {
   danger: 'bg-danger-solid',
@@ -195,7 +198,7 @@ const recentList = computed(() => (props.recentMax > 0 ? recentReasons(props.rea
 const grid = useTemplateRef<HTMLElement>('grid')
 useSteadyPlace(() => grid.value, recentList)
 const selected = computed<string[]>(() => {
-  const v = props.modelValue
+  const v = model.value
   if (Array.isArray(v)) return v
   return v ? [v] : []
 })
@@ -227,15 +230,15 @@ function toggle(reason: ReasonCode): void {
   const on = isSelected(reason.code)
   if (props.multiple) {
     const next = on ? selected.value.filter((c) => c !== reason.code) : [...selected.value, reason.code]
-    emit('update:modelValue', next)
+    model.value = next
     speak(on ? t.value.deselected(reason.label) : t.value.selected(reason.label))
   } else if (on) {
     if (!props.deselectable) return
-    emit('update:modelValue', null)
+    model.value = null
     speak(t.value.deselected(reason.label))
     return
   } else {
-    emit('update:modelValue', reason.code)
+    model.value = reason.code
     speak(t.value.selected(reason.label))
   }
   if (!on) {

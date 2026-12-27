@@ -126,6 +126,7 @@ import {
 } from '../shared/commentThread'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { SOLID_SELECTED } from '../shared/toggleClasses'
+import { useOwnValue } from '../shared/useOwnValue'
 
 export interface ChptCommentThreadProps {
   /** 留言（v-model） */
@@ -173,6 +174,8 @@ const emit = defineEmits<{
   (e: 'remove', payload: { comment: CommentItem; parentId: string | null }): void
   (e: 'resolve', payload: { comment: CommentItem; resolved: boolean }): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<CommentItem[]>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 const linkBtn = 'touch-target rounded px-1 text-xs text-accent-on-subtle hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
@@ -184,10 +187,10 @@ const dangerBtn =
   'inline-flex h-7 items-center gap-1 rounded-md bg-danger-solid px-3 text-xs text-white hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
 
 const chars = computed(() => props.triggers.map((x) => x.char))
-const total = computed(() => countComments(props.modelValue))
-const sorted = computed(() => sortComments(props.modelValue, props.order))
-const hasResolved = computed(() => props.modelValue.some((c) => c.resolved))
-const openCount = computed(() => props.modelValue.filter((c) => !c.resolved && !c.deleted).length)
+const total = computed(() => countComments(model.value))
+const sorted = computed(() => sortComments(model.value, props.order))
+const hasResolved = computed(() => model.value.some((c) => c.resolved))
+const openCount = computed(() => model.value.filter((c) => !c.resolved && !c.deleted).length)
 const filter = ref<'all' | 'open'>('all')
 const visible = computed(() => (filter.value === 'open' ? sorted.value.filter((c) => !c.resolved) : sorted.value))
 const expanded = ref(new Set<string>())
@@ -241,7 +244,7 @@ function make(body: string): CommentItem {
 function create(body: string, parentId: string | null): void {
   const c = make(body)
   if (parentId !== null) delete c.replies
-  emit('update:modelValue', addComment(props.modelValue, c, parentId))
+  model.value = addComment(model.value, c, parentId)
   emit('create', { comment: c, parentId, mentions: parseMentions(c.body, chars.value).mentions })
   announcement.value = parentId ? t.value.comments.replied : t.value.comments.posted
 }
@@ -280,19 +283,19 @@ function saveEdit(c: CommentItem): void {
   editingId.value = null
   if (body === c.body) return
   const next = { ...c, body, editedAt: Date.now() }
-  emit('update:modelValue', updateComment(props.modelValue, c.id, { body, editedAt: next.editedAt }))
+  model.value = updateComment(model.value, c.id, { body, editedAt: next.editedAt })
   const added = diffMentions(parseMentions(c.body, chars.value).mentions, parseMentions(body, chars.value).mentions).added
   emit('edit', { comment: next, before: c, addedMentions: added })
   announcement.value = t.value.comments.saved
 }
 function remove(c: CommentItem, parentId: string | null): void {
   confirmId.value = null
-  emit('update:modelValue', removeComment(props.modelValue, c.id))
+  model.value = removeComment(model.value, c.id)
   emit('remove', { comment: c, parentId })
   announcement.value = t.value.comments.removed
 }
 function setResolved(c: CommentItem, resolved: boolean): void {
-  emit('update:modelValue', updateComment(props.modelValue, c.id, { resolved, resolvedBy: resolved ? props.currentUser : null }))
+  model.value = updateComment(model.value, c.id, { resolved, resolvedBy: resolved ? props.currentUser : null })
   emit('resolve', { comment: c, resolved })
   if (!resolved) {
     const next = new Set(expanded.value)
@@ -426,7 +429,7 @@ defineExpose({
   count: total,
   /** 開始回覆某一則 */
   reply: (id: string) => {
-    const c = props.modelValue.find((x) => x.id === id)
+    const c = model.value.find((x) => x.id === id)
     if (c && canPost.value) startReply(c)
   },
 })

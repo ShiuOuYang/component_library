@@ -21,6 +21,7 @@
       max="100"
       step="10"
       :value="percent"
+      v-controlled
       :aria-label="t.volume"
       :aria-valuetext="`${percent}%`"
       v-disabled="props.disabled || beep.muted.value"
@@ -39,6 +40,7 @@ import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useBeep, type BeepPreset } from '../shared/useBeep'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { vControlled } from '../shared/controlled'
 
 /**
  * ChptSoundToggle（CHPT 主題） - 提示音開關

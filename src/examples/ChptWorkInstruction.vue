@@ -112,6 +112,7 @@
             type="checkbox"
             class="h-6 w-6 accent-[rgb(var(--t-accent))]"
             :checked="!!rec?.confirmed"
+            v-controlled
             v-disabled="props.readonly"
             @change="setConfirmed(($event.target as HTMLInputElement).checked)"
           />
@@ -173,6 +174,7 @@ import { blockers, formatClock, inSpec, patchRecord, summarize, type WiCheck, ty
 import { vDisabled } from '@/components/library/shared/disabled'
 import { isShortcut, vValue } from '@/components/library/shared/typing'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { vControlled } from '@/components/library/shared/controlled'
 
 /**
  * ChptWorkInstruction（CHPT 主題） - 作業指導書（SOP）

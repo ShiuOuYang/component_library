@@ -8,7 +8,8 @@
       </label>
       <select
         :id="`${uid}-${filter.key}`"
-        :value="props.modelValue[filter.key]"
+        :value="model[filter.key]"
+        v-controlled
         @change="handleChange(filter.key, ($event.target as HTMLSelectElement).value)"
         class="px-3 py-1.5 text-sm border border-stroke-default rounded-lg focus:outline-none focus:ring-2 focus:ring-stroke-focus focus:border-stroke-focus bg-surface-primary transition-all shadow-sm hover:border-primary-400"
       >
@@ -38,6 +39,8 @@
 import { useId } from 'vue'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
+import { vControlled } from '../shared/controlled'
 
 const uid = useId()
 /**
@@ -89,13 +92,15 @@ const props = withDefaults(defineProps<ChptFilterBarProps>(), {
 const emit = defineEmits<{
   (e: 'update:modelValue', value: Record<string, string>): void
 }>()
+/** 目前的值；沒綁 v-model 時自己記著 */
+const model = useOwnValue<Record<string, string>>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
 function handleChange(key: string, value: string): void {
-  emit('update:modelValue', {
-    ...props.modelValue,
+  model.value = {
+    ...model.value,
     [key]: value,
-  })
+  }
 }
 </script>
 

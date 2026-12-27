@@ -4,12 +4,12 @@
     <!-- 比較兩期：選起訖期，右側變化改成這兩期之間，下方列出進步、退步最多的 -->
     <div v-if="props.comparable && rows.length && props.periods.length > 1" class="flex flex-wrap items-center gap-1.5 text-xs text-content-secondary pointer-coarse:gap-y-2" :data-export-ignore="compareLocal ? undefined : ''" data-compare-bar>
       <span>{{ i18n.bump.compare }}</span>
-      <select :value="compareLocal ? compareLocal[0] : ''" :class="selectCls" :aria-label="i18n.bump.compareFrom" data-compare-from @change="pickPeriod(0, ($event.target as HTMLSelectElement).value)">
+      <select :value="compareLocal ? compareLocal[0] : ''" v-controlled :class="selectCls" :aria-label="i18n.bump.compareFrom" data-compare-from @change="pickPeriod(0, ($event.target as HTMLSelectElement).value)">
         <option value="">{{ i18n.bump.compareNone }}</option>
         <option v-for="(p, i) in props.periods" :key="i" :value="i">{{ p }}</option>
       </select>
       <span aria-hidden="true">→</span>
-      <select :value="compareLocal ? compareLocal[1] : ''" :class="selectCls" :aria-label="i18n.bump.compareTo" data-compare-to @change="pickPeriod(1, ($event.target as HTMLSelectElement).value)">
+      <select :value="compareLocal ? compareLocal[1] : ''" v-controlled :class="selectCls" :aria-label="i18n.bump.compareTo" data-compare-to @change="pickPeriod(1, ($event.target as HTMLSelectElement).value)">
         <option value="">{{ i18n.bump.compareNone }}</option>
         <option v-for="(p, i) in props.periods" :key="i" :value="i">{{ p }}</option>
       </select>
@@ -257,6 +257,7 @@ import { MANY_DOTS } from './utils/thin'
 import { uniqueKeys } from './utils/trackItems'
 import { nameClipper } from '../shared/textClip'
 import { isShortcut } from '../shared/typing'
+import { vControlled } from '../shared/controlled'
 
 /**
  * BumpChart —— 排名變化圖

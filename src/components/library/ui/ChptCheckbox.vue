@@ -13,6 +13,7 @@
           type="checkbox"
           class="absolute h-0 w-0 opacity-0"
           :checked="allState === 'all'"
+          v-controlled
           :aria-checked="allState === 'some' ? 'mixed' : allState === 'all'"
           v-disabled="!togglable.length"
           @change="toggleAll"
@@ -39,10 +40,11 @@
         <input
           type="checkbox"
           :value="item.value"
-          v-model="innerModelValue"
+          :checked="isChecked(item)"
+          v-controlled
           v-disabled="isLocked(item)"
           :aria-invalid="props.errors?.length ? 'true' : undefined"
-          @change="onItemChange($event, item)"
+          @change="toggle(item)"
           class="absolute opacity-0 w-0 h-0"
           :aria-label="item.label"
         />
@@ -83,6 +85,8 @@ import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import type { Direction } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOwnValue } from '../shared/useOwnValue'
+import { vControlled } from '../shared/controlled'
 
 /**
  * ChptCheckbox（CHPT 主題） - 多選核取方塊元件
@@ -172,19 +176,18 @@ const hintId = `${uid}-hint`
 /** 群組的描述：上限提示與錯誤訊息 */
 const describedBy = computed(() => [limitHint.value ? hintId : '', props.errors?.length ? errorId : ''].filter(Boolean).join(' ') || undefined)
 
-function onItemChange(event: Event, item: ChptCheckboxItem): void {
-  const checked = (event.target as HTMLInputElement).checked
-  const next = checked ? [...props.modelValue.filter((v) => v !== item.value), item.value] : props.modelValue.filter((v) => v !== item.value)
+/** 目前勾的；沒綁 v-model 時自己記著 */
+const model = useOwnValue<Array<string | number | boolean>>(() => props.modelValue, (v) => emit('update:modelValue', v))
+
+/** 照畫面上勾著沒決定要勾還是取消，不看原生勾選框：外面沒收下時，它可能還停在按下去的樣子 */
+function toggle(item: ChptCheckboxItem): void {
+  const others = model.value.filter((v) => v !== item.value)
+  const next = isChecked(item) ? others : [...others, item.value]
+  model.value = next
   emit('click', item)
   emit('change', next, item)
 }
 const allInput = ref<HTMLInputElement | null>(null)
-
-/** v-model 雙向綁定 */
-const innerModelValue = computed({
-  get: () => props.modelValue,
-  set: (value: Array<string | number | boolean>) => emit('update:modelValue', value),
-})
 
 /**
  * 原本多了 `&& !item.disabled`：停用但已勾選的項目畫成沒勾，
@@ -192,9 +195,9 @@ const innerModelValue = computed({
  * （輸入框本身 opacity-0，焦點框改畫在外框上：has-[:focus-visible]）
  */
 const isChecked = (item: ChptCheckboxItem): boolean =>
-  props.modelValue.includes(item.value)
+  model.value.includes(item.value)
 
-const count = computed(() => props.modelValue.length)
+const count = computed(() => model.value.length)
 /** 停用、或受 min / max 限制而不能切換 */
 function isLocked(item: ChptCheckboxItem): boolean {
   if (item.disabled) return true
@@ -233,17 +236,17 @@ watchEffect(() => {
   if (allInput.value) allInput.value.indeterminate = allState.value === 'some'
 })
 function toggleAll() {
-  const keep = props.modelValue.filter((v) => !togglable.value.some((i) => i.value === v))
+  const keep = model.value.filter((v) => !togglable.value.some((i) => i.value === v))
   if (allState.value === 'all') {
     // 全部取消（但保留 min 個）
     const next = props.min > 0 ? [...keep, ...togglable.value.filter(isChecked).slice(0, Math.max(0, props.min - keep.length)).map((i) => i.value)] : keep
-    emit('update:modelValue', next)
+    model.value = next
     emit('change', next, null)
   } else {
     let add = togglable.value.map((i) => i.value)
     if (props.max > 0) add = add.slice(0, Math.max(0, props.max - keep.length))
     const next = [...keep, ...add]
-    emit('update:modelValue', next)
+    model.value = next
     emit('change', next, null)
   }
 }

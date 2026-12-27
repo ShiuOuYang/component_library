@@ -29,6 +29,7 @@ import ChptMenuNode from './ChptMenuNode.vue'
 import { MENU_KEY, type MenuItem, type MenuKey } from './chptMenuContext'
 import { useOptionalRouter } from '../shared/useOptionalRouter'
 import { useLocale } from '../shared/config'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * ChptMenu（CHPT 主題） - 導覽選單
@@ -153,7 +154,15 @@ const routeKey = computed<MenuKey | null>(() => {
   return best?.key ?? null
 })
 
-const activeKey = computed<MenuKey | null>(() => (props.modelValue !== undefined ? props.modelValue : routeKey.value))
+/** 點過的；沒綁 v-model 時自己記著 */
+const picked = useOwnValue<MenuKey | null | undefined, MenuKey>(() => props.modelValue, (key) => emit('update:modelValue', key))
+/** 項目有寫 to、又有 router：以目前網址為準（按瀏覽器的上一頁、從別的地方換頁也對） */
+const routed = computed(() => !!router && leaves.value.some((item) => item.to))
+
+const activeKey = computed<MenuKey | null>(() => {
+  if (props.modelValue !== undefined) return props.modelValue
+  return routed.value ? routeKey.value : (picked.value ?? null)
+})
 const activePath = computed(() => new Set(ancestorsOf(activeKey.value)))
 
 // ---- 展開狀態 ----
@@ -226,7 +235,7 @@ function select(item: MenuItem, event: MouseEvent): void {
     router.push(item.to)
   }
   popupPath.value = []
-  emit('update:modelValue', item.key)
+  picked.value = item.key
   emit('select', item)
 }
 

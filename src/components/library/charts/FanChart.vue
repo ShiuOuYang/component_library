@@ -219,6 +219,7 @@ import { numberText, ticksFormat } from './utils/numberText'
 import { MANY_DOTS, dotPath, dotRadius, lineRows } from './utils/thin'
 import { useLocale } from '../shared/config'
 import { isShortcut } from '../shared/typing'
+import { useOwnValue } from '../shared/useOwnValue'
 
 /**
  * FanChart —— 分位數帶狀圖
@@ -314,6 +315,8 @@ const emit = defineEmits<{
   (e: 'update:range', range: [string, string] | null): void
   (e: 'chart-resize', size: { width: number; height: number }): void
 }>()
+/** 目前選取的；沒綁 v-model:selected 時自己記著 */
+const picked = useOwnValue<string | null>(() => props.selected, (v) => emit('update:selected', v), 'selected')
 useKeepFocus()
 
 const containerRef = ref<HTMLElement | null>(null)
@@ -463,8 +466,8 @@ const tooltipVisible = ref(false)
 const liveText = ref('')
 const cur = computed(() => (tooltipVisible.value ? active.value : null))
 const selIndex = computed(() => {
-  if (props.selected === null) return null
-  const i = periods.value.findIndex((p) => p.key === String(props.selected))
+  if (picked.value === null) return null
+  const i = periods.value.findIndex((p) => p.key === String(picked.value))
   return i < 0 ? null : i
 })
 const selPeriod = computed(() => (selIndex.value === null ? null : periods.value[selIndex.value]))
@@ -593,7 +596,7 @@ function onClick(event: MouseEvent): void {
 }
 
 function setSelected(k: string | null): void {
-  emit('update:selected', k)
+  picked.value = k
   if (k === null) liveText.value = t.value.cleared
 }
 function toggleSelect(i: number): void {
@@ -601,7 +604,7 @@ function toggleSelect(i: number): void {
   if (!p) return
   emit('period-click', p)
   const was = selPeriod.value?.key === p.key
-  emit('update:selected', was ? null : p.key)
+  picked.value = was ? null : p.key
   liveText.value = `${labelText(p.key)}${t.value.separator}${was ? t.value.unselected : t.value.isSelected}`
 }
 
