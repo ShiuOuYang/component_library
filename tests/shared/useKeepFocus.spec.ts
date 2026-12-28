@@ -465,12 +465,13 @@ describe('不該動的時候', () => {
     expect(focused()).toBe('')
   })
 
-  it('沒有按、自己不見的（資料更新）', async () => {
+  it('用滑鼠的人：資料更新時自己不見的也不管', async () => {
     const gone = pair()
+    $('go').dispatchEvent(new Event('pointerdown', { bubbles: true }))
     $('go').focus()
     gone.value = true
     await settled()
-    expect(focused()).toBe('')
+    expect(document.activeElement).toBe(document.body)
   })
 
   it('按了之後自己離開，過一下才不見', async () => {
@@ -501,6 +502,181 @@ describe('不該動的時候', () => {
     gone.value = true
     await settled()
     expect(focused()).toBe('')
+  })
+})
+
+describe('沒有按、資料更新時自己不見了：停在原本的位置，不放在按得下去的東西上', () => {
+  /** 一列一顆按鈕 */
+  function rows(names: string) {
+    const list = ref(names.split(''))
+    show(() => h('ul', { id: 'list' }, list.value.map((n) => h('li', { key: n, id: `row${n}` }, [button(n)]))))
+    return async (now: string) => {
+      list.value = now.split('')
+      await settled()
+    }
+  }
+
+  it.each([
+    ['下一列', 'abc', 'b', 'ac', 'rowc'],
+    ['最後一列：前一列', 'abc', 'c', 'ab', 'rowb'],
+    ['旁邊幾列一起不見了：再過去一列', 'abcde', 'b', 'ae', 'rowe'],
+    ['後面的都不見了：前一列', 'abcd', 'c', 'ab', 'rowb'],
+    ['全部不見了：清單', 'abc', 'b', '', 'list'],
+    ['全部換掉了：清單', 'abc', 'b', 'xyz', 'list'],
+    ['同時多了別的', 'abc', 'b', 'xacy', 'rowc'],
+  ])('%s', async (_, before, on, after, is) => {
+    const update = rows(before)
+    $(on).focus()
+    await update(after)
+    expect(focused()).toBe(is)
+    // 只是停著：離開後不再停得住，Enter 也不會按到別的
+    expect($(is).getAttribute('tabindex')).toBe('-1')
+    expect(key('Enter')).toBe(false)
+    ;(document.activeElement as HTMLElement).blur()
+    expect($(is).hasAttribute('tabindex')).toBe(false)
+  })
+
+  it('旁邊那一列自己就按得下去：停在清單上', async () => {
+    const list = ref(['a', 'b'])
+    show(() => h('ul', { id: 'list' }, list.value.map((n) => h('li', { key: n, id: `row${n}`, tabindex: 0 }, [button(n)]))))
+    $('a').focus()
+    list.value = ['b']
+    await settled()
+    expect(focused()).toBe('list')
+  })
+
+  it('旁邊的是按鈕、看不見的：停在外面那一層', async () => {
+    const gone = ref(false)
+    show(() => h('div', { id: 'outer' }, [h('div', { id: 'bar' }, [gone.value ? null : button('go'), button('next')]), h('p', { hidden: true }, 'x')]))
+    $('go').focus()
+    gone.value = true
+    await settled()
+    expect(focused()).toBe('bar')
+  })
+
+  it('整個元件換掉了：停在新的上面', async () => {
+    const done = ref(false)
+    show(() => (done.value ? h('p', { id: 'result' }, 'ok') : h('form', [button('go')])))
+    $('go').focus()
+    done.value = true
+    await settled()
+    expect(focused()).toBe('result')
+  })
+
+  it.each([['打了字', '5'], ['移動過游標', 'ArrowLeft']])('按 Enter 打開輸入框，%s之後才不見的：不會交到下一列的按鈕上', async (_, name) => {
+    const list = ref(['a', 'b', 'c'])
+    const editing = ref('')
+    const input = (n: string) => h('input', { id: `in${n}`, onVnodeMounted: ({ el }: { el: HTMLElement | null }) => el!.focus() })
+    show(() => h('ul', list.value.map((n) => h('li', { key: n, id: `row${n}` }, [editing.value === n ? input(n) : button(n, { onClick: () => (editing.value = n) })]))))
+    await press('b')
+    expect(focused()).toBe('inb')
+    key(name)
+    list.value = ['a', 'c']
+    await settled()
+    expect(focused()).toBe('rowc')
+  })
+
+  it('掃描槍掃的那一筆不見了：不停過去，下一次照樣掃得到', async () => {
+    const update = rows('abc')
+    $('b').focus()
+    let now = 5000
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+    for (const c of 'A12345') {
+      key(c)
+      now += 5
+    }
+    key('Enter')
+    await update('ac')
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('搬了位置（外層自己排的，元件沒有更新）：還在同一個上面', async () => {
+    const list = ref(['a', 'b', 'c'])
+    w = mount({ render: () => h('div', list.value.map((n) => h(Box, { key: n, draw: () => h('div', [button(n)]) }))) }, { attachTo: document.body })
+    $('c').focus()
+    list.value = ['c', 'a', 'b']
+    await settled()
+    expect(focused()).toBe('c')
+  })
+
+  it('一排標籤裡的一個（siblings）整個不見了：不管', async () => {
+    const list = ref(['a', 'b'])
+    const Tag = {
+      props: { name: { type: String, required: true } },
+      setup(props: { name: string }) {
+        useKeepFocus(undefined, { siblings: true })
+        return () => h('span', [button(props.name)])
+      },
+    }
+    w = mount({ render: () => h('div', list.value.map((name) => h(Tag, { key: name, name }))) }, { attachTo: document.body })
+    $('a').focus()
+    list.value = ['b']
+    await settled()
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('回得去的（back）：裡面還有別的停在旁邊那一列，都沒有了回到進來之前的', async () => {
+    const list = ref(['a', 'b'])
+    document.body.append(Object.assign(document.createElement('button'), { id: 'out' }))
+    show(() => h('div', [list.value.map((n) => h('div', { key: n, id: `row${n}` }, [button(n)]))]), { back: true })
+    $('out').focus()
+    $('a').focus()
+    list.value = ['b']
+    await settled()
+    expect(focused()).toBe('rowb')
+    $('b').focus()
+    list.value = []
+    await settled()
+    expect(focused()).toBe('out')
+  })
+
+  describe('選單、樹、格線：停在整個上面，方向鍵接著走', () => {
+    /** current 是停得住的那一項 */
+    function menu(names: string, current: string, attrs: Record<string, unknown> = {}) {
+      const list = ref(names.split(''))
+      const at = ref(current)
+      show(() => h('div', [h('ul', { id: 'menu', role: 'menu', ...attrs }, list.value.map((n) => h('li', { key: n }, [button(n, { role: 'menuitem', tabindex: n === at.value ? 0 : -1 })])))]))
+      return { list, at }
+    }
+    async function lose(names = 'abcd', keep = 'acd', current = 'a', attrs: Record<string, unknown> = {}) {
+      const it = menu(names, 'b', attrs)
+      $('b').focus()
+      it.list.value = keep.split('')
+      it.at.value = current
+      await settled()
+      expect(focused()).toBe('menu')
+    }
+
+    it.each(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'])('%s：到停得住的那一項', async (name) => {
+      await lose('abcd', 'acd', 'c')
+      expect(key(name)).toBe(true)
+      expect(focused()).toBe('c')
+    })
+    it('沒有停得住的：第一項；停用的不算', async () => {
+      await lose('abcd', 'acd', '')
+      $('a').setAttribute('aria-disabled', 'true')
+      $('c').setAttribute('tabindex', '0')
+      key('ArrowDown')
+      expect(focused()).toBe('c')
+    })
+    it('快捷鍵、其他的鍵不攔；元件自己處理了的不搶', async () => {
+      await lose()
+      expect([key('ArrowDown', { ctrlKey: true }), key('x'), focused()]).toEqual([false, false, 'menu'])
+      w.unmount()
+      await lose('abcd', 'acd', 'a', { onKeydown: (e: KeyboardEvent) => e.preventDefault() })
+      expect([key('ArrowDown'), focused()]).toEqual([true, 'menu'])
+    })
+    it('裡面都沒有了：停著，什麼都不做；離開之後就不再管', async () => {
+      await lose('ab', '')
+      expect([key('ArrowDown'), focused()]).toEqual([false, 'menu'])
+      $('menu').blur()
+      expect(key('ArrowDown')).toBe(false)
+    })
+    it('原本就停得住的：離開後還是停得住', async () => {
+      await lose('abcd', 'acd', 'a', { tabindex: 0 })
+      $('menu').blur()
+      expect($('menu').getAttribute('tabindex')).toBe('0')
+    })
   })
 })
 

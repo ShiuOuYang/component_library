@@ -425,7 +425,10 @@ function onFocusOut(event: FocusEvent): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (isTyping(event)) {
+  const typing = isTyping(event)
+  // 按 Enter 打開的輸入框，開始打字、移動游標了：那一下已經做完，之後不見了跟它無關
+  if (held?.pressed && event.target === held.el && isEditableTarget(held.el) && (typing || !isAct(event))) held.pressed = null
+  if (typing) {
     acted = false
     return
   }
