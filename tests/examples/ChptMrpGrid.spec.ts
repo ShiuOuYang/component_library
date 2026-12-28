@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { h, ref } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptMrpGrid from '@/examples/ChptMrpGrid.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
@@ -47,6 +47,23 @@ describe('ChptMrpGrid', () => {
     expect(wrapper!.find('[data-past-due]').exists()).toBe(false)
     expect(wrapper!.findAll('[data-action="release"] span:last-child').map((a) => a.text())).toEqual(['P1 下單 50 片（P2 收料）', 'P3 下單 120 片（P4 收料）'])
     expect(wrapper!.find('[data-input="gross:0"]').attributes('aria-label')).toBe('P1 毛需求')
+  })
+
+  it('正在填的時候計畫往後捲了一期：填的還是同一期', async () => {
+    const periods = ref(['P1', 'P2', 'P3', 'P4'])
+    const gross = ref([50, 100, 0, 120])
+    wrapper = mount(() => h(ChptMrpGrid, { periods: periods.value, gross: gross.value, 'onUpdate:gross': (v: number[]) => (gross.value = v), scheduled: [0, 0, 0, 0], onHand: 0 }), { attachTo: document.body })
+    const input = wrapper.find<HTMLInputElement>('[data-input="gross:2"]')
+    input.element.focus()
+    input.element.value = '30'
+    await input.trigger('input')
+    periods.value = ['P2', 'P3', 'P4', 'P5']
+    gross.value = [100, 0, 120, 0]
+    await nextTick()
+    const typing = document.activeElement as HTMLInputElement
+    expect([typing.dataset.input, typing.getAttribute('aria-label'), typing.value]).toEqual(['gross:1', 'P3 毛需求', '30'])
+    await wrapper.find('[data-input="gross:1"]').trigger('change')
+    expect(gross.value).toEqual([100, 30, 120, 0])
   })
 
   it('修改毛需求與預計到貨', async () => {

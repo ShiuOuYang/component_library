@@ -60,6 +60,26 @@ function mountTc(props: Record<string, unknown> = {}, initial: ToolLoan[] = []) 
 }
 
 describe('ChptToolCheckout', () => {
+  it('問要不要歸還的時候：別站剛還的就不用問了；只是更新的還問著', async () => {
+    const loan: ToolLoan = { id: 'a', toolId: 'TW-01', borrower: 'E100', borrowerName: 'Amy', at: T0 - H, dueAt: T0 + H }
+    const { loans, events, api, root } = mountTc({}, [loan])
+    await api.scan('TW-01')
+    await nextTick()
+    expect(root().attributes('data-phase')).toBe('return')
+    loans.value = [{ ...loan }]
+    await nextTick()
+    expect(root().attributes('data-phase')).toBe('return')
+    loans.value = [{ ...loan, returnedAt: T0, condition: 'ok' }]
+    await nextTick()
+    await nextTick()
+    expect(root().attributes('data-phase')).toBe('idle')
+    // 同一支再借、再還照常
+    await api.scan('E200')
+    await api.scan('TW-01')
+    await flushPromises()
+    expect(events).toEqual([['checkout', 'TW-01', 'E200']])
+  })
+
   it('badge then tools: checks out each tool to the borrower', async () => {
     const { loans, events, api, root } = mountTc()
     await api.scan('E100')

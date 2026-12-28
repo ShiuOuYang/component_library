@@ -283,6 +283,26 @@ describe('拖到一半資料更新', () => {
     expect(m.w.findComponent(ChptDashboardGrid).emitted('layout-change')).toBeUndefined()
   })
 
+  it('拖到一半變窄、排成一欄了：不拖了，放開時什麼都不做', async () => {
+    let resize!: (width: number) => void
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(fn: ResizeObserverCallback) {
+        resize = (width) => fn([{ contentRect: { width } } as ResizeObserverEntry], {} as ResizeObserver)
+      }
+      observe() {}
+      disconnect() {}
+    })
+    const m = mountGrid()
+    await pick(m)
+    expect(m.w.find('.grid-placeholder').exists()).toBe(true)
+    resize(400)
+    await nextTick()
+    expect(m.w.find('.grid-placeholder').exists()).toBe(false)
+    await release()
+    expect(m.w.findComponent(ChptDashboardGrid).emitted('layout-change')).toBeUndefined()
+    vi.unstubAllGlobals()
+  })
+
   it('拖到一半改成不能編輯：不拖了', async () => {
     const editable = ref(true)
     const model = ref(initial())

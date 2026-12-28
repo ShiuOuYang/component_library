@@ -29,7 +29,7 @@
         :aria-label="props.label || undefined"
         aria-autocomplete="list"
         :aria-controls="`${uid}-list`"
-        :aria-activedescendant="open && options.length ? `${uid}-opt-${active}` : undefined"
+        :aria-activedescendant="choosing && activeIndex >= 0 ? `${uid}-opt-${activeIndex}` : undefined"
         :aria-describedby="`${uid}-hint`"
         :aria-invalid="overLimit || undefined"
         class="relative block w-full resize-none overflow-y-auto bg-transparent px-3 py-2 text-sm text-content-primary placeholder:text-content-tertiary focus:outline-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
@@ -64,13 +64,13 @@
           :id="`${uid}-opt-${i}`"
           :key="o.id"
           role="option"
-          :aria-selected="i === active"
+          :aria-selected="i === activeIndex"
           class="flex cursor-pointer items-center gap-2 px-3 py-1.5"
-          :class="i === active ? 'bg-accent-subtle text-accent-on-subtle' : 'text-content-primary hover:bg-surface-secondary'"
+          :class="i === activeIndex ? 'bg-accent-subtle text-accent-on-subtle' : 'text-content-primary hover:bg-surface-secondary'"
           @mousedown.prevent="choose(o)"
-          @mouseenter="point(i)"
+          @mouseenter="activeIndex = i"
         >
-          <slot name="option" :option="o" :trigger="query?.trigger" :active="i === active">
+          <slot name="option" :option="o" :trigger="query?.trigger" :active="i === activeIndex">
             <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold" :style="{ background: colorOf(query?.trigger ?? '') }" aria-hidden="true">
               {{ initial(o.label) }}
             </span>
@@ -97,7 +97,7 @@
  * 輸入觸發字元後列出候選（可非同步搜尋），↑↓ 選擇、Enter / Tab 確定；提及顯示成標籤，刪除時整個移除。
  * v-model 是帶標記的字串（`@[王小明](u01)`），change 事件另外給純文字與提及清單。Ctrl / ⌘ + Enter 送出。
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { vStayInView } from '../shared/stayInView'
@@ -113,6 +113,7 @@ import {
   type MentionQuery,
 } from '../shared/mention'
 import { isImeKey, isShortcut, isUnfinished } from '../shared/typing'
+import { useActiveItem } from '../shared/useActiveItem'
 
 export interface MentionTrigger {
   /** 觸發字元（例如 @、#） */
@@ -272,13 +273,21 @@ function syncScroll(): void {
 // ---- 查詢與候選 ----
 const query = ref<MentionQuery | null>(null)
 const dismissedAt = ref<number | null>(null)
-const options = ref<MentionOption[]>([])
-const active = ref(0)
 const loading = ref(false)
 const open = computed(() => !!query.value && !props.disabled && !props.readonly)
 const currentTrigger = computed(() => props.triggers.find((x) => x.char === query.value?.trigger))
-/** 自己用方向鍵、滑鼠移過了 */
-let moved = false
+/** 最近一次搜尋到的（有 search 的觸發字元） */
+const found = shallowRef<MentionOption[]>([])
+/** 候選。名單直接給在 options 的，資料更新了打開著的清單也跟著換 */
+const options = computed(() => {
+  const [q, trig] = [query.value, currentTrigger.value]
+  if (!q || !trig) return []
+  return trig.search ? found.value : filterMentionOptions(trig.options ?? [], q.query, props.limit)
+})
+const active = useActiveItem(() => options.value, { keyOf: (o) => o.id, initial: (first) => first })
+const activeIndex = active.index
+/** 清單上有東西可以選（搜尋中還沒有） */
+const choosing = computed(() => open.value && !loading.value && options.value.length > 0)
 let requestId = 0
 let timer: ReturnType<typeof setTimeout> | null = null
 onBeforeUnmount(() => timer && clearTimeout(timer))
@@ -298,46 +307,36 @@ function detect(): void {
   dismissedAt.value = null
   const changed = q?.query !== query.value?.query || q?.start !== query.value?.start
   query.value = q
-  if (!q) {
-    options.value = []
-    return
-  }
-  if (changed) search(q)
+  if (q && changed) search(q)
 }
 function search(q: MentionQuery): void {
-  const trig = props.triggers.find((x) => x.char === q.trigger)!
+  const trig = currentTrigger.value!
   const id = ++requestId
-  active.value = 0
-  moved = false
-  if (!trig.search) {
-    options.value = filterMentionOptions(trig.options ?? [], q.query, props.limit)
-    announce()
-    return
-  }
-  loading.value = true
   if (timer) clearTimeout(timer)
+  // 🔧 前一個還在搜尋時換成不用搜尋的觸發字元，也要收掉「搜尋中」，不然會一直停在那裡
+  loading.value = !!trig.search
+  active.reset()
+  if (!trig.search) return announce()
   timer = setTimeout(async () => {
+    let result: MentionOption[] = []
     try {
-      const res = await trig.search!(q.query)
-      if (id !== requestId) return
-      // 🔧 等的時候在前一次的結果裡移過：還在的話停在同一個，不是停在第幾個
-      const at = moved ? options.value[active.value]?.id : undefined
-      options.value = res.slice(0, props.limit)
-      active.value = Math.max(0, options.value.findIndex((o) => o.id === at))
+      result = await trig.search!(q.query)
     } catch {
-      if (id === requestId) options.value = []
-    } finally {
-      if (id === requestId) {
-        loading.value = false
-        announce()
-      }
+      // 當作沒有結果
     }
+    if (id !== requestId) return
+    found.value = result.slice(0, props.limit)
+    loading.value = false
+    active.reset()
+    announce()
   }, 120)
 }
-function announce(): void {
-  announcement.value = options.value.length ? t.value.mention.count(options.value.length) : t.value.mention.noMatch(query.value?.query ?? '')
-}
 const announcement = ref('')
+function announce(): void {
+  if (open.value && !loading.value) announcement.value = options.value.length ? t.value.mention.count(options.value.length) : t.value.mention.noMatch(query.value!.query)
+}
+// 打開著的時候名單更新了（剛載入、多一個人）
+watch(() => options.value.length, announce)
 
 function onCaretMove(e: Event): void {
   if (e instanceof KeyboardEvent && isImeKey(e)) return
@@ -357,7 +356,6 @@ function choose(o: MentionOption): void {
   commit(r.value)
   emit('select', { trigger: q.trigger, option: o })
   query.value = null
-  options.value = []
   announcement.value = t.value.mention.inserted(o.label)
   void nextTick(() => {
     const ta = taEl.value
@@ -371,33 +369,22 @@ function choose(o: MentionOption): void {
 
 /** 方向鍵移到第幾個；清單裡看不到的捲出來 */
 function moveTo(index: number): void {
-  point(index)
+  activeIndex.value = index
   document.getElementById(`${uid}-opt-${index}`)?.scrollIntoView?.({ block: 'nearest' })
-}
-
-function point(index: number): void {
-  moved = true
-  active.value = index
 }
 
 function onKeydown(e: KeyboardEvent): void {
   if (isImeKey(e)) return
   if (open.value) {
-    const n = options.value.length
-    const plain = !isShortcut(e)
-    if (e.key === 'ArrowDown' && n && plain) {
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !isShortcut(e) && (choosing.value || loading.value)) {
+      // 搜尋中的先等：清單還沒出來，也不讓游標跑到別行去
       e.preventDefault()
-      moveTo((active.value + 1) % n)
+      if (choosing.value) moveTo(active.next(e.key === 'ArrowDown' ? 1 : -1))
       return
     }
-    if (e.key === 'ArrowUp' && n && plain) {
+    if ((e.key === 'Enter' || e.key === 'Tab') && choosing.value) {
       e.preventDefault()
-      moveTo((active.value - 1 + n) % n)
-      return
-    }
-    if ((e.key === 'Enter' || e.key === 'Tab') && n && !loading.value) {
-      e.preventDefault()
-      choose(options.value[active.value])
+      if (activeIndex.value >= 0) choose(options.value[activeIndex.value])
       return
     }
     if (e.key === 'Escape') {

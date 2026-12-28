@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { h, ref } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { isTouch, useEdgeScroll, useLongPress, useTouchHold, type EdgeScrollOptions } from '@/components/library/shared/touchDrag'
 
@@ -257,6 +257,24 @@ describe('useEdgeScroll', () => {
   afterEach(() => {
     for (const key of ['clientWidth', 'clientHeight', 'scrollWidth', 'scrollHeight', 'scrollLeft', 'scrollTop', 'scrollBy', 'getBoundingClientRect']) Reflect.deleteProperty(page(), key)
     Reflect.deleteProperty(document, 'scrollingElement')
+  })
+
+  it('拖到一半資料更新（again）：畫面換好之後照同一個位置再算一次；沒在拖、放開了就不算', async () => {
+    const { edge: a, again, drag } = edge()
+    a.again()
+    await nextTick()
+    expect(again).not.toHaveBeenCalled()
+    drag([400, 300])
+    again.mockClear()
+    a.again()
+    expect(again).not.toHaveBeenCalled()
+    await nextTick()
+    expect(again).toHaveBeenCalledTimes(1)
+    expect([again.mock.lastCall![0].clientX, again.mock.lastCall![0].clientY]).toEqual([400, 300])
+    a.again()
+    a.stop()
+    await nextTick()
+    expect(again).toHaveBeenCalledTimes(1)
   })
 
   it('拖到下緣自己往下捲，底下的東西換位置就再算一次；放開就停', () => {

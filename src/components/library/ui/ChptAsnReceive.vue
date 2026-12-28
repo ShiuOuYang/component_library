@@ -234,8 +234,9 @@ function receive(code: string, line: AsnLine, qty: number, damaged: number, lot?
   commit([...list.value, receipt])
   pending.value = null
   emit('receive', receipt)
-  // 等數量的時候收貨單可能更新過，用料號找
-  const st = statuses.value.find((s) => s.line.part === line.part)!
+  // 等數量的時候收貨單可能更新過，找現在的那一行
+  const current = findAsnLine(props.asn, line.part)
+  const st = statuses.value.find((s) => s.line === current)!
   if (complete.value && !wasComplete) {
     beep.play('done')
     show(t.value.allReceived, true)

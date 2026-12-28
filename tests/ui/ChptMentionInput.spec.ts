@@ -160,6 +160,72 @@ describe('ChptMentionInput', () => {
     expect(opts()).toEqual(['WWO-ab'])
   })
 
+  it('搜尋中清單還沒出來：方向鍵先不動，也不讓游標跑掉；結果出來從第一個開始', async () => {
+    vi.useFakeTimers()
+    const found: Record<string, string[]> = { 王: ['王小明', '王大同', '王美玲'], 王大: ['王大明', '王大文', '王大同'] }
+    const search = vi.fn(async (q: string) => (found[q] ?? []).map((label) => ({ id: label, label })))
+    const { w, ta, type, key, emitted, opts } = mountIt({ triggers: [{ char: '@', search }] })
+    const active = () => w.find('[role="option"][aria-selected="true"]').text()
+    const pointed = () => ta().attributes('aria-activedescendant')
+    await type('@王')
+    await vi.advanceTimersByTimeAsync(150)
+    expect([active(), w.find('[role="option"]').attributes('id')]).toEqual(['王王小明', pointed()])
+    await type('@王大')
+    // 指到的項目要真的在畫面上
+    expect([opts(), pointed()]).toEqual([[], undefined])
+    const event = new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true })
+    ta().element.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
+    await vi.advanceTimersByTimeAsync(150)
+    expect(active()).toBe('王王大明')
+    await key('ArrowDown')
+    await key('Enter')
+    expect(emitted.select).toMatchObject([{ option: { id: '王大文' } }])
+  })
+
+  it('還在搜尋時換成不用搜尋的觸發字元：馬上列出來，不會停在「搜尋中」；晚到的結果不管', async () => {
+    vi.useFakeTimers()
+    const search = vi.fn((q: string) => new Promise<MentionOption[]>((resolve) => setTimeout(() => resolve([{ id: q, label: `WO-${q}` }]), 500)))
+    const { type, opts, listbox } = mountIt({ triggers: [{ char: '#', search }, { char: '@', options: people }] })
+    await type('#1')
+    await vi.advanceTimersByTimeAsync(200)
+    await type('#1 @')
+    expect(opts()).toHaveLength(3)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(opts()).toHaveLength(3)
+    expect(listbox().text()).not.toContain('搜尋中')
+  })
+
+  it('打開著的時候名單更新了：清單跟著換，停在同一個人；剛載入的馬上出現', async () => {
+    const names = ref<MentionOption[]>([])
+    const chosen: string[] = []
+    const w = mount(() => h(ChptMentionInput, { triggers: [{ char: '@', options: names.value }], onSelect: ({ option }) => chosen.push(option.id) }), { attachTo: document.body })
+    mounted.push(w)
+    const ta = w.find('textarea')
+    ta.element.value = '@'
+    ta.element.setSelectionRange(1, 1)
+    await ta.trigger('input')
+    expect(w.find('[role="listbox"]').text()).toBe('沒有可選的項目')
+    names.value = people
+    await nextTick()
+    await nextTick()
+    const active = () => w.find('[role="option"][aria-selected="true"]')
+    expect(active().text()).toContain('王小明')
+    expect(w.find('[aria-live]').text()).toContain('3')
+    await ta.trigger('keydown', { key: 'ArrowDown' })
+    names.value = [{ id: 'u09', label: '丁一' }, ...people.map((p) => ({ ...p }))]
+    await nextTick()
+    expect(active().text()).toContain('王大同')
+    // 停著的那個人剛好不見了：按 Enter 不會選到別人
+    names.value = names.value.filter((p) => p.id !== 'u02')
+    await nextTick()
+    await ta.trigger('keydown', { key: 'Enter' })
+    expect([active().exists(), chosen]).toEqual([false, []])
+    await ta.trigger('keydown', { key: 'ArrowDown' })
+    await ta.trigger('keydown', { key: 'Enter' })
+    expect(chosen).toEqual(['u03'])
+  })
+
   it('刪到提及時整個刪除、游標放在刪除處；在提及中間打字變回文字', async () => {
     const { value, emitted, el, type } = mountIt({}, { value: '找 @[王小明](u01) 幫忙' })
     // Backspace 刪掉「明」
