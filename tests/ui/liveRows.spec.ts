@@ -12,6 +12,7 @@ import ChptTable from '@/components/library/ui/ChptTable.vue'
 import ChptTagList from '@/components/library/ui/ChptTagList.vue'
 import ChptTimeScrubber from '@/components/library/ui/ChptTimeScrubber.vue'
 import ChptTimeline from '@/components/library/ui/ChptTimeline.vue'
+import ChptToolbar from '@/components/library/ui/ChptToolbar.vue'
 
 /**
  * 資料更新時，每一列還是同一個元素：前面多一筆、倒過來排、少一筆、內容變了都是（shared/useRowKeys.ts）。
@@ -140,6 +141,15 @@ const CASES: Record<string, Case> = {
     rows: 'button[title*=":"]',
     text: (item) => String(item.label),
     mark: (el) => el.getAttribute('title'),
+  },
+  ChptToolbar: {
+    component: ChptToolbar,
+    items: [{ label: '新增' }, { label: '複製' }, { label: '刪除' }],
+    extra: { label: '匯出' },
+    change: { icon: 'add' },
+    props: (items) => ({ items, label: '工具列' }),
+    rows: '[data-toolbar-item]',
+    text: (item) => String(item.label),
   },
 }
 

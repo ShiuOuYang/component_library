@@ -164,11 +164,12 @@ function buttonClass(item: Pick<ToolbarItem, 'label' | 'iconOnly' | 'danger' | '
 // ---- 放得下幾個 ----
 const root = ref<HTMLElement | null>(null)
 const measure = ref<HTMLElement | null>(null)
-const visibleCount = ref(props.items.length)
+/** 全部放得下時不記數字：之後多一顆，最後面的才不會先被收進「更多」再放回來（元素重建、焦點不見） */
+const visibleCount = ref(Number.POSITIVE_INFINITY)
 
 function recompute(): void {
   if (!props.overflow) {
-    visibleCount.value = props.items.length
+    visibleCount.value = Number.POSITIVE_INFINITY
     return
   }
   const box = root.value
@@ -189,7 +190,7 @@ function recompute(): void {
   const moreEl = m.querySelector<HTMLElement>('[data-measure-more]')
   const total = widths.reduce((a, b) => a + b, 0) - gap
   if (total <= available) {
-    visibleCount.value = props.items.length
+    visibleCount.value = Number.POSITIVE_INFINITY
     return
   }
   const room = available - (moreEl?.offsetWidth ?? 32)

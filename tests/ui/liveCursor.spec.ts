@@ -50,7 +50,7 @@ const CASES: Record<string, Case> = {
   ChptCascader: { component: ChptCascader, make: option, props: (options) => ({ options }), open: true },
   ChptDropdown: { component: ChptDropdown, make: node, props: (items) => ({ items, label: '動作' }), open: true },
   ChptToolbar: { component: ChptToolbar, make: node, props: (items) => ({ items, label: '工具列' }), key: 'ArrowRight' },
-  ChptFloatButton: { component: ChptFloatButton, make: (id) => ({ key: id, label: `項目 ${id}`, icon: 'add', onClick: () => log.push(id) }), props: (items) => ({ items, label: '動作' }), open: true, key: 'ArrowUp' },
+  ChptFloatButton: { component: ChptFloatButton, make: (id) => ({ ...node(id), icon: 'add' }), props: (items) => ({ items, label: '動作' }), open: true, key: 'ArrowUp' },
   ChptSegmented: { component: ChptSegmented, make: option, props: (options) => ({ options }), key: 'ArrowRight', moves: true },
   ChptTabs: { component: ChptTabs, make: node, props: (tabs) => ({ tabs }), key: 'ArrowRight', sent: ([index], ids) => ids[index as number] },
   ChptTree: { component: ChptTree, make: node, props: (data) => ({ data }) },
@@ -83,12 +83,15 @@ async function settle() {
   for (let i = 0; i < 4; i++) await nextTick()
 }
 const ID = /K\d/
+/** 清單、選單裡的一項；焦點停在整個外框上時不算停在哪一項 */
+const ITEM = ['option', 'treeitem', 'menuitem', 'radio', 'tab', 'row'].map((role) => `[role="${role}"]`).join() + ', button, li, [data-row]'
 /** 停在哪一個：焦點所在的，或輸入框用 aria-activedescendant 指著的；沒有停在任何一個是空字串 */
 function at(): string {
   const el = document.activeElement
   const id = el?.getAttribute('aria-activedescendant')
   const row = id ? document.getElementById(id) : el
-  return /^(option|treeitem|menuitem|radio|tab|row)$/.test(row?.getAttribute('role') ?? row?.tagName.toLowerCase() ?? '') || row?.matches('button, li, [data-row]') ? (`${row!.getAttribute('aria-label') ?? ''} ${row!.textContent}`.match(ID)?.[0] ?? '') : ''
+  if (!row?.matches(ITEM)) return ''
+  return `${row.getAttribute('aria-label') ?? ''} ${row.textContent}`.match(ID)?.[0] ?? ''
 }
 async function press(key: string) {
   const el = document.activeElement as HTMLElement
@@ -132,6 +135,13 @@ describe.each(Object.entries(CASES))('%s', (_, c) => {
     expect(log).toEqual([])
     await press('Enter')
     expect([...new Set(log)]).toEqual(c.moves ? [] : ['K3'])
+  })
+
+  it('前面多了一個：方向鍵走到下一個，不會停在原地', async () => {
+    const { refresh } = await show(c)
+    await refresh(['K0', 'K1', 'K2', 'K3', 'K4', 'K5'])
+    await press(c.key ?? 'ArrowDown')
+    expect(at()).toBe('K4')
   })
 
   it('那一個不見了：Enter 什麼都不選', async () => {
