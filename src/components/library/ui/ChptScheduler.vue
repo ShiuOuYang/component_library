@@ -89,7 +89,6 @@
         <div
           v-for="(col, ci) in columns"
           :key="col.key"
-          :ref="(el) => (colEls[ci] = el as HTMLElement | null)"
           class="relative border-r border-stroke-light"
           :class="props.readonly ? '' : 'cursor-cell touch-manipulation select-none [-webkit-touch-callout:none]'"
           :style="{
@@ -105,7 +104,6 @@
           <button
             v-for="p in placed[ci]"
             :key="p.event.id"
-            :ref="(el) => (eventEls[p.event.id] = el as HTMLElement | null)"
             type="button"
             class="sched-event absolute flex flex-col overflow-hidden rounded-md border-l-[3px] px-1.5 py-0.5 text-left text-xs leading-tight text-content-primary shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
             :class="[
@@ -168,6 +166,7 @@
  * 空白處拖曳建立（emit create）、拖曳事件移動（可換天 / 換資源）、拉下緣調整長度；同一資源時間衝突標 ⚠。
  * 手指直接滑是捲動，按住一下再拖才是建立、移動；拖到邊緣會自己捲。
  * 鍵盤：Tab 停到時間格上會出現一格虛線框，方向鍵選時段、Enter 一樣送出 create。
+ * 拖到一半事件更新了：只改時間與資源，其他照新的；拖的那一筆被刪掉、鎖住了就取消。
  */
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useLocale } from '../shared/config'
@@ -337,17 +336,21 @@ const rangeTitle = computed(() => {
   return s.weekTitle(ymd(a), new Date(a).getFullYear() === eb.getFullYear() ? `${eb.getMonth() + 1}/${eb.getDate()}` : ymd(b))
 })
 
-// ---- 拖曳中的預覽：把正在拖的事件換成預覽版本 ----
+// ---- 拖曳中的預覽：把正在拖的事件換成移過去的樣子 ----
+// 拖到一半事件可能更新：只記是哪一筆、要移到什麼時候，畫面與送出去的都照現在的那一筆算
 type Drag =
   | { kind: 'create'; col: number; anchor: number; cur: number; x: number; y: number; moved: boolean }
-  | { kind: 'move'; original: SchedEvent; preview: SchedEvent; offset: number; x: number; y: number; moved: boolean }
-  | { kind: 'resize'; original: SchedEvent; preview: SchedEvent; moved: boolean }
+  | { kind: 'move'; id: string; start: number; resource?: string; offset: number; x: number; y: number; moved: boolean }
+  | { kind: 'resize'; id: string; end: number; moved: boolean }
 const drag = ref<Drag | null>(null)
-const dragId = computed(() => (drag.value && drag.value.kind !== 'create' ? drag.value.original.id : null))
+const dragId = computed(() => (drag.value && drag.value.kind !== 'create' ? drag.value.id : null))
+function changed(e: SchedEvent, d: Exclude<Drag, { kind: 'create' }>): SchedEvent {
+  return d.kind === 'move' ? moveEvent(e, d.start, d.resource) : resizeEvent(e, d.end, props.snapMinutes)
+}
 const shown = computed(() => {
   const d = drag.value
-  if (!d || d.kind === 'create') return props.events
-  return props.events.map((e) => (e.id === d.original.id ? d.preview : e))
+  if (!d?.moved || d.kind === 'create') return props.events
+  return props.events.map((e) => (e.id === d.id ? changed(e, d) : e))
 })
 
 const placed = computed<PlacedEvent[][]>(() =>
@@ -426,18 +429,18 @@ function onEventClick(e: SchedEvent): void {
 }
 
 // ---- 指標座標 → 時間 / 欄 ----
-const colEls: (HTMLElement | null)[] = []
-const eventEls: Record<string, HTMLElement | null> = {}
 const scrollEl = ref<HTMLElement | null>(null)
+/** 畫面上的第幾欄 */
+const colEl = (ci: number) => scrollEl.value?.querySelectorAll('[data-col]')[ci]
 function colIndexAt(x: number): number {
-  const first = colEls[0]
+  const first = colEl(0)
   if (!first) return 0
   const r = first.getBoundingClientRect()
   const w = r.width || 1
   return Math.max(0, Math.min(columns.value.length - 1, Math.floor((x - r.left) / w)))
 }
 function timeAt(y: number, ci: number): number {
-  const el = colEls[ci] ?? colEls[0]
+  const el = colEl(ci) ?? colEl(0)
   const c = columns.value[ci]
   const from = colFrom(c)
   const to = colTo(c)
@@ -482,12 +485,13 @@ function onGridDown(e: PointerEvent, ci: number): void {
 }
 function onEventDown(e: PointerEvent, ev: SchedEvent, ci: number): void {
   if (!canEdit(ev) || !isPrimary(e)) return
-  grab(e, { kind: 'move', original: ev, preview: ev, offset: timeAt(e.clientY, ci) - toMs(ev.start), x: e.clientX, y: e.clientY, moved: false })
+  const start = toMs(ev.start)
+  grab(e, { kind: 'move', id: ev.id, start, offset: timeAt(e.clientY, ci) - start, x: e.clientX, y: e.clientY, moved: false })
 }
 function onResizeDown(e: PointerEvent, ev: SchedEvent, ci: number): void {
   if (!canEdit(ev) || !isPrimary(e)) return
   resizeCol = ci
-  grab(e, { kind: 'resize', original: ev, preview: ev, moved: false })
+  grab(e, { kind: 'resize', id: ev.id, end: toMs(ev.end), moved: false })
 }
 let resizeCol = 0
 /** 放開之後瀏覽器還會送一次 click，不算點事件 */
@@ -510,12 +514,11 @@ function onMove(e: PointerEvent): void {
     if (!d.moved && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 4) return
     d.moved = true
     const ci = colIndexAt(e.clientX)
-    const col = columns.value[ci]
-    const start = snapTo(timeAt(e.clientY, ci) - d.offset)
-    d.preview = moveEvent(d.original, start, col.resource)
+    d.start = snapTo(timeAt(e.clientY, ci) - d.offset)
+    d.resource = columns.value[ci].resource
   } else {
     d.moved = true
-    d.preview = resizeEvent(d.original, snapTo(timeAt(e.clientY, resizeCol)), props.snapMinutes)
+    d.end = snapTo(timeAt(e.clientY, resizeCol))
   }
   if (d.moved) edge.track(e, onMove)
 }
@@ -548,8 +551,14 @@ function onUp(e: PointerEvent): void {
   }
   if (!d.moved) return
   swallowClick(0)
-  commit(d.original, d.preview, d.kind)
+  const event = props.events.find((ev) => ev.id === d.id)
+  if (event) commit(event, changed(event, d), d.kind)
 }
+// 拖到一半被刪掉、鎖住了：沒有東西可以放
+watch(
+  () => dragId.value !== null && !props.events.some((e) => e.id === dragId.value && canEdit(e)),
+  (gone) => gone && onCancel()
+)
 function commit(previous: SchedEvent, next: SchedEvent, kind: 'move' | 'resize'): void {
   if (toMs(next.start) === toMs(previous.start) && toMs(next.end) === toMs(previous.end) && next.resource === previous.resource) return
   emit(
@@ -608,8 +617,8 @@ function onEventKey(e: KeyboardEvent, ev: SchedEvent, ci: number): void {
   }
   selectedId.value = ev.id
   commit(ev, next, kind)
-  // 換欄後元素會重建：把焦點移回同一個事件
-  void nextTick(() => eventEls[ev.id]?.focus())
+  // 換欄後元素會重建：把焦點移回同一個事件。🔧 移到前一天時，先畫新的才拿掉舊的，用 ref 收集會被舊的蓋掉
+  void nextTick(() => scrollEl.value?.querySelector<HTMLElement>(`[data-id="${CSS.escape(ev.id)}"]`)?.focus())
 }
 
 // ---- 用鍵盤建立：時間格上一個可以移動的時段 ----

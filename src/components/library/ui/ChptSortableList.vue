@@ -6,7 +6,7 @@
       :aria-label="props.label || t.sortable.label"
       class="flex min-h-10 flex-col gap-1 rounded-md"
       :class="dropActive ? 'outline outline-2 outline-offset-2 outline-[rgb(var(--t-accent))]' : ''"
-      move-class="transition-transform duration-200 motion-reduce:transition-none"
+      :move-class="dragId || dropActive ? '' : 'transition-transform duration-200 motion-reduce:transition-none'"
     >
       <li
         v-for="(row, i) in rows"
@@ -120,6 +120,8 @@ interface ListApi {
   project: (x: number, y: number, drag: DragInfo) => Projection | null
   receive: (item: SortItem, target: SortTarget) => void
   setIndicator: (p: Projection | null) => void
+  /** 正從這裡拖出去：用最後的位置再算一次 */
+  again: () => void
 }
 interface DragInfo {
   id: string
@@ -142,10 +144,12 @@ const registry = new Set<ListApi>()
  * 拖曳把手排序；maxDepth > 1 時可以巢狀（往右拖成為上一項的子項）；同一個 group 的清單之間可以互相拖曳。
  * 手指：把手直接拖；整列可拖（handle 為 false）時按住一下再拖，直接滑是捲動頁面。拖到邊緣會自己捲。
  * 鍵盤：空白鍵拿起、方向鍵移動（←→ 調整層級）、空白鍵放下、Esc 取消。
+ * 拖到一半清單更新了：照新的清單放下去；拿著的那一項被刪掉、固定住了就取消。
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import { useLocale } from '../shared/config'
 import { countItems, findItem, flattenTree, insertItem, isDescendant, keyboardMove, moveItem, projectDrop, removeItem, sameStructure, type SortRow } from '../shared/sortableList'
+import { keepIndex } from '../shared/sameRow'
 import { isTouch, useEdgeScroll, useTouchHold } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isInnerKey, isShortcut } from '../shared/typing'
@@ -208,9 +212,10 @@ const uid = useId()
 const teleportTo = useOverlayTarget()
 const rootEl = ref<HTMLElement | null>(null)
 const collapsed = ref(new Set<string>())
-/** 鍵盤拿起時的暫存樹（放下才送出） */
-const working = shallowRef<SortItem[] | null>(null)
-const items = computed(() => working.value ?? props.modelValue)
+/** 鍵盤拿著的那一項，與要放到哪裡（還沒移動過是 null）。放下才送出 */
+const grabbedId = ref<string | null>(null)
+const goal = shallowRef<SortTarget | null>(null)
+const items = computed(() => (grabbedId.value && goal.value ? moveItem(props.modelValue, grabbedId.value, goal.value) : props.modelValue))
 const rows = computed(() => flattenTree(items.value, collapsed.value))
 const isTree = computed(() => props.maxDepth > 1 || props.modelValue.some((x) => x.children?.length))
 const canDrag = (item: SortItem) => !props.disabled && !item.locked
@@ -250,7 +255,7 @@ const indicator = ref<Projection | null>(null)
 const dropActive = ref(false)
 const ghost = ref<{ x: number; y: number; label: string; count: number } | null>(null)
 const announcement = ref('')
-let pending: { row: SortRow; x: number; y: number; pointerId: number } | null = null
+let pending: { id: string; depth: number; x: number; y: number; pointerId: number } | null = null
 let drag: DragInfo | null = null
 let over: { list: ListApi; p: Projection } | null = null
 
@@ -274,6 +279,7 @@ const api: ListApi = {
     indicator.value = p
     dropActive.value = !!p
   },
+  again: () => edge.again(),
 }
 onMounted(() => registry.add(api))
 onBeforeUnmount(() => {
@@ -313,13 +319,13 @@ const hold = useTouchHold(() => rootEl.value)
 const edge = useEdgeScroll(() => over?.list.el() ?? rootEl.value, { beyond: () => !!props.group })
 
 function onDown(e: PointerEvent, row: SortRow): void {
-  if (!canDrag(row.item) || (e.pointerType === 'mouse' && e.button !== 0) || working.value) return
+  if (!canDrag(row.item) || (e.pointerType === 'mouse' && e.button !== 0) || grabbedId.value) return
   // 拖到一半又碰到第二根手指：不理它
   if (pending && isTouch(e) && e.pointerId !== pending.pointerId) return
   // 整列可拖時，列裡的按鈕、輸入框照常操作（在輸入框裡按著選字，不會把整列拖走）
   const inner = (e.target as HTMLElement).closest('button, a, input, select, textarea, [contenteditable]')
   if (inner && inner !== e.currentTarget) return
-  pending = { row, x: e.clientX, y: e.clientY, pointerId: e.pointerId }
+  pending = { id: row.item.id, depth: row.depth, x: e.clientX, y: e.clientY, pointerId: e.pointerId }
   // 把手很小，手指放上去就是要拖；整列可拖的要按住一下，直接滑是捲動頁面
   if (!props.handle) hold.press(e, () => lift(e), finish)
   listen()
@@ -328,10 +334,12 @@ function onDown(e: PointerEvent, row: SortRow): void {
 function showGhost(e: PointerEvent, d: DragInfo): void {
   ghost.value = { x: e.clientX + 12, y: e.clientY + (isTouch(e) ? -52 : 8), label: d.item.label, count: 1 + countItems(d.item.children ?? []) }
 }
-function lift(e: PointerEvent): DragInfo {
-  const { row: r, x } = pending!
-  drag = { id: r.item.id, item: r.item, source: api, startX: x, startDepth: r.depth }
-  dragId.value = r.item.id
+function lift(e: PointerEvent): DragInfo | null {
+  const { id, depth, x } = pending!
+  const item = findItem(props.modelValue, id)?.item
+  if (!item) return null
+  drag = { id, item, source: api, startX: x, startDepth: depth }
+  dragId.value = id
   // 拖曳中不要選到頁面文字
   document.body.style.userSelect = 'none'
   window.getSelection?.()?.removeAllRanges()
@@ -342,6 +350,7 @@ function onMove(e: PointerEvent): void {
   if (!pending || e.pointerId !== pending.pointerId || !hold.ready(e)) return
   if (!drag && Math.hypot(e.clientX - pending.x, e.clientY - pending.y) < 4) return
   const d = drag ?? lift(e)
+  if (!d) return
   e.preventDefault?.()
   showGhost(e, d)
   let hit: { list: ListApi; p: Projection } | null = null
@@ -363,19 +372,20 @@ function onUp(e: PointerEvent): void {
   const d = drag
   const o = over
   finish()
-  if (!d || !o) return
-  const from = findItem(props.modelValue, d.id)!
+  const from = d && findItem(props.modelValue, d.id)
+  if (!from || !o) return
+  const { item } = from
   const fromTarget = { parentId: from.parentId, index: from.index }
   if (o.list === api) {
-    const next = moveItem(props.modelValue, d.id, o.p.target)
+    const next = moveItem(props.modelValue, item.id, o.p.target)
     if (sameStructure(next, props.modelValue)) return
     emit('update:modelValue', next)
-    emit('change', { item: d.item, from: fromTarget, to: o.p.target })
-    announcement.value = t.value.sortable.dropped(d.item.label, positionText(d.id, next))
+    emit('change', { item, from: fromTarget, to: o.p.target })
+    announcement.value = t.value.sortable.dropped(item.label, positionText(item.id, next))
   } else {
-    emit('update:modelValue', removeItem(props.modelValue, d.id).tree)
-    emit('remove', { item: d.item, from: fromTarget, to: o.p.target })
-    o.list.receive(d.item, o.p.target)
+    emit('update:modelValue', removeItem(props.modelValue, item.id).tree)
+    emit('remove', { item, from: fromTarget, to: o.p.target })
+    o.list.receive(item, o.p.target)
   }
 }
 function finish(): void {
@@ -412,8 +422,43 @@ function unlisten(): void {
   window.removeEventListener('keydown', onCancelKey, true)
 }
 
+// ---- 拖到一半清單更新了 ----
+/** 拿著的那一項（用拖的、用鍵盤） */
+const held = computed(() => {
+  const id = dragId.value ?? grabbedId.value
+  const item = id === null ? undefined : findItem(props.modelValue, id)?.item
+  return item && canDrag(item) ? item : undefined
+})
+watch(held, (now, before) => {
+  if (!before || (dragId.value ?? grabbedId.value) === null) return
+  if (now) {
+    if (drag) drag.item = now
+    return
+  }
+  // 被刪掉、固定住了：沒有東西可以放
+  finish()
+  letGo()
+  announcement.value = t.value.sortable.cancelled
+})
+// 每一列都換了位置：指示線照現在的位置重畫。從別的清單拖過來的，由那一個清單算
+watch(rows, () => {
+  if (drag || dropActive.value) for (const list of registry) list.again()
+})
+/** 要放的那一層裡其他的 */
+const others = computed(() => {
+  const to = goal.value?.parentId
+  if (to === undefined) return null
+  const list = to === null ? props.modelValue : (findItem(props.modelValue, to)?.item.children ?? [])
+  return { to, ids: list.filter((x) => x.id !== grabbedId.value).map((x) => x.id) }
+})
+// 用鍵盤移到某一項後面，前面又多了幾項：還是在它後面
+watch(others, (now, before) => {
+  if (!now || now.to !== before?.to) return
+  const index = keepIndex(before.ids, now.ids, goal.value!.index)
+  if (index !== goal.value!.index) goal.value = { parentId: now.to, index }
+})
+
 // ---- 鍵盤 ----
-const grabbedId = ref<string | null>(null)
 const focusIndex = ref(0)
 const tabStop = computed(() => Math.min(focusIndex.value, Math.max(0, rows.value.length - 1)))
 function focusItem(id: string): void {
@@ -430,13 +475,14 @@ function onKey(e: KeyboardEvent, row: SortRow, i: number): void {
     if (dirs[e.key]) {
       e.preventDefault()
       if ((dirs[e.key] === 'indent' || dirs[e.key] === 'outdent') && props.maxDepth <= 1) return
-      const next = keyboardMove(working.value!, g, dirs[e.key], props.maxDepth)
+      const next = keyboardMove(items.value, g, dirs[e.key], props.maxDepth)
+      if (next === items.value) return
       const f = findItem(next, g)!
       const parent = f.parentId ? findItem(next, f.parentId)!.item : null
-      if (next === working.value || (props.canDrop && !props.canDrop(row.item, parent))) return
+      if (props.canDrop && !props.canDrop(f.item, parent)) return
       // 移進收合的父項時先展開
       if (f.parentId && collapsed.value.has(f.parentId)) toggle(f.parentId)
-      working.value = next
+      goal.value = { parentId: f.parentId, index: f.index }
       announcement.value = t.value.sortable.moved(positionText(g, next))
       focusItem(g)
     } else if (e.key === ' ' || e.key === 'Enter') {
@@ -444,8 +490,7 @@ function onKey(e: KeyboardEvent, row: SortRow, i: number): void {
       drop()
     } else if (e.key === 'Escape') {
       e.preventDefault()
-      working.value = null
-      grabbedId.value = null
+      letGo()
       announcement.value = t.value.sortable.cancelled
       focusItem(g)
     } else if (e.key === 'Tab') {
@@ -459,7 +504,6 @@ function onKey(e: KeyboardEvent, row: SortRow, i: number): void {
       announcement.value = t.value.sortable.cannotMove(row.item.label)
       return
     }
-    working.value = props.modelValue
     grabbedId.value = id
     announcement.value = t.value.sortable.grabbed(row.item.label, positionText(id))
     return
@@ -478,13 +522,17 @@ function onKey(e: KeyboardEvent, row: SortRow, i: number): void {
   e.preventDefault()
   focusItem(rows.value[next].item.id)
 }
+function letGo(): void {
+  goal.value = null
+  grabbedId.value = null
+}
 function drop(): void {
   const g = grabbedId.value!
-  const next = working.value!
-  const before = findItem(props.modelValue, g)!
-  const after = findItem(next, g)!
-  working.value = null
-  grabbedId.value = null
+  const next = items.value
+  const before = findItem(props.modelValue, g)
+  const after = findItem(next, g)
+  letGo()
+  if (!before || !after) return
   announcement.value = t.value.sortable.dropped(after.item.label, positionText(g, next))
   if (sameStructure(next, props.modelValue)) return
   emit('update:modelValue', next)

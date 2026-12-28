@@ -49,7 +49,8 @@ export function moveCard<T extends KanbanCardLike>(
 export function indexInColumn<T extends KanbanCardLike>(cards: T[], key: unknown, options: { keyField: string; columnField: string }): number {
   const card = cards.find((c) => c[options.keyField] === key)
   if (!card) return -1
-  return cards.filter((c) => c[options.columnField] === card[options.columnField]).indexOf(card)
+  const columnOf = (c: T) => String(c[options.columnField])
+  return cards.filter((c) => columnOf(c) === columnOf(card)).indexOf(card)
 }
 
 /**

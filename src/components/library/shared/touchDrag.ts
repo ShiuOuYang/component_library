@@ -7,7 +7,7 @@
  *
  * 小小的把手（改欄寬、調整大小、拖曳用的六個點）不用按住：手指放上去就是要拖，設 touch-action: none 就好。
  */
-import { onBeforeUnmount, onMounted } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted } from 'vue'
 
 /** 手指按住這麼久（毫秒）才拿起來；比這短的是點一下 */
 const HOLD = 250
@@ -183,6 +183,8 @@ const WARM = 1600
 export interface EdgeScroll {
   /** 拖曳中每次移動時呼叫；捲動之後底下的東西換了位置，會用同一個事件再呼叫一次 again */
   track: <E extends MouseEvent>(event: E, again: (event: E) => void) => void
+  /** 拖到一半資料更新了，底下的東西也換了位置：畫面更新後一樣再呼叫一次 */
+  again: () => void
   /** 放開、取消時呼叫 */
   stop: () => void
 }
@@ -282,6 +284,7 @@ export function useEdgeScroll(root: () => HTMLElement | null, { axes = ['x', 'y'
     clock = performance.now()
     frame = requestAnimationFrame(tick)
   }
+  const again = () => void nextTick(() => redo?.())
   function stop(): void {
     cancelAnimationFrame(frame)
     frame = 0
@@ -291,5 +294,5 @@ export function useEdgeScroll(root: () => HTMLElement | null, { axes = ['x', 'y'
     redo = null
   }
   onBeforeUnmount(stop)
-  return { track, stop }
+  return { track, again, stop }
 }

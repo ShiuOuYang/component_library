@@ -73,6 +73,7 @@ import { isShortcut } from '../shared/typing'
  * - 鍵盤：Tab 到把手，方向鍵移動一格、Shift + 方向鍵調整大小，結果以 aria-live 念出；Escape 取消拖曳
  * - 寬度小於 stackBelow（預設 640px）時改成一欄由上到下排列（手機），這時不能編輯
  * - static 的區塊固定不動
+ * - 拖到一半版面更新了（標題換了、多一塊）：照新的版面放下去；拖的那一塊被拿掉、固定住了就取消
  */
 
 export interface DashboardItem extends GridItem {
@@ -180,10 +181,13 @@ onMounted(() => {
   if (!sameLayout(next, props.modelValue)) emit('update:modelValue', next)
 })
 
-/** 畫面上的版面：拖曳中用預覽，否則用 v-model（整理過的） */
+/** 整理過的 v-model */
 const committed = computed(() => normalize(props.modelValue))
-const preview = ref<DashboardItem[] | null>(null)
-const current = computed(() => preview.value ?? committed.value)
+/** 畫面上的版面：拖曳中先排過去給你看。照現在的版面排，拖到一半更新了也是新的 */
+const current = computed(() => {
+  const to = drag.value?.to
+  return to ? moveItem(committed.value, drag.value!.id, to, props.cols, props.compact) : committed.value
+})
 /** 一欄模式依位置由上到下、由左到右 */
 const renderItems = computed(() => (stacked.value ? (sortLayout(current.value) as DashboardItem[]) : current.value))
 const containerHeight = computed(() => {
@@ -218,7 +222,8 @@ interface DragState {
   id: string
   mode: 'move' | 'resize'
   origin: DashboardItem
-  base: DashboardItem[]
+  /** 要放到哪裡、變多大（格）；還沒移動過是 null */
+  to: Partial<GridItem> | null
   /** 按下的位置，從格線的左上角算（拖曳中頁面會自己捲，不能從畫面算） */
   startX: number
   startY: number
@@ -246,11 +251,17 @@ function startDrag(e: PointerEvent, item: DashboardItem, mode: 'move' | 'resize'
   const colWidth = (total - props.gap * (props.cols - 1)) / props.cols
   const origin = committed.value.find((it) => it.id === item.id)!
   const [startX, startY] = fromCorner(e)
-  drag.value = { id: item.id, mode, origin, base: committed.value, startX, startY, colWidth, pointerId: e.pointerId, live: null }
+  drag.value = { id: item.id, mode, origin, to: null, startX, startY, colWidth, pointerId: e.pointerId, live: null }
   window.addEventListener('pointermove', onPointerMove)
   window.addEventListener('pointerup', onPointerUp)
   window.addEventListener('pointercancel', cancelDrag)
   window.addEventListener('keydown', onDragKey, true)
+}
+
+/** ✅ 還在同一格就不重排 */
+function aim(d: DragState, to: Partial<GridItem>): void {
+  const now = d.to
+  if (!now || now.x !== to.x || now.y !== to.y || now.w !== to.w || now.h !== to.h) d.to = to
 }
 
 function onPointerMove(e: PointerEvent): void {
@@ -263,11 +274,11 @@ function onPointerMove(e: PointerEvent): void {
   const stepY = props.rowHeight + props.gap
   const o = d.origin
   if (d.mode === 'move') {
-    preview.value = moveItem(d.base, d.id, { x: o.x + Math.round(dx / stepX), y: o.y + Math.round(dy / stepY) }, props.cols, props.compact)
+    aim(d, { x: o.x + Math.round(dx / stepX), y: o.y + Math.round(dy / stepY) })
     // 拖過最下面就停在那裡：再跟下去會把頁面越撐越長，邊緣捲動永遠捲不到底
     d.live = { transform: `translate(${dx}px, ${Math.min(dy, containerHeight.value - o.y * stepY)}px)` }
   } else {
-    preview.value = moveItem(d.base, d.id, { w: o.w + Math.round(dx / stepX), h: o.h + Math.round(dy / stepY) }, props.cols, props.compact)
+    aim(d, { w: o.w + Math.round(dx / stepX), h: o.h + Math.round(dy / stepY) })
     const box = boxStyle(o)
     d.live = { width: `calc(${box.width} + ${dx}px)`, height: `${o.h * props.rowHeight + (o.h - 1) * props.gap + dy}px` }
   }
@@ -276,10 +287,10 @@ function onPointerMove(e: PointerEvent): void {
 
 function onPointerUp(e: PointerEvent): void {
   if (!drag.value || e.pointerId !== drag.value.pointerId) return
-  const next = preview.value
   const d = drag.value
+  const next = current.value
   stopDrag()
-  if (next) {
+  if (d.to) {
     commit(next)
     announce(d, next)
   }
@@ -299,13 +310,18 @@ function onDragKey(e: KeyboardEvent): void {
 
 function stopDrag(): void {
   drag.value = null
-  preview.value = null
   edge.stop()
   window.removeEventListener('pointermove', onPointerMove)
   window.removeEventListener('pointerup', onPointerUp)
   window.removeEventListener('pointercancel', cancelDrag)
   window.removeEventListener('keydown', onDragKey, true)
 }
+
+// 拖到一半那一塊被拿掉、固定住了，或變成一欄不能排了：沒有東西可以放
+watch(
+  () => !!drag.value && !committed.value.some((it) => it.id === drag.value!.id && canEdit(it)),
+  (gone) => gone && cancelDrag()
+)
 
 function announce(d: { id: string; mode: 'move' | 'resize' }, layout: DashboardItem[]): void {
   const it = layout.find((v) => v.id === d.id)

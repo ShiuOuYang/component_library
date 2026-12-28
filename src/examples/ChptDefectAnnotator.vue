@@ -426,8 +426,9 @@ function onMarkMove(event: PointerEvent): void {
   const dy = p.y - drag.start.y
   if (!drag.moved && Math.hypot(dx, dy) < (isTouch(event) ? 0.015 : 0.005)) return
   drag.moved = true
-  const moved = moveMark(drag.origin, dx, dy)
-  update(drag.id, () => moved)
+  // 只改位置：拖到一半別人補了備註、改了類型也留著
+  const { x, y } = moveMark(drag.origin, dx, dy)
+  update(drag.id, (m) => ({ ...m, x, y }))
 }
 
 function endMark(): void {
@@ -442,7 +443,7 @@ function onMarkCancel(event: PointerEvent): void {
   if (!drag || event.pointerId !== drag.pointerId) return
   const { id, origin, moved } = drag
   endMark()
-  if (moved) update(id, () => origin)
+  if (moved) update(id, (m) => ({ ...m, x: origin.x, y: origin.y }))
 }
 
 function onMarkKeydown(event: KeyboardEvent, mark: DefectMark): void {
