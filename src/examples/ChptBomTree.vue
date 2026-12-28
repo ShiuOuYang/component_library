@@ -68,7 +68,7 @@
 
     <!-- 樹狀表格 -->
     <div v-uncover-focus class="relative overflow-auto rounded-lg border border-stroke-light" :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }">
-      <table ref="tableRef" class="w-full whitespace-nowrap" role="treegrid" :aria-label="props.title || t.bom.title">
+      <table ref="tableRef" class="w-full whitespace-nowrap" role="treegrid" :aria-label="props.title || t.bom.title" @keydown="onKeydown">
         <thead class="sticky top-0 z-10 bg-surface-secondary text-left text-xs text-content-secondary">
           <tr>
             <th scope="col" class="bg-surface-secondary px-3 py-2 font-medium">{{ t.bom.partNo }}</th>
@@ -85,9 +85,9 @@
         <tbody class="divide-y divide-stroke-light">
           <tr
             v-for="(r, i) in visibleRows"
-            :key="r.key + (r.removed ? '#removed' : '')"
+            :key="rowKey(r)"
             :data-row="i"
-            :tabindex="i === focusIndex ? 0 : -1"
+            :tabindex="i === tabStop ? 0 : -1"
             :aria-level="r.level + 1"
             :aria-expanded="r.hasChildren ? expanded.has(r.key) : undefined"
             :aria-selected="hits.has(r.key) || undefined"
@@ -97,8 +97,7 @@
               r.level === 0 ? 'font-semibold' : '',
             ]"
             @click="onRowClick(r, i)"
-            @keydown="onKeydown($event, r, i)"
-            @focus="focusIndex = i"
+            @focusin="activeIndex = i"
           >
             <td class="px-3 py-1.5 text-content-primary">
               <span class="inline-flex items-center gap-1" :style="{ paddingLeft: `${r.level * 18}px` }">
@@ -148,7 +147,7 @@
  * 搜尋料號 / 品名 / 位置號並反查用在哪裡；給舊版次時標出新增、刪除、用量變更。
  */
 import { computed, nextTick, ref, watch } from 'vue'
-import { AS_TYPED, isShortcut, vLive, vValue } from '@/components/library/shared/typing'
+import { AS_TYPED, isInnerKey, isShortcut, vLive, vValue } from '@/components/library/shared/typing'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { csvBlob, downloadBlob } from '@/components/library/charts/utils/chartExport'
@@ -165,7 +164,9 @@ import {
   type BomItem,
   type BomRow,
 } from '@/examples/utils/bom'
+import { useActiveItem } from '@/components/library/shared/useActiveItem'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { useOpenKeys } from '@/components/library/shared/useOpenKeys'
 import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
 
 export interface ChptBomTreeProps {
@@ -230,29 +231,26 @@ const shortParts = computed(() => explosion.value.parts.filter((p) => p.shortage
 const criticalShort = computed(() => shortParts.value.filter((p) => p.critical).length)
 
 // ---- 展開 ----
-const expanded = ref(new Set(allBomKeys(props.data, props.expandDepth)))
-watch(
-  () => props.data,
-  (d) => (expanded.value = new Set(allBomKeys(d, props.expandDepth)))
-)
-function toggle(key: string): void {
-  const next = new Set(expanded.value)
-  if (next.has(key)) next.delete(key)
-  else next.add(key)
-  expanded.value = next
-}
-const expandAll = () => (expanded.value = new Set(allBomKeys(props.data)))
-const collapseAll = () => (expanded.value = new Set())
+// 🔧 只記按過的：庫存、用量更新時 BOM 是新的物件，收起來的上階不能又打開
+const {
+  keys: expanded,
+  set: setOpen,
+  toggle,
+  expandAll,
+  collapseAll,
+} = useOpenKeys({ initial: () => allBomKeys(props.data, props.expandDepth), all: () => allBomKeys(props.data) })
 
 // ---- 搜尋與反查 ----
 const query = ref('')
 const hits = computed(() => searchBom(props.data, query.value))
 const used = computed(() => whereUsed(props.data, query.value))
-watch(hits, (h) => {
-  if (!h.size) return
-  const next = new Set(expanded.value)
-  for (const k of h) for (const a of ancestorKeys(k)) next.add(a)
-  expanded.value = next
+/** 上一次找的字 */
+let sought = ''
+watch(hits, (now, before) => {
+  // 字沒變、是資料更新了：只打開新找到的，自己收起來的不動
+  const found = [...now].filter((key) => query.value !== sought || !before.has(key))
+  sought = query.value
+  setOpen(found.flatMap(ancestorKeys), true)
 })
 
 // ---- 版次差異 ----
@@ -309,31 +307,43 @@ const shortOnly = ref(false)
 
 // ---- 互動與鍵盤 ----
 const tableRef = ref<HTMLTableElement | null>(null)
-const focusIndex = ref(0)
+const rowKey = (r: ViewRow) => r.key + (r.removed ? '#removed' : '')
+/** 停著的那一列：資料更新時跟著它走 */
+const active = useActiveItem(() => visibleRows.value, { keyOf: rowKey, back: { box: () => tableRef.value, focus: focusRow } })
+const activeIndex = active.index
+const tabStop = computed(() => Math.max(0, activeIndex.value))
 function focusRow(i: number): void {
-  focusIndex.value = Math.max(0, Math.min(visibleRows.value.length - 1, i))
-  void nextTick(() => tableRef.value?.querySelector<HTMLElement>(`[data-row="${focusIndex.value}"]`)?.focus())
+  const at = Math.max(0, Math.min(visibleRows.value.length - 1, i))
+  activeIndex.value = at
+  void nextTick(() => tableRef.value?.querySelector<HTMLElement>(`[data-row="${at}"]`)?.focus())
 }
 function onRowClick(r: ViewRow, i: number): void {
-  focusIndex.value = i
+  activeIndex.value = i
   if (!r.removed) emit('row-click', r.item, r.key)
 }
-function onKeydown(e: KeyboardEvent, r: ViewRow, i: number): void {
-  if (isShortcut(e)) return
-  const parentIndex = () => visibleRows.value.findIndex((x) => x.key === r.parentKey && !x.removed)
+function onKeydown(e: KeyboardEvent): void {
+  if (isInnerKey(e) || isShortcut(e)) return
+  // 按鍵從哪一列來的；那一列更新後不見了的（焦點停在表格上）接著原本的位置走
+  const row = (e.target as Element).closest<HTMLElement>('[data-row]')
+  if (row) activeIndex.value = Number(row.dataset.row)
   switch (e.key) {
     case 'ArrowDown':
       e.preventDefault()
-      return focusRow(i + 1)
+      return focusRow(active.from(1) + 1)
     case 'ArrowUp':
       e.preventDefault()
-      return focusRow(i - 1)
+      return focusRow(active.from(-1) - 1)
     case 'Home':
       e.preventDefault()
       return focusRow(0)
     case 'End':
       e.preventDefault()
       return focusRow(visibleRows.value.length - 1)
+  }
+  const i = activeIndex.value
+  const r = visibleRows.value[i] as ViewRow | undefined
+  if (!r) return
+  switch (e.key) {
     case 'ArrowRight':
       e.preventDefault()
       if (r.hasChildren && !r.removed && !expanded.value.has(r.key)) toggle(r.key)
@@ -342,7 +352,7 @@ function onKeydown(e: KeyboardEvent, r: ViewRow, i: number): void {
     case 'ArrowLeft':
       e.preventDefault()
       if (r.hasChildren && !r.removed && expanded.value.has(r.key)) toggle(r.key)
-      else if (r.parentKey !== null) focusRow(parentIndex())
+      else if (r.parentKey !== null) focusRow(visibleRows.value.findIndex((x) => x.key === r.parentKey && !x.removed))
       return
     case 'Enter':
       e.preventDefault()

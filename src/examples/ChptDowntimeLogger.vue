@@ -307,14 +307,23 @@ function toggleEdit(e: DowntimeEvent) {
  */
 const draft = reactive({ start: '', end: '', note: '' })
 const editing = computed(() => (editingId.value ? (events.value.find((e) => e.id === editingId.value) ?? null) : null))
-function syncDraft() {
-  const e = editing.value
-  draft.start = e ? dtInput(e.start) : ''
-  draft.end = e && !isOpen(e) ? dtInput(e.end!) : ''
-  draft.note = e?.note ?? ''
-}
-// 換編輯對象，或事件本身被改（寫回、外部更新）時同步草稿
-watch(() => [editingId.value, editing.value?.start, editing.value?.end, editing.value?.note], syncDraft, { immediate: true })
+const savedOf = (e: DowntimeEvent): typeof draft => ({ start: dtInput(e.start), end: isOpen(e) ? '' : dtInput(e.end!), note: e.note ?? '' })
+/** 草稿是照哪一筆、當時的什麼內容填的 */
+let filled: { id: string; saved: typeof draft } | null = null
+// 換編輯對象時整份換掉；同一筆的只換真的被改的那一格（寫回、外部更新）
+// 🔧 資料定時更新時每一筆都是新的物件：以前就整份重填，打到一半的備註不見
+watch(
+  [editingId, editing],
+  () => {
+    const e = editing.value
+    if (!editingId.value) filled = null
+    if (!e) return
+    const saved = savedOf(e)
+    for (const k of ['start', 'end', 'note'] as const) if (filled?.id !== e.id || filled.saved[k] !== saved[k]) draft[k] = saved[k]
+    filled = { id: e.id, saved }
+  },
+  { immediate: true },
+)
 
 /** 改時間：先檢查（先後、重疊、未來），不合法時不寫回並顯示原因 */
 function setTime(e: DowntimeEvent, field: 'start' | 'end', value: string) {
@@ -324,7 +333,7 @@ function setTime(e: DowntimeEvent, field: 'start' | 'end', value: string) {
   const res = validateEvent(next, events.value, nowMs.value)
   if (!res.ok) {
     error.value = res.reason === 'overlap' ? t.value.downtime.errors.overlap(timeText(res.with!.start)) : t.value.downtime.errors[res.reason as 'order' | 'future']
-    syncDraft() // 不合法：欄位回到原本的值
+    draft[field] = savedOf(e)[field] // 不合法：欄位回到原本的值
     return
   }
   error.value = ''

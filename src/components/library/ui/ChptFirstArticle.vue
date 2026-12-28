@@ -216,7 +216,8 @@ const ticked = ref<Array<string | number | boolean>>([])
 const checkItems = computed(() => props.checks.map((label, i) => ({ label, value: i, disabled: props.disabled })))
 const submitNote = ref('')
 watch(
-  () => [props.orderKey, state.value.status],
+  // 🔧 兩個分開看：合成一個陣列的話，紀錄每更新一次就當成變了，勾到一半的檢查會清掉
+  [() => props.orderKey, () => state.value.status],
   () => {
     ticked.value = []
     submitNote.value = ''

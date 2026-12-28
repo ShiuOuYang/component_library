@@ -15,7 +15,7 @@
       <div :class="narrow ? 'flex overflow-x-auto' : 'flex-1 overflow-y-auto'">
         <button
           v-for="layer in internalLayers"
-          :key="layer.id"
+          :key="layer.key"
           type="button"
           :aria-pressed="layer.visible"
           class="flex items-center gap-2 px-2 py-2 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus border-gray-800/40 transition-colors"
@@ -111,6 +111,8 @@ import {
 } from './pcb/typeColors'
 import { fitToViewport } from './shared/viewportFit'
 import { useViewerZoom } from './shared/viewerZoom'
+import { createLayerToggles } from './shared/layerToggles'
+import { uniqueKeys } from '../shared/sameRow'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
@@ -205,6 +207,8 @@ function checkNarrow(): void {
 /** 元件內部持有的圖層 */
 interface PcbViewerLayer {
   id: string
+  /** 認是哪一層：名稱（同名的加上第幾個） */
+  key: string
   name: string
   color: string
   visible: boolean
@@ -256,13 +260,27 @@ const legendEntries = computed(() => {
 const showLegend = computed(() => !narrow.value || !props.showLayerPanel || internalLayers.value.length < 2 || !!props.data?.layers?.length)
 
 // ===== 建立內部圖層 =====
+const bounds = computed(() => computeBounds(props.data, { defaultPadSize: props.defaultPadSize }))
+/** 哪一塊板子：範圍一樣就當成同一塊，看的地方、關掉的圖層都留著 */
+const board = computed(() => (bounds.value ? `${bounds.value.x1},${bounds.value.y1},${bounds.value.x2},${bounds.value.y2}` : ''))
+const toggles = createLayerToggles()
+let lastBoard = ''
+
 function buildLayers(): void {
+  // 資料一時清空的不算換了一塊
+  if (board.value && board.value !== lastBoard) {
+    lastBoard = board.value
+    toggles.reset()
+  }
   if (props.data?.layers?.length) {
+    const names = props.data.layers.map((l, i) => l.name || `Layer ${i + 1}`)
+    const keys = uniqueKeys(names)
     internalLayers.value = props.data.layers.map((l, i) => ({
       id: `layer-${i}`,
-      name: l.name || `Layer ${i + 1}`,
+      key: keys[i],
+      name: names[i],
       color: l.color || defaultLayerColor(i),
-      visible: l.visible !== false,
+      visible: toggles.shown(keys[i], l.visible !== false),
       elements: l.elements ?? [],
     }))
   } else if (props.data?.elements?.length) {
@@ -270,9 +288,10 @@ function buildLayers(): void {
     const grouped = d3.group(props.data.elements, (d) => d.type)
     internalLayers.value = Array.from(grouped, ([type, elements]) => ({
       id: `layer-${type}`,
+      key: type,
       name: isKnownType(type) ? i18n.value.viewer.pcbTypes[type] : type,
       color: getColor(type),
-      visible: true,
+      visible: toggles.shown(type, true),
       elements,
     }))
   } else {
@@ -287,11 +306,10 @@ function renderAll(width: number, height: number): void {
   svgSelection.selectAll('*').remove()
   layerGroupMap.clear()
 
-  const bounds = computeBounds(props.data, { defaultPadSize: props.defaultPadSize })
-  if (!bounds) return
+  if (!bounds.value) return
 
   // 視窗適配的算式與 GerberViewer 共用（含 Y 軸翻轉）
-  const fit = fitToViewport(bounds, width, height, props.padding)
+  const fit = fitToViewport(bounds.value, width, height, props.padding)
 
   mainGroup = svgSelection.append('g').attr('class', 'pcb-root')
 
@@ -318,7 +336,7 @@ function renderAll(width: number, height: number): void {
     sizeText: `${fit.geoWidth.toFixed(2)} × ${fit.geoHeight.toFixed(2)} ${units}`,
   }
 
-  view.attach(svgSelection, mainGroup, { width, height, bounds, fit, board: `${bounds.x1},${bounds.y1},${bounds.x2},${bounds.y2}` })
+  view.attach(svgSelection, mainGroup, { width, height, bounds: bounds.value, fit, board: board.value })
 }
 
 // ===== 渲染圖層內的元素 =====
@@ -591,6 +609,7 @@ function handleClick(event: MouseEvent, d: PcbElement): void {
 // ===== 圖層切換 =====
 function toggleLayer(layer: PcbViewerLayer): void {
   layer.visible = !layer.visible
+  toggles.choose(layer.key, layer.visible)
   const layerG = layerGroupMap.get(layer.id)
   if (layerG) layerG.attr('display', layer.visible ? null : 'none')
 }

@@ -175,6 +175,7 @@ import {
 import { resolveCanvasColor } from '../charts/utils/largeData'
 import { downloadBlob } from '../shared/download'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOpenKeys } from '../shared/useOpenKeys'
 
 /**
  * ChptOrgChart - 組織圖
@@ -256,14 +257,10 @@ const frame = ref<HTMLElement | null>(null)
 // ---- 資料與版面 ----
 const roots = computed(() => (Array.isArray(props.data) ? props.data : props.data ? [props.data] : []))
 const index = computed(() => indexOrg(roots.value))
-const expanded = ref<Set<string>>(new Set())
-watch(
-  [index, () => props.defaultExpandDepth],
-  () => {
-    expanded.value = expandedToDepth(index.value, props.defaultExpandDepth)
-  },
-  { immediate: true }
-)
+// 🔧 只記按過的：名單定時更新時，收起來的部門不能又全部打開
+const open = useOpenKeys({ initial: () => expandedToDepth(index.value, props.defaultExpandDepth), all: () => expandedToDepth(index.value, Infinity) })
+const expanded = open.keys
+watch(() => props.defaultExpandDepth, open.reset)
 const layout = computed(() =>
   layoutOrg(index.value, expanded.value, {
     nodeWidth: props.nodeWidth,
@@ -311,38 +308,28 @@ function keepAnchor(id: string, change: () => void): void {
   const after = layout.value.byId.get(id)
   if (before && after) setView({ k: v.k, tx: v.tx + (before.x - after.x) * v.k, ty: v.ty + (before.y - after.y) * v.k })
 }
-function setExpanded(id: string, open: boolean): void {
+function setExpanded(id: string, on: boolean): void {
   const entry = index.value.get(id)
-  if (!entry || !entry.childIds.length || expanded.value.has(id) === open) return
-  keepAnchor(id, () => {
-    const next = new Set(expanded.value)
-    if (open) next.add(id)
-    else next.delete(id)
-    expanded.value = next
-  })
-  if (open) emit('expand', entry.node)
+  if (!entry || !entry.childIds.length || expanded.value.has(id) === on) return
+  keepAnchor(id, () => open.set([id], on))
+  if (on) emit('expand', entry.node)
   else emit('collapse', entry.node)
-  announcement.value = open ? t.value.orgChart.expanded(entry.node.label, entry.childIds.length) : t.value.orgChart.collapsed(entry.node.label)
+  announcement.value = on ? t.value.orgChart.expanded(entry.node.label, entry.childIds.length) : t.value.orgChart.collapsed(entry.node.label)
 }
 const toggle = (id: string) => setExpanded(id, !expanded.value.has(id))
 function expandAll(): void {
-  expanded.value = expandedToDepth(index.value, Infinity)
+  open.expandAll()
   userView.value = null
 }
 function collapseAll(): void {
-  expanded.value = new Set()
+  open.collapseAll()
   userView.value = null
   if (tabStopId.value && index.value.get(tabStopId.value)?.parentId !== null) tabStopId.value = null
 }
 /** 展開上層讓節點看得到，並移到畫面中央 */
 function revealPath(id: string): void {
   if (!index.value.has(id)) return
-  const anc = ancestorsOf(index.value, id)
-  if (anc.some((a) => !expanded.value.has(a))) {
-    const next = new Set(expanded.value)
-    anc.forEach((a) => next.add(a))
-    expanded.value = next
-  }
+  open.set(ancestorsOf(index.value, id).filter((a) => !expanded.value.has(a)), true)
   centerOn(id)
 }
 
@@ -460,9 +447,19 @@ const matches = computed(() => searchOrg(index.value, query.value, props.searchF
 const matchSet = computed(() => new Set(matches.value))
 const matchPos = ref(0)
 const currentMatch = computed(() => (query.value.trim() && matches.value.length ? matches.value[matchPos.value] : null))
-watch(matches, (m) => {
+/** 上一次找的字 */
+let sought = ''
+watch(matches, (now, before) => {
+  const again = query.value === sought && before.length > 0
+  sought = query.value
+  if (again) {
+    // 🔧 字沒變、是名單更新了：還是停在那一個，畫面不動
+    const at = now.indexOf(before[matchPos.value])
+    matchPos.value = at >= 0 ? at : Math.min(matchPos.value, Math.max(0, now.length - 1))
+    return
+  }
   matchPos.value = 0
-  if (m.length) revealPath(m[0])
+  if (now.length) revealPath(now[0])
 })
 function gotoMatch(step: number): void {
   const n = matches.value.length
@@ -655,7 +652,7 @@ defineExpose({
   /** 目前的版面（節點位置、連線） */
   layout: () => layout.value,
   /** 目前展開的節點 id */
-  expandedKeys: () => [...expanded.value],
+  expandedKeys: () => [...expanded.value].filter((id) => index.value.has(id)),
 })
 </script>
 
