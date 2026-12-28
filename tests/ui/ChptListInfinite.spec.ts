@@ -135,6 +135,17 @@ describe('ChptList 分頁補強', () => {
     expect(document.activeElement).toBe(w.find('ul').element)
   })
 
+  it('等「載入更多」的時候最前面又多了新的：停在剛載入的第一筆，不是跳回最上面', async () => {
+    const w = track(mount(ChptList, { props: { items, hasMore: true }, attachTo: document.body }))
+    const btn = w.find('.border-t button')
+    ;(btn.element as HTMLElement).focus()
+    await btn.trigger('click')
+    await w.setProps({ loading: true })
+    await w.setProps({ loading: false, items: [{ id: 0, title: '剛開的' }, ...items, { id: 3, title: 'WO-3' }, { id: 4, title: 'WO-4' }] })
+    await flush()
+    expect(document.activeElement!.textContent).toContain('WO-3')
+  })
+
   it('英文語系', async () => {
     const w = track(mount(ChptConfigProvider, { props: { locale: enUS }, slots: { default: () => h(ChptList, { items, error: 'x' }) } }))
     expect(w.find('[data-list-error]').text()).toContain('Could not load')
