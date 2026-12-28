@@ -131,7 +131,7 @@
         :aria-busy="props.loading || undefined"
         v-stay-in-view.full
         class="absolute left-0 top-full z-dropdown mt-1 max-h-64 w-full min-w-[12rem] overflow-auto rounded-lg border border-stroke-light bg-surface-primary py-1 shadow-lg"
-        :class="open ? '' : 'hidden'"
+        :class="[open ? '' : 'hidden', virtualOn ? '[overflow-anchor:none]' : '']"
         @mousedown.prevent
         @scroll="onListScroll"
       >
@@ -208,6 +208,8 @@ import { useKeepFocus } from '../shared/useKeepFocus'
 import { vStayInView } from '../shared/stayInView'
 import { useOwnValue } from '../shared/useOwnValue'
 import { vControlled } from '../shared/controlled'
+import { useActiveItem } from '../shared/useActiveItem'
+import { useRowAnchor } from '../shared/useRowAnchor'
 
 /**
  * ChptSelect（CHPT 主題） - 下拉選單
@@ -423,7 +425,6 @@ const inputRef = ref<HTMLInputElement | null>(null)
 
 const open = ref(false)
 const query = ref('')
-const activeIndex = ref(-1)
 const liveMessage = ref('')
 
 const keyOf = (v: SelectValue) => `${typeof v}:${v}`
@@ -482,6 +483,18 @@ const rows = computed<Row[]>(() => {
   })
 })
 
+/** 停在哪一個選項：選項更新了（前面多一筆、順序變了）還是同一個，按 Enter 才不會選錯 */
+const active = useActiveItem(() => rows.value, {
+  keyOf: (r) => r.key,
+  skip: (r) => r.disabled,
+  // 打開時停在目前選取的；搜尋中、沒有選取時是第一個可選的
+  initial: (first) => {
+    const i = query.value ? -1 : rows.value.findIndex((r) => isSelected(r.value) && !r.disabled)
+    return i >= 0 ? i : first
+  },
+})
+const activeIndex = active.index
+
 const selectedValues = computed<SelectValue[]>(() => {
   const v = model.value
   if (props.multiple) return Array.isArray(v) ? v : v === '' || v === null || v === undefined ? [] : [v]
@@ -513,27 +526,17 @@ function setOpen(v: boolean) {
   open.value = v
   emit('visible-change', v)
   if (v) {
-    // 打開時停在目前選取的項目（沒有就第一個可選的）
-    const i = rows.value.findIndex((r) => isSelected(r.value) && !r.disabled)
-    activeIndex.value = i >= 0 ? i : firstEnabled(0, 1)
+    shownQuery = ''
+    active.reset()
   } else {
     query.value = ''
     activeIndex.value = -1
   }
 }
 
-function firstEnabled(from: number, step: 1 | -1): number {
-  const n = rows.value.length
-  for (let k = 0; k < n; k++) {
-    const i = (((from + step * k) % n) + n) % n
-    if (!rows.value[i].disabled) return i
-  }
-  return -1
-}
-
 function move(step: 1 | -1) {
   if (!open.value) return setOpen(true)
-  activeIndex.value = firstEnabled(activeIndex.value < 0 ? (step === 1 ? 0 : rows.value.length - 1) : activeIndex.value + step, step)
+  activeIndex.value = active.next(step)
 }
 
 // ===== 目前項目捲進可視範圍 =====
@@ -544,11 +547,12 @@ const LIST_MAX = 256
  * ⚠️ 原本用方向鍵往下移，選單（最高 16rem）不會跟著捲：第 9 個之後的項目被選到了卻看不見，
  *    只能靠螢幕閱讀器知道停在哪。
  */
-watch([activeIndex, open], () => {
+function revealActive(): void {
   if (!open.value || activeIndex.value < 0) return
   if (virtualOn.value) return revealVirtual(activeIndex.value)
   nextTick(() => document.getElementById(optionId(activeIndex.value))?.scrollIntoView?.({ block: 'nearest' }))
-})
+}
+watch([active.key, open], revealActive)
 
 // ===== 虛擬捲動 =====
 interface RenderItem {
@@ -561,6 +565,10 @@ interface RenderItem {
 }
 const virtualOn = computed(() => props.virtual && custom.value)
 const rowHeight = computed(() => props.itemHeight || (rows.value.some((r) => r.description) ? 48 : 32))
+const rowOffset = computed(() => {
+  const h = rowHeight.value
+  return (i: number) => i * h
+})
 /** 組名與選項攤平成一列一列（組名也佔一列） */
 const flatItems = computed<RenderItem[]>(() => {
   const out: RenderItem[] = []
@@ -676,10 +684,7 @@ function choose(index: number) {
   if (props.multiple) {
     activeIndex.value = index
     // 搜尋後選了一個就清掉搜尋字，方便接著找下一個
-    if (query.value) {
-      query.value = ''
-      activeIndex.value = rows.value.findIndex((r) => r.key === row.key)
-    }
+    query.value = ''
     inputRef.value?.focus()
   } else {
     setOpen(false)
@@ -699,7 +704,7 @@ onBeforeUnmount(() => timer && clearTimeout(timer))
 function onInput(e: Event) {
   query.value = (e.target as HTMLInputElement).value
   if (!open.value) setOpen(true)
-  activeIndex.value = firstEnabled(0, 1)
+  active.reset()
   if (props.remote) {
     if (timer) clearTimeout(timer)
     const q = query.value
@@ -709,16 +714,30 @@ function onInput(e: Event) {
   }
 }
 
-// 選項換了（遠端結果回來）：目前項目跳回第一個可選的，並報讀數量
+/** 畫面上的是哪個搜尋字的結果；remote 時字先變、結果晚一點才回來 */
+let shownQuery = ''
+/** 這次是換了搜尋字，不是選項自己更新了 */
+const searched = () => query.value !== shownQuery
+watch(rows, () => (shownQuery = query.value), { flush: 'post' })
+useRowAnchor({
+  scroller: () => listRef.value,
+  rows: () => flatItems.value,
+  keyOf: (item) => item.key,
+  offsets: () => rowOffset.value,
+  scrollTop,
+  skip: () => !virtualOn.value || !open.value || searched(),
+})
 watch(rows, (rs) => {
-  if (virtualOn.value) {
-    // 換了選項（搜尋、遠端結果）：回到最上面
-    scrollTop.value = 0
-    if (listRef.value) listRef.value.scrollTop = 0
+  if (searched()) {
+    if (virtualOn.value) {
+      scrollTop.value = 0
+      if (listRef.value) listRef.value.scrollTop = 0
+    }
+    // 停在第一個，除非等結果的時候自己移過了
+    if (open.value && !active.moved()) active.reset()
+    revealActive()
   }
-  if (!open.value) return
-  if (activeIndex.value >= rs.length || (activeIndex.value >= 0 && rs[activeIndex.value]?.disabled)) activeIndex.value = firstEnabled(0, 1)
-  if (query.value) liveMessage.value = t.value.results(rs.length)
+  if (open.value && query.value) liveMessage.value = t.value.results(rs.length)
 })
 
 function onKeydown(e: KeyboardEvent) {
@@ -736,12 +755,12 @@ function onKeydown(e: KeyboardEvent) {
     case 'Home':
       if (!open.value) return
       e.preventDefault()
-      activeIndex.value = firstEnabled(0, 1)
+      activeIndex.value = active.first()
       return
     case 'End':
       if (!open.value) return
       e.preventDefault()
-      activeIndex.value = firstEnabled(rows.value.length - 1, -1)
+      activeIndex.value = active.first(-1)
       return
     case 'Enter':
       e.preventDefault()

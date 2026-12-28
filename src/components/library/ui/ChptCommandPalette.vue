@@ -45,16 +45,16 @@
                 <li
                   v-for="row in section.rows"
                   :id="optionId(row.index)"
-                  :key="`${section.name}-${row.item.id}`"
+                  :key="row.key"
                   role="option"
-                  :aria-selected="row.index === active"
+                  :aria-selected="row.index === activeIndex"
                   :aria-disabled="row.item.disabled || undefined"
                   class="chpt-command-item flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-sm"
                   :class="[
-                    row.index === active ? 'bg-surface-tertiary text-content-primary' : 'text-content-secondary',
+                    row.index === activeIndex ? 'bg-surface-tertiary text-content-primary' : 'text-content-secondary',
                     row.item.disabled ? 'cursor-not-allowed opacity-50' : '',
                   ]"
-                  @mousemove="active = row.index"
+                  @mousemove="activeIndex = row.index"
                   @click="run(row.item)"
                 >
                   <ChptIcon v-if="row.item.icon" :size="18" color="current" class="shrink-0" aria-hidden="true">{{ row.item.icon }}</ChptIcon>
@@ -93,6 +93,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplate
 import { AS_TYPED, isImeKey, isShortcut, vLive } from '../shared/typing'
 import ChptIcon from './ChptIcon.vue'
 import { vTapGuard } from '../shared/tapGuard'
+import { useActiveItem } from '../shared/useActiveItem'
 import { useOverlay } from '../shared/useOverlay'
 import { vAboveKeyboard } from '../shared/visibleArea'
 import { useOptionalRouter } from '../shared/useOptionalRouter'
@@ -182,7 +183,6 @@ const scroller = useTemplateRef<HTMLElement>('scroller')
 
 const open = computed(() => model.value)
 const query = ref('')
-const active = ref(0)
 const uid = useId()
 const listId = `${uid}-list`
 const optionId = (i: number) => `${uid}-opt-${i}`
@@ -217,6 +217,8 @@ function remember(id: string): void {
 // === 結果 ===
 
 interface Row {
+  /** 最近使用的跟原本分組裡的是同一個指令，分開算 */
+  key: string
   item: CommandItem
   index: number
   parts: Array<{ text: string; match: boolean }>
@@ -232,13 +234,13 @@ const sections = computed<Array<{ name: string; rows: Row[] }>>(() => {
       .filter((r) => r.m.score > 0)
       .sort((a, b) => b.m.score - a.m.score || a.order - b.order)
       .slice(0, props.maxResults)
-    return [{ name: '', rows: ranked.map((r) => ({ item: r.item, index: index++, parts: highlightParts(r.item.label, r.m.indices), showGroup: true })) }]
+    return [{ name: '', rows: ranked.map((r) => ({ key: r.item.id, item: r.item, index: index++, parts: highlightParts(r.item.label, r.m.indices), showGroup: true })) }]
   }
   const out: Array<{ name: string; rows: Row[] }> = []
   const byId = new Map(props.commands.map((c) => [c.id, c]))
   const recent = recentIds.value.map((id) => byId.get(id)).filter((c): c is CommandItem => !!c)
   if (recent.length) {
-    out.push({ name: t.value.commandPalette.recent, rows: recent.map((item) => ({ item, index: index++, parts: [{ text: item.label, match: false }], showGroup: true })) })
+    out.push({ name: t.value.commandPalette.recent, rows: recent.map((item) => ({ key: `recent\n${item.id}`, item, index: index++, parts: [{ text: item.label, match: false }], showGroup: true })) })
   }
   const groups = new Map<string, CommandItem[]>()
   for (const c of props.commands) {
@@ -247,48 +249,40 @@ const sections = computed<Array<{ name: string; rows: Row[] }>>(() => {
     groups.get(g)!.push(c)
   }
   for (const [name, items] of groups) {
-    out.push({ name, rows: items.map((item) => ({ item, index: index++, parts: [{ text: item.label, match: false }], showGroup: false })) })
+    out.push({ name, rows: items.map((item) => ({ key: item.id, item, index: index++, parts: [{ text: item.label, match: false }], showGroup: false })) })
   }
   return out
 })
 
 const flat = computed(() => sections.value.flatMap((s) => s.rows))
-const activeId = computed(() => (flat.value[active.value] ? optionId(active.value) : undefined))
-
-/** 第一個可以執行的位置（跳過停用的） */
-function firstEnabled(from: number, dir: 1 | -1): number {
-  const n = flat.value.length
-  for (let k = 0; k < n; k++) {
-    const i = (from + dir * k + n * 2) % n
-    if (!flat.value[i].item.disabled) return i
-  }
-  return -1
-}
-
-watch(query, () => {
-  active.value = flat.value.length ? Math.max(0, firstEnabled(0, 1)) : 0
+/** 停在哪一個指令：指令更新了還是同一個，按 Enter 才不會執行別的 */
+const active = useActiveItem(() => flat.value, {
+  keyOf: (row) => row.key,
+  skip: (row) => row.item.disabled,
+  initial: (first) => first,
 })
+const activeIndex = active.index
+const activeId = computed(() => (activeIndex.value >= 0 ? optionId(activeIndex.value) : undefined))
 
-watch(open, async (value) => {
+watch(query, active.reset)
+
+// 🔧 一開始就是開著的也要：以前「最近使用」要關掉再開才看得到
+watch(open, (value) => {
   if (!value) return
   query.value = ''
   loadRecent()
-  await nextTick()
-  active.value = flat.value.length ? Math.max(0, firstEnabled(0, 1)) : 0
-})
+  active.reset()
+}, { immediate: true })
 
 function scrollActiveIntoView(): void {
   nextTick(() => {
-    const el = scroller.value?.querySelector<HTMLElement>(`#${CSS.escape(optionId(active.value))}`)
+    const el = scroller.value?.querySelector<HTMLElement>(`#${CSS.escape(optionId(activeIndex.value))}`)
     el?.scrollIntoView?.({ block: 'nearest' })
   })
 }
 
-function move(delta: number): void {
-  const n = flat.value.length
-  if (!n) return
-  const next = firstEnabled((active.value + delta + n) % n, delta > 0 ? 1 : -1)
-  if (next >= 0) active.value = next
+function move(dir: 1 | -1): void {
+  activeIndex.value = active.next(dir)
   scrollActiveIntoView()
 }
 
@@ -306,20 +300,20 @@ function onKey(e: KeyboardEvent): void {
     case 'Home':
       if (!query.value) {
         e.preventDefault()
-        active.value = Math.max(0, firstEnabled(0, 1))
+        activeIndex.value = active.first()
         scrollActiveIntoView()
       }
       break
     case 'End':
       if (!query.value) {
         e.preventDefault()
-        active.value = Math.max(0, firstEnabled(flat.value.length - 1, -1))
+        activeIndex.value = active.first(-1)
         scrollActiveIntoView()
       }
       break
     case 'Enter': {
       e.preventDefault()
-      const row = flat.value[active.value]
+      const row = flat.value[activeIndex.value]
       if (row) run(row.item)
       break
     }

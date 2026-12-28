@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" v-tap-guard class="relative inline-block text-left">
+  <div ref="root" class="relative inline-block text-left">
     <!-- 觸發元素：預設是一顆按鈕，也可用 #trigger 插槽自訂
          （插槽會拿到 toggle、aria 屬性與 onKeydown；綁上 onKeydown 才有 ↓ / ↑ / Enter / Space 開啟並聚焦項目） -->
     <slot name="trigger" :open="isOpen" :toggle="toggle" :attrs="triggerAttrs" :on-keydown="onTriggerKeydown">
@@ -42,10 +42,9 @@
         :class="placementClass"
         @keydown="onMenuKeydown"
       >
-        <template v-for="(item, index) in props.items" :key="itemKey(item, index)">
+        <template v-for="(item, index) in props.items" :key="keys[index]">
           <div v-if="item.divided && index > 0" role="separator" class="my-1 h-px bg-stroke-light"></div>
           <button
-            ref="itemButtons"
             type="button"
             role="menuitem"
             tabindex="-1"
@@ -77,9 +76,11 @@ import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
-import { vTapGuard } from '../shared/tapGuard'
+import { useKeepFocus } from '../shared/useKeepFocus'
 import { vStayInView } from '../shared/stayInView'
 import { isShortcut } from '../shared/typing'
+import { uniqueKeys } from '../shared/sameRow'
+import { useActiveItem } from '../shared/useActiveItem'
 
 /**
  * ChptDropdown（CHPT 主題） - 動作選單（下拉選單按鈕）
@@ -95,7 +96,7 @@ import { isShortcut } from '../shared/typing'
  */
 
 export interface DropdownItem {
-  /** 識別值（select 事件會帶回整個 item） */
+  /** 識別值（select 事件會帶回整個 item）；沒有時用 label 認 */
   key?: string | number
   label: string
   /** Material Symbols 圖示名稱 */
@@ -144,11 +145,18 @@ const menuId = `${id}-menu`
 
 const root = useTemplateRef<HTMLElement>('root')
 const menu = useTemplateRef<HTMLElement>('menu')
-const itemButtons = useTemplateRef<HTMLButtonElement[]>('itemButtons')
 const triggerButton = useTemplateRef<HTMLButtonElement>('triggerButton')
 
 const isOpen = ref(false)
-const activeIndex = ref(-1)
+const keys = computed(() => uniqueKeys(props.items.map((item) => String(item.key ?? item.label))))
+/** 停在哪一項：選單開著時項目更新了（多一個、順序變了）還是同一個，按 Enter 才不會執行別的 */
+const active = useActiveItem(() => props.items, {
+  keyOf: (item) => item.key ?? item.label,
+  skip: (item) => item.disabled,
+  back: { box: () => menu.value, focus: focusItem },
+})
+const activeIndex = active.index
+useKeepFocus()
 
 const triggerAttrs = computed(() => ({
   id: triggerId,
@@ -180,18 +188,11 @@ const placementClass = computed(() => {
   return map[props.placement] ?? map['bottom-start']
 })
 
-function itemKey(item: DropdownItem, index: number): string | number {
-  return item.key ?? `${index}-${item.label}`
-}
-
-function enabledIndexes(): number[] {
-  return props.items.flatMap((item, i) => (item.disabled ? [] : [i]))
-}
-
 function focusItem(index: number): void {
   if (index < 0 || props.items[index]?.disabled) return
   activeIndex.value = index
-  itemButtons.value?.[index]?.focus()
+  // 現在畫面上的第幾個就是第幾個：用 ref 收集的話，中間插進來的會排在最後
+  menu.value?.querySelectorAll<HTMLElement>(':scope > [role="menuitem"]')[index]?.focus()
 }
 
 async function open(focus: 'first' | 'last' | 'none' = 'none'): Promise<void> {
@@ -199,10 +200,8 @@ async function open(focus: 'first' | 'last' | 'none' = 'none'): Promise<void> {
   isOpen.value = true
   emit('open')
   await nextTick()
-  const enabled = enabledIndexes()
-  if (focus === 'first' && enabled.length) focusItem(enabled[0])
-  else if (focus === 'last' && enabled.length) focusItem(enabled[enabled.length - 1])
-  else menu.value?.focus()
+  menu.value?.focus()
+  if (focus !== 'none') focusItem(active.first(focus === 'first' ? 1 : -1))
 }
 
 function close(returnFocus = false): void {
@@ -239,33 +238,24 @@ function onTriggerKeydown(event: KeyboardEvent): void {
   }
 }
 
-function move(dir: 1 | -1): void {
-  const enabled = enabledIndexes()
-  if (!enabled.length) return
-  const pos = enabled.indexOf(activeIndex.value)
-  const next = pos === -1 ? (dir === 1 ? 0 : enabled.length - 1) : (pos + dir + enabled.length) % enabled.length
-  focusItem(enabled[next])
-}
-
 function onMenuKeydown(event: KeyboardEvent): void {
   if (isShortcut(event)) return
-  const enabled = enabledIndexes()
   switch (event.key) {
     case 'ArrowDown':
       event.preventDefault()
-      move(1)
+      focusItem(active.next(1))
       break
     case 'ArrowUp':
       event.preventDefault()
-      move(-1)
+      focusItem(active.next(-1))
       break
     case 'Home':
       event.preventDefault()
-      if (enabled.length) focusItem(enabled[0])
+      focusItem(active.first())
       break
     case 'End':
       event.preventDefault()
-      if (enabled.length) focusItem(enabled[enabled.length - 1])
+      focusItem(active.first(-1))
       break
     case 'Escape':
       event.preventDefault()
@@ -283,13 +273,13 @@ function onMenuKeydown(event: KeyboardEvent): void {
       // 打字跳到該字開頭的項目（從目前位置往後找、循環）
       if (event.key.length === 1) {
         const ch = event.key.toLowerCase()
-        const start = enabled.indexOf(activeIndex.value)
-        for (let step = 1; step <= enabled.length; step++) {
-          const i = enabled[(start + step) % enabled.length]
-          if (props.items[i].label.toLowerCase().startsWith(ch)) {
-            focusItem(i)
-            break
-          }
+        const n = props.items.length
+        for (let step = 1; step <= n; step++) {
+          const i = (active.from(1) + step) % n
+          const { label, disabled } = props.items[i]
+          if (disabled || !label.toLowerCase().startsWith(ch)) continue
+          focusItem(i)
+          break
         }
       }
   }

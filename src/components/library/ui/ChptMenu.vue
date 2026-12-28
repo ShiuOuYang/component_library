@@ -29,6 +29,7 @@ import ChptMenuNode from './ChptMenuNode.vue'
 import { MENU_KEY, type MenuItem, type MenuKey } from './chptMenuContext'
 import { useOptionalRouter } from '../shared/useOptionalRouter'
 import { useLocale } from '../shared/config'
+import { useKeepFocus } from '../shared/useKeepFocus'
 import { useOwnValue } from '../shared/useOwnValue'
 
 /**
@@ -93,6 +94,7 @@ const emit = defineEmits<{
 const { router, currentPath } = useOptionalRouter()
 const uid = useId()
 const root = useTemplateRef<HTMLElement>('root')
+useKeepFocus()
 
 const horizontal = computed(() => props.mode === 'horizontal')
 const collapsed = computed(() => !horizontal.value && props.collapsed)

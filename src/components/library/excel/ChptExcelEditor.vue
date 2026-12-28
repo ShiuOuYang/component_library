@@ -282,7 +282,7 @@
           v-if="renameSheetIndex === idx"
           v-live
           v-model="renameSheetValue"
-          :ref="(el) => setRenameInput(el, idx)"
+          ref="renameInput"
           class="sheet-rename-input text-xs"
           @mousedown.stop
           @click.stop
@@ -580,7 +580,8 @@ const formulaInputRef = ref<HTMLInputElement | null>(null)
 let editorInputEl: HTMLInputElement | null = null
 const renameSheetIndex = ref<number | null>(null)
 const renameSheetValue = ref('')
-const renameInputEls = new Map<number, HTMLInputElement>()
+/** 正在改名稱的那一個（在 v-for 裡，所以是陣列；同時只會有一個） */
+const renameInput = ref<HTMLInputElement[]>([])
 
 /** 正在改欄寬／列高；moved：動過了（只按一下不算一步復原） */
 let resizing: { id: number; axis: 'col' | 'row'; index: number; from: number; size: number; moved: boolean } | null = null
@@ -590,10 +591,6 @@ function setEditorInput(el: unknown) {
   editorInputEl = el as HTMLInputElement | null
 }
 
-function setRenameInput(el: unknown, idx: number) {
-  if (el instanceof HTMLInputElement) renameInputEls.set(idx, el)
-  else renameInputEls.delete(idx)
-}
 
 // ===== 復原 / 重做 =====
 /**
@@ -2456,7 +2453,7 @@ function startRenameSheet(idx: number) {
   renameSheetValue.value = sheets[idx].name
   renameSheetIndex.value = idx
   nextTick(() => {
-    const input = renameInputEls.get(idx)
+    const input = renameInput.value[0]
     input?.focus()
     input?.select()
   })

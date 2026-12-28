@@ -41,6 +41,7 @@
     >
     <ul
       v-if="props.items.length"
+      ref="menu"
       v-show="open"
       :id="menuId"
       role="menu"
@@ -52,7 +53,6 @@
     >
       <li v-for="(item, i) in props.items" :key="item.key" role="none" class="flex" :class="vertical ? itemJustify : ''">
         <button
-          :ref="(el) => setItemRef(el, i)"
           type="button"
           role="menuitem"
           tabindex="-1"
@@ -63,6 +63,7 @@
           :class="[itemRowClass, item.disabled ? 'cursor-not-allowed opacity-50' : '']"
           :data-float-item="item.key"
           @click="select(item)"
+          @focus="activeIndex = i"
         >
           <span
             class="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-stroke-light bg-surface-primary text-content-secondary shadow-md transition-colors group-hover:bg-surface-secondary group-hover:text-content-primary group-focus-visible:ring-2 group-focus-visible:ring-stroke-focus"
@@ -94,9 +95,10 @@
  * - 點選項目或點外面會收合；選了項目後焦點回到主按鈕
  * - 位置可放四個角，自動加上手機安全區（瀏海、底部橫條）
  */
-import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
+import { useActiveItem } from '../shared/useActiveItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isShortcut } from '../shared/typing'
 
@@ -173,10 +175,7 @@ const menuId = `chpt-float-menu-${useId()}`
 
 const rootEl = useTemplateRef<HTMLElement>('root')
 const triggerEl = useTemplateRef<HTMLButtonElement>('trigger')
-const itemEls: (HTMLButtonElement | null)[] = []
-function setItemRef(el: Element | ComponentPublicInstance | null, i: number) {
-  itemEls[i] = el instanceof HTMLButtonElement ? el : null
-}
+const menuEl = useTemplateRef<HTMLElement>('menu')
 
 // ---- 開關（受控 / 非受控皆可） ----
 const inner = ref(false)
@@ -237,14 +236,12 @@ const VARIANT = {
 }
 
 // ---- 焦點 ----
+/** 停在哪一項：項目更新後它不見了，方向鍵從原本的位置接著走 */
+const active = useActiveItem(() => props.items, { keyOf: (item) => item.key, back: { box: () => menuEl.value, focus: focusItem } })
+const activeIndex = active.index
+/** 照畫面上的順序找 */
 function focusItem(i: number) {
-  const n = props.items.length
-  if (!n) return
-  const idx = ((i % n) + n) % n
-  itemEls[idx]?.focus()
-}
-function currentIndex(): number {
-  return itemEls.findIndex((el) => el && el === document.activeElement)
+  menuEl.value?.querySelectorAll<HTMLElement>('[role="menuitem"]')[i]?.focus()
 }
 
 async function openAndFocus(index = 0) {
@@ -296,10 +293,9 @@ function onKeydown(e: KeyboardEvent) {
     }
     return
   }
-  const i = currentIndex()
-  if (i < 0) return
-  if (e.key === next) focusItem(i + 1)
-  else if (e.key === prev) focusItem(i - 1)
+  if (!menuEl.value?.contains(e.target as Node)) return
+  if (e.key === next) focusItem(active.next(1))
+  else if (e.key === prev) focusItem(active.next(-1))
   else if (e.key === 'Home') focusItem(0)
   else if (e.key === 'End') focusItem(props.items.length - 1)
   else return

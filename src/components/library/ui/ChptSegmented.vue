@@ -1,14 +1,15 @@
 <template>
   <div
+    ref="root"
     role="radiogroup"
     :aria-label="props.ariaLabel || undefined"
     class="inline-flex max-w-full shrink-0 flex-wrap items-stretch gap-0.5 pointer-coarse:gap-y-1 p-0.5 rounded-lg bg-surface-tertiary"
     :class="[props.block ? 'flex w-full' : '', props.disabled ? 'opacity-60' : '']"
+    @keydown="onKeydown"
   >
     <button
       v-for="(option, index) in normalized"
       :key="String(option.value)"
-      ref="buttons"
       type="button"
       role="radio"
       :aria-checked="option.value === model"
@@ -23,8 +24,8 @@
           : 'text-content-secondary hover:text-content-primary disabled:hover:text-content-secondary aria-disabled:hover:text-content-secondary',
         option.disabled ? 'opacity-50' : '',
       ]"
-      @click="select(option, index)"
-      @keydown="onKeydown($event, index)"
+      @click="select(index)"
+      @focus="activeIndex = index"
     >
       <ChptIcon v-if="option.icon" :size="iconSize" color="current">{{ option.icon }}</ChptIcon>
       <span v-if="option.label">{{ option.label }}</span>
@@ -36,6 +37,7 @@
 import { computed, nextTick, useTemplateRef } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
+import { useActiveItem } from '../shared/useActiveItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isShortcut } from '../shared/typing'
 import { useOwnValue } from '../shared/useOwnValue'
@@ -92,7 +94,7 @@ const emit = defineEmits<{
 const model = useOwnValue<SegmentValue | undefined, SegmentValue>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
 
-const buttons = useTemplateRef<HTMLButtonElement[]>('buttons')
+const root = useTemplateRef<HTMLElement>('root')
 
 const normalized = computed<SegmentOption[]>(() =>
   props.options.map((o) => (typeof o === 'object' ? o : { label: String(o), value: o }))
@@ -124,47 +126,49 @@ const sizeClass = computed(() => {
 
 const iconSize = computed(() => ({ xs: 14, sm: 16, md: 18, lg: 20 })[props.size] ?? 16)
 
-function select(option: SegmentOption, index: number): void {
-  if (props.disabled || option.disabled) return
+/** 照畫面上的順序：選項中途增減時，v-for 收集的 ref 順序不一定一樣 */
+const buttons = () => [...(root.value?.querySelectorAll<HTMLElement>(':scope > [role="radio"]') ?? [])]
+/** 焦點停在哪一個：選項更新後它不見了，方向鍵從原本的位置接著走 */
+const active = useActiveItem(() => normalized.value, {
+  keyOf: (o) => o.value,
+  skip: (o) => o.disabled,
+  back: { box: () => root.value, focus: (i) => buttons()[i]?.focus() },
+})
+const activeIndex = active.index
+
+function select(index: number): void {
+  const option = normalized.value[index]
+  if (!option || props.disabled || option.disabled) return
+  activeIndex.value = index
   if (option.value !== model.value) {
     model.value = option.value
     emit('change', option.value)
   }
-  nextTick(() => buttons.value?.[index]?.focus())
+  nextTick(() => buttons()[activeIndex.value]?.focus())
 }
 
-/** 從 index 往 dir 方向找下一個可用選項（循環） */
-function nextEnabled(index: number, dir: 1 | -1): number {
-  const n = normalized.value.length
-  for (let step = 1; step <= n; step++) {
-    const i = (((index + dir * step) % n) + n) % n
-    if (!normalized.value[i].disabled) return i
-  }
-  return index
-}
-
-function onKeydown(event: KeyboardEvent, index: number): void {
+function onKeydown(event: KeyboardEvent): void {
   if (isShortcut(event)) return
-  let target: number | null = null
+  let target: number
   switch (event.key) {
     case 'ArrowRight':
     case 'ArrowDown':
-      target = nextEnabled(index, 1)
+      target = active.next(1)
       break
     case 'ArrowLeft':
     case 'ArrowUp':
-      target = nextEnabled(index, -1)
+      target = active.next(-1)
       break
     case 'Home':
-      target = nextEnabled(-1, 1)
+      target = active.first()
       break
     case 'End':
-      target = nextEnabled(normalized.value.length, -1)
+      target = active.first(-1)
       break
     default:
       return
   }
   event.preventDefault()
-  select(normalized.value[target], target)
+  select(target)
 }
 </script>

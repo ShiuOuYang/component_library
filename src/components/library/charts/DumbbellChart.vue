@@ -47,7 +47,6 @@
           -->
           <template v-for="(r, i) in sorted" :key="sortedKeys[i]">
           <g
-            :ref="(el) => setRowEl(i, el as SVGGElement | null)"
             role="button"
             :tabindex="i === tabStop ? 0 : -1"
             :aria-label="rowAria(r)"
@@ -117,7 +116,6 @@
           <!-- 兩側的名稱與數值放在緊跟著的 g（aria-hidden，滑鼠照樣可點），理由同上 -->
           <template v-for="(r, i) in sorted" :key="sortedKeys[i]">
           <g
-            :ref="(el) => setRowEl(i, el as SVGGElement | null)"
             role="button"
             :tabindex="i === tabStop ? 0 : -1"
             :aria-label="rowAria(r)"
@@ -560,11 +558,6 @@ const tip = computed(() => {
   return { lines: tipLines(r), style: tooltipPlacement(px, py, chartWidth.value, chartHeight.value) }
 })
 const announcement = ref('')
-const rowEls = new Map<number, SVGGElement>()
-function setRowEl(i: number, el: SVGGElement | null): void {
-  if (el) rowEls.set(i, el)
-  else rowEls.delete(i)
-}
 function onFocus(e: FocusEvent, i: number): void {
   focusIndex.value = i
   kbFocus.value = isKeyboardFocus(e) ? i : null
@@ -598,7 +591,7 @@ function onKey(e: KeyboardEvent, i: number): void {
   } else return
   e.preventDefault()
   focusIndex.value = next
-  void nextTick(() => rowEls.get(next!)?.focus())
+  void nextTick(() => containerRef.value?.querySelectorAll<SVGGElement>('[data-row]')[next!]?.focus())
 }
 function emitClick(r: DumbbellRow): void {
   emit('item-click', r)

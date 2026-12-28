@@ -8,7 +8,7 @@
     @keydown="onKeydown"
   >
     <div
-      v-for="row in rows"
+      v-for="(row, i) in rows"
       :key="row.node.key"
       :ref="(el) => setRowRef(row.node.key, el)"
       role="treeitem"
@@ -20,7 +20,7 @@
       :aria-checked="props.checkable ? ariaChecked(row.node) : undefined"
       :aria-disabled="row.node.disabled ? 'true' : undefined"
       :aria-busy="loading.has(row.node.key) ? 'true' : undefined"
-      :tabindex="row.node.key === focusKey ? 0 : -1"
+      :tabindex="i === tabStop ? 0 : -1"
       class="group flex items-center gap-1 rounded-md pr-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
       :class="[
         rowHeight,
@@ -31,8 +31,8 @@
             : 'cursor-pointer text-content-primary hover:bg-surface-tertiary',
       ]"
       :style="{ paddingLeft: `${(row.level - 1) * props.indent + 4}px` }"
-      @click="onRowClick(row.node)"
-      @focus="focusKey = row.node.key"
+      @click="onRowClick(row.node, i)"
+      @focus="activeIndex = i"
     >
       <!-- 展開箭頭（葉節點留同寬空位，文字才會對齊） -->
       <span
@@ -67,7 +67,7 @@
 
       <span class="min-w-0 flex-1 truncate">
         <slot name="label" :node="row.node" :level="row.level">
-          <template v-for="(part, i) in highlight(row.node.label)" :key="i">
+          <template v-for="(part, p) in highlight(row.node.label)" :key="p">
             <mark v-if="part.match" class="rounded-sm bg-warning-subtle px-0.5 text-warning-on-subtle">{{ part.text }}</mark>
             <template v-else>{{ part.text }}</template>
           </template>
@@ -98,9 +98,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
+import { useActiveItem } from '../shared/useActiveItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isInnerKey, isShortcut } from '../shared/typing'
 import { useOwnValue } from '../shared/useOwnValue'
@@ -205,6 +206,7 @@ const checkedKeys = useOwnValue<Key[]>(() => props.checked, (v) => emit('update:
 /** 目前的值；沒綁 v-model 時自己記著 */
 const model = useOwnValue<Key | null, Key>(() => props.modelValue, (v) => emit('update:modelValue', v))
 useKeepFocus()
+const root = useTemplateRef<HTMLElement>('root')
 
 const rowHeight = computed(() => (props.size === 'sm' ? 'h-7' : 'h-8'))
 
@@ -552,7 +554,16 @@ function reload(key: Key): void {
 // 選取與焦點
 // ---------------------------------------------------------------------------
 
-const focusKey = ref<Key | null>(null)
+/** 停在哪一個節點：資料更新、篩選後它不見了，就不停在任何一個，按 Enter 不會選到別的；方向鍵從原本的位置接著走 */
+const active = useActiveItem(() => rows.value, {
+  keyOf: (row) => row.node.key,
+  initial: () => Math.max(0, rows.value.findIndex((r) => r.node.key === model.value)),
+  back: { box: () => root.value, focus: focusRow },
+})
+const activeIndex = active.index
+active.reset()
+/** 按 Tab 進來停在哪一個 */
+const tabStop = computed(() => (activeIndex.value >= 0 ? activeIndex.value : Math.max(0, rows.value.findIndex((r) => r.node.key === model.value))))
 const rowEls = new Map<Key, HTMLElement>()
 
 function setRowRef(key: Key, el: unknown): void {
@@ -560,24 +571,10 @@ function setRowRef(key: Key, el: unknown): void {
   else rowEls.delete(key)
 }
 
-/** 焦點所在的節點不再可見（收合、篩選）時，移到第一個可見節點 */
-watch(
-  rows,
-  (list) => {
-    if (!list.length) {
-      focusKey.value = null
-      return
-    }
-    if (focusKey.value === null || !list.some((r) => r.node.key === focusKey.value)) {
-      const selected = list.find((r) => r.node.key === model.value)
-      focusKey.value = (selected ?? list[0]).node.key
-    }
-  },
-  { immediate: true }
-)
-
-function focusRow(key: Key): void {
-  focusKey.value = key
+function focusRow(i: number): void {
+  const key = rows.value[i]?.node.key
+  if (key === undefined) return
+  activeIndex.value = i
   nextTick(() => rowEls.get(key)?.focus())
 }
 
@@ -587,8 +584,8 @@ function select(node: TreeNode): void {
   emit('select', node)
 }
 
-function onRowClick(node: TreeNode): void {
-  focusKey.value = node.key
+function onRowClick(node: TreeNode, i: number): void {
+  activeIndex.value = i
   if (node.disabled) return
   if (props.checkable) toggleCheck(node)
   else select(node)
@@ -597,24 +594,27 @@ function onRowClick(node: TreeNode): void {
 function onKeydown(event: KeyboardEvent): void {
   if (isInnerKey(event) || isShortcut(event)) return
   const list = rows.value
-  const i = list.findIndex((r) => r.node.key === focusKey.value)
-  if (i === -1) return
-  const row = list[i]
-  const node = row.node
+  const i = activeIndex.value
   const move = (j: number) => {
     event.preventDefault()
-    if (j >= 0 && j < list.length) focusRow(list[j].node.key)
+    focusRow(j)
   }
 
   switch (event.key) {
     case 'ArrowDown':
-      return move(i + 1)
+      return move(active.from(1) + 1)
     case 'ArrowUp':
-      return move(i - 1)
+      return move(active.from(-1) - 1)
     case 'Home':
       return move(0)
     case 'End':
       return move(list.length - 1)
+  }
+  const row = list[i]
+  if (!row) return
+  const node = row.node
+
+  switch (event.key) {
     case 'ArrowRight':
       event.preventDefault()
       if (!row.hasChildren) return
@@ -630,7 +630,7 @@ function onKeydown(event: KeyboardEvent): void {
         return
       }
       const parent = index.value.parent.get(node.key)
-      if (parent) focusRow(parent.key)
+      if (parent) focusRow(list.findIndex((r) => r.node.key === parent.key))
       return
     }
     case 'Enter':
@@ -654,9 +654,9 @@ function onKeydown(event: KeyboardEvent): void {
       if (event.key.length === 1) {
         const ch = event.key.toLowerCase()
         for (let step = 1; step <= list.length; step++) {
-          const r = list[(i + step) % list.length]
-          if (r.node.label.toLowerCase().startsWith(ch)) {
-            focusRow(r.node.key)
+          const j = (i + step) % list.length
+          if (list[j].node.label.toLowerCase().startsWith(ch)) {
+            focusRow(j)
             break
           }
         }
@@ -671,7 +671,7 @@ defineExpose({
   getCheckedNodes: () => checkedKeys.value.map((k) => index.value.byKey.get(k)).filter(Boolean) as TreeNode[],
   /** 部分勾選的父節點 key（例如送出「有權限的模組」時需要一起帶上） */
   getHalfCheckedKeys: () => [...stateCache.value].filter(([, s]) => s === 'mixed').map(([k]) => k),
-  focus: () => focusKey.value !== null && focusRow(focusKey.value),
+  focus: () => focusRow(tabStop.value),
   /** 懶載入：丟掉某個節點已載入的子節點，展開中就重新載入 */
   reload,
   /** 依 key 找節點（含懶載入回來的） */

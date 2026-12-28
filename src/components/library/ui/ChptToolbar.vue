@@ -10,12 +10,11 @@
     @keydown="onKeydown"
     @focusin="onFocusIn"
   >
-    <template v-for="(item, i) in visibleItems" :key="keyOf(item, i)">
+    <template v-for="(item, i) in visibleItems" :key="keys[i]">
       <span v-if="item.divided && i > 0" role="separator" aria-orientation="vertical" class="mx-1 h-5 w-px shrink-0 bg-stroke-light"></span>
       <button
-        :ref="(el) => setButton(el, i)"
         type="button"
-        :tabindex="i === focusIndex ? 0 : -1"
+        :tabindex="i === tabStop ? 0 : -1"
         v-disabled="item.disabled"
         :aria-label="item.iconOnly ? item.label : undefined"
         :title="item.iconOnly ? item.label : undefined"
@@ -38,10 +37,9 @@
     >
       <template #trigger="{ toggle, attrs, onKeydown: onTriggerKeydown }">
         <button
-          :ref="(el) => setButton(el, visibleItems.length)"
           v-bind="attrs"
           type="button"
-          :tabindex="focusIndex === visibleItems.length ? 0 : -1"
+          :tabindex="tabStop === visibleItems.length ? 0 : -1"
           :aria-label="t.more"
           :title="t.more"
           :class="buttonClass({ label: t.more, iconOnly: true })"
@@ -58,7 +56,7 @@
          外面包一層 0×0 + overflow:hidden，不然絕對定位的副本會算進捲動範圍、撐出橫向捲軸 -->
     <div v-if="props.overflow" class="pointer-events-none invisible absolute left-0 top-0 h-0 w-0 overflow-hidden" aria-hidden="true" inert>
     <div ref="measure" class="flex w-max items-center gap-1 whitespace-nowrap">
-      <template v-for="(item, i) in props.items" :key="`m-${keyOf(item, i)}`">
+      <template v-for="(item, i) in props.items" :key="`m-${keys[i]}`">
         <span v-if="item.divided && i > 0" class="mx-1 h-5 w-px shrink-0" data-measure-divider></span>
         <span :class="buttonClass(item)" data-measure-item>
           <ChptIcon v-if="item.icon" :size="18" color="current">{{ item.icon }}</ChptIcon>
@@ -74,13 +72,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptDropdown, { type DropdownItem } from './ChptDropdown.vue'
 import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isShortcut } from '../shared/typing'
+import { uniqueKeys } from '../shared/sameRow'
+import { useActiveItem } from '../shared/useActiveItem'
 
 /**
  * ChptToolbar（CHPT 主題） - 響應式工具列
@@ -97,6 +97,7 @@ import { isShortcut } from '../shared/typing'
  */
 
 export interface ToolbarItem {
+  /** 識別值；沒有時用 label 認 */
   key?: string | number
   label: string
   /** Material Symbols 圖示 */
@@ -139,7 +140,8 @@ const i18n = useLocale()
 const t = computed(() => i18n.value.toolbar)
 useKeepFocus()
 
-const keyOf = (item: ToolbarItem, i: number) => item.key ?? `${i}-${item.label}`
+const keyOf = (item: ToolbarItem) => item.key ?? item.label
+const keys = computed(() => uniqueKeys(props.items.map(keyOf)))
 
 function buttonClass(item: Pick<ToolbarItem, 'label' | 'iconOnly' | 'danger' | 'primary'>): string {
   const size = props.size === 'md' ? 'h-control-md text-base' : 'h-control-sm text-sm'
@@ -205,7 +207,7 @@ const visibleItems = computed(() => props.items.slice(0, visibleCount.value))
 const overflowItems = computed(() => props.items.slice(visibleCount.value))
 const overflowDropdownItems = computed<DropdownItem[]>(() =>
   overflowItems.value.map((item, i) => ({
-    key: keyOf(item, visibleCount.value + i),
+    key: keys.value[visibleCount.value + i],
     label: item.label,
     icon: item.icon,
     disabled: item.disabled,
@@ -214,7 +216,7 @@ const overflowDropdownItems = computed<DropdownItem[]>(() =>
   })),
 )
 function onOverflowSelect(dd: DropdownItem): void {
-  const item = overflowItems.value.find((it, i) => keyOf(it, visibleCount.value + i) === dd.key)
+  const item = props.items[keys.value.indexOf(String(dd.key))]
   if (item) choose(item)
 }
 
@@ -225,7 +227,7 @@ function onOverflowSelect(dd: DropdownItem): void {
 const moreAlign = ref<'start' | 'end'>('end')
 const morePlacement = computed(() => `${props.menuSide}-${moreAlign.value}` as const)
 function placeMenu(): void {
-  const trigger = buttons[visibleItems.value.length]
+  const trigger = buttons().pop()
   if (!trigger) return
   const menuWidth = 10 * parseFloat(getComputedStyle(document.documentElement).fontSize || '16')
   moreAlign.value = trigger.getBoundingClientRect().right - menuWidth < 8 ? 'start' : 'end'
@@ -237,49 +239,44 @@ function choose(item: ToolbarItem): void {
 }
 
 // ---- roving tabindex ----
-const buttons: (HTMLElement | null)[] = []
-function setButton(el: Element | ComponentPublicInstance | null, i: number): void {
-  buttons[i] = (el as HTMLElement | null) ?? null
-}
-/** 可聚焦的位置：可用的按鈕 + 「更多」（索引 = visibleItems.length） */
-const enabledSlots = computed(() => {
-  const slots = visibleItems.value.flatMap((item, i) => (item.disabled ? [] : [i]))
-  if (overflowItems.value.length) slots.push(visibleItems.value.length)
-  return slots
+/** 照畫面上的順序；「更多」在最後 */
+const buttons = (): HTMLElement[] => [...(root.value?.querySelectorAll<HTMLElement>('[data-toolbar-item], [data-toolbar-more]') ?? [])]
+/** 「更多」 */
+const MORE: ToolbarItem = { label: '' }
+const slots = computed(() => (overflowItems.value.length ? [...visibleItems.value, MORE] : visibleItems.value))
+/** 停在哪一顆：按鈕更新了（多一顆、順序變了、收進「更多」）還是同一顆 */
+const active = useActiveItem(() => slots.value, {
+  keyOf: (item) => (item === MORE ? MORE : keyOf(item)),
+  skip: (item) => item.disabled,
+  back: { box: () => root.value, focus: focusSlot },
 })
-const focusIndex = ref(0)
-// 停留點一定要落在可用的位置上，否則整排 Tab 不進來
-watch(
-  enabledSlots,
-  (slots) => {
-    if (!slots.includes(focusIndex.value)) focusIndex.value = slots[0] ?? 0
-  },
-  { immediate: true },
-)
+/** Tab 進來停在哪一顆：一定要落在可用的上面，否則整排 Tab 不進來 */
+const tabStop = computed(() => {
+  const i = active.index.value
+  return i >= 0 && !slots.value[i].disabled ? i : active.next(1)
+})
 
 function onFocusIn(event: FocusEvent): void {
-  const i = buttons.indexOf(event.target as HTMLElement)
-  if (i !== -1 && enabledSlots.value.includes(i)) focusIndex.value = i
+  const i = buttons().indexOf(event.target as HTMLElement)
+  if (i !== -1 && !slots.value[i].disabled) active.index.value = i
 }
 
 function focusSlot(i: number): void {
-  focusIndex.value = i
-  buttons[i]?.focus()
+  active.index.value = i
+  buttons()[i]?.focus()
 }
 
 function onKeydown(event: KeyboardEvent): void {
   // 「更多」選單裡的按鍵（方向鍵、Home / End）歸選單處理
   if (isShortcut(event)) return
   if ((event.target as HTMLElement).closest('[role="menu"]')) return
-  const slots = enabledSlots.value
-  if (!slots.length) return
-  const pos = Math.max(0, slots.indexOf(focusIndex.value))
-  let next: number | null = null
-  if (event.key === 'ArrowRight') next = slots[(pos + 1) % slots.length]
-  else if (event.key === 'ArrowLeft') next = slots[(pos - 1 + slots.length) % slots.length]
-  else if (event.key === 'Home') next = slots[0]
-  else if (event.key === 'End') next = slots[slots.length - 1]
-  if (next === null) return
+  let next: number
+  if (event.key === 'ArrowRight') next = active.next(1)
+  else if (event.key === 'ArrowLeft') next = active.next(-1)
+  else if (event.key === 'Home') next = active.first()
+  else if (event.key === 'End') next = active.first(-1)
+  else return
+  if (next < 0) return
   event.preventDefault()
   focusSlot(next)
 }

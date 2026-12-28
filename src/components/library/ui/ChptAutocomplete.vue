@@ -71,7 +71,7 @@
         <li
           v-for="(item, index) in suggestions"
           :id="optionId(index)"
-          :key="`${item.value}-${index}`"
+          :key="keys[index]"
           role="option"
           :aria-selected="index === activeIndex"
           :aria-disabled="item.disabled || undefined"
@@ -123,6 +123,8 @@ import type { ComponentSize } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vStayInView } from '../shared/stayInView'
+import { uniqueKeys } from '../shared/sameRow'
+import { useActiveItem } from '../shared/useActiveItem'
 
 /**
  * ChptAutocomplete（CHPT 主題） - 自動完成輸入框
@@ -224,7 +226,6 @@ const optionId = (index: number) => `${uid}-option-${index}`
 const input = useTemplateRef<HTMLInputElement>('input')
 
 const isOpen = ref(false)
-const activeIndex = ref(-1)
 const loading = ref(false)
 const fetched = shallowRef<NormalizedSuggestion[]>([])
 
@@ -242,6 +243,15 @@ const suggestions = computed<NormalizedSuggestion[]>(() => {
   const filtered = query ? list.filter((item) => (props.filter ?? defaultFilter)(item, query)) : list
   return filtered.slice(0, props.maxItems)
 })
+
+const keys = computed(() => uniqueKeys(suggestions.value.map((s) => s.value)))
+/** 停在哪一個建議：建議更新了（前面多一筆、順序變了）還是同一個，按 Enter 才不會選錯 */
+const active = useActiveItem(() => suggestions.value, {
+  keyOf: (s) => s.value,
+  skip: (s) => s.disabled,
+  initial: (first) => (props.autoHighlight ? first : -1),
+})
+const activeIndex = active.index
 
 const liveMessage = computed(() => {
   if (!isOpen.value || loading.value) return ''
@@ -278,16 +288,12 @@ function query(text: string, immediate = false): void {
     } finally {
       if (mine === token) {
         loading.value = false
-        activeIndex.value = props.autoHighlight ? firstEnabled() : -1
+        active.reset()
       }
     }
   }
   if (immediate || props.debounce <= 0) run()
   else timer = setTimeout(run, props.debounce)
-}
-
-function firstEnabled(): number {
-  return suggestions.value.findIndex((s) => !s.disabled)
 }
 
 function openList(): void {
@@ -307,7 +313,7 @@ function onInput(event: Event): void {
   if (props.fetchSuggestions) query(value)
   // 過濾結果要等父層把新值送回來才會更新，所以在下一個 tick 決定目前項目
   activeIndex.value = -1
-  if (props.autoHighlight) queueMicrotask(() => (activeIndex.value = firstEnabled()))
+  queueMicrotask(active.reset)
 }
 
 function onFocus(event: FocusEvent | MouseEvent): void {
@@ -323,14 +329,8 @@ function onBlur(event: FocusEvent): void {
 }
 
 function move(dir: 1 | -1): void {
-  const list = suggestions.value
-  if (!list.length) return
-  let index = activeIndex.value
-  for (let step = 0; step < list.length; step++) {
-    index = index === -1 ? (dir === 1 ? 0 : list.length - 1) : (index + dir + list.length) % list.length
-    if (!list[index].disabled) break
-  }
-  if (list[index]?.disabled) return
+  const index = active.next(dir)
+  if (index < 0) return
   activeIndex.value = index
   document.getElementById(optionId(index))?.scrollIntoView?.({ block: 'nearest' })
 }

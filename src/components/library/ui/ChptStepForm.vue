@@ -43,7 +43,7 @@
         :data-step-panel="s.key"
         @keydown.enter="onEnter"
       >
-        <h3 :id="`${uid}-h-${i}`" :ref="(el) => (headings[i] = el as HTMLElement | null)" tabindex="-1" class="text-base font-semibold text-content-primary focus:outline-none">
+        <h3 :id="`${uid}-h-${i}`" tabindex="-1" class="text-base font-semibold text-content-primary focus:outline-none">
           {{ t.stepOf(i + 1, props.steps.length, s.title) }}
         </h3>
         <slot :name="`step-${s.key}`" :step="s" :index="i" />
@@ -164,7 +164,6 @@ const uid = useId()
 
 type FormApi = { validate: (fields?: string | string[], options?: { focus?: boolean }) => Promise<{ valid: boolean; errors: Record<string, string> }> }
 const formRef = ref<FormApi | null>(null)
-const headings: (HTMLElement | null)[] = []
 
 const inner = ref(props.step ?? 0)
 const current = computed(() => Math.min(Math.max(0, props.step ?? inner.value), Math.max(0, props.steps.length - 1)))
@@ -210,7 +209,7 @@ async function setStep(i: number) {
   emit('change', i, from)
   announcement.value = t.value.stepOf(i + 1, props.steps.length, props.steps[i].title)
   await nextTick()
-  headings[i]?.focus()
+  document.getElementById(`${uid}-h-${i}`)?.focus()
 }
 
 /** 驗證這一步；回傳是否通過 */

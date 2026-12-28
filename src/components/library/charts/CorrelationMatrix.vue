@@ -60,7 +60,6 @@
             <td
               v-for="(colF, j) in ordered"
               :key="colF.key"
-              :ref="(el) => setCellEl(i, j, el as HTMLElement | null)"
               role="gridcell"
               :tabindex="visibleCell(i, j) ? (i === active.row && j === active.col ? 0 : -1) : undefined"
               :aria-label="visibleCell(i, j) ? cellLabel(i, j) : undefined"
@@ -377,11 +376,6 @@ const detail = computed(() => {
   if (!ordered.value[h.row] || !ordered.value[h.col]) return ''
   return cellLabel(h.row, h.col)
 })
-const cellEls = new Map<string, HTMLElement>()
-function setCellEl(i: number, j: number, el: HTMLElement | null): void {
-  if (el) cellEls.set(`${i},${j}`, el)
-  else cellEls.delete(`${i},${j}`)
-}
 function onKeydown(e: KeyboardEvent): void {
   if (isShortcut(e)) return
   const k = props.fields.length
@@ -409,7 +403,7 @@ function onKeydown(e: KeyboardEvent): void {
   col = Math.max(0, Math.min(k - 1, col))
   if (!visibleCell(row, col)) col = row
   active.value = { row, col }
-  void nextTick(() => cellEls.get(`${row},${col}`)?.focus())
+  void nextTick(() => rootRef.value?.querySelectorAll('tbody tr')[row]?.querySelectorAll('td')[col]?.focus())
 }
 
 // ---- 散佈圖 ----

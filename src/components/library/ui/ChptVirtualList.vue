@@ -2,7 +2,7 @@
   <div
     ref="viewport"
     v-uncover-focus
-    class="chpt-virtual-list relative isolate overflow-y-auto focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-stroke-focus"
+    class="chpt-virtual-list relative isolate overflow-y-auto [overflow-anchor:none] focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-stroke-focus"
     :style="{ height: props.height }"
     tabindex="0"
     role="list"
@@ -39,6 +39,8 @@
 <script setup lang="ts" generic="T">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useLocale } from '../shared/config'
+import { rowMark } from '../shared/sameRow'
+import { useRowAnchor } from '../shared/useRowAnchor'
 import { vUncoverFocus } from '../shared/uncoverFocus'
 
 /**
@@ -48,6 +50,7 @@ import { vUncoverFocus } from '../shared/uncoverFocus'
  * 每一列同樣高（itemHeight）—— 這是讓捲動位置能直接算出來、不必量測每一列的前提。
  *
  * - 滾到接近底部時送出 reach-bottom，用來做「無限捲動」載入下一頁（loading 時不會重複送）
+ * - 前面多了幾筆、少了幾筆（新的排在最前面、只留最新的 N 筆）時，正在看的那幾筆留在原位；捲在最上面時照常看到新的
  * - 螢幕閱讀器：只有畫出來的列在 DOM 裡，所以每列帶 aria-setsize / aria-posinset，
  *   讀到的是「第 1,234 項，共 10,000 項」而不是「共 30 項」
  * - ref 方法 scrollToIndex(i) 跳到某一列
@@ -61,7 +64,7 @@ interface ChptVirtualListProps {
   height?: string
   /** 可視範圍上下各多畫幾列（捲快時不會看到空白） */
   overscan?: number
-  /** 取 key 的欄位；不給時用索引 */
+  /** 取 key 的欄位；不給時用索引，前面多一筆時裡面的焦點、打到一半的字會跑到別列上 */
   keyField?: string
   /** 距離底部多少 px 時送出 reach-bottom */
   threshold?: number
@@ -135,6 +138,18 @@ watch(
   () => props.items.length,
   () => (bottomArmed = true)
 )
+
+const offsetOf = computed(() => {
+  const h = rowHeight.value
+  return (i: number) => i * h
+})
+useRowAnchor({
+  scroller: () => viewport.value,
+  rows: () => props.items,
+  keyOf: (item) => (props.keyField ? keyOf(item, -1) : rowMark(item)),
+  offsets: () => offsetOf.value,
+  scrollTop,
+})
 
 /**
  * 資料變少（篩選）或列高改變時，把捲動位置拉回範圍內。

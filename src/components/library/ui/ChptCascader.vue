@@ -53,6 +53,7 @@
       <div
         v-if="isOpen"
         :id="panelId"
+        ref="panel"
         role="dialog"
         :aria-label="props.label ? t.cascader.choose(props.label) : t.cascader.chooseItem"
         v-stay-in-view
@@ -69,7 +70,6 @@
           <li
             v-for="(node, index) in column.nodes"
             :key="String(node.value)"
-            :ref="(el) => setOptionRef(level, index, el as HTMLElement | null)"
             role="option"
             :tabindex="focusLevel === level && focusIndex === index ? 0 : -1"
             :aria-selected="activePath[level] === node.value"
@@ -111,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowReactive, useId, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, shallowReactive, useId, useTemplateRef, watch } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
@@ -121,6 +121,7 @@ import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vStayInView } from '../shared/stayInView'
 import { isShortcut } from '../shared/typing'
+import { useActiveItem } from '../shared/useActiveItem'
 import { useOwnValue } from '../shared/useOwnValue'
 
 /**
@@ -218,12 +219,12 @@ const buttonLabelledBy = computed(() =>
 
 const root = useTemplateRef<HTMLElement>('root')
 const trigger = useTemplateRef<HTMLButtonElement>('trigger')
+const panel = useTemplateRef<HTMLElement>('panel')
 
 const isOpen = ref(false)
 /** 面板裡目前展開的路徑（還沒確定之前可以跟 modelValue 不同） */
 const activePath = ref<Value[]>([])
 const focusLevel = ref(0)
-const focusIndex = ref(0)
 
 // ---- 延遲載入 ----
 
@@ -286,23 +287,25 @@ const showClear = computed(() => props.clearable && !props.disabled && !!model.v
 
 // ---- 焦點 ----
 
-const optionRefs = new Map<string, HTMLElement>()
-function setOptionRef(level: number, index: number, el: HTMLElement | null): void {
-  const key = `${level}:${index}`
-  if (el) optionRefs.set(key, el)
-  else optionRefs.delete(key)
-}
+/** 停在哪一個選項：開著時選項更新了（多一個、順序變了）還是同一個，按 Enter 才不會選錯 */
+const active = useActiveItem(() => columns.value[focusLevel.value]?.nodes ?? [], {
+  keyOf: (node) => node.value,
+  skip: (node) => node.disabled,
+  back: { box: () => columnEl(focusLevel.value), focus: (index) => void focusOption(focusLevel.value, index) },
+})
+const focusIndex = active.index
+const columnEl = (level: number) => panel.value?.querySelectorAll('[role="listbox"]')[level]
 
 async function focusOption(level: number, index: number): Promise<void> {
+  if (index < 0) return
   focusLevel.value = level
   focusIndex.value = index
   await nextTick()
-  optionRefs.get(`${level}:${index}`)?.focus()
+  columnEl(level)?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus()
 }
 
-function enabledIndexes(level: number): number[] {
-  return (columns.value[level]?.nodes ?? []).flatMap((n, i) => (n.disabled ? [] : [i]))
-}
+/** 第 level 欄第一個可以選的 */
+const firstEnabled = (level: number): number => columns.value[level]?.nodes.findIndex((n) => !n.disabled) ?? -1
 
 // ---- 開關 ----
 
@@ -314,7 +317,7 @@ async function open(): Promise<void> {
   isOpen.value = true
   const level = Math.max(0, nodes.length - 1)
   const column = columns.value[level]?.nodes ?? []
-  const index = nodes.length ? column.findIndex((n) => n.value === nodes[level].value) : enabledIndexes(0)[0] ?? 0
+  const index = nodes.length ? column.findIndex((n) => n.value === nodes[level].value) : firstEnabled(0)
   await focusOption(level, Math.max(0, index))
 }
 
@@ -369,17 +372,16 @@ async function expand(level: number, index: number): Promise<boolean> {
 }
 
 async function activate(level: number, index: number, viaKeyboard: boolean): Promise<void> {
+  // 先記著是哪一個：載入下一層的時候選項可能更新了，第幾個就不是它了
+  const node = columns.value[level]?.nodes[index]
+  if (!node || node.disabled) return
   const hasChildren = await expand(level, index)
   if (hasChildren) {
     if (props.changeOnSelect) commit(activePath.value)
-    if (viaKeyboard) {
-      const next = enabledIndexes(level + 1)
-      if (next.length) await focusOption(level + 1, next[0])
-    }
+    if (viaKeyboard) await focusOption(level + 1, firstEnabled(level + 1))
     return
   }
-  const node = columns.value[level]?.nodes[index]
-  if (!node || node.disabled || activePath.value[level] !== node.value) return
+  if (activePath.value[level] !== node.value) return
   commit(activePath.value)
   close(true)
 }
@@ -406,13 +408,12 @@ function onTriggerKeydown(event: KeyboardEvent): void {
   }
 }
 
-function moveWithin(dir: 1 | -1): void {
-  const enabled = enabledIndexes(focusLevel.value)
-  if (!enabled.length) return
-  const pos = enabled.indexOf(focusIndex.value)
-  const next = pos === -1 ? enabled[0] : enabled[(pos + dir + enabled.length) % enabled.length]
-  focusOption(focusLevel.value, next)
-}
+/** 停著的那一欄不見了（上一層的選項更新時沒有了）：回到還在的最後一欄 */
+watch(() => columns.value.length, (n) => {
+  if (!isOpen.value || focusLevel.value < n) return
+  focusLevel.value = n - 1
+  focusIndex.value = columns.value[n - 1].nodes.findIndex((node) => node.value === activePath.value[n - 1])
+})
 
 function onPanelKeydown(event: KeyboardEvent): void {
   if (isShortcut(event)) return
@@ -420,19 +421,20 @@ function onPanelKeydown(event: KeyboardEvent): void {
   switch (event.key) {
     case 'ArrowDown':
       event.preventDefault()
-      moveWithin(1)
+      focusOption(level, active.next(1))
       break
     case 'ArrowUp':
       event.preventDefault()
-      moveWithin(-1)
+      focusOption(level, active.next(-1))
       break
     case 'Home':
-    case 'End': {
       event.preventDefault()
-      const enabled = enabledIndexes(level)
-      if (enabled.length) focusOption(level, event.key === 'Home' ? enabled[0] : enabled[enabled.length - 1])
+      focusOption(level, active.first())
       break
-    }
+    case 'End':
+      event.preventDefault()
+      focusOption(level, active.first(-1))
+      break
     case 'ArrowRight': {
       event.preventDefault()
       const node = columns.value[level]?.nodes[focusIndex.value]

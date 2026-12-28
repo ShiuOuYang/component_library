@@ -3,7 +3,7 @@ import { FOCUSABLE, isVisible } from './focusable'
 import { classifyKeystrokes, isCharacterKey, isEditableTarget } from './scanDetector'
 import { guardTaps } from './tapGuard'
 import { isListeningForScans } from './useScanListener'
-import { isImeKey } from './typing'
+import { isImeKey, isShortcut } from './typing'
 
 /**
  * useKeepFocus — 用鍵盤操作時，焦點不會不見
@@ -16,6 +16,8 @@ import { isImeKey } from './typing'
  *   裡面已經沒有可以按的了，就停在元件上，接著按 Tab 從這裡往後走
  * - 從選單、確認視窗按的也一樣：關掉後焦點回到開啟它的按鈕，那一列接著不見了就交給下一列
  * - 順序變了（排序、上移下移）：焦點還在同一個項目
+ * - 沒有按、資料更新時自己不見了：停在原本的位置（下一列；選單、工具列是整個選單），方向鍵、Tab 從這裡接著走。
+ *   不放在按得下去的東西上，剛好按下去的 Enter 才不會按到別的一筆
  *
  * 只在用鍵盤按的時候做：手機上不會因此跳出螢幕鍵盤，用滑鼠的人按空白鍵捲頁面時也不會按到東西。
  * 剛交過去的 0.4 秒內，按著不放或連著按的 Enter、空白鍵不算，不會連下一列一起刪掉；
@@ -127,6 +129,9 @@ function isAct(event: KeyboardEvent): boolean {
   return event.key === 'Enter' || event.key === 'Escape' || !isEditableTarget(event.target)
 }
 
+/** 用方向鍵在裡面移動的：停在它身上就能接著按 */
+const WIDGETS = ['menu', 'menubar', 'listbox', 'tree', 'tablist', 'toolbar', 'radiogroup', 'grid', 'treegrid'].map((role) => `[role="${role}"]`).join()
+
 const usable = (box: Element): HTMLElement[] =>
   [...box.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.getAttribute('aria-disabled') !== 'true')
 
@@ -171,35 +176,108 @@ function watch(mine: Held): void {
   observer.observe(area.parentNode ?? area, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-busy'] })
 }
 
-/** 畫面更新了：按下去的那一個不見了嗎 */
-function check(): void {
+/** 這一次更新拿掉的裡面有 node */
+const tookOut = ({ removedNodes }: MutationRecord, node: Node): boolean => [...removedNodes].some((gone) => gone.contains(node))
+
+/** 畫面更新了：有焦點的那一個不見了、搬了位置嗎 */
+function check(records: MutationRecord[]): void {
   const mine = held
-  if (!mine?.pressed || mine.el.isConnected) return
+  if (!mine) return
+  const { el, pressed, part } = mine
+  if (el.isConnected) {
+    // 搬了位置：瀏覽器當成拿掉再放回來，焦點就掉了
+    if (nowhere() && records.some((record) => tookOut(record, el))) el.focus({ preventScroll: true })
+    return
+  }
+  if (!pressed && (!byKey || scanned)) return
+  const spot = pressed ? null : spotOf(el, records)
   // 元件自己在 nextTick 移動焦點的先做
   void nextTick(() => {
-    if (held !== mine || mine.el.isConnected) return
-    const next = nowhere() ? successor(mine) : null
+    if (held !== mine || el.isConnected) return
+    const next = pressed && nowhere() ? successor(mine) : null
     if (next === undefined) return
     release()
-    if (next) handOver(next, mine.part.from)
-    else if (nowhere()) stay(mine)
+    if (next) handOver(next, part.from)
+    else if (nowhere()) (pressed ? stay : park)(mine, spot)
   })
 }
 
-/** 沒有可以交的了 */
-function stay({ scope, part: { now, back, from } }: Held): void {
-  // 可能很遠：不捲過去
-  if (back) {
-    if (from?.isConnected) from.focus({ preventScroll: true })
-    return
-  }
-  const box = scope.isConnected ? scope : now()
+/** 焦點放在本來不能聚焦的上面；離開後恢復原狀。可能很遠：不捲過去 */
+function land(box: Element | null): void {
   if (!(box instanceof HTMLElement) || !box.isConnected) return
   if (!box.hasAttribute('tabindex')) {
     box.setAttribute('tabindex', '-1')
     box.addEventListener('blur', () => box.removeAttribute('tabindex'), { once: true })
   }
   box.focus({ preventScroll: true })
+}
+
+const MOVES = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'])
+
+/** 停在整個選單上。方向鍵掛在每一項上的，容器自己收不到：按了就走到現在停得住的那一項 */
+function landOn(widget: HTMLElement): void {
+  const onKey = (event: KeyboardEvent) => {
+    if (event.target !== widget || event.defaultPrevented || !MOVES.has(event.key) || isShortcut(event)) return
+    const items = usable(widget).filter(canTake)
+    const item = items.find((el) => el.tabIndex === 0 && el.hasAttribute('tabindex')) ?? items[0]
+    if (!item) return
+    event.preventDefault()
+    item.focus()
+  }
+  land(widget)
+  if (document.activeElement !== widget) return
+  // 掛在最外面：元件自己處理的先做
+  document.addEventListener('keydown', onKey)
+  widget.addEventListener('blur', () => document.removeEventListener('keydown', onKey), { once: true })
+}
+
+/** 沒有可以交的了 */
+function stay({ scope, part: { now, back, from } }: Held): void {
+  if (!back) land(scope.isConnected ? scope : now())
+  else if (from?.isConnected) from.focus({ preventScroll: true })
+}
+
+/** 原本的位置：還在的那一層，與它旁邊的（先後面再前面） */
+interface Spot {
+  box: Element
+  near: HTMLElement[]
+}
+
+/** el 被拿掉之前在哪裡 */
+function spotOf(el: Element, records: MutationRecord[]): Spot | null {
+  let node: Node = el
+  let record: MutationRecord | undefined
+  // 連外面那一層一起不見的，往外找到還在的；外層一定比較晚拿掉
+  for (let rest = records; !node.isConnected; node = record.target) {
+    const i = rest.findIndex((one) => tookOut(one, node))
+    if (i < 0) return null
+    record = rest[i]
+    rest = rest.slice(i + 1)
+  }
+  const box = node as Element
+  /** 旁邊的也一起不見了，就再過去一個 */
+  const beside = (side: 'nextSibling' | 'previousSibling'): HTMLElement | null => {
+    let at: Node | null | undefined = record?.[side]
+    while (at && (at.parentNode !== box || !(at instanceof HTMLElement))) {
+      const gone: Node = at
+      at = gone.parentNode === box ? gone[side] : records.find(({ removedNodes }) => [...removedNodes].includes(gone as ChildNode))?.[side]
+    }
+    return at ?? null
+  }
+  return { box, near: [beside('nextSibling'), beside('previousSibling')].filter((one) => one !== null) }
+}
+
+/** 沒有按、自己不見了：停在原本的位置，不放在按得下去的東西上 */
+function park(mine: Held, spot: Spot | null): void {
+  const { scope, part } = mine
+  // 一排標籤裡的一個：裡面跟外面都不是它的了
+  if (part.siblings && !scope.isConnected) return
+  if (!spot || !scope.contains(spot.box)) return stay(mine)
+  const widget = spot.box.closest(WIDGETS)
+  const row = spot.near.find((el) => !el.matches(CONTROLS) && isVisible(el, document.body))
+  if (widget instanceof HTMLElement && scope.contains(widget)) landOn(widget)
+  else if (row || !part.back) land(row ?? spot.box)
+  else stay(mine)
 }
 
 /** @param from 焦點原本是從哪裡進來的；接手的（下一個標籤）沒有自己的，一起交過去 */
@@ -332,14 +410,16 @@ function onFocusIn(event: FocusEvent): void {
   if (part.back && from instanceof HTMLElement && from !== document.body && !scope.contains(from)) part.from = from
   held = { el, scope, part, pressed: null }
   if (acted) press()
+  else watch(held)
 }
 
 /** 自己離開的（點空白處、程式叫它離開），之後不見了就不關它的事 */
 function onFocusOut(event: FocusEvent): void {
   const mine = held
-  if (!mine?.pressed || event.target !== mine.el) return
-  // 被拿掉時也會有這個事件，等畫面更新完才分得出來
+  if (event.target !== mine?.el) return
+  // 被拿掉、搬位置時也會有這個事件，等畫面更新完才分得出來
   queueMicrotask(() => {
+    if (held === mine) check(observer?.takeRecords() ?? [])
     if (held === mine && mine.el.isConnected && document.activeElement !== mine.el) release()
   })
 }
