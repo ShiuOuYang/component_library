@@ -146,11 +146,10 @@ import { useLocale } from '../shared/config'
 import { chartTheme } from './chartTheme'
 import type { ChartMargin, TooltipPosition } from './types/chart.types'
 import { useAutoResize } from './composables/useAutoResize'
-import { keepFocus } from './composables/useKeepFocus'
+import { isFocused, keepFocus, useKeepFocus } from './composables/useKeepFocus'
 import { useOwnTooltip } from './composables/useOwnTooltip'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
-import { useKeepFocus } from './composables/useKeepFocus'
 import { animate, animateAxis, createMotion } from './utils/animate'
 import { brushBox, brushPoint, isPageScroll, letPageScroll, type BrushSource } from './utils/brushGesture'
 import { TICK_OFFSET, axisSpace, bandFrame, bandTicks, fitTickCount, fitTicks, labelRoom, tiltTickText, widestTick } from './utils/axisLabels'
@@ -1126,6 +1125,8 @@ function renderCells(ms: number): void {
         (enter) => place(enter.append('rect').attr('class', 'heatmap-cell') as unknown as RectSelection).style('fill', fillOf).style('opacity', ms > 0 ? 0 : 1) as never,
         (update) => update,
         (exit) => {
+          // 有焦點的直接拿掉：等它淡出的話，焦點接不到旁邊的
+          exit.filter(isFocused).remove()
           // 換 class：正在離開的格子不能再被選到、聚焦
           const leaving = exit.attr('class', 'heatmap-cell-leaving').attr('tabindex', null).attr('role', null).attr('aria-label', null)
           animate(leaving, ms).style('opacity', 0).remove()

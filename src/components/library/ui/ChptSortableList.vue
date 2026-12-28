@@ -33,7 +33,7 @@
           :data-grip="props.handle ? undefined : row.item.id"
           @pointerdown="props.handle ? undefined : onDown($event, row)"
           @keydown="props.handle ? undefined : onKey($event, row, i)"
-          @focus="props.handle ? undefined : (focusIndex = i)"
+          @focus="props.handle ? undefined : (focusAt = i)"
         >
           <button
             v-if="props.handle"
@@ -48,7 +48,7 @@
             :data-grip="row.item.id"
             @pointerdown="onDown($event, row)"
             @keydown="onKey($event, row, i)"
-            @focus="focusIndex = i"
+            @focus="focusAt = i"
           >
             <span class="material-symbols-outlined text-lg" aria-hidden="true">drag_indicator</span>
           </button>
@@ -151,6 +151,7 @@ import { useLocale } from '../shared/config'
 import { countItems, findItem, flattenTree, insertItem, isDescendant, keyboardMove, moveItem, projectDrop, removeItem, sameStructure, type SortRow } from '../shared/sortableList'
 import { keepIndex } from '../shared/sameRow'
 import { isTouch, useEdgeScroll, useTouchHold } from '../shared/touchDrag'
+import { useActiveItem } from '../shared/useActiveItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isInnerKey, isShortcut } from '../shared/typing'
 import { useOverlayTarget } from '../shared/overlayTarget'
@@ -459,11 +460,12 @@ watch(others, (now, before) => {
 })
 
 // ---- 鍵盤 ----
-const focusIndex = ref(0)
-const tabStop = computed(() => Math.min(focusIndex.value, Math.max(0, rows.value.length - 1)))
+const active = useActiveItem(() => rows.value, { keyOf: (r) => r.item.id })
+const focusAt = active.index
+const tabStop = computed(() => (focusAt.value >= 0 ? focusAt.value : active.next(1)))
 function focusItem(id: string): void {
   const i = rows.value.findIndex((r) => r.item.id === id)
-  if (i >= 0) focusIndex.value = i
+  if (i >= 0) focusAt.value = i
   void nextTick(() => rootEl.value?.querySelector<HTMLElement>(`[data-grip="${CSS.escape(id)}"]`)?.focus())
 }
 function onKey(e: KeyboardEvent, row: SortRow, i: number): void {

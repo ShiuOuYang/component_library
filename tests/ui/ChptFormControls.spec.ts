@@ -101,6 +101,7 @@ describe('ChptSegmented', () => {
       modelValue: 'd',
     })
     const buttons = () => w.findAll('button')
+    buttons()[0].element.focus()
     await buttons()[0].trigger('keydown', { key: 'ArrowRight' })
     expect(w.props('modelValue')).toBe('m') // 略過停用的「週」
     await buttons()[2].trigger('keydown', { key: 'ArrowRight' })

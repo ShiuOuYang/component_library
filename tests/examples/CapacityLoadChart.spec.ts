@@ -93,6 +93,7 @@ describe('CapacityLoadChart', () => {
     await bar('W2').trigger('mouseleave')
     expect(wrapper!.find('[data-tooltip]').exists()).toBe(false)
     const svg = wrapper!.find('svg')
+    ;(bar('W1').element as SVGGElement).focus()
     await svg.trigger('keydown', { key: 'ArrowRight' })
     await nextTick()
     expect(document.activeElement?.getAttribute('data-period')).toBe('W2')
@@ -110,6 +111,26 @@ describe('CapacityLoadChart', () => {
     expect(wrapper!.find('[data-tooltip]').text()).toContain('W3')
     await bar('W3').trigger('blur')
     expect(wrapper!.find('[data-tooltip]').exists()).toBe(false)
+  })
+
+  it('時間往前推（最舊的一期不見了）：提示框還是原本那一期的；那一期不見了就收起來', async () => {
+    const weeks = ref(['W1', 'W2', 'W3'])
+    const items = ['W1', 'W2', 'W3', 'W4'].map((period, i) => ({ id: period, order: 'O', workCenter: 'SMT', period, hours: 10 * (i + 1) }))
+    wrapper = mount({ render: () => h(CapacityLoadChart, { items, periods: weeks.value, capacity: { SMT: 100 }, width: 640 }) }, { attachTo: document.body })
+    const shown = () => (wrapper!.find('[data-tooltip]').exists() ? wrapper!.find('[data-tooltip] p').text() : '')
+    // 滑鼠停在上面、鍵盤停在上面
+    for (const how of ['mouseenter', 'focus']) {
+      weeks.value = ['W1', 'W2', 'W3']
+      await nextTick()
+      await bar('W2').trigger(how)
+      expect(shown()).toBe('W2')
+      weeks.value = ['W2', 'W3', 'W4']
+      await nextTick()
+      expect(shown()).toBe('W2')
+      weeks.value = ['W3', 'W4']
+      await nextTick()
+      expect(shown()).toBe('')
+    }
   })
 
   it('沒有資料、自訂顏色、expose、英文', async () => {

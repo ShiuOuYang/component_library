@@ -349,7 +349,9 @@ function onArcClick(a: SunburstArc): void {
   if (a.node.children?.length) {
     const hadFocus = focusKey.value !== null
     setPath(pathOf(a.node))
-    if (hadFocus) void nextTick(() => layout.value.arcs[0] && focusArc(layout.value.arcs[0].key))
+    // 換好一層就移過去。再晚一拍，useKeepFocus 會先把焦點交給中間的「回到上一層」
+    const first = layout.value.arcs[0]
+    if (hadFocus && first) focusArc(first.key)
   } else emit('node-click', a.node.data, pathOf(a.node))
 }
 function onKeydown(e: KeyboardEvent, a: SunburstArc): void {

@@ -810,7 +810,9 @@ function onKeydown(event: KeyboardEvent): void {
   if (isShortcut(event)) return
   const list = arcs.value
   if (!list.length || !focusable.value) return
-  const cur = list.findIndex((a) => a.slice.key === hoverKey.value)
+  // 🔧 從有焦點的那一塊走：提示框按 Esc 收起來、滑鼠停在別塊上時，不會回到第一塊
+  const at = (event.target as Element).closest<SVGElement>('.pie-slice')?.dataset.key ?? hoverKey.value
+  const cur = list.findIndex((a) => a.slice.key === at)
   let next: number
   switch (event.key) {
     case 'ArrowRight':

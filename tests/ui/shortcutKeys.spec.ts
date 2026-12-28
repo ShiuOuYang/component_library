@@ -77,6 +77,7 @@ describe('瀏覽器的快捷鍵不會改到資料', () => {
     const w = mount({ render: () => h(component, { ...props, [model]: state.value, [`onUpdate:${model}`]: (v: unknown) => (state.value = v) }) }, { attachTo: document.body })
     mounted.push(w)
     await nextTick()
+    w.find<HTMLElement>(at).element.focus() // 按鍵只會從有焦點的送出來
     const before = JSON.stringify(state.value)
     expect(await press(w, at, { key, [mod]: true })).toBe(false)
     expect(JSON.stringify(state.value)).toBe(before)

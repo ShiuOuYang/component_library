@@ -117,14 +117,13 @@ import { useLocale } from '../shared/config'
 import { chartTheme } from './chartTheme'
 import type { ChartDatum, ChartMargin, TooltipPosition } from './types/chart.types'
 import { useAutoResize } from './composables/useAutoResize'
-import { keepFocus } from './composables/useKeepFocus'
+import { isFocused, keepFocus, useKeepFocus } from './composables/useKeepFocus'
 import { usePresent } from './composables/usePresent'
 import { useOwnTooltip } from './composables/useOwnTooltip'
 import { useTooltipFit } from './composables/useTooltipFit'
 import { useTouchHover } from './composables/useTouchHover'
 import { buildParetoData, summarizeParetoSelection } from './composables/useParetoData'
 import type { ParetoDatum, ParetoSortOrder } from './composables/useParetoData'
-import { useKeepFocus } from './composables/useKeepFocus'
 import { animate, animateAxis, createMotion } from './utils/animate'
 import { axisSpace, bandFrame, bandTicks, tiltTickText, widestTick } from './utils/axisLabels'
 import { estimateTextWidth, fitLabel } from './utils/chartText'
@@ -765,6 +764,8 @@ function renderBars(ms: number): void {
       (enter) => enter.append('rect').attr('class', 'pareto-bar').attr('x', (c) => c.barX).attr('width', (c) => c.barWidth).attr('y', H).attr('height', 0),
       (update) => update,
       (exit) => {
+        // 有焦點的直接拿掉：等它淡出的話，焦點接不到旁邊的
+        exit.filter(isFocused).remove()
         // 換 class：正在離開的長條不能再被選到、聚焦
         const leaving = exit.attr('class', 'pareto-bar-leaving').attr('data-category', null).attr('tabindex', null).attr('role', null).attr('aria-label', null)
         animate(leaving, ms).attr('y', H).attr('height', 0).remove()
