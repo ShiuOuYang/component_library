@@ -1259,6 +1259,12 @@
 
 ### 變更
 
+- **`useKeepFocus()`：不是自己按的、資料更新時不見了，焦點也不會掉**，不用另外設定：以前只管按了之後不見的，資料更新時不見的，焦點掉到頁面最上面。
+  - 一列一列的：停在補上來的那一列上，不放在按鈕上，剛好按下去的 Enter 才不會刪到別筆；接著按 Tab 從這裡往後走。
+  - 用方向鍵移動的（選單、樹、圖上的長條與節點）：停在外框上，方向鍵、Tab 走到它旁邊的；表格少了一列時，到旁邊那一列的同一欄。
+  - 自己寫的圖表，方向鍵掛在整張圖上的，加 `movesOnly: true`，才不會從第一個開始。
+- **`ChptLogViewer` 可以每次都給整份新的紀錄**（定時重新查詢）：用 `id` 認，沒有 `id` 的看時間、等級、來源與內容，照樣算得出多了幾筆、唸得出新的錯誤。往上捲在看時，前面的丟掉了、換了等級或搜尋字，看到的那幾筆留在原位；正在看的那一筆被丟掉了，完整內容留著。
+- **`ChptImageViewer` 正在看的那一張換了位置時送出 `update:index`；`ChptTable` 正在編輯的那一筆被擠到別頁時送出 `update:page`**：綁著 `v-model` 的會跟著走。
 - **元件不寫 `v-model` 也能用**：自己記著目前的值，只想知道改了什麼的接 `@change` 就好。以前這些元件點了只送出事件，畫面停在原本的值（有些當下動了，下一次重畫又跳回去）。寫了 `v-model` 的照舊
   - 輸入與選取：`ChptSwitch`、`ChptCheckbox`、`ChptRadio`、`ChptCheckCard`、`ChptSegmented`、`ChptSelect`、`ChptSlider`、`ChptRate`、`ChptDatePicker`、`ChptCalendar`、`ChptTimePicker`、`ChptTimeRangePicker`、`ChptColorPicker`、`ChptCascader`、`ChptTree`、`ChptTreeSelect`、`ChptTransfer`、`ChptEditableText`、`ChptReasonPicker`、`ChptQueryBuilder`。
   - 清單與版面：`ChptFilter`、`ChptFilterBar`、`ChptMasterDetail`、`ChptCommentThread`、`ChptSavedViews` 的檢視清單；`ChptPagination`（資料變少、那一頁不見了會退到最後一頁）；`ChptMenu`（沒有 router、項目都沒寫 `to` 時，標出最後點的那一項）。
@@ -1811,6 +1817,46 @@
 
 ### 修正
 
+- **資料定時更新時，正在做的事不會被打斷**，不用另外設定：以前很多元件記的是「第幾個」，每次更新也都當成換了一份資料。現在認的是哪一筆；抓回來的內容一樣時，什麼都不動。
+  - **用方向鍵停在某一項**：前面多一筆、少一筆、順序變了，還是同一項；那一項不見了，按 Enter 什麼都不選，方向鍵、Tab 從它的位置接著走。
+    - 以前停到別的項目上，按 Enter 就選錯：`ChptSelect`、`ChptAutocomplete`、`ChptCommandPalette`、`ChptCascader`、`ChptDropdown`、`ChptMasterDetail`、`ChptLogViewer`。`ChptTabs`、`ChptToolbar`、`ChptSegmented` 是接著按方向鍵時停在原地或跳過一個。
+    - 以前那一項不見了，焦點就掉到頁面最上面，要重新走一次：`ChptTree`、`ChptTreeSelect`、`ChptCascader`、`ChptDropdown`、`ChptMenu`、`ChptFloatButton`、`ChptTabs`、`ChptToolbar`、`ChptSegmented`、`ChptMasterDetail`、`ChptJsonViewer`、`ChptOrgChart`、`ChptFishbone`、`ChptSwimlane`、`ChptSortableList`，
+      與 `BulletChart`、`BumpChart`、`CapabilitySummaryChart`、`CorrelationMatrix`、`DumbbellChart`、`GanttChart`、`HorizontalBarChart`、`LineBalanceChart`、`NetworkGraph`、`PieChart`、`RidgelineChart`、`SankeyChart`、`SunburstChart`、`TreemapChart`、`UpSetChart`、`YieldFunnel`；`EnterprisePareto`、`EnterpriseHeatmap` 還在播離場動畫時方向鍵沒有反應。
+  - **`ChptTable` 就地編輯到一半**：跟著原本那一筆走，重新排序、換頁、虛擬捲動都一樣，打到一半的字留著；那一筆不見了就不送出，回來了接著打；沒動過就離開的也不送，不會蓋掉別人剛改的。
+    以前輸入框會自己關掉、把打到一半的數字送出去；資料沒有編號（`row-key`，預設 `id`）的，輸入框跑到別筆上，按 Enter 改到的是別筆。
+  - **資料沒有編號的清單**：前面多一筆時，每一列還是原本那一列，焦點、打到一半的字、開著的提示不會跑到別筆上。`ChptTable`、`ChptFixedTable`、`ChptList`、`ChptFormList`、`ChptFileList`、`ChptTagList`、`ChptAvatarGroup`、`ChptDescriptions`、`ChptTimeline`、`ChptTimeScrubber`、`ChptToolbar`。
+    `ChptFormList` 每打一個字就換一個新物件（`{ ...item, qty }`）時，也不會每打一個字焦點就不見。
+  - **收起來的、選好的、填到一半的**：
+    - 收起來的不會又全部打開，搜尋停在第幾個也不會回到第一個：`ChptOrgChart`、`ChptJsonViewer`、`ChptDiffViewer`。
+    - `ChptMasterDetail` 在窄畫面回到清單後，不會自己又跳進明細。
+    - `ChptFirstArticle` 勾到一半的、`ChptSafetyObservation` 數到一半的人數、`ChptRespiratorFit` 選好的尺寸、`ChptKitCheck` 剛掃到的結果不會清掉；`ChptPasswordStrength`、`ChptQualificationGate` 結果沒變時不會再送一次 `change`。
+    - `GerberViewer`、`PcbLayout` 關掉的圖層不會每次更新又打開。
+  - **拖到一半**：放下時照現在的資料，這段時間別人新增、改過的都還在；拿著的那一個被刪掉、鎖住了就取消，並唸出來。以前送出去的是拿起來那一刻的整份資料，別人改的就被蓋掉，拿著的不見了有時還會出錯。
+    `ChptKanban`、`ChptSortableList`、`ChptDashboardGrid`、`ChptScheduler`、`ChptPivotTable`、`ChptQueryBuilder`。`ChptKanban` 開了 `enforce-limit` 時，要放的那一欄剛被別人放滿也放不進去。
+  - **掃到之後，等著填數量、按確認的那一筆**：用的是現在的單價、上次讀數、額度，不是掃到那一刻的；已經不在資料裡的留著最後看到的，填到一半的不會不見。
+    `ChptMeterReading`、`ChptScrapLog`、`ChptForkliftCheck`、`ChptPatrolRoute`、`ChptChemStorage`、`ChptGasBumpTest`、`ChptWasteLog`、`ChptPartReplace`、`ChptGowningCheck`、`ChptPpeIssue`、`ChptConsumableIssue`、`ChptProgramCheck`、`ChptReelSplice`、`ChptToolCheckout`。
+    `ChptAsnReceive` 以前等數量時收貨單更新過，按確認會出錯；`ChptToolCheckout` 問要不要歸還時，別站已經還了就回到上一頁。
+  - **往下捲在看的位置**：上面多了、少了幾筆，看到的還是同樣那幾筆：`ChptVirtualList`、`ChptLogViewer`、虛擬捲動的 `ChptSelect` 與 `ChptTable`。以前會往下跑，`ChptSelect` 還會跳回最上面。捲在最上面時照常看到新的。
+  - **正在看的圖片**：`ChptImage`、`ChptImageViewer` 前面多了幾張時還是同一張，放大與旋轉也留著；以前換成別張。這一張被拿掉了就看遞補上來的。
+- **`ChptContextMenu` 開著時資料更新、旁邊的清單自己捲動，不會關掉**：以前頁面上任何地方一捲就關。現在點到的東西自己被捲走了才關。
+- **`ChptCountdown` 寫成 `:value="new Date(…)"` 也數得完**：以前外面每次重畫就重新計時，`change`、`finish` 送不出來。
+- **`ChptMentionInput` 的候選清單**：
+  - 打開著的時候名單才載入、多了一個人，清單跟著換；以前要關掉重打才看得到。
+  - 還在搜尋、清單還沒出來時，按方向鍵不會動到看不見的那一份舊清單。
+  - 還在搜尋時換成不用搜尋的觸發字元，不會一直停在「搜尋中」。
+  - 內容很多行時用注音、拼音選字，輸入框不會縮回原本那幾行。
+- **`ChptScheduler` 用 ← 把事件移到前一天，焦點還在事件上**：以前焦點掉到頁面最上面，要重新走回來才能再按。
+- **`PieChart`、`HorizontalBarChart` 按 Esc 收起提示框後，方向鍵從有焦點的那一項接著走**，Enter 也按得到它：以前回到第一個，Enter 沒有反應。
+- **`ChptTabs` 徽章的數字更新時，自己捲過去看的頁籤列不會被拉回來**；`ChptToolbar` 前面多一顆按鈕時，最後一顆不會先被收進「更多」。
+- **`ChptList` 按「載入更多」時剛好又有新的插在最前面，焦點停在剛載入的第一筆**：以前停在最前面那一筆。
+- **`ChptCommandPalette` 一開始就是開著的，也看得到「最近使用」**：以前要關掉再開。
+- **`ChptKanban` 欄位的代號一邊是數字、一邊是文字（`1` 與 `'1'`）時，順序也算得對**。
+- **範例元件**（在 `src/examples`，已經複製到專案的要自己更新）資料更新時：
+  - 停著的那一項不見了，方向鍵從它的位置接著走：`ChptAlarmCenter`、`ChptBomTree`、`ChptEquipmentWall`、`ChptFloorPlan`、`ChptLotTrace`、`ChptShiftRoster`、`ChptSkillMatrix`、`CapacityLoadChart`。
+  - `ChptBomTree` 收起來的不會又打開；`ChptDowntimeLogger` 填到一半的原因與備註、`ChptRecipeEditor` 改到一半的值還在。
+  - `ChptShiftRoster` 交換、拖曳填入時名單重新排序，換到的還是原本那個人；`ChptDefectAnnotator` 拖曳標記時，別人加的標記、改的備註留著。
+  - `ChptMrpGrid` 填到一半計畫往後捲了一期，填的還是同一期；`ChptControlPlan` 改了工序名稱接著填下一格，打到一半的字不會不見。
+  - `CapacityLoadChart` 時間往前推時，提示框還是原本那一期的數字。
 - **`ChptSplitter` 的 `resize-end` 送出調整後的大小**：綁了 `v-model` 時，用鍵盤調整或收合，以前送的是調整前的，存下來的大小會差一步。
 - **圖表的兩個比較選單可以只清掉一邊**（`StackedBarChart`、`DotPlotChart`、`CyclePlotChart` 綁了 `v-model:compare` 時）：以前清掉一邊，另一邊也跟著不見。
 - **`SlopeChart` 選取的項目換了資料已經不在、或被圖例收起來時，其他的不會是淡的**：以前整張圖都變淡（已經不在資料裡的，下面還寫著「已選 1 項」）。
@@ -2164,6 +2210,10 @@
 
 ### 文件與工具
 
+- **設計系統文件新增「資料更新時」**：要記的東西（停在哪一項、展開了哪些、拖到一半的）各自用什麼寫法。
+  - `tests/shared/refreshRules.spec.ts` 檢查寫法：`v-for` 裡不能用第幾個當 `ref`、`key`。
+  - `tests/ui/liveData.spec.ts`、`tests/examples/liveData.spec.ts` 把每個吃清單的元件重新載入一次（內容一樣、物件是新的），畫面、焦點、事件、元素都要跟沒更新一樣。新的元件要加一份假資料。
+  - `liveRows`、`liveCursor`、`liveFocus`、`liveState`、`liveScroll` 檢查前面多一筆、少一筆、順序變了之後的樣子。
 - 最佳實踐新增〈v-model 可以不寫，也可以先問過再改〉；`ChptSwitch` 加了先問過再切換的示範；`ChptModal`、`ChptDrawer` 補上方法表。
 - `tests/ui/ownValue.spec.ts`、`tests/charts/ownValue.spec.ts`：每個元件、圖表寫與不寫 `v-model` 各掛一次，按一樣的按鈕、打一樣的字，每一步的畫面都要一樣。新元件要在 `tests/ui/ownValueSamples.ts` 加一筆參數。
 - `tests/shared/controlledRules.spec.ts`：原生的勾選框、單選、下拉、滑桿綁 `:checked`、`:value` 時要有 `v-controlled`。`tests/shared/realEvent.ts`：真的瀏覽器每呼叫完一個監聽就先處理 Promise，jsdom 不會；要看先後順序的測試用它送事件。

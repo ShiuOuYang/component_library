@@ -25,10 +25,10 @@ export const FOCUSABLE = [
  * 改為直接檢查造成隱藏的原因，並往上檢查祖先的 display: none。
  * 附帶好處：Tab 的處理路徑不再需要讀取會觸發 reflow 的 offset* 屬性。
  */
-export function isVisible(el: HTMLElement, container: Element): boolean {
-  let node: HTMLElement | null = el
+export function isVisible(el: Element, container: Element): boolean {
+  let node: Element | null = el
   while (node) {
-    if (node.hidden) return false
+    if ((node as HTMLElement).hidden) return false
     if (node.getAttribute('aria-hidden') === 'true') return false
 
     const style = window.getComputedStyle(node)

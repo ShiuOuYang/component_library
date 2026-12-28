@@ -7,6 +7,11 @@ export function keepFocus(root: Element | null, move: () => void): void {
   restore()
 }
 
+/** 給 D3 的 filter：有焦點的那一個。要離場的先拿掉它，不等動畫做完，焦點才接得到旁邊的 */
+export function isFocused(this: Element): boolean {
+  return this === document.activeElement
+}
+
 /**
  * 焦點不會不見（見 shared/useKeepFocus）：清除選取之類的按鈕按了之後不見了，焦點交給旁邊的；
  * 資料更新後還在同一個項目
@@ -18,5 +23,5 @@ export function keepFocus(root: Element | null, move: () => void): void {
  * 每個項目的 key 要用名稱，不能用第幾個：用第幾個時元素不會搬動，是裡面的內容換成別的項目
  */
 export function useKeepFocus(): void {
-  useSharedKeepFocus(undefined, { quiet: true })
+  useSharedKeepFocus(undefined, { quiet: true, movesOnly: true })
 }

@@ -98,6 +98,7 @@ import {
   type GbSensor,
   type GbState,
 } from '../shared/gasBumpTest'
+import { useHeldItem } from '../shared/useHeldItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
@@ -154,7 +155,7 @@ watch(
 const now = ref(Date.now())
 const ticker = setInterval(() => (now.value = Date.now()), 60_000)
 
-const detector = shallowRef<GbDetector | null>(null)
+const detector = useHeldItem(() => props.detectors, (d) => d.id)
 const readings = reactive<Record<string, number | null>>({})
 const alarm = ref(false)
 

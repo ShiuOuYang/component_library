@@ -92,6 +92,7 @@ import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import { checkSplice, currentReel, parseReelLabel, type FeedPoint, type ReelLabel, type SpliceRecord, type SpliceRejectKind } from '../shared/reelSplice'
+import { useHeldItem } from '../shared/useHeldItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
@@ -149,7 +150,7 @@ watch(
   (v) => (list.value = v),
 )
 
-const selected = shallowRef<FeedPoint | null>(null)
+const selected = useHeldItem(() => props.points, (p) => p.id)
 const recent = computed(() => [...list.value].sort((a, b) => b.at - a.at).slice(0, props.logLimit))
 const todayCount = computed(() => {
   const d = new Date()

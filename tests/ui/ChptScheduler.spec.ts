@@ -466,3 +466,116 @@ describe('ChptScheduler 只用鍵盤新增', () => {
     expect(silent.find('[data-slot]').exists()).toBe(false)
   })
 })
+
+// 行事曆定時更新：每次給的都是新的物件；拖著的那一筆可能改了、不見了
+describe('拖到一半資料更新', () => {
+  const fresh = (events: SchedEvent[]) => events.map((e) => ({ ...e }))
+  const pick = async (it: ReturnType<typeof mountIt>) => {
+    pointer(it.evEl('a').element, 'pointerdown', 50, yOf(9))
+    pointer(window, 'pointermove', 250, yOf(10, 30))
+    await nextTick()
+  }
+
+  it('移動：送出現在的那一筆（改過的標題），這段時間新增的還在', async () => {
+    const it = mountIt()
+    await pick(it)
+    it.events.value = [{ id: 'z', title: '插單', start: at(24, 9), end: at(24, 10) }, ...fresh(it.events.value).map((e) => (e.id === 'a' ? { ...e, title: '鋼板更換（改）' } : e))]
+    await nextTick()
+    expect(it.evEl('a').text()).toContain('鋼板更換（改）')
+    expect(it.evEl('a').element.closest('[data-col]')!.getAttribute('data-col')).toBe('2')
+    pointer(window, 'pointerup', 250, yOf(10, 30))
+    await nextTick()
+    expect(it.events.value.map((e) => e.id)).toEqual(['z', 'a', 'b', 'c', 'd', 'e'])
+    expect(it.emitted.change).toMatchObject([{ event: { id: 'a', title: '鋼板更換（改）', start: at(25, 10), end: at(25, 11) }, previous: { start: at(23, 8, 30) }, kind: 'move' }])
+  })
+
+  it('拉長短：開始時間被改了，照新的開始時間拉', async () => {
+    const it = mountIt()
+    pointer(it.evEl('c').find('[data-resize]').element, 'pointerdown', 150, yOf(14))
+    pointer(window, 'pointermove', 150, yOf(16))
+    await nextTick()
+    it.events.value = fresh(it.events.value).map((e) => (e.id === 'c' ? { ...e, start: at(24, 12) } : e))
+    await nextTick()
+    pointer(window, 'pointerup', 150, yOf(16))
+    expect(it.events.value.find((e) => e.id === 'c')).toMatchObject({ start: at(24, 12), end: at(24, 16) })
+  })
+
+  it.each<[string, (events: SchedEvent[]) => SchedEvent[]]>([
+    ['被刪掉了', (events) => events.filter((e) => e.id !== 'a')],
+    ['被鎖住了', (events) => events.map((e) => ({ ...e, locked: e.locked || e.id === 'a' }))],
+  ])('拖著的那一筆%s：不拖了，放開時什麼都不做', async (_, change) => {
+    const it = mountIt()
+    await pick(it)
+    it.events.value = change(fresh(it.events.value))
+    await nextTick()
+    pointer(window, 'pointermove', 250, yOf(12))
+    pointer(window, 'pointerup', 250, yOf(12))
+    expect([it.emitted.change, it.emitted.events]).toEqual([undefined, undefined])
+  })
+
+  /** 資源會變的日檢視 */
+  const byResource = (props: Record<string, unknown> = {}) => {
+    const list = ref([...resources, { id: 'm3', name: '迴焊爐' }])
+    const readonly = ref(false)
+    const emitted: unknown[] = []
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 100, height: 600, right: 100, bottom: 600, x: 0, y: 0, toJSON: () => ({}) } as DOMRect)
+    const w = mount({ render: () => h(ChptScheduler, { events: base, now: NOW, dayStart: 8, dayEnd: 18, hourHeight: 60, view: 'day', date: at(23, 0), resources: list.value, readonly: readonly.value, onCreate: (e: unknown) => emitted.push(e), ...props }) }, { attachTo: document.body })
+    mounted.push(w)
+    return { w, list, readonly, emitted }
+  }
+  const drawOn = async (w: VueWrapper, col: number) => {
+    pointer(w.findAll('[data-col]')[col].element, 'pointerdown', 100 * col + 50, yOf(13))
+    pointer(window, 'pointermove', 100 * col + 50, yOf(15))
+    await nextTick()
+  }
+  const M0 = { id: 'm0', name: '插入的線' }
+
+  it('拖出時段時，前面多了一個資源：建立在原本按的那一個上', async () => {
+    const { w, list, emitted } = byResource()
+    await drawOn(w, 1)
+    list.value = [M0, ...list.value]
+    await nextTick()
+    expect(w.find('[data-ghost]').element.closest('[data-col]')!.getAttribute('data-col')).toBe('2')
+    pointer(window, 'pointerup', 150, yOf(15))
+    expect(emitted).toEqual([{ start: at(23, 13), end: at(23, 15), resource: 'm2' }])
+  })
+
+  it('拖出時段時，那個資源不見了、改成唯讀：不建立', async () => {
+    for (const change of [(it: ReturnType<typeof byResource>) => (it.list.value = it.list.value.filter((r) => r.id !== 'm3')), (it: ReturnType<typeof byResource>) => (it.readonly.value = true)]) {
+      const it = byResource()
+      await drawOn(it.w, 2)
+      expect(it.w.find('[data-ghost]').exists()).toBe(true)
+      change(it)
+      await nextTick()
+      expect(it.w.find('[data-ghost]').exists()).toBe(false)
+      expect(() => pointer(window, 'pointermove', 250, yOf(16))).not.toThrow()
+      pointer(window, 'pointerup', 250, yOf(16))
+      expect(it.emitted).toEqual([])
+      it.w.unmount()
+    }
+  })
+
+  it('鍵盤：停在哪個資源上，順序變了還是它；它不見了就留在同一欄', async () => {
+    const { w, list, emitted } = byResource()
+    const slot = () => w.find('[data-slot]')
+    const click = async () => {
+      await slot().trigger('click')
+      return (emitted.at(-1) as { resource: string }).resource
+    }
+    // 只是停在上面，還沒移動過
+    ;(slot().element as HTMLElement).focus()
+    list.value = [M0, ...list.value]
+    await nextTick()
+    expect(await click()).toBe('m1')
+    await slot().trigger('keydown', { key: 'ArrowRight' })
+    list.value = [...list.value].reverse()
+    await nextTick()
+    expect(slot().attributes('aria-label')).toContain('AOI')
+    expect(await click()).toBe('m2')
+    await slot().trigger('keydown', { key: 'ArrowRight' })
+    expect(await click()).toBe('m1')
+    list.value = list.value.filter((r) => r.id !== 'm1')
+    await nextTick()
+    expect(await click()).toBe('m0')
+  })
+})

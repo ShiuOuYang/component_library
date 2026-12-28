@@ -15,7 +15,7 @@
       <div :class="narrow ? 'flex overflow-x-auto' : 'flex-1 overflow-y-auto'">
         <button
           v-for="layer in activeLayers"
-          :key="layer.id"
+          :key="layer.key"
           type="button"
           :aria-pressed="layer.visible"
           class="flex items-center gap-2 px-2 py-2 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus border-gray-800/40 transition-colors"
@@ -175,6 +175,8 @@ import {
   defaultLayerColor,
 } from './gerber/behaviorColors'
 import { useViewerZoom } from './shared/viewerZoom'
+import { createLayerToggles } from './shared/layerToggles'
+import { uniqueKeys } from '../shared/sameRow'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
@@ -261,6 +263,8 @@ useKeepFocus()
  */
 interface ViewerLayer {
   id: string
+  /** 認是哪一層：名稱（同名的加上第幾個） */
+  key: string
   src: string
   gerberText: string
   name: string
@@ -382,13 +386,23 @@ function layerNameFromSrc(src: string): string {
   return src.split('/').pop()?.split('?')[0] || 'Gerber'
 }
 
+const layerNames = computed(() =>
+  props.layers.length ? props.layers.map((l, i) => l.name || i18n.value.viewer.layer(i + 1)) : [props.src ? layerNameFromSrc(props.src) : 'Gerber']
+)
+const layerKeys = computed(() => uniqueKeys(layerNames.value))
+/** 使用者開關過的圖層；換了檔案才忘記 */
+const toggles = createLayerToggles()
+
 /** 第 i 個圖層的外觀（名稱、顏色、顯示）；改這些只需重畫，不必重新抓檔 */
-function layerAppearance(i: number): Pick<ViewerLayer, 'name' | 'color' | 'visible'> {
+function layerAppearance(i: number): Pick<ViewerLayer, 'key' | 'name' | 'color' | 'visible'> {
   const input = props.layers[i]
-  if (input) {
-    return { name: input.name || i18n.value.viewer.layer(i + 1), color: input.color || defaultLayerColor(i), visible: input.visible !== false }
+  const key = layerKeys.value[i]
+  return {
+    key,
+    name: layerNames.value[i],
+    color: input ? input.color || defaultLayerColor(i) : props.fillColor,
+    visible: toggles.shown(key, input?.visible !== false),
   }
-  return { name: props.src ? layerNameFromSrc(props.src) : 'Gerber', color: props.fillColor, visible: true }
 }
 
 function buildActiveLayers(): void {
@@ -832,6 +846,7 @@ function renderFlashes(
 // ===== 圖層可見性切換 =====
 function toggleLayer(layer: ViewerLayer): void {
   layer.visible = !layer.visible
+  toggles.choose(layer.key, layer.visible)
   const layerGroup = layerGroupMap.get(layer.id)
   if (layerGroup) layerGroup.attr('display', layer.visible ? null : 'none')
 }
@@ -965,6 +980,7 @@ watch(
   (now, before) => {
     if (sameList(now, before)) return
     board++
+    toggles.reset()
     loadAndRender()
   }
 )

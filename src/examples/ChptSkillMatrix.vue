@@ -85,7 +85,7 @@
               v-for="(s, ci) in orderedSkills"
               :key="s.id"
               role="gridcell"
-              :tabindex="ri === focusRow && ci === focusCol ? 0 : -1"
+              :tabindex="ri === tabRow && ci === tabCol ? 0 : -1"
               :data-cell="`${ri}:${ci}`"
               :aria-label="cellLabel(p, s)"
               class="relative border-l border-stroke-light bg-surface-primary p-0 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
@@ -148,6 +148,7 @@ import {
   type SkillMatrixData,
   type SkillPerson,
 } from '@/examples/utils/skillMatrix'
+import { useActiveItem } from '@/components/library/shared/useActiveItem'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
 
@@ -267,8 +268,11 @@ function onCellClick(p: SkillPerson, s: SkillDef, ri: number, ci: number, e: Mou
 
 // ---- 鍵盤：方向鍵移動、數字鍵 0–4 設定、Home / End ----
 const tableRef = ref<HTMLTableElement | null>(null)
-const focusRow = ref(0)
-const focusCol = ref(0)
+const row = useActiveItem(() => visiblePersons.value, { keyOf: (p) => p.id })
+const col = useActiveItem(() => orderedSkills.value, { keyOf: (s) => s.id })
+const [focusRow, focusCol] = [row.index, col.index]
+const tabRow = computed(() => (focusRow.value >= 0 ? focusRow.value : row.next(1)))
+const tabCol = computed(() => (focusCol.value >= 0 ? focusCol.value : col.next(1)))
 function focusCell(r: number, c: number): void {
   focusRow.value = r
   focusCol.value = c

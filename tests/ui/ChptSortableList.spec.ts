@@ -404,3 +404,102 @@ describe('ChptSortableList：手指', () => {
     expect(ids()).toEqual(['a', 'b', 'c', 'd'])
   })
 })
+
+// 清單定時更新：每次抓回來都是新的物件，拿起來的那一項可能改了、不見了
+describe('拖到一半資料更新', () => {
+  type List = ReturnType<typeof mountIt>
+  // 版面照現在的順序算：更新後元件自己會再量一次
+  const lefts = new Map<Element, number>()
+  beforeEach(() => {
+    lefts.clear()
+    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+      const root = this.closest('.sortable-list')
+      if (!root) return R(0, 0, 0, 0)
+      const lis = [...root.querySelectorAll('li')].filter((li) => !/leave/.test(li.className))
+      const i = lis.indexOf(this as HTMLLIElement)
+      const left = lefts.get(root) ?? 0
+      return i < 0 ? R(left, 0, 300, Math.max(40, lis.length * 40)) : R(left, i * 40, 300, 36)
+    })
+  })
+  const refresh = async (m: List, change: (items: SortItem[]) => SortItem[] = (items) => items) => {
+    m.items.value = change(m.items.value.map((x) => ({ ...x })))
+    await nextTick()
+    await nextTick()
+  }
+  const N: SortItem = { id: 'n', label: '新的' }
+  const ghost = () => document.querySelector('[data-ghost]')
+
+  it('滑鼠：名稱跟著改，放下時這段時間新增的還在', async () => {
+    const m = mountIt()
+    pointer(m.grip('b').element, 'pointerdown', 10, 50)
+    pointer(window, 'pointermove', 10, 100)
+    await nextTick()
+    await refresh(m, (items) => [...items.map((x) => (x.id === 'b' ? { ...x, label: '印刷（改）' } : x)), N])
+    expect(ghost()!.textContent).toContain('印刷（改）')
+    pointer(window, 'pointermove', 10, 101)
+    pointer(window, 'pointerup', 10, 101)
+    await settle()
+    expect(m.ids()).toEqual(['a', 'c', 'b', 'd', 'n'])
+    expect(m.emitted.change).toMatchObject([{ item: { id: 'b', label: '印刷（改）' }, to: { index: 2 } }])
+  })
+
+  it('拿起來的那一項被刪掉、鎖住了：取消並念出來，放開時什麼都不做', async () => {
+    for (const change of [(items: SortItem[]) => items.filter((x) => x.id !== 'b'), (items: SortItem[]) => items.map((x) => ({ ...x, locked: x.locked || x.id === 'b' }))]) {
+      const m = mountIt()
+      pointer(m.grip('b').element, 'pointerdown', 10, 50)
+      pointer(window, 'pointermove', 10, 100)
+      await nextTick()
+      await refresh(m, change)
+      expect(ghost()).toBeNull()
+      expect(m.live()).toBe('已取消移動')
+      expect(() => pointer(window, 'pointerup', 10, 100)).not.toThrow()
+      expect(m.emitted.items).toBeUndefined()
+      m.w.unmount()
+    }
+  })
+
+  it('跨清單：兩邊都更新了，送出去的是現在的那一項、放在現在的位置', async () => {
+    const left = mountIt({ group: 'live' })
+    const right = mountIt({ group: 'live' }, { items: [{ id: 'x', label: '甲' }, { id: 'y', label: '乙' }] })
+    lefts.set(right.w.find('.sortable-list').element, 400)
+    pointer(left.grip('c').element, 'pointerdown', 10, 90)
+    // 甲、乙之間
+    pointer(window, 'pointermove', 410, 42)
+    await nextTick()
+    expect(right.w.find('[data-indicator]').attributes('style')).toContain('top: 37px')
+    await refresh(left, (items) => [N, ...items.map((x) => (x.id === 'c' ? { ...x, label: '貼片（改）' } : x))])
+    // 甲不見了：手指沒動，停的地方變成乙的後面
+    await refresh(right, (items) => items.slice(1))
+    expect(right.w.find('[data-indicator]').attributes('style')).not.toContain('top: -3px')
+    pointer(window, 'pointerup', 410, 42)
+    await settle()
+    expect(left.items.value.map((x) => x.id)).toEqual(['n', 'a', 'b', 'd'])
+    expect(right.items.value.map((x) => x.id)).toEqual(['y', 'c'])
+    expect(right.emitted.add).toMatchObject([{ item: { id: 'c', label: '貼片（改）' }, to: { index: 1 } }])
+  })
+
+  it('鍵盤：先預覽的順序還在，接在同一項後面；放下時新增的還在', async () => {
+    const m = mountIt()
+    await m.grip('b').trigger('keydown', { key: ' ' })
+    await m.grip('b').trigger('keydown', { key: 'ArrowDown' })
+    expect(m.ids()).toEqual(['a', 'c', 'b', 'd'])
+    await refresh(m, (items) => [items[0], N, ...items.slice(1)])
+    expect(m.ids()).toEqual(['a', 'n', 'c', 'b', 'd'])
+    await m.grip('b').trigger('keydown', { key: 'Enter' })
+    expect(m.items.value.map((x) => x.id)).toEqual(['a', 'n', 'c', 'b', 'd'])
+    expect(m.live()).toBe('已放下 印刷，第 4 / 5 項')
+  })
+
+  it('鍵盤：拿著的那一項不見了，取消；之後照常', async () => {
+    const m = mountIt()
+    await m.grip('b').trigger('keydown', { key: ' ' })
+    await m.grip('b').trigger('keydown', { key: 'ArrowDown' })
+    await refresh(m, (items) => items.filter((x) => x.id !== 'b'))
+    expect(m.live()).toBe('已取消移動')
+    expect(m.ids().filter((x) => x !== 'b')).toEqual(['a', 'c', 'd'])
+    await m.grip('c').trigger('keydown', { key: ' ' })
+    await m.grip('c').trigger('keydown', { key: 'ArrowDown' })
+    await m.grip('c').trigger('keydown', { key: ' ' })
+    expect(m.items.value.map((x) => x.id)).toEqual(['a', 'd', 'c'])
+  })
+})

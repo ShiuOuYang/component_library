@@ -168,7 +168,10 @@ const maskId = ref<string>('')
 const size = ref<string>('')
 const mask = computed(() => props.masks.find((m) => m.id === maskId.value))
 const maskOptions = computed(() => props.masks.map((m) => ({ value: m.id, label: t.value.maskOption(m.name, t.value.maskTypes[m.type]) })))
-watch(mask, (m) => (size.value = m?.sizes?.[0] ?? ''))
+watch(mask, (m, before) => {
+  // 🔧 面罩清單更新了、選的還是同一個：選好的尺寸留著
+  if (m?.id !== before?.id || !m?.sizes?.includes(size.value)) size.value = m?.sizes?.[0] ?? ''
+})
 const passLevel = computed(() => (mask.value ? (props.passLevels[mask.value.type] ?? DEFAULT_FIT_PASS[mask.value.type]) : 0))
 
 const factors = reactive<Record<string, number | null>>({})

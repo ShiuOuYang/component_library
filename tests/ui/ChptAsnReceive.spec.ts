@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { h, nextTick, ref } from 'vue'
+import { h, nextTick, reactive, ref } from 'vue'
 import ChptAsnReceive from '@/components/library/ui/ChptAsnReceive.vue'
 import { clearAnnouncements } from '@/components/library/shared/useAnnouncer'
 import type { Asn, AsnLineStatus, AsnReceipt } from '@/components/library/shared/asnReceive'
@@ -64,6 +64,28 @@ function mountIt(props: Record<string, unknown> = {}) {
 }
 
 describe('ChptAsnReceive', () => {
+  it('等著填數量時收貨單更新了：收得下去，數量照現在的', async () => {
+    const props = reactive({ asn })
+    const { events, api, root } = mountIt(props)
+    api.scan('R-0402')
+    await nextTick()
+    expect(root().find('[data-asn-qty-form]').exists()).toBe(true)
+    // 每次更新都是新的物件；這一行改成 150，料號的大小寫也不一樣
+    const change = async (lines: Asn['lines']) => {
+      props.asn = { ...asn, lines }
+      await nextTick()
+    }
+    await change([{ part: 'C-0603', qty: 40 }, { part: 'r-0402', qty: 150, name: '電阻', unit: 'pcs' }])
+    expect(api.confirmQty()?.qty).toBe(100)
+    await nextTick()
+    expect(root().find('[data-asn-message]').text()).toContain('100 / 150')
+    // 那一行從收貨單上拿掉了：擋下，不是出錯
+    api.scan('C-0603')
+    await change([{ part: 'r-0402', qty: 150 }])
+    expect(api.confirmQty()).toBeNull()
+    expect(events).toEqual([['receive', 'R-0402', 100, 0, ''], ['reject', 'notOnAsn', 'C-0603']])
+  })
+
   it('receives labelled boxes and completes the ASN', async () => {
     const { receipts, events, api, root } = mountIt()
     api.scan('r-0402|60|L1')

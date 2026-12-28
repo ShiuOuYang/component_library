@@ -158,6 +158,19 @@ describe('SunburstChart', () => {
     expect(paths.at(-1)).toEqual([])
   })
 
+  it('往下一層：焦點直接到新的第一塊，不先停在「回到上一層」', async () => {
+    const { arc, focused } = mountIt()
+    const seen: (string | null)[] = []
+    const onFocus = (e: FocusEvent) => seen.push((e.target as Element).getAttribute('aria-label'))
+    ;(arc('焊接').element as SVGGElement).focus()
+    document.addEventListener('focusin', onFocus)
+    await arc('焊接').trigger('keydown', { key: 'Enter' })
+    for (let i = 0; i < 4; i++) await nextTick()
+    document.removeEventListener('focusin', onFocus)
+    expect(focused()).toBe('空焊')
+    expect(seen).toHaveLength(1)
+  })
+
   it('沒有資料、valueFormat、英文語系', () => {
     expect(mountIt({ data: { name: 'x' } }).w.text()).toContain('沒有資料')
     expect(mountIt({ data: { name: 'x' }, emptyText: '空的' }).w.text()).toContain('空的')

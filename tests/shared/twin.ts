@@ -12,7 +12,7 @@ import { listenIn, really } from './realEvent'
 export type Props = Record<string, unknown>
 type Defs = Record<string, { required?: boolean } | null>
 
-const emitsOf = (component: unknown): string[] => {
+export const emitsOf = (component: unknown): string[] => {
   const emits = (component as { emits?: string[] | Props }).emits ?? []
   return Array.isArray(emits) ? emits : Object.keys(emits)
 }
@@ -30,14 +30,15 @@ export function useTwinClock(): void {
   vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ matches: query.includes('reduced-motion'), addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList)
   vi.spyOn(Math, 'random').mockReturnValue(0.5)
   vi.spyOn(console, 'warn').mockImplementation(() => {})
-  // jsdom 沒有的：下載檔案
+  // jsdom 沒有的：下載檔案、列印
+  Object.assign(window, { print() {}, focus() {} })
   Object.assign(URL, { createObjectURL: () => 'blob:', revokeObjectURL() {} })
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
   Object.assign(document, { elementFromPoint: () => null })
 }
 
 /** 畫面：元素、屬性、文字，加上輸入框現在的內容 */
-function look(root: Node): string {
+export function look(root: Node): string {
   if (root.nodeType === 3) return root.textContent ?? ''
   if (!(root instanceof Element)) return ''
   const attrs = [...root.attributes].filter((a) => a.value || a.name !== 'style').map((a) => `${a.name}="${a.value}"`).sort().join(' ')
@@ -49,14 +50,14 @@ function look(root: Node): string {
         : ''
   return `<${root.tagName.toLowerCase()} ${attrs}${now}>\n${[...root.childNodes].map(look).join('')}\n`
 }
-const spell = (value: unknown): string => {
+export const spell = (value: unknown): string => {
   try {
     return JSON.stringify(value, (_, v) => (v instanceof Event ? `[${v.type}]` : v instanceof Node ? '[元素]' : typeof v === 'function' ? '[函式]' : v)) ?? 'undefined'
   } catch {
     return '[循環]'
   }
 }
-const clone = <T>(value: T): T =>
+export const clone = <T>(value: T): T =>
   (Array.isArray(value)
     ? value.map(clone)
     : value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype
@@ -74,7 +75,7 @@ function clickable(el: Element): boolean {
   const on = vei && (el as unknown as Record<symbol, Props>)[vei]
   return !!(on && (on.onClick || on.onPointerdown || on.onMousedown)) || !!(el as unknown as { __on?: { type: string }[] }).__on?.some((o) => o.type === 'click')
 }
-const usable = () =>
+export const usable = () =>
   [...document.body.querySelectorAll('*')].filter(
     (el) => (el.matches(ACTIVE) || clickable(el)) && !el.matches(':disabled, [aria-disabled="true"]') && !el.closest('[hidden], [style*="display: none"]'),
   ) as HTMLElement[]
@@ -82,7 +83,7 @@ const usable = () =>
 const seenFrom = <E extends Event>(event: E): E => Object.defineProperty(event, 'view', { value: window })
 const bubbling = { bubbles: true, cancelable: true }
 /** 按、打字、選：跟人一樣一步一步來，中間都等畫面更新完 */
-async function act(el: HTMLElement, random: () => number): Promise<string> {
+export async function act(el: HTMLElement, random: () => number): Promise<string> {
   const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)]
   const kind = random()
   if (el instanceof HTMLSelectElement) {

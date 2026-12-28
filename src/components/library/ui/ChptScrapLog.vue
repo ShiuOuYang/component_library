@@ -115,6 +115,7 @@ import {
   type ScrapReason,
   type ScrapRejectKind,
 } from '../shared/scrapLog'
+import { useHeldItem } from '../shared/useHeldItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
@@ -210,7 +211,7 @@ const clock = (at: number) => {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-const pending = shallowRef<ScrapPart | null>(null)
+const pending = useHeldItem(() => props.parts, (p) => p.id)
 const qtyInput = ref<number | null>(null)
 const reasonInput = ref('')
 const remark = ref('')

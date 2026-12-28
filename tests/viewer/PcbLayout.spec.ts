@@ -270,6 +270,29 @@ describe('PcbLayout', () => {
       wrapper.unmount()
     })
 
+    it('關掉的圖層：資料更新、先清空再載入都還是關著；換了一塊板子才全部打開', async () => {
+      const data = (names: string[], x = 1, width = 10) => ({ board: { width, height: 10 }, layers: names.map((name) => ({ name, elements: [{ type: 'via', x, y: 1 }] })) })
+      const wrapper = await mountPcb({ data: data(['a', 'b']) })
+      const update = async (next: unknown) => {
+        await wrapper.setProps({ data: next } as never)
+        for (let i = 0; i < 4; i++) await nextTick()
+      }
+      const hidden = (names: string[]) => names.filter((_, i) => wrapper.find(`#pcb-layer-${i}`).attributes('display') === 'none')
+      await wrapper.find('[title="b"]').trigger('click')
+      expect(hidden(['a', 'b'])).toEqual(['b'])
+      await update(data(['a', 'b'], 3))
+      expect(hidden(['a', 'b'])).toEqual(['b'])
+      // 前面多了一層：關掉的還是原本那一層
+      await update(data(['n', 'a', 'b'], 3))
+      expect(hidden(['n', 'a', 'b'])).toEqual(['b'])
+      await update({ elements: [] })
+      await update(data(['n', 'a', 'b'], 4))
+      expect(hidden(['n', 'a', 'b'])).toEqual(['b'])
+      await update(data(['a', 'b'], 4, 50))
+      expect(hidden(['a', 'b'])).toEqual([])
+      wrapper.unmount()
+    })
+
     it('單一圖層時不顯示圖層面板', async () => {
       const wrapper = await mountPcb({
         data: {

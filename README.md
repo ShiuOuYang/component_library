@@ -181,6 +181,16 @@ src/views/docs/      組件文檔站（/docs 子頁）
 
 `tests/shared/focusRules.spec.ts` 會檢查。
 
+### 資料更新時，正在做的事不被打斷
+
+看板每隔幾秒換一份新的資料，那一刻可能有人正在選、正在填、正在拖。元件一律：
+
+- 內容一樣（物件是新的）時什麼都不變：「換了就重來」的先用 `sameContent()` 比過
+- 記的是哪一筆，不是第幾筆：`v-for` 的 `:key` 用編號或 `useRowKeys()`，方向鍵停在哪一項用 `useActiveItem()`，展開了哪些用 `useOpenKeys()`
+- 吃清單的新元件，在 `tests/ui/liveSamples.ts` 加一份假資料
+
+完整的對照表在 [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) 的「資料更新時」。`tests/shared/refreshRules.spec.ts`、`tests/ui/liveData.spec.ts` 會檢查。
+
 ### 打字不會被打斷
 
 用注音、拼音打字時，選好之前的每一步也會觸發 `@input`，選字按的 Enter、Esc、方向鍵也會觸發 `@keydown`；

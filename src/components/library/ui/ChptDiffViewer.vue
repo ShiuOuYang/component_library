@@ -145,6 +145,7 @@ import {
   type ToleranceMap,
 } from '../shared/paramDiff'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOpenKeys } from '../shared/useOpenKeys'
 import { vUncoverFocus } from '../shared/uncoverFocus'
 
 /**
@@ -259,34 +260,13 @@ function rowVisible(r: DiffRow): boolean {
 }
 
 // ---- 摺疊 ----
-const collapsed = ref(new Set<string>())
-function initCollapsed(): void {
-  const out = new Set<string>()
-  const walk = (nodes: DiffTreeNode[]) =>
-    nodes.forEach((n) => {
-      if (n.row) return
-      if (n.depth >= props.defaultExpandDepth) out.add(n.path)
-      walk(n.children)
-    })
-  walk(tree.value)
-  collapsed.value = out
+/** 前幾層的群組 */
+function groupPaths(depth: number): string[] {
+  const walk = (nodes: DiffTreeNode[]): string[] => nodes.flatMap((n) => (n.row || n.depth >= depth ? [] : [n.path, ...walk(n.children)]))
+  return walk(tree.value)
 }
-watch(tree, initCollapsed, { immediate: true })
-function toggle(path: string): void {
-  const next = new Set(collapsed.value)
-  if (next.has(path)) next.delete(path)
-  else next.add(path)
-  collapsed.value = next
-}
-function expandAll(): void {
-  collapsed.value = new Set()
-}
-function collapseAll(): void {
-  const out = new Set<string>()
-  const walk = (nodes: DiffTreeNode[]) => nodes.forEach((n) => (n.row ? null : (out.add(n.path), walk(n.children))))
-  walk(tree.value)
-  collapsed.value = out
-}
+// 🔧 只記按過的：比對的值每次更新都是新的物件，收起來的群組不能又全部打開
+const { keys: opened, toggle, expandAll, collapseAll } = useOpenKeys({ initial: () => groupPaths(props.defaultExpandDepth), all: () => groupPaths(Infinity) })
 
 /** 要畫的列：群組底下有看得到的列才顯示；搜尋時不管摺疊、全部展開 */
 const lines = computed(() => {
@@ -296,7 +276,7 @@ const lines = computed(() => {
   const walk = (nodes: DiffTreeNode[]) => {
     for (const n of nodes) {
       if (!visibleUnder(n)) continue
-      const open = searching || !collapsed.value.has(n.path)
+      const open = searching || opened.value.has(n.path)
       out.push({ node: n, open })
       if (!n.row && open) walk(n.children)
     }

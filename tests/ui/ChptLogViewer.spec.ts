@@ -164,7 +164,7 @@ describe('ChptLogViewer', () => {
     await list().trigger('keydown', { key: 'Escape' }) // 沒有選取時不做事
   })
 
-  it('點一列看完整內容、再點一次關閉；篩選後游標回到範圍內', async () => {
+  it('點一列看完整內容、再點一次關閉；停著的那一筆篩選掉了就不停在別筆上，方向鍵從原本的位置接著走', async () => {
     const { w, list, levelBtn } = await mountIt({ entries: make(10) })
     const row = () => list().findAll('[role="option"]').at(-1)!
     await row().trigger('click')
@@ -174,7 +174,11 @@ describe('ChptLogViewer', () => {
     await list().trigger('keydown', { key: 'End' })
     await levelBtn('嚴重').trigger('click')
     await nextTick()
-    expect(list().attributes('aria-activedescendant')).toBeDefined()
+    expect(list().attributes('aria-activedescendant')).toBeUndefined()
+    await list().trigger('keydown', { key: 'Enter' })
+    expect(w.find('pre').exists()).toBe(false)
+    await list().trigger('keydown', { key: 'ArrowUp' })
+    expect(document.getElementById(list().attributes('aria-activedescendant')!)!.textContent).toContain('msg 8')
     for (const l of ['資訊', '警告', '錯誤']) await levelBtn(l).trigger('click')
     await nextTick()
     expect(list().attributes('aria-activedescendant')).toBeUndefined()

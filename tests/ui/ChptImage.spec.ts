@@ -81,6 +81,17 @@ describe('ChptImage', () => {
     await w.find('button').trigger('click')
     await nextTick()
     expect(viewer()!.textContent).toContain('2 / 3')
+    // 看到別張時整組更新了：不會跳回自己這一張；關掉再開才是從自己開始
+    await key('ArrowRight')
+    expect(viewer()!.textContent).toContain('3 / 3')
+    await w.setProps({ previewSrcList: ['new.png', 'a.png', 'b.png', 'c.png'] })
+    await nextTick()
+    expect(viewer()!.textContent).toContain('4 / 4')
+    btn('關閉').click()
+    await nextTick()
+    await w.find('button').trigger('click')
+    await nextTick()
+    expect(viewer()!.textContent).toContain('3 / 4')
   })
 })
 
@@ -147,6 +158,39 @@ describe('ChptImageViewer', () => {
     expect(imgTransform()).toContain('rotate(90deg)')
     await key('ArrowRight')
     expect(imgTransform()).toContain('rotate(0deg)')
+  })
+
+  it('正在看的時候圖片更新了：還是同一張、放大與旋轉都在，換了位置的送出 update:index', async () => {
+    const w = mountViewer({ images: ['a.png', 'b.png', 'c.png'], index: 1 })
+    await nextTick()
+    const shown = () => document.body.querySelector<HTMLImageElement>('[role="dialog"] img')!
+    await key('+')
+    await key('r')
+    const [img, look] = [shown(), imgTransform()]
+    // 現場又拍了兩張，新的在最前面；沒有收下 update:index 也一樣
+    await w.setProps({ images: ['e.png', 'd.png', 'a.png', 'b.png', 'c.png'] })
+    expect(w.props('index')).toBe(3)
+    expect(shown()).toBe(img)
+    expect(shown().getAttribute('src')).toBe('b.png')
+    expect(imgTransform()).toBe(look)
+    // 內容一樣：什麼都不送
+    const sent = w.emitted('update:index')!.length
+    await w.setProps({ images: ['e.png', 'd.png', 'a.png', 'b.png', 'c.png'] })
+    expect(w.emitted('update:index')).toHaveLength(sent)
+    // 這一張被拿掉了：接著看遞補上來的，從原本的大小開始
+    await w.setProps({ images: ['e.png', 'd.png', 'a.png', 'c.png'] })
+    expect(shown().getAttribute('src')).toBe('c.png')
+    expect(imgTransform()).toContain('scale(1)')
+    expect(imgTransform()).toContain('rotate(0deg)')
+    // 外面同時換了 index：照外面的
+    await w.setProps({ images: ['z.png', 'e.png', 'd.png', 'a.png', 'c.png'], index: 0 })
+    expect(shown().getAttribute('src')).toBe('z.png')
+  })
+
+  it('關著的時候圖片更新了：index 不動', async () => {
+    const w = mountViewer({ images: ['a.png', 'b.png'], index: 1, open: false })
+    await w.setProps({ images: ['n.png', 'a.png', 'b.png'] })
+    expect(w.emitted('update:index')).toBeUndefined()
   })
 
   it('縮放有上下限，到頂時按鈕停用', async () => {

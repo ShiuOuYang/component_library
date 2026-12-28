@@ -81,7 +81,6 @@
         <g
           v-for="(c, i) in cols"
           :key="c.key"
-          :ref="(el) => setColEl(i, el as SVGGElement | null)"
           role="button"
           :tabindex="i === tabStop ? 0 : -1"
           :aria-label="comboAria(c)"
@@ -466,11 +465,6 @@ const tip = computed(() => {
 })
 
 // ---- 鍵盤 ----
-const colEls = new Map<number, SVGGElement>()
-function setColEl(i: number, el: SVGGElement | null): void {
-  if (el) colEls.set(i, el)
-  else colEls.delete(i)
-}
 const focusIndex = useItemCursor(() => colKeys.value)
 const kbFocus = useItemCursor(() => colKeys.value)
 const tabStop = computed(() => focusIndex.value ?? 0)
@@ -510,7 +504,7 @@ function onKey(e: KeyboardEvent, i: number): void {
   } else return
   e.preventDefault()
   focusIndex.value = next
-  void nextTick(() => colEls.get(next!)?.focus())
+  void nextTick(() => containerRef.value?.querySelectorAll<SVGGElement>('[data-combo]')[next!]?.focus())
 }
 
 // 集合列：有人聽 set-click 時才停得到（只是要篩選的話，上方已經有按鈕）

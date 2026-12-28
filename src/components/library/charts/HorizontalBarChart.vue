@@ -712,7 +712,9 @@ function onKeydown(event: KeyboardEvent): void {
   if (isShortcut(event)) return
   const list = rows.value
   if (!list.length || !focusable.value) return
-  const cur = list.findIndex((r) => r.item.key === hoverKey.value)
+  // 🔧 從有焦點的那一列走：提示框按 Esc 收起來、滑鼠停在別列上時，不會回到第一列
+  const at = (event.target as Element).closest<SVGElement>('.hbc-row')?.dataset.key ?? hoverKey.value
+  const cur = list.findIndex((r) => r.item.key === at)
   let next: number
   switch (event.key) {
     case 'ArrowDown':

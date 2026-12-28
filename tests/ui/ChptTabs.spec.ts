@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptTabs from '@/components/library/ui/ChptTabs.vue'
@@ -17,6 +17,7 @@ let w: VueWrapper | null = null
 afterEach(() => {
   w?.unmount()
   w = null
+  vi.unstubAllGlobals()
 })
 function mountIt(props: Record<string, unknown> = {}) {
   const model = ref(0)
@@ -109,6 +110,23 @@ describe('ChptTabs', () => {
     expect(w!.findAll('[role="tabpanel"]')).toHaveLength(1)
     expect(w!.find('[data-input]').exists()).toBe(false)
     void list
+  })
+
+  it('徽章的數字定時更新：自己捲去看別的頁籤不會被拉回來；換了一頁才捲過去', async () => {
+    const seen: string[] = []
+    vi.stubGlobal('requestAnimationFrame', (draw: FrameRequestCallback) => (draw(0), 0))
+    const { model, tabs: list } = mountIt()
+    for (const tab of tabs()) tab.element.scrollIntoView = () => void seen.push(tab.text())
+    await nextTick()
+    seen.length = 0
+    list.value = list.value.map((tab) => ({ ...tab, badge: 9 }))
+    await nextTick()
+    await nextTick()
+    expect(seen).toEqual([])
+    model.value = 2
+    await nextTick()
+    await nextTick()
+    expect(seen).toEqual([expect.stringContaining('紀錄')])
   })
 
   it('刪掉最後一頁時焦點移回範圍內、沒有分頁時鍵盤不出錯、英文', async () => {

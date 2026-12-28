@@ -41,22 +41,22 @@
       :style="{ maxHeight: props.maxHeight ? `${props.maxHeight}px` : undefined }"
       role="tree"
       :aria-label="props.title || t.jsonViewer.title"
+      @keydown="onKeydown"
     >
       <li
         v-for="(r, i) in viewRows"
-        :key="r.key + (r.removed ? '#removed' : '')"
+        :key="rowKey(r)"
         :data-row="i"
         :role="r.more ? 'none' : 'treeitem'"
         :aria-level="r.more ? undefined : r.depth + 1"
         :aria-expanded="r.more || r.removed || !isContainer(r) ? undefined : r.expanded"
         :aria-selected="r.key === currentHit || undefined"
-        :tabindex="r.more ? undefined : i === focusIndex ? 0 : -1"
+        :tabindex="r.more ? undefined : i === tabStop ? 0 : -1"
         class="group flex min-w-max items-start gap-1 pr-3 focus-visible:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
         :class="rowClass(r)"
         :style="{ paddingLeft: `${8 + r.depth * 16}px` }"
         @click="onRowClick(r, i)"
-        @keydown="onKeydown($event, r, i)"
-        @focus="focusIndex = i"
+        @focus="activeIndex = i"
       >
         <template v-if="r.more">
           <button
@@ -105,7 +105,7 @@
  * 很長的陣列分段顯示、很長的字串截斷；給 compare 時標出新增、刪除、變更。
  */
 import { computed, nextTick, ref, watch } from 'vue'
-import { AS_TYPED, isShortcut, vLive } from '../shared/typing'
+import { AS_TYPED, isInnerKey, isShortcut, vLive } from '../shared/typing'
 import ChptButton from './ChptButton.vue'
 import { useLocale } from '../shared/config'
 import { copyToClipboard } from '../shared/useClipboard'
@@ -123,7 +123,9 @@ import {
   type JsonRow,
   type JsonType,
 } from '../shared/jsonViewer'
+import { useActiveItem } from '../shared/useActiveItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useOpenKeys } from '../shared/useOpenKeys'
 
 export interface ChptJsonViewerProps {
   /** 要顯示的資料（任何可 JSON 化的值） */
@@ -174,23 +176,14 @@ const typeColor = (type: JsonType) =>
   role('content-primary')
 
 // ---- 展開 ----
-const initial = () => new Set(containerKeys(props.data, props.expandDepth - 1))
-const expanded = ref(initial())
-watch(
-  () => props.data,
-  () => {
-    expanded.value = initial()
-    shown.value = new Map()
-  }
-)
-function toggle(key: string): void {
-  const next = new Set(expanded.value)
-  if (next.has(key)) next.delete(key)
-  else next.add(key)
-  expanded.value = next
-}
-const expandAll = () => (expanded.value = new Set(containerKeys(props.data)))
-const collapseAll = () => (expanded.value = new Set())
+// 🔧 只記按過的：每次抓回來都是新的物件，展開、收起的和「還有 N 筆」按過的都要留著
+const {
+  keys: expanded,
+  set: setOpen,
+  toggle,
+  expandAll,
+  collapseAll,
+} = useOpenKeys({ initial: () => containerKeys(props.data, props.expandDepth - 1), all: () => containerKeys(props.data) })
 const shown = ref(new Map<string, number>())
 function showMore(parentKey: string): void {
   const next = new Map(shown.value)
@@ -246,14 +239,23 @@ const hits = computed(() => searchJson(props.data, query.value))
 const hitKeys = computed(() => new Set(hits.value.map(pathKey)))
 const hitIndex = ref(0)
 const currentHit = computed(() => (hits.value.length && hitIndex.value > 0 ? pathKey(hits.value[hitIndex.value - 1]) : null))
-watch(hits, (h) => {
-  hitIndex.value = h.length ? 1 : 0
-  if (h.length) reveal(h[0])
+/** 上一次找的字 */
+let sought = ''
+watch(hits, (now, before) => {
+  const again = query.value === sought && hitIndex.value > 0
+  sought = query.value
+  if (again && now.length) {
+    // 🔧 字沒變、是資料更新了：還是停在那一個，畫面不動
+    const mine = pathKey(before[hitIndex.value - 1])
+    const at = now.findIndex((path) => pathKey(path) === mine)
+    hitIndex.value = at >= 0 ? at + 1 : Math.min(hitIndex.value, now.length)
+    return
+  }
+  hitIndex.value = now.length ? 1 : 0
+  if (now.length) reveal(now[0])
 })
 function reveal(path: JsonPath): void {
-  const next = new Set(expanded.value)
-  for (const k of ancestorPathKeys(path)) next.add(k)
-  expanded.value = next
+  setOpen(ancestorPathKeys(path), true)
   void nextTick(() => {
     const i = viewRows.value.findIndex((r) => r.key === pathKey(path))
     listRef.value?.querySelector<HTMLElement>(`[data-row="${i}"]`)?.scrollIntoView?.({ block: 'nearest' })
@@ -268,41 +270,54 @@ function step(dir: 1 | -1): void {
 
 // ---- 互動 ----
 const listRef = ref<HTMLUListElement | null>(null)
-const focusIndex = ref(0)
 const announcement = ref('')
+const rowKey = (r: ViewRow) => r.key + (r.removed ? '#removed' : '')
+/** 停著的那一列：資料更新時跟著它走 */
+const active = useActiveItem(() => viewRows.value, { keyOf: rowKey, back: { box: () => listRef.value, focus: focusRow } })
+const activeIndex = active.index
+const tabStop = computed(() => Math.max(0, activeIndex.value))
 function onRowClick(r: ViewRow, i: number): void {
   if (r.more || r.removed) return
-  focusIndex.value = i
+  activeIndex.value = i
   if (isContainer(r)) toggle(r.key)
   emit('select', { path: r.path, pathText: pathString(r.path, props.rootName), value: r.value })
 }
 function focusRow(i: number): void {
-  focusIndex.value = Math.max(0, Math.min(viewRows.value.length - 1, i))
-  void nextTick(() => listRef.value?.querySelector<HTMLElement>(`[data-row="${focusIndex.value}"]`)?.focus())
+  activeIndex.value = i
+  void nextTick(() => listRef.value?.querySelector<HTMLElement>(`[data-row="${i}"]`)?.focus())
 }
-function onKeydown(e: KeyboardEvent, r: ViewRow, i: number): void {
-  if (isShortcut(e)) return
-  const parent = () => viewRows.value.findIndex((x) => x.key === pathKey(r.path.slice(0, -1)))
+/** 從第 i 列往下、往上一列；「還有 N 筆」停不住，跳過去 */
+function move(i: number, dir: 1 | -1): void {
+  do i += dir
+  while (viewRows.value[i]?.more)
+  if (viewRows.value[i]) focusRow(i)
+}
+function onKeydown(e: KeyboardEvent): void {
+  if (isInnerKey(e) || isShortcut(e)) return
+  // 按鍵從哪一列來的；那一列更新後不見了的（焦點停在清單上）只有上下能按，接著原本的位置走
+  const row = e.target === e.currentTarget ? null : (e.target as Element).closest<HTMLElement>('[data-row]')
+  const at = row ? Number(row.dataset.row) : activeIndex.value
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    const dir = e.key === 'ArrowDown' ? 1 : -1
+    return move(at >= 0 ? at : active.from(dir), dir)
+  }
+  const r = viewRows.value[at] as ViewRow | undefined
+  if (!r) return
   switch (e.key) {
-    case 'ArrowDown':
-      e.preventDefault()
-      return focusRow(i + 1)
-    case 'ArrowUp':
-      e.preventDefault()
-      return focusRow(i - 1)
     case 'ArrowRight':
       e.preventDefault()
       if (isContainer(r) && !r.removed && !r.expanded) toggle(r.key)
-      else if (isContainer(r) && r.expanded) focusRow(i + 1)
+      else if (isContainer(r) && r.expanded) move(at, 1)
       return
     case 'ArrowLeft':
       e.preventDefault()
       if (isContainer(r) && r.expanded) toggle(r.key)
-      else if (r.path.length) focusRow(parent())
+      else if (r.path.length) focusRow(viewRows.value.findIndex((x) => x.key === pathKey(r.path.slice(0, -1))))
       return
     case 'Enter':
       e.preventDefault()
-      return onRowClick(r, i)
+      return onRowClick(r, at)
     case 'c':
       if (props.copyable && !r.removed) copy(valueText(r.value), 'value')
   }

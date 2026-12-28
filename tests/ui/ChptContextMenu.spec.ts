@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import ChptContextMenu from '@/components/library/ui/ChptContextMenu.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
@@ -154,8 +154,10 @@ describe('ChptContextMenu', () => {
     expect(menus()).toHaveLength(1)
   })
 
-  it('點外面、捲動、視窗變化都會關；選單內捲動不關', async () => {
+  it('點外面、把點到的東西捲走、視窗變化都會關；選單內捲動不關', async () => {
     mountIt()
+    const at = { left: 40, top: 300 }
+    vi.spyOn(document.getElementById('cell')!, 'getBoundingClientRect').mockImplementation(() => new DOMRect(at.left, at.top, 80, 20))
     await rightClick(document.getElementById('cell')!)
     menus()[0].dispatchEvent(new Event('pointerdown', { bubbles: true }))
     menus()[0].dispatchEvent(new Event('scroll', { bubbles: true }))
@@ -165,7 +167,8 @@ describe('ChptContextMenu', () => {
     await nextTick()
     expect(menus()).toHaveLength(0)
     await rightClick(document.getElementById('cell')!)
-    window.dispatchEvent(new Event('scroll'))
+    at.top = 270
+    document.dispatchEvent(new Event('scroll'))
     await nextTick()
     expect(menus()).toHaveLength(0)
     await rightClick(document.getElementById('cell')!)
@@ -176,6 +179,91 @@ describe('ChptContextMenu', () => {
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
     window.dispatchEvent(new Event('blur'))
     expect(w!.emitted('close')).toHaveLength(3)
+  })
+
+  describe('頁面別處捲動時，選單不會被關掉', () => {
+    /** 每個元素在畫面上的位置（可以改） */
+    const tops = new Map<string, number>()
+    beforeEach(() => {
+      tops.clear()
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        const own = this.closest('[data-top]')
+        return new DOMRect(10, own ? (tops.get(own.getAttribute('data-top')!) ?? 0) : 0, 80, 20)
+      })
+    })
+    afterEach(() => void vi.restoreAllMocks())
+    const scrolled = async (el: EventTarget) => {
+      el.dispatchEvent(new Event('scroll'))
+      await nextTick()
+      return menus().length > 0
+    }
+    /** 一張表：第幾列在哪裡由 tops 決定；旁邊有一個自己會捲的紀錄 */
+    function board() {
+      const rows = ref(['a', 'b', 'c'])
+      const stamp = ref(0)
+      const Board = () => [
+        h(ChptContextMenu, { items: ITEMS, class: 'target-area' }, () =>
+          h('div', { class: 'box', 'data-top': 'box' }, rows.value.map((id) => h('p', { key: id, 'data-top': id }, [h('i', { key: stamp.value, class: 'mark' }, id)]))),
+        ),
+        h('pre', { class: 'log' }, 'log'),
+      ]
+      w = mount({ render: Board }, { attachTo: document.body })
+      const at = (id: string) => document.querySelector(`[data-top="${id}"] .mark`)!
+      return { rows, stamp, at, box: document.querySelector('.box')!, log: document.querySelector('.log')! }
+    }
+
+    it('旁邊的紀錄自己捲、差不到一個像素的都不關；點到的那一列移動了才關', async () => {
+      const { at, box, log } = board()
+      tops.set('b', 200)
+      await rightClick(at('b'))
+      expect(await scrolled(log)).toBe(true)
+      expect(await scrolled(document)).toBe(true)
+      tops.set('b', 200.6)
+      expect(await scrolled(box)).toBe(true)
+      expect(active()).toBe(item('open'))
+      tops.set('b', 176)
+      expect(await scrolled(box)).toBe(false)
+    })
+
+    it('資料更新：前面多一列、瀏覽器補捲之後那一列沒動，選單留著', async () => {
+      const { rows, at, box } = board()
+      tops.set('b', 200)
+      await rightClick(at('b'))
+      rows.value = ['x', 'a', 'b', 'c']
+      await nextTick()
+      expect(await scrolled(box)).toBe(true)
+    })
+
+    it('點到的字被換成新的：看它外面那一列；整列都沒了就看外面的框', async () => {
+      const { rows, stamp, at, box, log } = board()
+      tops.set('b', 200)
+      tops.set('box', 100)
+      await rightClick(at('b'))
+      stamp.value++
+      await nextTick()
+      expect(await scrolled(log)).toBe(true)
+      rows.value = ['a', 'c']
+      await nextTick()
+      expect(await scrolled(log)).toBe(true)
+      tops.set('box', 60)
+      expect(await scrolled(box)).toBe(false)
+    })
+
+    it('自己呼叫 openAt、沒說點到哪裡的：目標區裡面捲動、整塊移動才關', async () => {
+      const { box, log } = board()
+      const menu = w!.findComponent(ChptContextMenu)
+      const open = async () => {
+        await (menu.vm as unknown as { openAt(x: number, y: number): Promise<void> }).openAt(10, 20)
+        await flushPromises()
+      }
+      await open()
+      expect(await scrolled(log)).toBe(true)
+      expect(await scrolled(box)).toBe(false)
+      await open()
+      expect(await scrolled(document)).toBe(true)
+      vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(() => new DOMRect(10, -50, 80, 20))
+      expect(await scrolled(document)).toBe(false)
+    })
   })
 
   it('超出視窗往內移；子選單右邊放不下時翻到左邊', async () => {

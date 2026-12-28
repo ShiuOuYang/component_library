@@ -1873,7 +1873,7 @@ const masterDetailMethods = [
 ]
 
 const dashboardProps = [
-  { name: 'modelValue', type: 'DashboardItem[]', def: '—', desc: '版面（v-model）；拖曳、調整大小、鍵盤操作後送出新的陣列' },
+  { name: 'modelValue', type: 'DashboardItem[]', def: '—', desc: '版面（v-model）；拖曳、調整大小、鍵盤操作後送出新的陣列。拖到一半換成新的版面也可以：放下時照現在的算，拿著的那一塊不見了就取消' },
   { name: 'cols / rowHeight / gap', type: 'number', def: '12 / 72 / 12', desc: '欄數；一列的高度與區塊間距（px）' },
   { name: 'editable', type: 'boolean', def: 'false', desc: '可以拖曳移動、調整大小' },
   { name: 'compact', type: "'vertical' | 'none'", def: "'vertical'", desc: '往上靠攏，或保留空位' },

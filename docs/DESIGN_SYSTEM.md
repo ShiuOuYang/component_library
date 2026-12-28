@@ -346,6 +346,40 @@ function onKeydown(event: KeyboardEvent) {
 
 由 `tests/shared/shortcutRules.spec.ts` 檢查。
 
+## 資料更新時
+
+看板、清單的資料會定時更新，更新的那一刻可能有人正在看、正在選、正在填。三個原則：
+
+- **內容一樣，什麼都不能變**：重新載入多半是換一份內容一樣的新資料。畫面、焦點、捲到哪裡、收合了哪些、打到一半的字都要跟沒更新一樣，也不能多送一次事件。
+- **前面多一筆、順序變了，還是原本那一筆**：停著的、選著的、正在改的、拖到一半的跟著那一筆走，不是跟著「第幾筆」。
+- **那一筆不見了，不要換成別筆**：停在原本的位置，按 Enter 什麼都不選；方向鍵從這裡接著走。
+
+| 要記的 | 只記第幾筆時 | 寫法 |
+|---|---|---|
+| 每一列是誰（`:key`） | 前面多一筆，打到一半的字、焦點換到別列 | 有編號的用編號；不一定有的 `useRowKeys(() => rows, (row) => row.id)` |
+| 方向鍵停在哪一項 | 按 Enter 選到別的 | `useActiveItem()`，圖表是 `useItemCursor()` |
+| 展開、收合了哪些 | 每次更新都照預設重來，剛收起來的又打開 | `useOpenKeys()`：只記按過的 |
+| 掃到之後，等著確認的那一筆 | 用的是掃到那一刻的資料 | `useHeldItem()`：同一筆的最新資料，不見了留著最後看到的 |
+| 虛擬捲動的清單捲到哪裡 | 上面多一筆，正在看的往下跑 | `useRowAnchor()`；一般的清單瀏覽器自己會調（Safari 27 起） |
+| 拖到一半的、要放到誰的旁邊 | 放錯位置，蓋掉別人剛改的 | 記編號，放下時從現在的資料裡找；找不到就取消並唸出來 |
+| 焦點所在的那一個不見了 | 焦點掉到頁首，方向鍵沒有反應 | `useKeepFocus()`：停在外框，方向鍵、Tab 走到旁邊的 |
+
+```ts
+// 按鍵掛在外框上的：看是從哪一項來的，不要用自己記的那一個
+function onKeydown(event: KeyboardEvent) {
+  const id = (event.target as Element).closest('[data-node]')?.getAttribute('data-node')
+  if (!id) return // 焦點停在外框：原本那一項不見了，useKeepFocus 會接著走
+  …
+}
+```
+
+- `v-for` 裡用 `:ref` 收集元素時，不要用第幾個當索引：位置換人時，舊的會把新的蓋掉。用到的時候再照畫面上的順序或 `data-*` 找。
+- `watch(() => props.items, …)` 每次更新都會觸發，內容一樣也算。「換了就重來」的先用 `sameContent()` 比過。
+- 物件、日期不要跟別的一起放進 `watch(() => [a, b])`：外層每次重畫都是新的，計時器會一直重來。寫成 `watch([() => a, () => b])`，每一個都取到數字或文字。
+- 正在打的字不要因為更新而換掉；還沒打過的才跟著換。
+
+由 `tests/shared/refreshRules.spec.ts` 檢查寫法，`tests/ui`、`tests/charts`、`tests/examples` 的 `live*.spec.ts` 檢查結果。新的元件只要吃清單（`Array` 的 prop），就要在 `tests/ui/liveSamples.ts`（範例是 `tests/examples/liveSamples.ts`）加一份假資料，沒加的話 `liveData.spec.ts` 會失敗。
+
 ## 深色模式
 
 `darkMode: 'class'` —— 由 `useDarkMode()` 在 `<html>` 掛 `.dark`。

@@ -24,13 +24,13 @@
         <thead class="bg-surface-secondary text-content-secondary">
           <tr>
             <th scope="col" class="sticky left-0 z-10 min-w-28 bg-surface-secondary px-3 py-2 text-left font-medium">{{ t.period }}</th>
-            <th v-for="p in props.periods" :key="p" scope="col" class="min-w-16 px-2 py-2 text-right font-medium">{{ p }}</th>
+            <th v-for="(p, i) in props.periods" :key="columns[i]" scope="col" class="min-w-16 px-2 py-2 text-right font-medium">{{ p }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="row in ROWS" :key="row" class="border-t border-stroke-light" :class="{ 'bg-surface-secondary': row === 'plannedRelease' }" :data-row="row">
             <th scope="row" class="sticky left-0 z-10 bg-surface-primary px-3 py-1.5 text-left font-medium text-content-primary" :class="{ 'bg-surface-secondary': row === 'plannedRelease' }">{{ t.rows[row] }}</th>
-            <td v-for="(r, i) in result.rows" :key="i" class="px-2 py-1.5 text-right" :class="cellClass(row, r.net, r[row])" :data-cell="`${row}:${i}`">
+            <td v-for="(r, i) in result.rows" :key="columns[i]" class="px-2 py-1.5 text-right" :class="cellClass(row, r.net, r[row])" :data-cell="`${row}:${i}`">
               <input
                 v-if="isEditable(row)"
                 type="number"
@@ -68,6 +68,7 @@ import { computed, useId } from 'vue'
 import { vValue } from '@/components/library/shared/typing'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { mrpExplode, type LotRule, type MrpPeriod, type MrpResult } from '@/components/library/shared/mrp'
+import { uniqueKeys } from '@/components/library/shared/sameRow'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
 
@@ -125,6 +126,8 @@ useKeepFocus()
 type RowKey = keyof Omit<MrpPeriod, 'period'>
 type EditableRow = 'gross' | 'scheduled'
 const ROWS: RowKey[] = ['gross', 'scheduled', 'projected', 'net', 'plannedReceipt', 'plannedRelease']
+/** 哪一期，不是第幾期：計畫往後捲一期時，正在填的那一格還是同一期 */
+const columns = computed(() => uniqueKeys(props.periods))
 
 const result = computed<MrpResult>(() =>
   mrpExplode({

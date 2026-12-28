@@ -22,7 +22,7 @@
         <!-- 工具列 -->
         <div class="relative z-10 flex items-center justify-between gap-2 p-3 text-white">
           <span class="min-w-0 truncate text-sm" aria-live="polite">
-            <span v-if="images.length > 1" class="mr-3 tabular-nums">{{ index + 1 }} / {{ images.length }}</span>{{ currentAlt }}
+            <span v-if="images.length > 1" class="mr-3 tabular-nums">{{ at + 1 }} / {{ images.length }}</span>{{ currentAlt }}
           </span>
           <div class="flex items-center gap-1">
             <button
@@ -65,7 +65,7 @@
         >
           <img
             ref="picture"
-            :key="current.src"
+            :key="keys[at]"
             :src="current.src"
             :alt="currentAlt"
             draggable="false"
@@ -102,12 +102,12 @@
           <div class="mx-auto flex w-max gap-2">
             <button
               v-for="(img, i) in images"
-              :key="`${img.src}-${i}`"
+              :key="keys[i]"
               type="button"
               :aria-label="t.imageViewer.item(i + 1, img.alt ?? '')"
-              :aria-current="i === index ? 'true' : undefined"
+              :aria-current="i === at ? 'true' : undefined"
               class="size-14 shrink-0 overflow-hidden rounded-md ring-2 transition focus:outline-none focus-visible:ring-white"
-              :class="i === index ? 'ring-white' : 'ring-transparent opacity-60 hover:opacity-100'"
+              :class="i === at ? 'ring-white' : 'ring-transparent opacity-60 hover:opacity-100'"
               @click="show(i)"
             >
               <img :src="img.src" alt="" class="size-full object-cover" />
@@ -131,6 +131,7 @@ import { useViewGestures, type Spot } from '../shared/viewGestures'
 import { isShortcut } from '../shared/typing'
 import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
+import { useRowKeys } from '../shared/useRowKeys'
 
 /**
  * ChptImageViewer（CHPT 主題） - 全螢幕圖片檢視
@@ -147,6 +148,9 @@ import { vTopLayer } from '../shared/topLayer'
  *   - 點圖片外的空白處關閉
  * 無障礙：模態 dialog（焦點困在裡面、背景不捲動、關閉後焦點回到原本的元素），
  * 目前第幾張與說明文字以 live region 報讀。
+ *
+ * 正在看的時候圖片更新了（現場又拍了幾張、刪掉幾張），還是看同一張，放大與旋轉也留著；
+ * 換了位置的送出 update:index。
  */
 
 export interface ViewerImage {
@@ -191,12 +195,26 @@ const picture = useTemplateRef<HTMLImageElement>('picture')
 const strip = useTemplateRef<HTMLElement>('strip')
 
 const images = computed<ViewerImage[]>(() => props.images.map((img) => (typeof img === 'string' ? { src: img } : img)))
+const keys = useRowKeys(() => images.value.map((img) => img.src))
 const index = ref(props.index)
-watch(
-  () => props.index,
-  (i) => (index.value = i)
-)
-const current = computed(() => images.value[Math.min(index.value, images.value.length - 1)] ?? { src: '' })
+/** 看得到的是第幾張：給的超過張數時是最後一張 */
+const at = computed(() => Math.min(index.value, images.value.length - 1))
+watch([() => props.index, keys], ([given, now], [was, before]) => {
+  if (given !== was) {
+    index.value = given
+    return
+  }
+  // 正在看的時候圖片更新了：前面多了、少了幾張，還是看同一張
+  const seen = Math.min(index.value, before.length - 1)
+  if (!props.open || !now.length || seen < 0) return
+  const same = now.indexOf(before[seen])
+  if (same < 0) reset() // 這一張被拿掉了：接著看遞補上來的
+  const next = same < 0 ? Math.min(seen, now.length - 1) : same
+  if (next === index.value) return
+  index.value = next
+  emit('update:index', next)
+})
+const current = computed(() => images.value[at.value] ?? { src: '' })
 const currentAlt = computed(() => current.value.alt ?? '')
 const dialogLabel = computed(() => (currentAlt.value ? t.value.imageViewer.labelWithAlt(currentAlt.value) : t.value.imageViewer.label))
 
@@ -320,15 +338,15 @@ function show(i: number): void {
 }
 
 function go(dir: 1 | -1): void {
-  show(index.value + dir)
+  show(at.value + dir)
 }
 function canGo(dir: 1 | -1): boolean {
-  return props.loop || !!images.value[index.value + dir]
+  return props.loop || !!images.value[at.value + dir]
 }
 
 // 縮圖很多時，現在這張的縮圖要看得到
 watch(
-  index,
+  at,
   (i) => {
     const row = strip.value
     const thumb = row?.firstElementChild?.children[i] as HTMLElement | undefined

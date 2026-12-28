@@ -2,7 +2,7 @@
   <ol class="relative">
     <li
       v-for="(item, index) in ordered"
-      :key="item.key ?? index"
+      :key="keys[index]"
       class="relative flex gap-3"
       :class="index === ordered.length - 1 ? '' : 'pb-5'"
       :aria-current="item.current ? 'step' : undefined"
@@ -58,6 +58,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import ChptIcon from './ChptIcon.vue'
+import { useRowKeys } from '../shared/useRowKeys'
 
 /**
  * ChptTimeline（CHPT 主題） - 時間軸
@@ -104,6 +105,7 @@ const props = withDefaults(defineProps<ChptTimelineProps>(), {
 const dotSize = 16
 
 const ordered = computed(() => (props.reverse ? [...props.items].reverse() : props.items))
+const keys = useRowKeys(() => ordered.value, (item) => item.key)
 
 /** 完整 class 名稱的對照表（Tailwind 只認得完整字串，不能動態拼接） */
 const DOT: Record<TimelineColor, string> = {

@@ -42,6 +42,11 @@ describe('kanban', () => {
     expect(ids(moveCard(cards(), 99, 'todo', 0, opts))).toEqual([1, 2, 3, 4, 5])
   })
 
+  it('indexInColumn：欄的代號一張是數字、一張是文字，還是同一欄', () => {
+    const list = [{ id: 1, s: 10 }, { id: 2, s: '10' }, { id: 3, s: 20 }, { id: 4, s: 10 }]
+    expect(list.map((c) => indexInColumn(list, c.id, opts))).toEqual([0, 1, 0, 2])
+  })
+
   it('indexInColumn / dropIndex', () => {
     expect(indexInColumn(cards(), 5, opts)).toBe(2)
     expect(indexInColumn(cards(), 99, opts)).toBe(-1)

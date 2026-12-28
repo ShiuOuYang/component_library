@@ -154,12 +154,18 @@ const task = ref('')
 const note = ref('')
 const feedback = ref(false)
 const counts = reactive<Record<string, { safe: number | null; atRisk: number | null }>>({})
+/** 類別更新了：還在的留著數到一半的人數 */
+function syncCounts(): void {
+  const ids = new Set(cats.value.map((c) => c.id))
+  for (const k of Object.keys(counts)) if (!ids.has(k)) delete counts[k]
+  for (const id of ids) counts[id] ??= { safe: null, atRisk: null }
+}
 function clearCounts(): void {
   for (const k of Object.keys(counts)) delete counts[k]
-  for (const c of cats.value) counts[c.id] = { safe: null, atRisk: null }
+  syncCounts()
 }
-clearCounts()
-watch(cats, clearCounts)
+syncCounts()
+watch(cats, syncCounts)
 
 const clean = (): Record<string, SoCount> =>
   Object.fromEntries(cats.value.map((c) => [c.id, { safe: Math.max(0, Math.floor(counts[c.id]?.safe ?? 0)), atRisk: Math.max(0, Math.floor(counts[c.id]?.atRisk ?? 0)) }]))

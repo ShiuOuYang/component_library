@@ -15,7 +15,6 @@
         <!-- 每一組：由上往下畫，下面的疊在上面的前面 -->
         <template v-for="(g, i) in ordered" :key="orderedKeys[i]">
         <g
-          :ref="(el) => setRowEl(i, el as SVGGElement | null)"
           role="button"
           :tabindex="i === tabStop ? 0 : -1"
           :aria-label="groupAria(g)"
@@ -422,11 +421,6 @@ const tip = computed(() => {
   return { lines: groupLines(g), style: tooltipPlacement(px, baseline(i!) - rowH.value, chartWidth.value, chartHeight.value) }
 })
 const announcement = ref('')
-const rowEls = new Map<number, SVGGElement>()
-function setRowEl(i: number, el: SVGGElement | null): void {
-  if (el) rowEls.set(i, el)
-  else rowEls.delete(i)
-}
 function onFocus(e: FocusEvent, i: number): void {
   focusIndex.value = i
   kbFocus.value = isKeyboardFocus(e) ? i : null
@@ -459,7 +453,7 @@ function onKey(e: KeyboardEvent, i: number): void {
   } else return
   e.preventDefault()
   focusIndex.value = next
-  void nextTick(() => rowEls.get(next!)?.focus())
+  void nextTick(() => containerRef.value?.querySelectorAll<SVGGElement>('[data-group]')[next!]?.focus())
 }
 function emitClick(g: RidgelineGroup): void {
   emit('group-click', g)

@@ -104,6 +104,7 @@ import {
   type ForkliftInspection,
   type ForkliftRejectKind,
 } from '../shared/forkliftCheck'
+import { useHeldItem } from '../shared/useHeldItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
@@ -173,7 +174,7 @@ function patchForklift(id: string, patch: Partial<Forklift>): Forklift {
   return updated
 }
 
-const pending = shallowRef<Forklift | null>(null)
+const pending = useHeldItem(() => fleetList.value, (f) => f.id)
 const answers = ref<Record<string, ForkliftAnswer>>({})
 const hoursInput = ref<number | null>(null)
 const remark = ref('')

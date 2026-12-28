@@ -214,7 +214,7 @@
             />
             <g
               v-for="bar in visibleBars"
-              :key="bar.task.key + ':' + bar.task.index"
+              :key="barKeys[bar.taskIndex]"
               v-memo="[bar, hoverIndex === bar.taskIndex, tabStop === bar.taskIndex, criticalSet, overdueSet, criticalFocus, editable, barHeight, barRadius]"
               class="gantt-task"
               :class="{
@@ -390,6 +390,7 @@ import {
   type GanttTask,
 } from './utils/gantt'
 import { useLocale } from '../shared/config'
+import { firstKept, uniqueKeys } from '../shared/sameRow'
 import { isInnerKey, isShortcut } from '../shared/typing'
 import { maxOf } from './utils/extent'
 
@@ -787,6 +788,8 @@ const parsed = computed(() => {
   })
 })
 const tasks = computed<GanttTask[]>(() => parsed.value.tasks)
+/** 🔧 每一條用任務的鍵認，不帶第幾筆：前面少一筆時，後面的長條不會全部重建、停在上面的焦點不會掉 */
+const barKeys = computed(() => uniqueKeys(tasks.value.map((t) => t.key)))
 
 /** 滑過、拖曳中的任務：記的是它的鍵，資料剛好在這時更新、順序變了，還是同一個任務 */
 interface TaskRef {
@@ -1533,6 +1536,13 @@ function onBarClick(i: number): void {
 
 /** 焦點最後停在哪一個任務 */
 const focusTask = shallowRef<TaskRef | null>(null)
+// 停著的任務不見了（做完、取消）：換成補上它位置的那一個，不是回到第一個
+watch(tasks, (now, before) => {
+  const was = focusTask.value
+  if (!was || indexOfTask(was) >= 0) return
+  const kept = firstKept(before, now, was.index, (t) => t.key)
+  if (kept) focusTask.value = { key: now[kept.is].key, index: kept.is }
+})
 /**
  * 不能編輯時整張圖只佔一個 Tab 停駐點，方向鍵移到別的任務；可以編輯時方向鍵是改時間，每個任務都能 Tab 到。
  * 上次停的任務不在畫面上（捲走、縮放到外面、用圖例藏起來）就換成看得到的第一個

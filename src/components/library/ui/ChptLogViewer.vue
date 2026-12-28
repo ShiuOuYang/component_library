@@ -46,9 +46,9 @@
         ref="scroller"
         role="listbox"
         :aria-label="props.label || t.logViewer.label"
-        :aria-activedescendant="activeIndex !== null && visible[activeIndex] ? rowId(activeIndex) : undefined"
+        :aria-activedescendant="activeIndex >= 0 ? rowId(activeIndex) : undefined"
         tabindex="0"
-        class="overflow-auto rounded-md border border-stroke-light bg-surface-secondary font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        class="overflow-auto [overflow-anchor:none] rounded-md border border-stroke-light bg-surface-secondary font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         :style="{ height: `${props.height}px` }"
         @scroll="onScroll"
         @keydown="onKeydown"
@@ -58,9 +58,9 @@
         </p>
         <div v-else class="relative" :style="{ height: `${visible.length * props.rowHeight}px`, minWidth: '100%' }">
           <div
-            v-for="i in rangeIndices"
+            v-for="(i, k) in rangeIndices"
             :id="rowId(i)"
-            :key="keyOf(visible[i], i)"
+            :key="rangeKeys[k]"
             role="option"
             :aria-selected="selectedIndex === i"
             class="absolute inset-x-0 flex cursor-pointer items-center gap-2 whitespace-nowrap px-2"
@@ -119,7 +119,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import { AS_TYPED, isShortcut, vLive } from '../shared/typing'
 import ChptButton from './ChptButton.vue'
 import ChptSwitch from './ChptSwitch.vue'
@@ -138,6 +138,9 @@ import {
 import { downloadBlob } from '../shared/download'
 import { copyToClipboard } from '../shared/useClipboard'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { copyOf, firstKept, nearest, uniqueKeys } from '../shared/sameRow'
+import { useActiveItem } from '../shared/useActiveItem'
+import { useRowAnchor } from '../shared/useRowAnchor'
 
 /**
  * ChptLogViewer（CHPT 主題） - 設備日誌檢視器
@@ -145,11 +148,14 @@ import { useKeepFocus } from '../shared/useKeepFocus'
  * 用途：設備、通訊、排程的即時日誌 —— 幾萬筆也順，只畫看得到的列。
  *   - 等級篩選（顯示各等級筆數）、搜尋並標出關鍵字；寫成 /pattern/i 時是正規式（寫錯時提示並退回一般搜尋）
  *   - 跟隨最新：新紀錄進來時自動捲到底；往上捲就暫停並顯示「N 筆新紀錄」，點一下回到最新
+ *   - 往上捲在看的時候，前面的丟掉了、換了等級或搜尋字，看到的那幾筆都留在原位：
+ *     停在一筆錯誤上打開「資訊」，前後發生的事就出現在它的上下
  *   - 點一列看完整內容（訊息可能很長、有換行）；複製或下載目前篩選後的紀錄
  *   - 鍵盤：清單一個 Tab 停駐點，↑↓ / PageUp / PageDown / Home / End 移動，Enter 看完整內容，Esc 取消
  *   - 新的 error / fatal 以 aria-live 念出（announceLevels）
  *
  * 筆數上限由呼叫端控制（例如只保留最後 5,000 筆）：元件不會自己丟掉資料。
+ * 可以一直加在後面，也可以每次給整份新的：紀錄用 id 認，沒有 id 的看時間、等級、來源與內容。
  */
 
 interface ChptLogViewerProps {
@@ -223,7 +229,8 @@ const matcher = computed(() => compileSearch(query.value))
 const counts = computed(() => countLevels(props.entries))
 const visible = computed(() => filterLogs(props.entries, levels.value, matcher.value))
 const hasSources = computed(() => props.entries.some((e) => e.source))
-const keyOf = (e: LogEntry, i: number) => e.id ?? `${i}`
+/** 認哪一筆：定時重新查詢時每次都是新的物件 */
+const keyOf = (e: LogEntry) => e.id ?? `${+toDate(e.time) || e.time}\n${e.level}\n${e.source ?? ''}\n${e.message}`
 
 const timeText = (e: LogEntry) => (props.timeFormat ? props.timeFormat(toDate(e.time)) : formatLogTime(e.time))
 const fullTime = (e: LogEntry) => {
@@ -240,6 +247,11 @@ const rangeIndices = computed(() => {
   const count = Math.ceil(props.height / props.rowHeight) + OVERSCAN * 2
   const last = Math.min(visible.value.length, first + count)
   return Array.from({ length: Math.max(0, last - first) }, (_, k) => first + k)
+})
+const rangeKeys = computed(() => uniqueKeys(rangeIndices.value.map((i) => keyOf(visible.value[i]))))
+const offsetOf = computed(() => {
+  const h = props.rowHeight
+  return (i: number) => i * h
 })
 
 // ---- 跟隨最新 ----
@@ -271,14 +283,18 @@ const announcement = ref('')
  * 呼叫端通常只保留最後 N 筆（push 一筆、從前面 splice 一筆），筆數不變但其實有新紀錄。
  */
 let lastSeen: LogEntry | undefined = props.entries[props.entries.length - 1]
+let lastKey = lastSeen && keyOf(lastSeen)
 watch(
   () => [props.entries.length, props.entries[props.entries.length - 1]] as const,
   () => {
     const list = props.entries
-    const prevIdx = lastSeen ? list.lastIndexOf(lastSeen) : -1
-    // 找不到上一次的最後一筆：整份換掉了（重新載入），全部算新的但不念出
+    let prevIdx = lastSeen ? list.lastIndexOf(lastSeen) : -1
+    // 每次給整份新的：物件不一樣，用內容認
+    if (prevIdx < 0 && lastSeen) prevIdx = nearest(list, list.length - 1, (e) => keyOf(e) === lastKey)
+    // 找不到上一次的最後一筆：換成別的紀錄了（換一台機台），不算新的、不念出
     const added = prevIdx >= 0 ? list.length - 1 - prevIdx : 0
     lastSeen = list[list.length - 1]
+    lastKey = lastSeen && keyOf(lastSeen)
     if (!added) {
       if (follow.value && atBottom.value) void nextTick(scrollToEnd)
       return
@@ -288,7 +304,7 @@ watch(
     if (loud.length) announcement.value = t.value.logViewer.announce(loud.length, loud[loud.length - 1].message)
     if (!follow.value) return
     if (atBottom.value) void nextTick(scrollToEnd)
-    else unseen.value += fresh.filter((e) => visible.value.includes(e)).length
+    else unseen.value += filterLogs(fresh, levels.value, matcher.value).length
   }
 )
 watch(follow, (on) => {
@@ -299,19 +315,48 @@ onMounted(() => {
 })
 
 // ---- 選取與鍵盤 ----
-const activeIndex = ref<number | null>(null)
-const selectedEntry = ref<LogEntry | null>(null)
-const selectedIndex = computed(() => (selectedEntry.value ? visible.value.indexOf(selectedEntry.value) : -1))
-const selected = computed(() => (selectedIndex.value >= 0 ? selectedEntry.value : null))
-function select(i: number | null): void {
-  const e = i === null ? null : visible.value[i] ?? null
-  selectedEntry.value = e && e === selectedEntry.value ? null : e
-  emit('select', selectedEntry.value)
+const active = useActiveItem(() => visible.value, { keyOf })
+const activeIndex = active.index
+const picked = useActiveItem(() => visible.value, { keyOf })
+const selectedIndex = picked.index
+/** 選取的那一筆；篩選掉的先收起來 */
+const pickedEntry = shallowRef<LogEntry | null>(null)
+/** 正在看的時候從前面丟掉了（只保留最後 N 筆）：完整內容留著，看完再關 */
+const rolledOff = ref(false)
+const selected = computed(() => (selectedIndex.value >= 0 ? visible.value[selectedIndex.value] : rolledOff.value ? pickedEntry.value : null))
+watch(
+  () => (pickedEntry.value ? copyOf(props.entries) : null),
+  (now, before) => {
+    if (!now || !before) return
+    const mine = keyOf(pickedEntry.value!)
+    const at = nearest(before, 0, (e) => keyOf(e) === mine)
+    const kept = firstKept(before, now, Math.max(0, at), keyOf)
+    // 全部都不一樣：換成別的紀錄了（換一台機台）
+    if (!kept) rolledOff.value = false
+    else if (at >= 0) rolledOff.value = kept.was > at
+  }
+)
+function select(i: number): void {
+  const again = i < 0 || i === selectedIndex.value
+  selectedIndex.value = again ? -1 : i
+  pickedEntry.value = again ? null : visible.value[i]
+  rolledOff.value = false
+  emit('select', pickedEntry.value)
 }
 function onRowClick(i: number): void {
   activeIndex.value = i
   select(i)
 }
+// 往上捲在看的：上面的丟掉了、換了等級或搜尋字，正在看的那一筆留在原位
+useRowAnchor({
+  scroller: () => scroller.value,
+  rows: () => visible.value,
+  keyOf,
+  offsets: () => offsetOf.value,
+  scrollTop,
+  hold: () => (selectedIndex.value >= 0 ? picked.key.value : active.key.value),
+  skip: () => follow.value && atBottom.value,
+})
 function reveal(i: number): void {
   const el = scroller.value
   if (!el) return
@@ -326,20 +371,19 @@ function onKeydown(event: KeyboardEvent): void {
   const n = visible.value.length
   if (!n) return
   const page = Math.max(1, Math.floor(props.height / props.rowHeight) - 1)
-  const cur = activeIndex.value ?? (event.key === 'ArrowUp' || event.key === 'End' ? n : -1)
-  let next: number | null = null
+  let next: number
   switch (event.key) {
     case 'ArrowDown':
-      next = Math.min(n - 1, cur + 1)
+      next = Math.min(n - 1, active.from(1) + 1)
       break
     case 'ArrowUp':
-      next = Math.max(0, cur - 1)
+      next = Math.max(0, active.from(-1) - 1)
       break
     case 'PageDown':
-      next = Math.min(n - 1, Math.max(0, cur) + page)
+      next = Math.min(n - 1, Math.max(0, active.from(1)) + page)
       break
     case 'PageUp':
-      next = Math.max(0, cur - page)
+      next = Math.max(0, active.from(-1) - page)
       break
     case 'Home':
       next = 0
@@ -349,15 +393,15 @@ function onKeydown(event: KeyboardEvent): void {
       break
     case 'Enter':
     case ' ':
-      if (activeIndex.value !== null) {
+      if (activeIndex.value >= 0) {
         event.preventDefault()
         select(activeIndex.value)
       }
       return
     case 'Escape':
-      if (selectedEntry.value) {
+      if (pickedEntry.value) {
         event.preventDefault()
-        select(null)
+        select(-1)
       }
       return
     default:
@@ -367,10 +411,8 @@ function onKeydown(event: KeyboardEvent): void {
   activeIndex.value = next
   reveal(next)
 }
-// 篩選改變時：游標可能超出範圍；原本在最下面（跟隨中）就繼續停在最下面
+// 篩選改變時：原本在最下面（跟隨中）就繼續停在最下面
 watch([levels, query], () => {
-  const list = visible.value
-  if (activeIndex.value !== null && activeIndex.value >= list.length) activeIndex.value = list.length ? list.length - 1 : null
   if (follow.value && atBottom.value) void nextTick(scrollToEnd)
 })
 

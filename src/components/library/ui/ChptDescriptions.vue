@@ -17,7 +17,7 @@
     >
       <div
         v-for="(item, index) in props.items"
-        :key="item.key ?? index"
+        :key="keys[index]"
         class="chpt-descriptions__item min-w-0"
         :class="[
           props.layout === 'vertical' ? 'flex flex-col gap-1' : 'flex',
@@ -52,6 +52,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRowKeys } from '../shared/useRowKeys'
 
 /**
  * ChptDescriptions（CHPT 主題） - 描述清單
@@ -64,7 +65,7 @@ import { computed } from 'vue'
  */
 
 export interface DescriptionItem {
-  /** 識別值（預設用索引） */
+  /** 識別值（預設用標籤） */
   key?: string | number
   label: string
   value?: string | number | null
@@ -100,6 +101,7 @@ const props = withDefaults(defineProps<ChptDescriptionsProps>(), {
   emptyText: '—',
 })
 
+const keys = useRowKeys(() => props.items, (item) => item.key ?? item.label)
 const textSize = computed(() => (props.size === 'md' ? 'text-base' : 'text-sm'))
 
 function isEmpty(v: unknown): boolean {

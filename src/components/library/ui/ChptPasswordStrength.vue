@@ -64,6 +64,7 @@ import {
   type PasswordStrengthResult,
   type PasswordWarning,
 } from '../shared/passwordStrength'
+import { sameContent } from '../shared/sameRow'
 
 defineOptions({ name: 'ChptPasswordStrength' })
 
@@ -168,7 +169,8 @@ watch(
   (v) => emit('update:valid', v),
   { immediate: true },
 )
-watch(result, (r) => emit('change', r))
+// 規則直接寫在模板上時每次重畫都是新的陣列：評估出來一樣就不送
+watch(result, (now, before) => sameContent(now, before) || emit('change', now))
 
 defineExpose({
   /** 目前的評估結果 */

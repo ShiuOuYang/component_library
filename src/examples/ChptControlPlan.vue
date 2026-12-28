@@ -20,52 +20,50 @@
           <tr v-if="!rows.length">
             <td :colspan="COLS.length + 1" class="px-3 py-6 text-center text-content-tertiary">{{ props.emptyText ?? t.empty }}</td>
           </tr>
-          <template v-for="g in groups" :key="g.process">
-            <tr v-for="(r, ri) in g.rows" :key="r.id" class="border-t border-stroke-light align-top" :data-row="r.id">
-              <th v-if="ri === 0" scope="rowgroup" :rowspan="g.rows.length" class="min-w-32 bg-surface-secondary px-2 py-1.5 text-left font-semibold text-content-primary" :data-process="g.process">
-                <input v-if="!props.readonly" :class="CELL" v-value.lazy="g.process" :aria-label="t.cols.process" data-edit-process @change="renameProcess(g.process, value($event))" />
-                <template v-else>{{ g.process }}</template>
-                <button v-if="!props.readonly" type="button" :class="LINK" :data-add-to="g.process" @click="addRow(g.process)">+ {{ t.addCharacteristic }}</button>
-              </th>
-              <td class="min-w-36 px-2 py-1.5">
-                <input v-if="!props.readonly" :class="cellClass(r.id, 'noCharacteristic')" v-value.lazy="r.characteristic" :aria-label="t.cellLabel(t.cols.characteristic, r.characteristic)" :aria-invalid="has(r.id, 'noCharacteristic') || undefined" data-field="characteristic" @change="patch(r.id, { characteristic: value($event) })" />
-                <span v-else class="text-content-primary">{{ r.characteristic }}</span>
-                <span v-if="r.fmeaId" class="mt-0.5 block text-[11px] text-content-tertiary" data-fmea-link>{{ t.fromFmea }}</span>
-              </td>
-              <td class="px-2 py-1.5">
-                <select v-if="!props.readonly" :class="[CELL, 'min-w-20']" :value="r.kind ?? 'product'" v-controlled :aria-label="t.cellLabel(t.cols.kind, r.characteristic)" data-field="kind" @change="patch(r.id, { kind: value($event) as 'product' | 'process' })">
-                  <option value="product">{{ t.kinds.product }}</option>
-                  <option value="process">{{ t.kinds.process }}</option>
-                </select>
-                <span v-else class="whitespace-nowrap text-content-secondary">{{ t.kinds[r.kind ?? 'product'] }}</span>
-              </td>
-              <td class="px-2 py-1.5">
-                <select v-if="!props.readonly" :class="[CELL, 'min-w-16']" :value="r.special ?? ''" v-controlled :aria-label="t.cellLabel(t.cols.special, r.characteristic)" data-field="special" @change="patch(r.id, { special: (value($event) || null) as 'CC' | 'SC' | null })">
-                  <option value="">—</option>
-                  <option value="CC">CC</option>
-                  <option value="SC">SC</option>
-                </select>
-                <span v-else-if="r.special" :class="[BADGE, r.special === 'CC' ? 'bg-danger-subtle text-danger-on-subtle' : 'bg-warning-subtle text-warning-on-subtle']">{{ r.special }}</span>
-              </td>
-              <td v-for="f in TEXT_FIELDS" :key="f" class="min-w-28 px-2 py-1.5">
-                <input
-                  v-if="!props.readonly"
-                  :class="cellClass(r.id, ISSUE_OF[f])"
-                  v-value.lazy="r[f] ?? ''"
-                  :aria-label="t.cellLabel(t.cols[f], r.characteristic)"
-                  :aria-invalid="(ISSUE_OF[f] && has(r.id, ISSUE_OF[f]!)) || undefined"
-                  :data-field="f"
-                  @change="patch(r.id, { [f]: value($event) })"
-                />
-                <span v-else class="text-content-primary">{{ r[f] }}</span>
-              </td>
-              <td v-if="!props.readonly" class="whitespace-nowrap px-1 py-1.5">
-                <button type="button" :class="ICON" :aria-label="t.moveUp(r.characteristic)" data-up @click="move(r.id, -1)"><span class="material-symbols-outlined text-base" aria-hidden="true">arrow_upward</span></button>
-                <button type="button" :class="ICON" :aria-label="t.moveDown(r.characteristic)" data-down @click="move(r.id, 1)"><span class="material-symbols-outlined text-base" aria-hidden="true">arrow_downward</span></button>
-                <button type="button" :class="[ICON, 'hover:text-danger']" :aria-label="t.remove(r.characteristic)" data-remove @click="remove(r.id)"><span class="material-symbols-outlined text-base" aria-hidden="true">delete</span></button>
-              </td>
-            </tr>
-          </template>
+          <tr v-for="{ row: r, head: g } in lines" :key="r.id" class="border-t border-stroke-light align-top" :data-row="r.id">
+            <th v-if="g" scope="rowgroup" :rowspan="g.rows.length" class="min-w-32 bg-surface-secondary px-2 py-1.5 text-left font-semibold text-content-primary" :data-process="g.process">
+              <input v-if="!props.readonly" :class="CELL" v-value.lazy="g.process" :aria-label="t.cols.process" data-edit-process @change="renameProcess(g.process, value($event))" />
+              <template v-else>{{ g.process }}</template>
+              <button v-if="!props.readonly" type="button" :class="LINK" :data-add-to="g.process" @click="addRow(g.process)">+ {{ t.addCharacteristic }}</button>
+            </th>
+            <td class="min-w-36 px-2 py-1.5">
+              <input v-if="!props.readonly" :class="cellClass(r.id, 'noCharacteristic')" v-value.lazy="r.characteristic" :aria-label="t.cellLabel(t.cols.characteristic, r.characteristic)" :aria-invalid="has(r.id, 'noCharacteristic') || undefined" data-field="characteristic" @change="patch(r.id, { characteristic: value($event) })" />
+              <span v-else class="text-content-primary">{{ r.characteristic }}</span>
+              <span v-if="r.fmeaId" class="mt-0.5 block text-[11px] text-content-tertiary" data-fmea-link>{{ t.fromFmea }}</span>
+            </td>
+            <td class="px-2 py-1.5">
+              <select v-if="!props.readonly" :class="[CELL, 'min-w-20']" :value="r.kind ?? 'product'" v-controlled :aria-label="t.cellLabel(t.cols.kind, r.characteristic)" data-field="kind" @change="patch(r.id, { kind: value($event) as 'product' | 'process' })">
+                <option value="product">{{ t.kinds.product }}</option>
+                <option value="process">{{ t.kinds.process }}</option>
+              </select>
+              <span v-else class="whitespace-nowrap text-content-secondary">{{ t.kinds[r.kind ?? 'product'] }}</span>
+            </td>
+            <td class="px-2 py-1.5">
+              <select v-if="!props.readonly" :class="[CELL, 'min-w-16']" :value="r.special ?? ''" v-controlled :aria-label="t.cellLabel(t.cols.special, r.characteristic)" data-field="special" @change="patch(r.id, { special: (value($event) || null) as 'CC' | 'SC' | null })">
+                <option value="">—</option>
+                <option value="CC">CC</option>
+                <option value="SC">SC</option>
+              </select>
+              <span v-else-if="r.special" :class="[BADGE, r.special === 'CC' ? 'bg-danger-subtle text-danger-on-subtle' : 'bg-warning-subtle text-warning-on-subtle']">{{ r.special }}</span>
+            </td>
+            <td v-for="f in TEXT_FIELDS" :key="f" class="min-w-28 px-2 py-1.5">
+              <input
+                v-if="!props.readonly"
+                :class="cellClass(r.id, ISSUE_OF[f])"
+                v-value.lazy="r[f] ?? ''"
+                :aria-label="t.cellLabel(t.cols[f], r.characteristic)"
+                :aria-invalid="(ISSUE_OF[f] && has(r.id, ISSUE_OF[f]!)) || undefined"
+                :data-field="f"
+                @change="patch(r.id, { [f]: value($event) })"
+              />
+              <span v-else class="text-content-primary">{{ r[f] }}</span>
+            </td>
+            <td v-if="!props.readonly" class="whitespace-nowrap px-1 py-1.5">
+              <button type="button" :class="ICON" :aria-label="t.moveUp(r.characteristic)" data-up @click="move(r.id, -1)"><span class="material-symbols-outlined text-base" aria-hidden="true">arrow_upward</span></button>
+              <button type="button" :class="ICON" :aria-label="t.moveDown(r.characteristic)" data-down @click="move(r.id, 1)"><span class="material-symbols-outlined text-base" aria-hidden="true">arrow_downward</span></button>
+              <button type="button" :class="[ICON, 'hover:text-danger']" :aria-label="t.remove(r.characteristic)" data-remove @click="remove(r.id)"><span class="material-symbols-outlined text-base" aria-hidden="true">delete</span></button>
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -175,6 +173,8 @@ const ICON = 'inline-flex size-6 items-center justify-center rounded text-conten
 
 const rows = computed(() => props.modelValue)
 const groups = computed(() => groupByProcess(rows.value))
+/** 每一列自己一個；工序的第一列帶著整組。🔧 不照工序名稱分兩層：改了名稱整組會重新產生，正在填的那一格就不見了 */
+const lines = computed(() => groups.value.flatMap((g) => g.rows.map((row, i) => ({ row, head: i ? null : g }))))
 const issues = computed(() => validateControlPlan(rows.value))
 const coverage = computed(() => fmeaCoverage(rows.value, props.fmea ?? [], props.rpnThreshold))
 const has = (id: string, code: ControlPlanIssueCode) => issues.value.some((x) => x.rowId === id && x.code === code)

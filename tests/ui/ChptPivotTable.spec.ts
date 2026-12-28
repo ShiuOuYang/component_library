@@ -176,6 +176,23 @@ describe('ChptPivotTable', () => {
     await zone('列').trigger('dragleave')
   })
 
+  it('拖到一半設定被換了：放下的還是拿起來的那一欄；已經不在那一區就不動', async () => {
+    const { zone, config } = mountIt({ config: { rows: ['plant', 'line'], cols: [], values: [] } })
+    const lift = () => zone('列').findAll('li').find((li) => li.text().includes('產線'))!.trigger('dragstart', { dataTransfer: { setData: vi.fn(), effectAllowed: '' } })
+    await lift()
+    config.value = { rows: ['line', 'plant'], cols: [], values: [] }
+    await nextTick()
+    await zone('欄').trigger('drop')
+    expect(config.value).toMatchObject({ rows: ['plant'], cols: ['line'] })
+    config.value = { rows: ['plant', 'line'], cols: [], values: [] }
+    await nextTick()
+    await lift()
+    config.value = { rows: ['plant'], cols: [], values: [] }
+    await nextTick()
+    await zone('欄').trigger('drop')
+    expect(config.value).toMatchObject({ rows: ['plant'], cols: [] })
+  })
+
   it('設定面板可收起', async () => {
     const { w, btn } = mountIt()
     const toggle = btn('欄位設定')

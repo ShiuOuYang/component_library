@@ -82,14 +82,15 @@ describe('ChptSwimlane', () => {
     expect(wrapper!.find('[data-edge="n-r"] path').attributes('stroke')).toBe('rgb(var(--t-accent))')
     expect(wrapper!.find('[data-edge="s-c"] path').attributes('stroke')).toBe('rgb(var(--t-content-tertiary))')
     await node('s').trigger('keydown', { key: 'Enter' })
-    expect(inner().emitted('update:selected')![1]).toEqual(['n']) // 焦點還在 n
+    expect(inner().emitted('update:selected')![1]).toEqual(['s']) // 焦點在哪個節點就選哪個
   })
 
   it('方向鍵沿著流程與泳道移動', async () => {
     mountIt()
-    const svg = wrapper!.find('svg')
+    ;(node('s').element as unknown as HTMLElement).focus()
     const press = async (key: string) => {
-      await svg.trigger('keydown', { key })
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      await nextTick()
       return document.activeElement?.getAttribute('data-node')
     }
     expect(await press('ArrowRight')).toBe('c') // s → c
@@ -106,7 +107,7 @@ describe('ChptSwimlane', () => {
     expect(await press('ArrowLeft')).toBe('s')
     await press(' ')
     expect(node('s').attributes('aria-pressed')).toBe('true')
-    await svg.trigger('keydown', { key: 'a' })
+    expect(await press('a')).toBe('s')
   })
 
   it('標示最長路徑；受控 props', async () => {

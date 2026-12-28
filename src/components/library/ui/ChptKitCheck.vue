@@ -78,6 +78,7 @@ import { announce as speak } from '../shared/useAnnouncer'
 import { matchPartPattern } from '../shared/partReplace'
 import { checkKitScan, kitComplete, kitProgress, matchKitItem, summarizeKits, type KitItem, type KitRejectKind, type KitScan, type KitUnit } from '../shared/kitCheck'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { sameContent } from '../shared/sameRow'
 
 const props = withDefaults(
   defineProps<{
@@ -155,7 +156,8 @@ const recent = computed(() => [...list.value].sort((a, b) => b.at - a.at).slice(
 
 watch(
   () => props.items,
-  () => reset(),
+  // 🔧 換了清單才重來：一樣的清單又抓一次，掃到一半的不能清掉
+  (now, before) => sameContent(now, before) || reset(),
 )
 
 const pad = (n: number) => String(n).padStart(2, '0')

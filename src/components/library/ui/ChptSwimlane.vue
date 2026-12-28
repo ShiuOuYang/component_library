@@ -631,9 +631,9 @@ function neighbor(id: string, key: string): string | null {
   return null
 }
 function onKey(e: KeyboardEvent) {
-  if (isShortcut(e)) return
-  const id = focusId.value
-  if (!id || !layout.value.placed.has(id)) return
+  // 停著的節點不見了時焦點在整張圖上：不是從哪個節點按的，useKeepFocus 會走到旁邊的
+  const id = (e.target as Element).closest('[data-node]')?.getAttribute('data-node')
+  if (isShortcut(e) || !id || !layout.value.placed.has(id)) return
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault()
     select(id)

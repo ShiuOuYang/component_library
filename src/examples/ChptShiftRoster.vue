@@ -66,7 +66,6 @@
             <td
               v-for="(d, ci) in dates"
               :key="d"
-              :ref="(el) => setCellEl(ri, ci, el as HTMLElement | null)"
               role="gridcell"
               :tabindex="ri === focusRow && ci === focusCol ? 0 : -1"
               :aria-label="cellLabel(p, d)"
@@ -341,7 +340,7 @@ function endDrag(e: PointerEvent): void {
   if (e.type === 'pointerup') onFingerUp(e)
   if (drag && mode.value === 'swap' && grab.value && e.type === 'pointerup') {
     const target = (e.target as HTMLElement).closest?.('td[role="gridcell"]') as HTMLElement | null
-    const pos = target ? cellPos(target) : null
+    const pos = target && cellPos(target)
     if (pos && pos.col === grab.value.col) swap(pos.col, grab.value.row, pos.row)
     grab.value = null
   }
@@ -384,7 +383,7 @@ function onFingerMove(e: PointerEvent): void {
   if (!finger || e.pointerId !== finger.pointerId || !hold.ready(e)) return
   edge.track(e, onFingerMove)
   const { row, col } = finger
-  const boxOf = (r: number, c: number) => cellEls.get(`${r},${c}`)!.getBoundingClientRect()
+  const boxOf = (r: number, c: number) => cellEl(r, c)!.getBoundingClientRect()
   if (mode.value === 'swap') {
     overRow.value = props.people.findIndex((_, r) => e.clientY >= boxOf(r, col).top && e.clientY < boxOf(r, col).bottom)
     return
@@ -424,19 +423,14 @@ function onFingerCancel(e: PointerEvent): void {
 // ---- 鍵盤 ----
 const focusRow = ref(0)
 const focusCol = ref(0)
-const cellEls = new Map<string, HTMLElement>()
-function setCellEl(r: number, c: number, el: HTMLElement | null): void {
-  if (el) cellEls.set(`${r},${c}`, el)
-  else cellEls.delete(`${r},${c}`)
-}
-function cellPos(el: HTMLElement): { row: number; col: number } | null {
-  for (const [k, v] of cellEls) if (v === el) return { row: Number(k.split(',')[0]), col: Number(k.split(',')[1]) }
-  return null
-}
+const cellsOf = (row: Element | undefined | null) => [...(row?.querySelectorAll<HTMLElement>('[role="gridcell"]') ?? [])]
+const rowEls = () => [...(scroller.value?.querySelectorAll('tbody tr') ?? [])]
+const cellEl = (r: number, c: number): HTMLElement | undefined => cellsOf(rowEls()[r])[c]
+const cellPos = (el: HTMLElement) => ({ row: rowEls().indexOf(el.closest('tr')!), col: cellsOf(el.closest('tr')).indexOf(el) })
 function moveFocus(r: number, c: number): void {
   focusRow.value = Math.max(0, Math.min(props.people.length - 1, r))
   focusCol.value = Math.max(0, Math.min(dates.value.length - 1, c))
-  void nextTick(() => cellEls.get(`${focusRow.value},${focusCol.value}`)?.focus())
+  void nextTick(() => cellEl(focusRow.value, focusCol.value)?.focus())
 }
 /** 正在用 Shift + 左右填的那一段：從 from 填到 at，填什麼 */
 let span: { row: number; from: number; at: number; code: string | null } | null = null
@@ -452,6 +446,43 @@ watch(brush, () => {
   typed = null
   span = null
 })
+
+// ---- 做到一半名單、日期更新了 ----
+// 拿著的、拖著的、停著的跟著同一個人、同一天走；只記第幾列的話，名單重新排序後就換到、填到別人身上
+watch([() => props.people.map((p) => p.id), dates], ([ids, days], [oldIds, oldDays]) => {
+  if (String([ids, days]) === String([oldIds, oldDays])) return
+  const rowOf = (row: number) => ids.indexOf(oldIds[row])
+  const colOf = (col: number) => days.indexOf(oldDays[col])
+  function follow<T extends { row: number; col: number }>(at: T | null): T | null {
+    const next = at && { ...at, row: rowOf(at.row), col: colOf(at.col) }
+    return next && next.row >= 0 && next.col >= 0 ? next : null
+  }
+  if (grab.value) {
+    grab.value = follow(grab.value)
+    // 那個人、那一天不在表上了
+    if (!grab.value) announcement.value = t.value.shiftRoster.cancelled
+  }
+  drag = follow(drag)
+  lastClicked = follow(lastClicked)
+  typed = follow(typed)
+  if (span) {
+    const [row, from, at] = [rowOf(span.row), colOf(span.from), colOf(span.at)]
+    span = Math.min(row, from, at) >= 0 ? { ...span, row, from, at } : null
+  }
+  if (finger) {
+    const { to } = finger
+    finger = follow(finger)
+    if (!finger) dropFinger()
+    else {
+      if (to !== null) finger.to = Math.max(finger.col, colOf(to))
+      edge.again()
+    }
+  }
+  const stay = (now: number, was: number, count: number) => (now >= 0 ? now : Math.max(0, Math.min(was, count - 1)))
+  focusRow.value = stay(rowOf(focusRow.value), focusRow.value, ids.length)
+  focusCol.value = stay(colOf(focusCol.value), focusCol.value, days.length)
+})
+
 function pickUp(row: number, col: number): void {
   grab.value = { row, col }
   announcement.value = t.value.shiftRoster.picked(props.people[row].name, shortDate(dates.value[col]))

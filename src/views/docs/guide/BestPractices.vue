@@ -293,6 +293,38 @@
       </p>
     </section>
 
+    <!-- ============ 表格、清單、選單的資料更新 ============ -->
+    <section id="refresh" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">表格、清單、選單：資料定時更新</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        待辦清單、看板每隔幾秒把資料換成新的就好，不用另外設定，也不用先比對有沒有變。抓回來的內容一樣時，畫面完全不動；有變動時，正在做的事不會被打斷：
+      </p>
+      <dl class="divide-y divide-stroke-light rounded-lg border border-stroke-light text-sm">
+        <div v-for="r in refreshRules" :key="r.name" class="px-4 py-3 sm:flex sm:gap-4">
+          <dt class="shrink-0 font-semibold text-content-primary sm:w-32">{{ r.name }}</dt>
+          <dd class="text-content-secondary">{{ r.desc }}</dd>
+        </div>
+      </dl>
+
+      <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">資料怎麼給</h3>
+      <ul class="list-disc pl-5 text-sm text-content-secondary space-y-1.5">
+        <li>
+          每一筆要有自己的編號，元件靠它認出是不是同一筆：表格的 <code class="bg-surface-tertiary px-1 py-0.5 rounded">row-key</code>（預設 <code class="bg-surface-tertiary px-1 py-0.5 rounded">id</code>）、清單的 <code class="bg-surface-tertiary px-1 py-0.5 rounded">item-key</code>、選項的 <code class="bg-surface-tertiary px-1 py-0.5 rounded">value</code>、其他的 <code class="bg-surface-tertiary px-1 py-0.5 rounded">id</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">key</code>。沒有編號時是看內容與先後推測的，內容和順序一起變了就可能認錯。
+        </li>
+        <li><code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptVirtualList</code> 沒給 <code class="bg-surface-tertiary px-1 py-0.5 rounded">key-field</code> 時用第幾筆，列裡有輸入框、按鈕的一定要給。</li>
+        <li>抓到新資料直接換掉，不用先清成空的再填回來。</li>
+      </ul>
+
+      <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">自己寫的清單</h3>
+      <p class="text-sm text-content-secondary mb-3">
+        <code class="bg-surface-tertiary px-1 py-0.5 rounded">:key</code> 用編號，不用第幾筆：前面多一筆時，打到一半的字、焦點才不會換到別筆上。頁面呼叫一次 <code class="bg-surface-tertiary px-1 py-0.5 rounded">useKeepFocus()</code>，有焦點的那一列被拿掉時，焦點停在補上來的那一列。
+      </p>
+      <ChptCodeBlock language="html" :code="refreshCode" />
+      <p class="text-xs text-content-tertiary mt-2">
+        可以邊改邊看的示範在<router-link class="text-accent underline" to="/docs/components/data-filter#inline-edit">表格的行內編輯</router-link>；圖表的見下面的<router-link class="text-accent underline" to="/docs/guide/best-practices#live">圖表：資料定時更新</router-link>。在組件庫裡新增元件時，看 <code class="bg-surface-tertiary px-1 py-0.5 rounded">docs/DESIGN_SYSTEM.md</code> 的「資料更新時」。
+      </p>
+    </section>
+
     <!-- ============ 圖表的觸控 ============ -->
     <section id="touch" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">圖表：手機與平板</h2>
@@ -741,6 +773,19 @@ const valueRules = [
   { name: 'v-model', desc: '照你的值顯示。重新載入、換了一筆，元件跟著換。' },
   { name: '先問過再改', desc: '拆成 :model-value 和 @update:model-value。你把值改掉之前，畫面停在原本的；按了取消、存檔失敗時什麼都不用做，再按一次會再問一次。' },
 ]
+const refreshRules = [
+  { name: '停在哪一項', desc: '用方向鍵停著的還是同一項。那一項不見了，按 Enter 不會選到別的，方向鍵從它的位置接著走。' },
+  { name: '打到一半', desc: '表格就地編輯、一列一列的表單，輸入框跟著原本那一筆走，打到一半的字留著。那一筆不見了，表格不會把打到一半的送出去。' },
+  { name: '展開、收起', desc: '按過的維持原樣，新出現的照預設。' },
+  { name: '捲到哪裡', desc: '往下捲在看時，上面多了幾筆，看到的還是同樣那幾筆（Safari 26 以前只有虛擬捲動的清單）。捲在最上面時照常看到新的。' },
+  { name: '拖到一半', desc: '放下時照現在的資料算，別人剛加的、剛改的都在。拿著的那一個不見了就取消，並唸出來。' },
+  { name: '等著確認', desc: '掃到之後要填數量、按確認的那一筆，用的是現在的單價、額度，不是掃到那一刻的。' },
+]
+const refreshCode = `<!-- 不要：<li v-for="(row, i) in rows" :key="i"> -->
+<li v-for="row in rows" :key="row.id">
+  <input v-value="row.note" @change="save(row, $event)" />
+  <ChptButton @click="remove(row)">刪除</ChptButton>
+</li>`
 const valueCode = `<!-- 不寫 v-model：只想知道改了什麼 -->
 <ChptSwitch label="夜班" @change="(on) => log('夜班', on)" />
 

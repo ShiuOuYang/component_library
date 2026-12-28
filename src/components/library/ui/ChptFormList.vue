@@ -11,11 +11,10 @@
       <slot name="empty">{{ props.emptyText ?? t.formList.empty }}</slot>
     </p>
 
-    <ol v-else class="flex flex-col gap-2">
+    <ol v-else ref="list" class="flex flex-col gap-2">
       <li
         v-for="(item, index) in items"
-        :key="keyOf(item, index)"
-        ref="rows"
+        :key="keys[index]"
         class="chpt-form-list-item flex items-start gap-2 rounded-md border border-stroke-light bg-surface-primary p-2"
       >
         <span v-if="props.showIndex" class="mt-1.5 w-6 shrink-0 text-right text-xs tabular-nums text-content-tertiary" aria-hidden="true">{{ index + 1 }}</span>
@@ -89,6 +88,7 @@ import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRowKeys } from '../shared/useRowKeys'
 
 /**
  * ChptFormList（CHPT 主題） - 動態增減的表單列
@@ -154,22 +154,13 @@ const items = computed(() => props.modelValue ?? [])
 const canAdd = computed(() => props.max === undefined || items.value.length < props.max)
 const canRemove = computed(() => items.value.length > props.min)
 const announcement = ref('')
-const rows = useTemplateRef<HTMLElement[]>('rows')
+const list = useTemplateRef<HTMLElement>('list')
 
 /**
- * 每一列穩定的 key：物件用 WeakMap 記住第一次看到時給的編號 ——
- * 用索引當 key 的話，刪掉中間一列後，下面每一列的輸入框（含游標、IME 組字）都會被「換人」
+ * 每一列穩定的 key：用索引的話，刪掉中間一列後，下面每一列的輸入框（含游標、IME 組字）都會被「換人」。
+ * 🔧 也不能一個物件一個 key：每打一個字就換一個新物件（{ ...item, value }）、重新載入的，整列會重建
  */
-const ids = new WeakMap<object, number>()
-let seq = 0
-function keyOf(item: T, index: number): number | string {
-  if (item && typeof item === 'object') {
-    let id = ids.get(item as object)
-    if (id === undefined) ids.set(item as object, (id = ++seq))
-    return id
-  }
-  return `i${index}`
-}
+const keys = useRowKeys(() => items.value)
 
 function pathOf(index: number, field?: string): string {
   const base = props.prop ? `${props.prop}.${index}` : String(index)
@@ -193,8 +184,7 @@ async function add(item?: T, at?: number): Promise<number> {
   announcement.value = t.value.formList.added(index + 1)
   // 等父層把新的陣列傳回來、新的一列畫出來，再聚焦到它的第一個輸入框
   await nextTick()
-  const row = rows.value?.[index]
-  row?.querySelector<HTMLElement>('input, select, textarea, [tabindex]:not([tabindex="-1"])')?.focus()
+  list.value?.children[index]?.querySelector<HTMLElement>('input, select, textarea, [tabindex]:not([tabindex="-1"])')?.focus()
   return index
 }
 

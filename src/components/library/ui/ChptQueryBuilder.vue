@@ -382,7 +382,8 @@ function onDrop(e: DragEvent, row: Row): void {
   // 群組移動後不能超過最大深度
   if (moving && isGroup(moving) && depthOf(query.value, place.group) + groupHeight(moving) > props.maxDepth) return
   // 同一群組往後移：先移除再插入，位置要減一
-  const from = rows.value.find((r) => r.kind !== 'end' && r.node.id === id)!
+  const from = rows.value.find((r) => r.kind !== 'end' && r.node.id === id)
+  if (!from) return
   const index = from.parentId === place.group && from.index < place.index ? place.index - 1 : place.index
   commit(moveNode(query.value, id, place.group, index))
   announcement.value = t.value.queryBuilder.moved

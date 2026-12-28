@@ -3,7 +3,7 @@
     <ul class="flex min-w-0 items-center gap-1" :class="props.overflow === 'wrap' ? 'flex-wrap' : 'flex-nowrap'" role="list">
       <li
         v-for="(item, i) in visible"
-        :key="keyOf(item, i)"
+        :key="keys[i]"
         class="flex"
         :class="shrinkOnly ? 'min-w-0' : 'shrink-0'"
         data-tag-item
@@ -36,7 +36,7 @@
           </template>
           <template #content>
             <ul class="flex max-h-60 flex-wrap gap-1 overflow-y-auto" role="list" :aria-label="t.rest" :tabindex="hidden.length > 12 ? 0 : undefined" data-fill data-tag-rest>
-              <li v-for="(item, j) in hidden" :key="keyOf(item, visible.length + j)" class="flex max-w-full">
+              <li v-for="(item, j) in hidden" :key="keys[visible.length + j]" class="flex max-w-full">
                 <ChptTag
                   :label="item.label"
                   :color="item.color ?? props.color"
@@ -59,7 +59,7 @@
     <!-- 量寬度用：與上面相同的標籤，看不見、不可操作，也不在無障礙樹上；外層 0×0 避免撐出捲軸 -->
     <div v-if="props.overflow === 'collapse'" class="pointer-events-none invisible absolute left-0 top-0 h-0 w-0 overflow-hidden" aria-hidden="true" inert>
       <div ref="measure" class="flex w-max items-center gap-1 whitespace-nowrap">
-        <span v-for="(item, i) in normalized" :key="`m-${keyOf(item, i)}`" class="inline-flex" data-measure-item>
+        <span v-for="(item, i) in normalized" :key="keys[i]" class="inline-flex" data-measure-item>
           <ChptTag :label="item.label" :size="props.size" :icon="item.icon" :closable="props.closable" :is-outline="item.outline ?? props.isOutline">{{ item.label }}</ChptTag>
         </span>
         <span class="inline-flex items-center rounded-full font-medium" :class="SIZE[props.size]" data-measure-more>+{{ normalized.length }}</span>
@@ -85,6 +85,7 @@ import ChptPopover from './ChptPopover.vue'
 import { useLocale } from '../shared/config'
 import type { ColorVariant, ComponentSize } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRowKeys } from '../shared/useRowKeys'
 
 export interface TagListItem {
   /** 識別值（預設用 label） */
@@ -128,7 +129,7 @@ useKeepFocus()
 const groupLabel = computed(() => props.label || t.value.label)
 
 const normalized = computed<TagListItem[]>(() => props.items.map((it) => (typeof it === 'string' ? { label: it } : it)))
-const keyOf = (item: TagListItem, i: number) => item.key ?? `${item.label}-${i}`
+const keys = useRowKeys(() => normalized.value, (item) => item.key ?? item.label)
 
 // ---- 放得下幾個 ----
 const root = ref<HTMLElement | null>(null)

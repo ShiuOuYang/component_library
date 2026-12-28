@@ -3,7 +3,7 @@ import { FOCUSABLE, isVisible } from './focusable'
 import { classifyKeystrokes, isCharacterKey, isEditableTarget } from './scanDetector'
 import { guardTaps } from './tapGuard'
 import { isListeningForScans } from './useScanListener'
-import { isImeKey } from './typing'
+import { isImeKey, isShortcut } from './typing'
 
 /**
  * useKeepFocus — 用鍵盤操作時，焦點不會不見
@@ -16,6 +16,8 @@ import { isImeKey } from './typing'
  *   裡面已經沒有可以按的了，就停在元件上，接著按 Tab 從這裡往後走
  * - 從選單、確認視窗按的也一樣：關掉後焦點回到開啟它的按鈕，那一列接著不見了就交給下一列
  * - 順序變了（排序、上移下移）：焦點還在同一個項目
+ * - 沒有按、資料更新時自己不見了：停在原本的位置（下一列；選單、工具列、圖是整個外框），方向鍵從這裡接著走到旁邊的。
+ *   不放在按得下去的東西上，剛好按下去的 Enter 才不會按到別的一筆
  *
  * 只在用鍵盤按的時候做：手機上不會因此跳出螢幕鍵盤，用滑鼠的人按空白鍵捲頁面時也不會按到東西。
  * 剛交過去的 0.4 秒內，按著不放或連著按的 Enter、空白鍵不算，不會連下一列一起刪掉；
@@ -40,6 +42,11 @@ export interface KeepFocusOptions {
   back?: boolean
   /** 搬動時中間的 blur、focus 不讓元件裡面的知道，見 holdFocus */
   quiet?: boolean
+  /**
+   * 圖表用：方向鍵只移動焦點，不像頁籤還會選取。原本那一個不見了、停在整張圖上時直接走到旁邊的，
+   * 不先讓圖處理：掛在整張圖上的，記的那一個已經不在了，會從頭開始
+   */
+  movesOnly?: boolean
 }
 
 /** 裡面的一層，與可以聚焦的在 order 裡是第幾個到第幾個 */
@@ -49,11 +56,17 @@ interface Box {
   end: number
 }
 
+/** 圖上的長條、節點是 SVG 元素，一樣停得住 */
+type Item = HTMLElement | SVGElement
+const isItem = (node: unknown): node is Item => node instanceof HTMLElement || node instanceof SVGElement
+
 interface Held {
-  el: HTMLElement
+  el: Item
   scope: Element
   part: Part
   pressed: Place | null
+  /** 有 tabindex 的，記住拿到焦點時的角色：離場動畫會先把它們拿掉 */
+  role?: string | null
 }
 
 /** 用鍵盤按下去那一刻的樣子；boxes 由近到遠，at 是自己排第幾個 */
@@ -77,6 +90,7 @@ interface Part {
   now: () => Element | null
   siblings: boolean
   back: boolean
+  movesOnly: boolean
   /** 焦點是從哪裡進來的 */
   from: HTMLElement | null
 }
@@ -127,10 +141,13 @@ function isAct(event: KeyboardEvent): boolean {
   return event.key === 'Enter' || event.key === 'Escape' || !isEditableTarget(event.target)
 }
 
+/** 用方向鍵在裡面移動的：停在它身上就能接著按 */
+const WIDGETS = ['menu', 'menubar', 'listbox', 'tree', 'tablist', 'toolbar', 'radiogroup', 'grid', 'treegrid'].map((role) => `[role="${role}"]`).join()
+
 const usable = (box: Element): HTMLElement[] =>
   [...box.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.getAttribute('aria-disabled') !== 'true')
 
-const canTake = (el: HTMLElement): boolean => isVisible(el, document.body) && !(isEditableTarget(el) && isListeningForScans())
+const canTake = (el: Element): boolean => isVisible(el, document.body) && !(isEditableTarget(el) && isListeningForScans())
 
 function release(): void {
   held = null
@@ -171,35 +188,183 @@ function watch(mine: Held): void {
   observer.observe(area.parentNode ?? area, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-busy'] })
 }
 
-/** 畫面更新了：按下去的那一個不見了嗎 */
-function check(): void {
+/** 這一次更新拿掉的裡面有 node */
+const tookOut = ({ removedNodes }: MutationRecord, node: Node): boolean => [...removedNodes].some((gone) => gone.contains(node))
+
+/** 畫面更新了：有焦點的那一個不見了、搬了位置嗎 */
+function check(records: MutationRecord[]): void {
   const mine = held
-  if (!mine?.pressed || mine.el.isConnected) return
+  if (!mine) return
+  const { el, pressed, part } = mine
+  if (el.isConnected) {
+    // 搬了位置：瀏覽器當成拿掉再放回來，焦點就掉了
+    if (nowhere() && records.some((record) => tookOut(record, el))) el.focus({ preventScroll: true })
+    return
+  }
+  if (!pressed && (!byKey || scanned)) return
+  const spot = pressed ? null : spotOf(el, records)
   // 元件自己在 nextTick 移動焦點的先做
   void nextTick(() => {
-    if (held !== mine || mine.el.isConnected) return
-    const next = nowhere() ? successor(mine) : null
+    if (held !== mine || el.isConnected) return
+    const next = pressed && nowhere() ? successor(mine) : null
     if (next === undefined) return
     release()
-    if (next) handOver(next, mine.part.from)
-    else if (nowhere()) stay(mine)
+    if (next) handOver(next, part.from)
+    else if (nowhere()) (pressed ? stay : park)(mine, spot)
   })
 }
 
-/** 沒有可以交的了 */
-function stay({ scope, part: { now, back, from } }: Held): void {
-  // 可能很遠：不捲過去
-  if (back) {
-    if (from?.isConnected) from.focus({ preventScroll: true })
-    return
-  }
-  const box = scope.isConnected ? scope : now()
-  if (!(box instanceof HTMLElement) || !box.isConnected) return
+/** 焦點放在本來不能聚焦的上面；離開後恢復原狀。可能很遠：不捲過去 */
+function land(box: Element | null): void {
+  if (!isItem(box) || !box.isConnected) return
   if (!box.hasAttribute('tabindex')) {
     box.setAttribute('tabindex', '-1')
     box.addEventListener('blur', () => box.removeAttribute('tabindex'), { once: true })
   }
   box.focus({ preventScroll: true })
+}
+
+const MOVES = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'])
+
+/**
+ * 停在整個選單、整張圖上。方向鍵掛在每一項上的，外框自己收不到：按了就走到 step 給的那一個，沒有時是停得住的那一項。
+ * Tab 也先走到旁邊的，不從頭開始
+ * @param first 不讓元件先處理，見 movesOnly
+ */
+function landOn(frame: Element, step: (key: string) => Item | undefined, first: boolean): void {
+  // 外框自己就停得住的（整張圖用方向鍵移動），是元件要處理的
+  const early = first && !frame.hasAttribute('tabindex')
+  const onKey = (event: KeyboardEvent) => {
+    const { key } = event
+    const tab = key === 'Tab' && !event.shiftKey
+    if (event.target !== frame || event.defaultPrevented || !(tab || MOVES.has(key)) || isShortcut(event)) return
+    let item = step(key)
+    if (!item && !tab) {
+      const items = usable(frame).filter(canTake)
+      item = items.find((el) => el.tabIndex === 0 && el.hasAttribute('tabindex')) ?? items[0]
+    }
+    if (!item) return
+    event.preventDefault()
+    if (early) event.stopPropagation()
+    item.focus()
+  }
+  land(frame)
+  if (document.activeElement !== frame) return
+  // 掛在最外面：平常是元件自己處理的先做
+  document.addEventListener('keydown', onKey, early)
+  const leave = () => document.removeEventListener('keydown', onKey, early)
+  frame.addEventListener('blur', leave, { once: true })
+}
+
+/** 沒有可以交的了 */
+function stay({ scope, part: { now, back, from } }: Held): void {
+  if (!back) land(scope.isConnected ? scope : now())
+  else if (from?.isConnected) from.focus({ preventScroll: true })
+}
+
+/** 原本的位置：還在的那一層，與它後面、前面的 */
+interface Spot {
+  box: Element
+  next: Element | null
+  prev: Element | null
+  /** 同一次更新裡才放進來的 */
+  isNew: (el: Element) => boolean
+}
+
+/** el 被拿掉之前在哪裡 */
+function spotOf(el: Element, records: MutationRecord[]): Spot | null {
+  let node: Node = el
+  let record: MutationRecord | undefined
+  // 連外面那一層一起不見的，往外找到還在的；外層一定比較晚拿掉
+  for (let rest = records; !node.isConnected; node = record.target) {
+    const i = rest.findIndex((one) => tookOut(one, node))
+    if (i < 0) return null
+    record = rest[i]
+    rest = rest.slice(i + 1)
+  }
+  const box = node as Element
+  /** 旁邊的也一起不見了，就再過去一個 */
+  const beside = (side: 'nextSibling' | 'previousSibling'): Element | null => {
+    let at: Node | null | undefined = record?.[side]
+    while (at && (at.parentNode !== box || !(at instanceof Element))) {
+      const gone: Node = at
+      at = gone.parentNode === box ? gone[side] : records.find(({ removedNodes }) => [...removedNodes].includes(gone as ChildNode))?.[side]
+    }
+    return at ?? null
+  }
+  const added = new Set<Node>()
+  for (const { addedNodes } of records) for (const one of addedNodes) added.add(one)
+  // 搬動過的是拿掉再放回來
+  for (const { removedNodes } of records) for (const one of removedNodes) added.delete(one)
+  const isNew = (one: Element): boolean => {
+    for (let at: Element | null = one; at; at = at.parentElement) if (added.has(at)) return true
+    return false
+  }
+  return { box, next: beside('nextSibling'), prev: beside('previousSibling'), isNew }
+}
+
+/** 跟 el 同一種、有 tabindex 的，照畫面上的順序。選單裡的角色可以不一樣（可以打勾的） */
+const alike = (box: Element, { el, role }: Held, anyRole: boolean): Item[] =>
+  role === undefined ? [] : [...box.querySelectorAll<Item>(`${el.localName}[tabindex]`)].filter((one) => anyRole || one.getAttribute('role') === role)
+
+/**
+ * 不見了之後，從原本的位置按 key 走到哪一個；旁邊的都換掉了就不知道
+ * @param area 在哪一塊裡走
+ */
+function stepper(el: Item, { box, next, isNew }: Spot, area: Element, list: (box: Element) => Item[]): (key: string) => Item | undefined {
+  const kept = list(area).filter((one) => !isNew(one))
+  const cut = kept.findIndex((one) => (next ? one === next || follows(one, next) : !box.contains(one) && follows(one, box)))
+  const after = cut < 0 ? undefined : kept[cut]
+  const before = cut < 0 ? kept[kept.length - 1] : kept[cut - 1]
+  // 表格少了一整列：旁邊那一列的同一欄
+  let gone: Element = el
+  while (gone.parentElement) gone = gone.parentElement
+  const row = gone === el ? [el] : list(gone)
+  const col = Math.max(0, row.indexOf(el))
+  return (key) => {
+    const all = list(area)
+    const at = after?.isConnected ? all.indexOf(after) : before?.isConnected ? all.indexOf(before) + 1 : -1
+    if (at < 0) return undefined
+    const down = at + col
+    const up = down - row.length
+    const back = key === 'ArrowUp' || (key === 'ArrowLeft' && row.length < 2)
+    const start = key === 'Home' ? 0 : key === 'End' ? all.length - 1 : back ? (up < 0 ? down : up) : down < all.length ? down : up
+    const dir = back || key === 'End' ? -1 : 1
+    for (const move of [dir, -dir])
+      for (let i = start; i >= 0 && i < all.length; i += move) if (canTake(all[i]) && !all[i].matches(':disabled, [aria-disabled="true"]')) return all[i]
+    return undefined
+  }
+}
+
+/** 停在哪一層：圖裡面的 g、只管排版的 div 唸不出來，往外找有名稱、有意義的 */
+function frameOf(box: Element, scope: Element): Element {
+  const frame = box.closest('[aria-label], [aria-labelledby], [role], ul, ol, table')
+  return frame && scope.contains(frame) ? frame : box instanceof SVGElement ? scope : box
+}
+
+/** 沒有按、自己不見了：停在原本的位置，不放在按得下去的東西上 */
+function park(mine: Held, spot: Spot | null): void {
+  const { scope, part } = mine
+  // 一排標籤裡的一個：裡面跟外面都不是它的了
+  if (part.siblings && !scope.isConnected) return
+  if (!spot || !scope.contains(spot.box)) return stay(mine)
+  const { box, next, prev } = spot
+  // 一個包一個時，方向鍵只在最裡面那個元件裡走：一頁有好幾張圖，不會走到別張去
+  let own = box
+  while (own !== scope && !scopes.has(own)) own = own.parentElement!
+  const widget = box.closest(WIDGETS)
+  const inWidget = widget !== null && scope.contains(widget)
+  const area = inWidget ? widget : own
+  const list = (within: Element) => alike(within, mine, inWidget)
+  const others = list(area)
+  // 一排裡只有一個停得住（tabindex="0"），其他的是 -1：也是用方向鍵走的
+  if (inWidget || others.length === 1 || others.some((one) => one.getAttribute('tabindex') === '-1')) {
+    const movesOnly = [part, ...(scopes.get(own) ?? [])].some((one) => one.movesOnly)
+    return landOn(inWidget ? widget : frameOf(box, own), stepper(mine.el, spot, area, list), movesOnly)
+  }
+  const row = [next, prev].find((one) => one instanceof HTMLElement && !one.matches(CONTROLS) && isVisible(one, document.body))
+  if (row || !part.back) land(row ?? (box instanceof SVGElement ? frameOf(box, own) : box))
+  else stay(mine)
 }
 
 /** @param from 焦點原本是從哪裡進來的；接手的（下一個標籤）沒有自己的，一起交過去 */
@@ -209,17 +374,17 @@ function handOver(el: HTMLElement, from: HTMLElement | null): void {
   settle(el)
 }
 
-type Alike = (a: Element, b: Element) => boolean
+type Same = (a: Element, b: Element) => boolean
 /** 樣式與 data-* 屬性（data-edit、data-remove）；每一列唸出來的名稱可能不一樣（刪除 WO-01、刪除 WO-02） */
 const kindOf = (el: Element): string => [el.tagName, el.getAttribute('class'), ...el.getAttributeNames().filter((name) => name.startsWith('data-')).sort()].join('|')
 const nameOf = (el: Element): string | null => el.getAttribute('aria-label') || el.textContent
-const sameKind: Alike = (a, b) => kindOf(a) === kindOf(b)
-const sameName: Alike = (a, b) => nameOf(a) === nameOf(b) && sameKind(a, b)
+const sameKind: Same = (a, b) => kindOf(a) === kindOf(b)
+const sameName: Same = (a, b) => nameOf(a) === nameOf(b) && sameKind(a, b)
 
 /** list 裡跟 gone 一樣的那一個；有好幾個時看前面（before）有幾個，沒有那麼多就最後一個 */
-function likeIn(list: HTMLElement[], gone: Element, before: Element[], alike: Alike): HTMLElement | undefined {
-  const like = list.filter((el) => alike(el, gone))
-  return like[Math.min(before.filter((el) => alike(el, gone)).length, like.length - 1)]
+function likeIn(list: HTMLElement[], gone: Element, before: Element[], same: Same): HTMLElement | undefined {
+  const like = list.filter((el) => same(el, gone))
+  return like[Math.min(before.filter((el) => same(el, gone)).length, like.length - 1)]
 }
 
 /** 原本的位置上是新的內容：還是同一顆（換下一筆、重新載入的清單）就是它，不是的話從頭開始 */
@@ -232,8 +397,8 @@ function inFresh(fresh: HTMLElement[], old: Element[], at: number): HTMLElement 
   // 一列一列的（同一種不只一個，而且前面那個也是同一種）：第幾列還是第幾列
   const many = (test: (el: Element, i: number) => boolean) => old.filter(test).length > 1
   const inRows = (el: Element, i: number) => sameKind(el, gone) && (i && at ? sameKind(old[i - 1], old[at - 1]) : i === at)
-  const alike = many((el) => sameName(el, gone)) ? sameName : many(inRows) ? sameKind : null
-  return (alike && likeIn(fresh, gone, old.slice(0, at), alike)) || fresh[0]
+  const same = many((el) => sameName(el, gone)) ? sameName : many(inRows) ? sameKind : null
+  return (same && likeIn(fresh, gone, old.slice(0, at), same)) || fresh[0]
 }
 
 /** 少了一列：隔壁那一列（near，先下一列再上一列）的同一顆。每一列的按鈕不一定一樣多，不能只看是第幾個 */
@@ -244,10 +409,10 @@ function inRow(near: (Element | undefined)[], list: Element, lost: Box, { order,
     return row
   })
   const before = order.slice(lost.start, at)
-  for (const alike of [sameName, sameKind])
+  for (const same of [sameName, sameKind])
     for (const row of rows) {
-      if (!row || (alike === sameKind && row.tagName !== lost.box.tagName)) continue
-      const like = likeIn(usable(row).filter(canTake), gone, before, alike)
+      if (!row || (same === sameKind && row.tagName !== lost.box.tagName)) continue
+      const like = likeIn(usable(row).filter(canTake), gone, before, same)
       if (like) return like
     }
   return undefined
@@ -322,7 +487,7 @@ function onFocusIn(event: FocusEvent): void {
   const el = event.target
   if (held?.el === el) return
   release()
-  if (!(el instanceof HTMLElement)) return
+  if (!isItem(el)) return
   // 一個包一個時以最外面的為準：裡面那個整個不見了，還有外面的可以交
   let scope: Element | null = null
   for (let node: Element | null = el; node; node = node.parentElement) if (scopes.has(node)) scope = node
@@ -330,22 +495,27 @@ function onFocusIn(event: FocusEvent): void {
   const part = [...scopes.get(scope)!].pop()!
   const from = event.relatedTarget
   if (part.back && from instanceof HTMLElement && from !== document.body && !scope.contains(from)) part.from = from
-  held = { el, scope, part, pressed: null }
+  held = { el, scope, part, pressed: null, role: el.hasAttribute('tabindex') ? el.getAttribute('role') : undefined }
   if (acted) press()
+  else watch(held)
 }
 
 /** 自己離開的（點空白處、程式叫它離開），之後不見了就不關它的事 */
 function onFocusOut(event: FocusEvent): void {
   const mine = held
-  if (!mine?.pressed || event.target !== mine.el) return
-  // 被拿掉時也會有這個事件，等畫面更新完才分得出來
+  if (event.target !== mine?.el) return
+  // 被拿掉、搬位置時也會有這個事件，等畫面更新完才分得出來
   queueMicrotask(() => {
+    if (held === mine) check(observer?.takeRecords() ?? [])
     if (held === mine && mine.el.isConnected && document.activeElement !== mine.el) release()
   })
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (isTyping(event)) {
+  const typing = isTyping(event)
+  // 按 Enter 打開的輸入框，開始打字、移動游標了：那一下已經做完，之後不見了跟它無關
+  if (held?.pressed && event.target === held.el && isEditableTarget(held.el) && (typing || !isAct(event))) held.pressed = null
+  if (typing) {
     acted = false
     return
   }
@@ -445,10 +615,10 @@ function rootOf(instance: ComponentInternalInstance | null): Element | null {
 }
 
 /** @param part 只管元件裡的這一塊；沒給時是整個元件 */
-export function useKeepFocus(part?: () => Element | null | undefined, { siblings = false, back = siblings, quiet = false }: KeepFocusOptions = {}): void {
+export function useKeepFocus(part?: () => Element | null | undefined, { siblings = false, back = siblings, quiet = false, movesOnly = false }: KeepFocusOptions = {}): void {
   const instance = getCurrentInstance()
   const now = (): Element | null => (part ? (part() ?? null) : rootOf(instance))
-  const mine: Part = { now, siblings, back, from: null }
+  const mine: Part = { now, siblings, back, movesOnly, from: null }
   let scope: Element | null = null
   const register = (el: Element | null) => {
     if (el === scope) return

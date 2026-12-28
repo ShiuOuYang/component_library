@@ -109,6 +109,7 @@ import { useLocale } from '../shared/config'
 import { adjacentEvent, advance, clampTime, niceStep, snap, toMs, type TimelineEvent } from '../shared/timeScrubber'
 import { isTouch } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRowKeys } from '../shared/useRowKeys'
 import { isShortcut } from '../shared/typing'
 import type { ChartSync } from '../charts/composables/useChartSync'
 
@@ -238,10 +239,11 @@ const SEVERITY_COLOR: Record<NonNullable<TimelineEvent['severity']>, string> = {
   minor: 'rgb(var(--t-info-solid))',
   info: 'rgb(var(--t-stroke-dark))',
 }
+const eventKeys = useRowKeys(() => props.events, (e) => e.id)
 const markers = computed(() =>
   props.events
-    .map((e, i) => ({ event: e, ms: toMs(e.time), key: e.id ?? i, color: e.color ?? SEVERITY_COLOR[e.severity ?? 'info'] }))
-    .filter((m): m is { event: TimelineEvent; ms: number; key: string | number; color: string } => m.ms !== null && m.ms >= startMs.value && m.ms <= endMs.value)
+    .map((e, i) => ({ event: e, ms: toMs(e.time), key: eventKeys.value[i], color: e.color ?? SEVERITY_COLOR[e.severity ?? 'info'] }))
+    .filter((m): m is { event: TimelineEvent; ms: number; key: number; color: string } => m.ms !== null && m.ms >= startMs.value && m.ms <= endMs.value)
     .sort((a, b) => a.ms - b.ms)
 )
 const eventTimes = computed(() => markers.value.map((m) => m.ms).filter((ms) => ms >= lo.value && ms <= hi.value))

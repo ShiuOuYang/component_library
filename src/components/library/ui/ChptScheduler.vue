@@ -80,6 +80,7 @@
           :aria-label="slot.label"
           data-slot
           @click="createAtSlot"
+          @focus="onSlotFocus"
           @keydown="onSlotKey"
         >
           {{ slot.text }}
@@ -89,7 +90,6 @@
         <div
           v-for="(col, ci) in columns"
           :key="col.key"
-          :ref="(el) => (colEls[ci] = el as HTMLElement | null)"
           class="relative border-r border-stroke-light"
           :class="props.readonly ? '' : 'cursor-cell touch-manipulation select-none [-webkit-touch-callout:none]'"
           :style="{
@@ -105,7 +105,6 @@
           <button
             v-for="p in placed[ci]"
             :key="p.event.id"
-            :ref="(el) => (eventEls[p.event.id] = el as HTMLElement | null)"
             type="button"
             class="sched-event absolute flex flex-col overflow-hidden rounded-md border-l-[3px] px-1.5 py-0.5 text-left text-xs leading-tight text-content-primary shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
             :class="[
@@ -168,6 +167,7 @@
  * 空白處拖曳建立（emit create）、拖曳事件移動（可換天 / 換資源）、拉下緣調整長度；同一資源時間衝突標 ⚠。
  * 手指直接滑是捲動，按住一下再拖才是建立、移動；拖到邊緣會自己捲。
  * 鍵盤：Tab 停到時間格上會出現一格虛線框，方向鍵選時段、Enter 一樣送出 create。
+ * 拖到一半事件更新了：只改時間與資源，其他照新的；拖的那一筆被刪掉、鎖住了就取消。
  */
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useLocale } from '../shared/config'
@@ -322,6 +322,7 @@ const columns = computed<Column[]>(() => {
 })
 const colFrom = (c: Column) => new Date(c.day).setHours(props.dayStart, 0, 0, 0)
 const colTo = (c: Column) => (props.dayEnd >= 24 ? addDays(c.day, 1) : new Date(c.day).setHours(props.dayEnd, 0, 0, 0))
+const colIndex = (key: string) => columns.value.findIndex((c) => c.key === key)
 const hours = computed(() => Array.from({ length: props.dayEnd - props.dayStart }, (_, i) => props.dayStart + i))
 const bodyHeight = computed(() => (props.dayEnd - props.dayStart) * props.hourHeight)
 
@@ -337,17 +338,21 @@ const rangeTitle = computed(() => {
   return s.weekTitle(ymd(a), new Date(a).getFullYear() === eb.getFullYear() ? `${eb.getMonth() + 1}/${eb.getDate()}` : ymd(b))
 })
 
-// ---- 拖曳中的預覽：把正在拖的事件換成預覽版本 ----
+// ---- 拖曳中的預覽：把正在拖的事件換成移過去的樣子 ----
+// 拖到一半事件、資源可能更新：只記是哪一筆、哪一欄、要移到什麼時候，畫面與送出去的都照現在的算
 type Drag =
-  | { kind: 'create'; col: number; anchor: number; cur: number; x: number; y: number; moved: boolean }
-  | { kind: 'move'; original: SchedEvent; preview: SchedEvent; offset: number; x: number; y: number; moved: boolean }
-  | { kind: 'resize'; original: SchedEvent; preview: SchedEvent; moved: boolean }
+  | { kind: 'create'; col: string; anchor: number; cur: number; x: number; y: number; moved: boolean }
+  | { kind: 'move'; id: string; start: number; resource?: string; offset: number; x: number; y: number; moved: boolean }
+  | { kind: 'resize'; id: string; col: string; end: number; moved: boolean }
 const drag = ref<Drag | null>(null)
-const dragId = computed(() => (drag.value && drag.value.kind !== 'create' ? drag.value.original.id : null))
+const dragId = computed(() => (drag.value && drag.value.kind !== 'create' ? drag.value.id : null))
+function changed(e: SchedEvent, d: Exclude<Drag, { kind: 'create' }>): SchedEvent {
+  return d.kind === 'move' ? moveEvent(e, d.start, d.resource) : resizeEvent(e, d.end, props.snapMinutes)
+}
 const shown = computed(() => {
   const d = drag.value
-  if (!d || d.kind === 'create') return props.events
-  return props.events.map((e) => (e.id === d.original.id ? d.preview : e))
+  if (!d?.moved || d.kind === 'create') return props.events
+  return props.events.map((e) => (e.id === d.id ? changed(e, d) : e))
 })
 
 const placed = computed<PlacedEvent[][]>(() =>
@@ -375,11 +380,12 @@ const createGhost = computed(() => {
   const d = drag.value
   // 手指按住就先顯示預設長度：看得出已經可以拖了
   if (!d || d.kind !== 'create' || !(d.moved || held.value)) return null
-  const c = columns.value[d.col]
-  const from = colFrom(c)
-  const span = colTo(c) - from
+  const col = colIndex(d.col)
+  if (col < 0) return null
+  const from = colFrom(columns.value[col])
+  const span = colTo(columns.value[col]) - from
   const [start, end] = createdRange(d)
-  return { col: d.col, start, end, top: (start - from) / span, height: (end - start) / span }
+  return { col, start, end, top: (start - from) / span, height: (end - start) / span }
 })
 
 // ---- 呈現 ----
@@ -426,18 +432,18 @@ function onEventClick(e: SchedEvent): void {
 }
 
 // ---- 指標座標 → 時間 / 欄 ----
-const colEls: (HTMLElement | null)[] = []
-const eventEls: Record<string, HTMLElement | null> = {}
 const scrollEl = ref<HTMLElement | null>(null)
+/** 畫面上的第幾欄 */
+const colEl = (ci: number) => scrollEl.value?.querySelectorAll('[data-col]')[ci]
 function colIndexAt(x: number): number {
-  const first = colEls[0]
+  const first = colEl(0)
   if (!first) return 0
   const r = first.getBoundingClientRect()
   const w = r.width || 1
   return Math.max(0, Math.min(columns.value.length - 1, Math.floor((x - r.left) / w)))
 }
 function timeAt(y: number, ci: number): number {
-  const el = colEls[ci] ?? colEls[0]
+  const el = colEl(ci) ?? colEl(0)
   const c = columns.value[ci]
   const from = colFrom(c)
   const to = colTo(c)
@@ -477,19 +483,18 @@ function grab(e: PointerEvent, state: Drag, tap: (() => void) | null = null): vo
 function onGridDown(e: PointerEvent, ci: number): void {
   if (props.readonly || !isPrimary(e)) return
   const at = snapTo(timeAt(e.clientY, ci))
-  const state = { kind: 'create' as const, col: ci, anchor: at, cur: at, x: e.clientX, y: e.clientY, moved: false }
+  const state = { kind: 'create' as const, col: columns.value[ci].key, anchor: at, cur: at, x: e.clientX, y: e.clientY, moved: false }
   grab(e, state, () => create(state))
 }
 function onEventDown(e: PointerEvent, ev: SchedEvent, ci: number): void {
   if (!canEdit(ev) || !isPrimary(e)) return
-  grab(e, { kind: 'move', original: ev, preview: ev, offset: timeAt(e.clientY, ci) - toMs(ev.start), x: e.clientX, y: e.clientY, moved: false })
+  const start = toMs(ev.start)
+  grab(e, { kind: 'move', id: ev.id, start, offset: timeAt(e.clientY, ci) - start, x: e.clientX, y: e.clientY, moved: false })
 }
 function onResizeDown(e: PointerEvent, ev: SchedEvent, ci: number): void {
   if (!canEdit(ev) || !isPrimary(e)) return
-  resizeCol = ci
-  grab(e, { kind: 'resize', original: ev, preview: ev, moved: false })
+  grab(e, { kind: 'resize', id: ev.id, col: columns.value[ci].key, end: toMs(ev.end), moved: false })
 }
-let resizeCol = 0
 /** 放開之後瀏覽器還會送一次 click，不算點事件 */
 let suppressClick = false
 let clickTimer: ReturnType<typeof setTimeout> | undefined
@@ -504,18 +509,17 @@ function onMove(e: PointerEvent): void {
   const d = drag.value
   if (!d) return
   if (d.kind === 'create') {
-    d.cur = snapTo(timeAt(e.clientY, d.col))
+    d.cur = snapTo(timeAt(e.clientY, colIndex(d.col)))
     if (Math.abs(e.clientY - d.y) > 4) d.moved = true
   } else if (d.kind === 'move') {
     if (!d.moved && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 4) return
     d.moved = true
     const ci = colIndexAt(e.clientX)
-    const col = columns.value[ci]
-    const start = snapTo(timeAt(e.clientY, ci) - d.offset)
-    d.preview = moveEvent(d.original, start, col.resource)
+    d.start = snapTo(timeAt(e.clientY, ci) - d.offset)
+    d.resource = columns.value[ci].resource
   } else {
     d.moved = true
-    d.preview = resizeEvent(d.original, snapTo(timeAt(e.clientY, resizeCol)), props.snapMinutes)
+    d.end = snapTo(timeAt(e.clientY, colIndex(d.col)))
   }
   if (d.moved) edge.track(e, onMove)
 }
@@ -527,7 +531,9 @@ function createdRange(d: Extract<Drag, { kind: 'create' }>): [start: number, end
   return [d.anchor, d.anchor + props.defaultDuration * MIN_MS]
 }
 function create(d: Extract<Drag, { kind: 'create' }>): void {
-  const { resource } = columns.value[d.col]
+  const col = columns.value[colIndex(d.col)]
+  if (!col) return
+  const { resource } = col
   const [start, end] = createdRange(d)
   emit('create', resource === undefined ? { start, end } : { start, end, resource })
 }
@@ -548,8 +554,19 @@ function onUp(e: PointerEvent): void {
   }
   if (!d.moved) return
   swallowClick(0)
-  commit(d.original, d.preview, d.kind)
+  const event = props.events.find((ev) => ev.id === d.id)
+  if (event) commit(event, changed(event, d), d.kind)
 }
+// 拖到一半被刪掉、鎖住了，或是那個資源不在了：沒有東西可以放
+watch(
+  () => {
+    const d = drag.value
+    const col = d?.kind === 'move' ? d.resource : d?.col
+    if (!d || (col !== undefined && colIndex(col) < 0)) return !!d
+    return d.kind === 'create' ? props.readonly : !props.events.some((e) => e.id === d.id && canEdit(e))
+  },
+  (gone) => gone && onCancel()
+)
 function commit(previous: SchedEvent, next: SchedEvent, kind: 'move' | 'resize'): void {
   if (toMs(next.start) === toMs(previous.start) && toMs(next.end) === toMs(previous.end) && next.resource === previous.resource) return
   emit(
@@ -608,8 +625,8 @@ function onEventKey(e: KeyboardEvent, ev: SchedEvent, ci: number): void {
   }
   selectedId.value = ev.id
   commit(ev, next, kind)
-  // 換欄後元素會重建：把焦點移回同一個事件
-  void nextTick(() => eventEls[ev.id]?.focus())
+  // 換欄後元素會重建：把焦點移回同一個事件。🔧 移到前一天時，先畫新的才拿掉舊的，用 ref 收集會被舊的蓋掉
+  void nextTick(() => scrollEl.value?.querySelector<HTMLElement>(`[data-id="${CSS.escape(ev.id)}"]`)?.focus())
 }
 
 // ---- 用鍵盤建立：時間格上一個可以移動的時段 ----
@@ -618,15 +635,24 @@ const instance = getCurrentInstance()
 const canCreate = computed(() => !props.readonly && !!instance?.vnode.props?.onCreate)
 const slotEl = useTemplateRef<HTMLElement>('slotEl')
 const slotLive = ref('')
-/** 移動過的位置：第幾欄、從可見時段開頭算起第幾分鐘、多長 */
-const slotAt = ref<{ col: number; at: number; length: number } | null>(null)
+interface SlotAt {
+  col: number
+  /** 依資源分欄時：哪個資源。順序變了、前面多一個，還是它 */
+  resource?: string
+  /** 從可見時段開頭算起第幾分鐘、多長 */
+  at: number
+  length: number
+}
+/** 移動過、停過的位置 */
+const slotAt = ref<SlotAt | null>(null)
 const dayMinutes = computed(() => (props.dayEnd - props.dayStart) * 60)
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 /** 換週、換檢視後欄數可能變少：每次都收在範圍裡 */
-function fitSlot(s: { col: number; at: number; length: number }) {
+function fitSlot(s: SlotAt) {
   const at = clamp(s.at, 0, Math.max(0, dayMinutes.value - props.snapMinutes))
+  const mine = s.resource === undefined ? -1 : columns.value.findIndex((c) => c.resource === s.resource)
   return {
-    col: clamp(s.col, 0, columns.value.length - 1),
+    col: mine >= 0 ? mine : clamp(s.col, 0, columns.value.length - 1),
     at,
     length: clamp(s.length, props.snapMinutes, Math.max(props.snapMinutes, dayMinutes.value - at)),
   }
@@ -656,6 +682,14 @@ const slot = computed(() => {
     label: `${text}${t.value.scheduler.separator}${col.label}`,
   }
 })
+function moveSlot(s: SlotAt): void {
+  const fit = fitSlot(s)
+  slotAt.value = { ...fit, resource: columns.value[fit.col].resource }
+}
+/** 停在哪個資源上就是它了；依日期分欄時不用記，還沒移動過的跟著今天 */
+function onSlotFocus(): void {
+  if (slot.value.resource !== undefined) moveSlot(slot.value)
+}
 function createAtSlot(): void {
   const { start, end, resource } = slot.value
   emit('create', resource === undefined ? { start, end } : { start, end, resource })
@@ -695,7 +729,7 @@ function onSlotKey(e: KeyboardEvent): void {
       return
   }
   e.preventDefault()
-  slotAt.value = fitSlot(next)
+  moveSlot(next)
   slotLive.value = slot.value.label
   void nextTick(() => slotEl.value?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }))
 }

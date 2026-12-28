@@ -242,6 +242,7 @@
           <li>組件庫的元件都已經處理好了，這是給你自己的頁面用的：在頁面的 <code>&lt;script setup&gt;</code> 呼叫一次 <code>useKeepFocus()</code>，整頁都算</li>
           <li>刪掉一列：焦點到下一列的同一顆，刪的是最後一列就到上一列。換成別的按鈕、別的內容：到新的那一個</li>
           <li>自己寫的 <code>&lt;button&gt;</code>、<code>&lt;input&gt;</code> 用 <code>v-disabled</code> 取代 <code>:disabled</code>：停用時焦點留在原地，好了接著按。<code>ChptButton</code> 這些元件照常用 <code>:disabled</code></li>
+          <li>不是自己按的，資料更新時那一列不見了：停在補上來的那一列上，不放在它的按鈕上，剛好按下去的 Enter 才不會刪到別筆。用方向鍵移動的（選單、樹、圖上的長條）停在外框上，再按方向鍵或 Tab 就走到旁邊的</li>
           <li>只在用鍵盤按的時候做：手機上不會因此跳出螢幕鍵盤，掃描槍接著掃的也不會按到剛交過去的按鈕</li>
         </ul>
         <p class="text-sm text-content-secondary mb-4">
@@ -1088,6 +1089,7 @@ const keepFocusApi = [
   { name: 'options.siblings', type: 'boolean', def: 'false', desc: '按了之後整個元件自己不見的（標籤的 ✕）：交給同一個容器裡同樣的下一個，沒有了就回到進來之前的那一個' },
   { name: 'options.back', type: 'boolean', def: 'siblings', desc: '裡面都沒有可以按的了（通知都關掉）：回到進來之前的那一個。預設停在元件上，接著按 Tab 從這裡往後走' },
   { name: 'options.quiet', type: 'boolean', def: 'false', desc: '重新排序時瀏覽器會讓焦點離開又回來，true 時元件裡的 @focus、@blur 不會收到這一次' },
+  { name: 'options.movesOnly', type: 'boolean', def: 'false', desc: '自己寫的圖表，方向鍵掛在整張圖上時用：停著的那一項不見了，方向鍵先走到它旁邊的，不讓圖從第一個開始' },
   { name: 'v-disabled="條件"', type: 'boolean', def: '—', desc: '跟 :disabled 一樣，但有焦點時先標成 aria-disabled：按了、打字都沒有反應，焦點離開後才真的停用。可用在 button、input、select、textarea、fieldset' },
 ]
 

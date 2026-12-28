@@ -238,3 +238,83 @@ describe('ChptDashboardGrid：手指', () => {
     expect(w.find('.grid-placeholder').exists()).toBe(false)
   })
 })
+
+// 儀表板定時更新：每次給的都是新的物件；別人也可能改了版面
+describe('拖到一半資料更新', () => {
+  type Grid = ReturnType<typeof mountGrid>
+  const refresh = async (m: Grid, change: (items: DashboardItem[]) => DashboardItem[] = (items) => items) => {
+    m.model.value = change(m.model.value.map((v) => ({ ...v })))
+    await nextTick()
+  }
+  const ids = (m: Grid) => m.model.value.map((v) => v.id)
+  const pick = async (m: Grid, id = 'alarm') => {
+    item(m.w, id).find('.grid-drag-handle').element.dispatchEvent(pointer('pointerdown', 0, 0))
+    window.dispatchEvent(pointer('pointermove', 0, -120))
+    await nextTick()
+  }
+  const release = async () => {
+    window.dispatchEvent(pointer('pointerup', 0, -120))
+    await nextTick()
+  }
+
+  it('標題跟著改；放開時用現在的版面，這段時間新增的區塊還在', async () => {
+    const m = mountGrid()
+    await pick(m)
+    await refresh(m, (items) => [...items.map((v) => (v.id === 'alarm' ? { ...v, title: '異常（3）' } : v)), { id: 'new', title: '新的', x: 8, y: 2, w: 4, h: 2 }])
+    expect(item(m.w, 'alarm').text()).toContain('異常（3）')
+    expect(m.w.find('.grid-placeholder').exists()).toBe(true)
+    await release()
+    expect(ids(m)).toEqual(['oee', 'output', 'alarm', 'logo', 'new'])
+    expect(get(m.model, 'alarm')).toMatchObject({ title: '異常（3）', x: 0, y: 0 })
+    expect(get(m.model, 'oee').y).toBe(2)
+  })
+
+  it.each<[string, (items: DashboardItem[]) => DashboardItem[]]>([
+    ['被刪掉了', (items) => items.filter((v) => v.id !== 'alarm')],
+    ['被釘住了', (items) => items.map((v) => ({ ...v, static: v.static || v.id === 'alarm' }))],
+  ])('拖著的那一塊%s：不拖了，放開時什麼都不做', async (_, change) => {
+    const m = mountGrid()
+    await pick(m)
+    await refresh(m, change)
+    expect(m.w.find('.grid-placeholder').exists()).toBe(false)
+    const now = JSON.stringify(m.model.value)
+    await release()
+    expect(JSON.stringify(m.model.value)).toBe(now)
+    expect(m.w.findComponent(ChptDashboardGrid).emitted('layout-change')).toBeUndefined()
+  })
+
+  it('拖到一半變窄、排成一欄了：不拖了，放開時什麼都不做', async () => {
+    let resize!: (width: number) => void
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(fn: ResizeObserverCallback) {
+        resize = (width) => fn([{ contentRect: { width } } as ResizeObserverEntry], {} as ResizeObserver)
+      }
+      observe() {}
+      disconnect() {}
+    })
+    const m = mountGrid()
+    await pick(m)
+    expect(m.w.find('.grid-placeholder').exists()).toBe(true)
+    resize(400)
+    await nextTick()
+    expect(m.w.find('.grid-placeholder').exists()).toBe(false)
+    await release()
+    expect(m.w.findComponent(ChptDashboardGrid).emitted('layout-change')).toBeUndefined()
+    vi.unstubAllGlobals()
+  })
+
+  it('拖到一半改成不能編輯：不拖了', async () => {
+    const editable = ref(true)
+    const model = ref(initial())
+    wrapper = mount({ render: () => h(ChptDashboardGrid, { modelValue: model.value, 'onUpdate:modelValue': (v: DashboardItem[]) => (model.value = v), cols: 12, rowHeight: 50, gap: 10, editable: editable.value }) }, { attachTo: document.body })
+    vi.spyOn(wrapper.element as HTMLElement, 'getBoundingClientRect').mockReturnValue({ width: 1310, left: 0, top: 0 } as DOMRect)
+    item(wrapper, 'alarm').find('.grid-drag-handle').element.dispatchEvent(pointer('pointerdown', 0, 0))
+    window.dispatchEvent(pointer('pointermove', 0, -120))
+    await nextTick()
+    editable.value = false
+    await nextTick()
+    expect(wrapper.find('.grid-placeholder').exists()).toBe(false)
+    await release()
+    expect(model.value).toEqual(initial())
+  })
+})

@@ -3,6 +3,7 @@
     <!-- 導覽列：分頁太多時水平捲動 -->
     <div class="flex items-end border-b border-stroke-light" :class="{ 'justify-center': props.centered }">
       <div
+        ref="tabList"
         class="flex min-w-0 overflow-x-auto [scrollbar-width:thin]"
         role="tablist"
         :aria-label="props.ariaLabel || undefined"
@@ -16,7 +17,6 @@
         >
           <button
             :id="tabId(index)"
-            :ref="(el) => (tabEls[index] = el as HTMLButtonElement | null)"
             type="button"
             class="relative cursor-pointer whitespace-nowrap px-4 py-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
             :class="[
@@ -27,7 +27,7 @@
             role="tab"
             :aria-selected="isActive(index)"
             :aria-controls="panelId(index)"
-            :tabindex="index === focusIndex ? 0 : -1"
+            :tabindex="index === tabStop ? 0 : -1"
             :aria-keyshortcuts="isClosable(tab) ? 'Delete' : undefined"
             v-disabled="isDisabled(tab)"
             @click="select(index, tab)"
@@ -103,12 +103,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, useSlots, watch } from 'vue'
+import { computed, nextTick, ref, useId, useSlots, useTemplateRef, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptBadge from './ChptBadge.vue'
 import { vDisabled } from '../shared/disabled'
 import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
+import { useActiveItem } from '../shared/useActiveItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isShortcut } from '../shared/typing'
 
@@ -191,10 +192,19 @@ const panelId = (i: number) => `${uid}-panel-${i}`
 const keyOf = (tab: ChptTabItem, i: number) => tab.key ?? i
 
 const activeIndex = ref(props.modelValue || 0)
-/** 鍵盤焦點所在的頁籤（roving tabindex） */
-const focusIndex = ref(activeIndex.value)
+const tabList = useTemplateRef<HTMLElement>('tabList')
+/** 照畫面上的順序 */
+const tabEls = () => tabList.value?.querySelectorAll<HTMLElement>('[role="tab"]') ?? []
+/** 鍵盤焦點所在的頁籤（roving tabindex）：頁籤增減、換順序時跟著它走 */
+const active = useActiveItem(() => props.tabs.map((tab, i) => ({ tab, key: keyOf(tab, i) })), {
+  keyOf: (row) => row.key,
+  skip: (row) => isDisabled(row.tab),
+  back: { box: () => tabList.value, focus: (i) => tabEls()[i]?.focus() },
+})
+const focusIndex = active.index
+/** 按 Tab 進來停在哪一個；原本那個不見了就是目前這一頁 */
+const tabStop = computed(() => (focusIndex.value >= 0 ? focusIndex.value : Math.max(0, Math.min(activeIndex.value, props.tabs.length - 1))))
 const visited = ref(new Set<string | number>())
-const tabEls: (HTMLButtonElement | null)[] = []
 
 watch(
   () => props.modelValue,
@@ -204,19 +214,17 @@ watch(
   },
   { immediate: true }
 )
-// 記下看過的分頁；分頁被刪掉時焦點留在範圍內
+// 記下看過的分頁。只在換了一頁時做：頁籤定時更新（徽章的數字）時，自己捲去看別的頁籤不會被拉回來
 watch(
-  [activeIndex, () => props.tabs],
-  async () => {
-    const tab = props.tabs[activeIndex.value]
-    if (tab) visited.value.add(keyOf(tab, activeIndex.value))
-    if (focusIndex.value >= props.tabs.length) focusIndex.value = Math.max(0, props.tabs.length - 1)
+  [activeIndex, () => props.tabs[activeIndex.value] && keyOf(props.tabs[activeIndex.value], activeIndex.value)] as const,
+  async ([, key]) => {
+    if (key !== undefined) visited.value.add(key)
     await nextTick()
     // 目前的頁籤捲到看得見；等下一個影格（字重改變等版面更新完）再捲，連續新增分頁時才不會只露出一半
-    const el = tabEls[activeIndex.value]
+    const el = tabEls()[activeIndex.value]
     requestAnimationFrame(() => el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }))
   },
-  { immediate: true, deep: false }
+  { immediate: true }
 )
 
 function isActive(index: number): boolean {
@@ -249,41 +257,31 @@ function close(index: number, tab: ChptTabItem): void {
   emit('close', index, tab)
 }
 
-/** 從 from 往 step 方向找下一個可用的頁籤（循環） */
-function nextEnabled(from: number, step: 1 | -1): number {
-  const n = props.tabs.length
-  for (let k = 1; k <= n; k++) {
-    const i = (((from + step * k) % n) + n) % n
-    if (!isDisabled(props.tabs[i])) return i
-  }
-  return from
-}
-
 function focusTab(i: number) {
+  if (i < 0) return
   focusIndex.value = i
-  tabEls[i]?.focus()
+  tabEls()[i]?.focus()
   // 選取跟著焦點（automatic activation）
   select(i, props.tabs[i])
 }
 
 function onKeydown(e: KeyboardEvent): void {
   if (isShortcut(e)) return
-  if (!props.tabs.length) return
-  const cur = focusIndex.value
   switch (e.key) {
     case 'ArrowRight':
       e.preventDefault()
-      return focusTab(nextEnabled(cur, 1))
+      return focusTab(active.next(1))
     case 'ArrowLeft':
       e.preventDefault()
-      return focusTab(nextEnabled(cur, -1))
+      return focusTab(active.next(-1))
     case 'Home':
       e.preventDefault()
-      return focusTab(nextEnabled(-1, 1))
+      return focusTab(active.first())
     case 'End':
       e.preventDefault()
-      return focusTab(nextEnabled(props.tabs.length, -1))
+      return focusTab(active.first(-1))
     case 'Delete': {
+      const cur = focusIndex.value
       const tab = props.tabs[cur]
       if (tab && isClosable(tab)) {
         e.preventDefault()

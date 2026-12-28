@@ -27,13 +27,13 @@
           :key="keyAt(i)"
           role="option"
           :aria-selected="keyAt(i) === model"
-          :tabindex="i === focusIndex ? 0 : -1"
+          :tabindex="i === tabStop ? 0 : -1"
           class="relative cursor-pointer border-b border-stroke-light px-4 py-3 text-sm outline-none hover:bg-surface-secondary focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
           :class="keyAt(i) === model ? 'bg-accent-subtle text-accent-on-subtle hover:bg-accent-subtle-hover' : 'text-content-primary'"
           :data-key="keyAt(i)"
           data-master-detail-item
           @click="choose(i)"
-          @focus="focusIndex = i"
+          @focus="activeIndex = i"
         >
           <span v-if="keyAt(i) === model" class="absolute inset-y-0 left-0 w-1 bg-accent-solid" aria-hidden="true" />
           <slot name="item" :item="item" :index="i" :selected="keyAt(i) === model">{{ String(item) }}</slot>
@@ -93,6 +93,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLocale } from '../shared/config'
+import { useActiveItem } from '../shared/useActiveItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isImeKey, isInnerKey, isShortcut } from '../shared/typing'
 import { useOwnValue } from '../shared/useOwnValue'
@@ -198,26 +199,29 @@ function maybeAutoSelect(): void {
 }
 watch(() => props.items.length, () => maybeAutoSelect())
 
+/** 按了「返回清單」的那一筆 */
+let left: ItemKey | null = null
 // 兩頁模式：外部改了選取（網址 /orders/123、程式指定）就進明細；選取的那一筆不見了（被刪除、篩掉）就回清單
+// 🔧 看的是 key 不是物件：資料定時更新時每一筆都是新的物件，已經回到清單的不能自己又跳進明細
 watch(
-  selectedItem,
-  (item, prev) => {
-    if (item === undefined) detailOpen.value = false
-    else if (!split.value && item !== prev) detailOpen.value = true
+  () => (selectedIndex.value >= 0 ? model.value : null),
+  (key) => {
+    if (key === null) detailOpen.value = false
+    else if (!split.value && key !== left) detailOpen.value = true
+    if (key !== null && key !== left) left = null
   },
   { immediate: true },
 )
 
 // ---- 焦點（roving tabindex）----
-const focusIndex = ref(0)
-watch(
-  [selectedIndex, () => props.items.length],
-  () => {
-    if (selectedIndex.value >= 0) focusIndex.value = selectedIndex.value
-    else if (focusIndex.value >= props.items.length) focusIndex.value = Math.max(0, props.items.length - 1)
-  },
-  { immediate: true },
-)
+/** 停著的那一筆：前面多了幾筆、重新排序時跟著它走 */
+const active = useActiveItem(() => props.items, { keyOf, back: { box: () => listEl.value, focus: (i) => optionEl(i)?.focus() } })
+const activeIndex = active.index
+const tabStop = computed(() => (activeIndex.value >= 0 ? activeIndex.value : Math.max(0, selectedIndex.value)))
+// 外面換了選取的：從那一筆接著移動
+watch(model, () => {
+  if (selectedIndex.value >= 0) activeIndex.value = selectedIndex.value
+})
 
 function optionEl(i: number): HTMLElement | null {
   return listEl.value?.querySelectorAll<HTMLElement>('[data-master-detail-item]')[i] ?? null
@@ -226,7 +230,7 @@ function optionEl(i: number): HTMLElement | null {
 function select(i: number, fromUser = true): void {
   const item = props.items[i]
   if (item === undefined) return
-  focusIndex.value = i
+  activeIndex.value = i
   if (keyAt(i) !== model.value) model.value = keyAt(i)
   if (fromUser) emit('select', item)
 }
@@ -235,6 +239,7 @@ function select(i: number, fromUser = true): void {
 function choose(i: number): void {
   select(i)
   if (!split.value) {
+    left = null
     detailOpen.value = true
     void nextTick(() => detailEl.value?.focus())
   }
@@ -244,7 +249,7 @@ function moveTo(i: number): void {
   const n = props.items.length
   if (!n) return
   const next = Math.min(n - 1, Math.max(0, i))
-  focusIndex.value = next
+  activeIndex.value = next
   optionEl(next)?.focus()
   optionEl(next)?.scrollIntoView?.({ block: 'nearest' })
   // 並排時選取跟著焦點走：右邊立刻顯示
@@ -253,13 +258,12 @@ function moveTo(i: number): void {
 
 function onListKeydown(e: KeyboardEvent): void {
   if (isInnerKey(e) || isShortcut(e)) return
-  const i = focusIndex.value
   switch (e.key) {
     case 'ArrowDown':
-      moveTo(i + 1)
+      moveTo(active.from(1) + 1)
       break
     case 'ArrowUp':
-      moveTo(i - 1)
+      moveTo(active.from(-1) - 1)
       break
     case 'Home':
       moveTo(0)
@@ -269,7 +273,8 @@ function onListKeydown(e: KeyboardEvent): void {
       break
     case 'Enter':
     case ' ':
-      choose(i)
+      // 停著的那一筆更新後不見了：不要選到補上來的那一筆
+      if (activeIndex.value >= 0) choose(activeIndex.value)
       break
     default:
       return
@@ -279,9 +284,10 @@ function onListKeydown(e: KeyboardEvent): void {
 
 function back(): void {
   if (split.value) return
+  left = model.value
   detailOpen.value = false
   emit('back')
-  void nextTick(() => optionEl(focusIndex.value)?.focus())
+  void nextTick(() => optionEl(tabStop.value)?.focus())
 }
 
 function onDetailEscape(e: KeyboardEvent): void {
@@ -298,7 +304,7 @@ defineExpose({
   /** 兩頁模式回到清單 */
   back,
   /** 把焦點放到清單（目前那一筆） */
-  focusList: () => optionEl(focusIndex.value)?.focus(),
+  focusList: () => optionEl(tabStop.value)?.focus(),
   /** 把焦點放到明細 */
   focusDetail: () => detailEl.value?.focus(),
 })

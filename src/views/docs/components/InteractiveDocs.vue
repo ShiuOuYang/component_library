@@ -1773,7 +1773,7 @@ const toolbarProps = [
   { name: 'menuSide', type: "'bottom' | 'top'", def: "'bottom'", desc: '「更多」選單往哪邊展開；工具列貼在畫面底部時用 top' },
 ]
 const toolbarItemRows = [
-  { name: 'key', type: 'string | number', def: '—', desc: '識別值' },
+  { name: 'key', type: 'string | number', def: 'label', desc: '識別值' },
   { name: 'label', type: 'string', def: '—', desc: '文字；iconOnly 時當名稱與提示' },
   { name: 'icon', type: 'string', def: '—', desc: 'Material Symbols 圖示' },
   { name: 'iconOnly', type: 'boolean', def: 'false', desc: '只顯示圖示' },
@@ -2315,7 +2315,7 @@ const schedSample = `<ChptScheduler
 // events：{ id, title, start, end, resource?, color?, locked? }[]
 // resources：{ id, name, color? }[]（日檢視依資源分欄）`
 const schedProps = [
-  { name: 'events', type: 'SchedEvent[]', def: '[]', desc: '事件（v-model:events；移動 / 調整後回傳新陣列）' },
+  { name: 'events', type: 'SchedEvent[]', def: '[]', desc: '事件（v-model:events；移動 / 調整後回傳新陣列）。拖到一半換成新的資料也可以：放下時照現在的算，拿著的那一個不見了就取消' },
   { name: 'view', type: "'week' | 'day'", def: "'week'", desc: '週 / 日檢視（v-model:view）' },
   { name: 'date', type: 'number | string | Date | null', def: 'null（今天）', desc: '顯示哪一天（週檢視為它所在的週；v-model:date）' },
   { name: 'resources', type: 'SchedResource[]', def: '[]', desc: '日檢視依資源分欄；週檢視用資源顏色' },
@@ -2395,7 +2395,7 @@ const sortSample = `<ChptSortableList v-model="route" :max-depth="2" label="製�
   <template #item="{ item, depth }">{{ item.label }} <ChptTag>{{ item.station }}</ChptTag></template>
 </ChptSortableList>`
 const sortProps = [
-  { name: 'modelValue', type: 'SortItem[]', def: '[]', desc: '項目（v-model）；巢狀時用 children' },
+  { name: 'modelValue', type: 'SortItem[]', def: '[]', desc: '項目（v-model）；巢狀時用 children。拖到一半換成新的資料也可以：放下時照現在的算，拿著的那一項不見了、鎖住了就取消' },
   { name: 'maxDepth', type: 'number', def: '1', desc: '最多幾層（1 = 平面清單）' },
   { name: 'indent', type: 'number', def: '24', desc: '每層縮排（px），也是拖曳時左右換層的距離' },
   { name: 'handle', type: 'boolean', def: 'true', desc: '只能用把手拖；false 時整列都可以拖（手指要先按住一下）' },
@@ -3081,7 +3081,7 @@ const issues = ref([{ id: 'AB-1021', title: 'SMT-3 吸嘴堵塞', status: 'todo'
 // 往前只能一次走一步
 const canMove = (card, from, to) => FLOW.indexOf(to) <= FLOW.indexOf(from) + 1`
 const kanbanProps = [
-  { name: 'modelValue', type: 'T[]', def: '—', desc: '卡片（v-model）；同一欄的順序就是陣列順序' },
+  { name: 'modelValue', type: 'T[]', def: '—', desc: '卡片（v-model）；同一欄的順序就是陣列順序。拖到一半換成新的資料也可以：放下時照現在的算，拿著的那一張不見了、鎖住了就取消' },
   { name: 'columns', type: 'KanbanColumn[]', def: '—', desc: '{ id, title, limit?（在製上限）, color? }' },
   { name: 'keyField / columnField / titleField', type: 'string', def: "'id' / 'status' / 'title'", desc: '卡片的唯一鍵、所在欄、預設內容用的標題欄位' },
   { name: 'canMove', type: '(card, from, to) => boolean', def: '—', desc: '自訂移動規則；不允許的欄拖過去時顯示禁止、鍵盤移動時跳過' },

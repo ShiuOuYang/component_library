@@ -84,6 +84,7 @@ import {
   type QualificationResult,
 } from '../shared/qualification'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { sameContent } from '../shared/sameRow'
 
 export interface ChptQualificationGateProps {
   /** 目前作業員（例如 useOperator 的 operator）；null 時顯示請刷卡 */
@@ -196,10 +197,12 @@ const bannerClass = computed(() =>
 
 // 換人時提示；同一個人結果改變（例如證照到期）也送出 change
 watch(
-  () => [props.operator?.id ?? null, result.value.status, result.value.blocking.length, result.value.warnings.length] as const,
-  ([id], old) => {
-    emit('change', result.value)
-    if (!id || !props.operator || old?.[0] === id) return
+  [() => props.operator?.id ?? null, result] as const,
+  ([id, now], [before, was]) => {
+    // 🔧 時間走了一分鐘、同樣的證照又抓了一次：結果沒變就不送
+    if (id === before && sameContent(now, was)) return
+    emit('change', now)
+    if (!id || !props.operator || before === id) return
     const name = props.operator.name
     if (result.value.status === 'blocked') {
       beep.play('ng')

@@ -1103,7 +1103,7 @@ const items = [
   { label: '備註', value: null, span: 3 },
 ]`
 const descriptionsProps = [
-  { name: 'items', type: 'DescriptionItem[]', def: '—', desc: '{ key?, label, value?, span? }' },
+  { name: 'items', type: 'DescriptionItem[]', def: '—', desc: '{ key?, label, value?, span? }；沒有 key 時用 label 認出是同一項' },
   { name: 'title', type: 'string', def: "''", desc: '標題' },
   { name: 'column', type: 'number', def: '3', desc: '一列幾欄（窄螢幕自動一欄）' },
   { name: 'bordered', type: 'boolean', def: 'false', desc: '表格式外框，標籤有底色' },
@@ -1139,6 +1139,7 @@ const timelineProps = [
   { name: 'reverse', type: 'boolean', def: 'false', desc: '反轉順序（最新的在最上面）' },
 ]
 const timelineItemRows = [
+  { name: 'key', type: 'string | number', def: '看內容', desc: '識別值：資料更新後靠它認出是同一個節點' },
   { name: 'title / content', type: 'string', def: '—', desc: '標題與內容' },
   { name: 'time / datetime', type: 'string', def: '—', desc: '顯示用時間／機器可讀時間（ISO 8601）' },
   { name: 'color', type: "'primary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'", def: "'primary'", desc: '節點顏色' },
@@ -1326,7 +1327,7 @@ const imageProps = [
 const viewerProps = [
   { name: 'open', type: 'boolean', def: 'false', desc: 'v-model:open' },
   { name: 'images', type: '(string | { src, alt })[]', def: '—', desc: '要看的圖' },
-  { name: 'index', type: 'number', def: '0', desc: 'v-model:index：目前第幾張' },
+  { name: 'index', type: 'number', def: '0', desc: 'v-model:index：目前第幾張。正在看時前面多了幾張，還是看同一張，並送出它新的位置' },
   { name: 'loop / thumbnails', type: 'boolean', def: 'true / true', desc: '頭尾循環／下方縮圖列' },
   { name: 'minScale / maxScale', type: 'number', def: '0.25 / 8', desc: '縮放範圍' },
   { name: 'Events', type: 'update:open / update:index / close', def: '—', desc: '' },

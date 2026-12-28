@@ -356,3 +356,23 @@ describe('ChptDefectAnnotator：手指', () => {
     expect(model.value[0]).toMatchObject({ x: 0.4, y: 0.4 })
   })
 })
+
+it('拖到一半資料更新：放開後只有位置變了；別人加的標記、改的備註還在；取消就回到原位', async () => {
+  const marks = (): DefectMark[] => [{ id: 'm1', type: 'short', x: 0.5, y: 0.5 }]
+  const other: DefectMark = { id: 'm2', type: 'open', x: 0.1, y: 0.1 }
+  const { model, markBtn } = mountIt({ modelValue: marks() })
+  await fire(markBtn(1).element, 'pointerdown', { clientX: 200, clientY: 100 })
+  await fire(markBtn(1).element, 'pointermove', { clientX: 240, clientY: 120 })
+  model.value = [...model.value.map((m) => ({ ...m, note: '複判' })), other]
+  await nextTick()
+  await fire(markBtn(1).element, 'pointermove', { clientX: 280, clientY: 120 })
+  await fire(markBtn(1).element, 'pointerup', { clientX: 280, clientY: 120 })
+  expect(model.value).toEqual([{ id: 'm1', type: 'short', x: 0.7, y: 0.6, note: '複判' }, other])
+  // 被中斷：位置回去，備註不會跟著回去
+  await fire(markBtn(1).element, 'pointerdown', { clientX: 280, clientY: 120 })
+  await fire(markBtn(1).element, 'pointermove', { clientX: 200, clientY: 100 })
+  model.value = model.value.map((m) => (m.id === 'm1' ? { ...m, note: '確認' } : { ...m }))
+  await nextTick()
+  await fire(markBtn(1).element, 'pointercancel', { clientX: 200, clientY: 100 })
+  expect(model.value).toEqual([{ id: 'm1', type: 'short', x: 0.7, y: 0.6, note: '確認' }, other])
+})

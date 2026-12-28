@@ -350,3 +350,90 @@ describe('ChptShiftRoster：手指', () => {
     expect(model.value).toEqual({})
   })
 })
+
+// 班表定時更新：名單照年資、組別重新排序，拿著的、停著的還是同一個人
+describe('做到一半名單更新', () => {
+  const D = (n: number) => `2026-11-${22 + n}`
+  function live(modelValue: Roster) {
+    const list = ref([...people])
+    const start = ref('2026-11-23')
+    const model = ref<Roster>(modelValue)
+    const w = mount({ render: () => h(ChptShiftRoster, { people: list.value, shifts, start: start.value, days: 3, modelValue: model.value, 'onUpdate:modelValue': (v: Roster) => (model.value = v) }) }, { attachTo: document.body })
+    mounted.push(w)
+    const row = (id: string) => w.findAll('tbody tr')[list.value.findIndex((p) => p.id === id)]
+    const cell = (id: string, c: number) => row(id).findAll('[role="gridcell"]')[c]
+    const say = () => w.find('.sr-only[aria-live="assertive"]').text()
+    const swap = () => w.findAll('[role="radio"]').find((r) => r.text().endsWith('交換'))!.trigger('click')
+    const show = async (next: typeof people) => {
+      list.value = next.map((p) => ({ ...p }))
+      await nextTick()
+      await nextTick()
+    }
+    return { w, model, list, start, cell, say, swap, show }
+  }
+  const turned = () => [...people].reverse()
+
+  it('交換（滑鼠）：拿起來之後名單重新排序，換的還是同一個人', async () => {
+    const m = live({ a: { [D(1)]: 'D' }, b: { [D(1)]: 'N' }, c: { [D(1)]: 'E' } })
+    await m.swap()
+    await fire(m.cell('a', 0).element, 'pointerdown')
+    await m.show(turned())
+    expect(m.cell('a', 0).attributes('aria-selected')).toBe('true')
+    await fire(m.cell('b', 0).element, 'pointerup')
+    expect(m.model.value).toEqual({ a: { [D(1)]: 'N' }, b: { [D(1)]: 'D' }, c: { [D(1)]: 'E' } })
+  })
+
+  it('交換（鍵盤）：一樣；停著的那一格也跟著同一個人', async () => {
+    const m = live({ a: { [D(1)]: 'D' }, b: { [D(1)]: 'N' }, c: { [D(1)]: 'E' } })
+    await m.swap()
+    ;(m.cell('b', 0).element as HTMLElement).focus()
+    await m.cell('b', 0).trigger('keydown', { key: ' ' })
+    await m.show([...people.slice(1), people[0]])
+    expect(m.cell('b', 0).attributes('tabindex')).toBe('0')
+    // b 現在是第一列，下面是 c
+    await m.cell('b', 0).trigger('keydown', { key: 'ArrowDown' })
+    await m.cell('c', 0).trigger('keydown', { key: 'Enter' })
+    expect(m.model.value).toEqual({ a: { [D(1)]: 'D' }, b: { [D(1)]: 'E' }, c: { [D(1)]: 'N' } })
+  })
+
+  it('拿著的那個人不在名單上了、那一天不在表上了：取消', async () => {
+    for (const gone of [(m: ReturnType<typeof live>) => m.show(people.slice(1)), (m: ReturnType<typeof live>) => ((m.start.value = '2026-11-24'), m.show(people))]) {
+      const m = live({ a: { [D(1)]: 'D' }, b: { [D(1)]: 'N' } })
+      await m.swap()
+      await fire(m.cell('a', 0).element, 'pointerdown')
+      await gone(m)
+      expect(m.w.find('[aria-selected="true"]').exists()).toBe(false)
+      expect(m.say()).toBe('已取消')
+      await fire(m.cell('b', 0).element, 'pointerup')
+      expect(m.model.value).toEqual({ a: { [D(1)]: 'D' }, b: { [D(1)]: 'N' } })
+      m.w.unmount()
+    }
+  })
+
+  it('填入：拖到一半、Shift + 點、Shift + → 接著填，都是原本那個人', async () => {
+    const m = live({})
+    await fire(m.cell('a', 0).element, 'pointerdown')
+    await m.show(turned())
+    await fire(m.cell('a', 1).element, 'pointerenter')
+    await fire(m.cell('a', 1).element, 'pointerup')
+    expect(m.model.value).toEqual({ a: { [D(1)]: 'D', [D(2)]: 'D' } })
+    await m.show(people)
+    await fire(m.cell('a', 2).element, 'pointerdown', { shiftKey: true })
+    await fire(m.cell('a', 2).element, 'pointerup')
+    expect(m.model.value).toEqual({ a: { [D(1)]: 'D', [D(2)]: 'D', [D(3)]: 'D' } })
+    // 剛打的是夜班：名單換了順序，接著填的還是夜班
+    ;(m.cell('c', 0).element as HTMLElement).focus()
+    await m.cell('c', 0).trigger('keydown', { key: 'z' })
+    await m.show(turned())
+    await m.cell('c', 0).trigger('keydown', { key: 'ArrowRight', shiftKey: true })
+    expect(m.model.value.c).toEqual({ [D(1)]: 'N', [D(2)]: 'N' })
+  })
+
+  it('停在最後一個人身上，名單變短了：表格還是停得到', async () => {
+    const m = live({})
+    ;(m.cell('c', 2).element as HTMLElement).focus()
+    await m.show(people.slice(0, 1))
+    expect(m.w.findAll('[role="gridcell"][tabindex="0"]')).toHaveLength(1)
+    expect(m.cell('a', 2).attributes('tabindex')).toBe('0')
+  })
+})

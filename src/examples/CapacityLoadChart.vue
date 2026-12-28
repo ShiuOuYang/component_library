@@ -39,7 +39,7 @@
           :key="l.period"
           class="cl-bar outline-none"
           role="img"
-          :tabindex="i === focusIndex ? 0 : -1"
+          :tabindex="i === (focusIndex ?? 0) ? 0 : -1"
           :aria-label="periodAria(l)"
           :data-period="l.period"
           :data-overload="l.overload > 0 || undefined"
@@ -121,6 +121,7 @@ import * as d3 from 'd3'
 import ChptButton from '@/components/library/ui/ChptButton.vue'
 import { chartPalette, chartTheme } from '@/components/library/charts/chartTheme'
 import { useAutoResize } from '@/components/library/charts/composables/useAutoResize'
+import { useItemCursor } from '@/components/library/charts/composables/useItemCursor'
 import { periodLoads, suggestLoadMoves, summarizeLoad, type CapacityMap, type LoadItem, type LoadMove, type PeriodLoad } from '@/examples/utils/capacityLoad'
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { clipText } from '@/components/library/shared/textClip'
@@ -255,8 +256,10 @@ const periodAria = (l: PeriodLoad) =>
   t.value.periodLabel(l.period, hrs(l.load), hrs(l.capacity), l.utilization === null ? '—' : pct(l.utilization), l.segments.map((s) => t.value.orderPart(s.order, hrs(s.hours))).join(t.value.listSep))
 
 // ---- 提示與鍵盤 ----
-const hover = ref<number | null>(null)
-const focusIndex = ref(0)
+// 記的是哪一期，不是第幾期：滾動更新少了最舊的一期時，看的還是同一期
+const periodsShown = () => loads.value.map((l) => l.period)
+const hover = useItemCursor(periodsShown)
+const focusIndex = useItemCursor(periodsShown, () => (focused.value = false))
 const focused = ref(false)
 const tipIndex = computed(() => hover.value ?? (focused.value ? focusIndex.value : null))
 const tipStyle = computed(() => {
@@ -271,7 +274,9 @@ function onFocus(i: number) {
 function onKey(e: KeyboardEvent) {
   if (isShortcut(e)) return
   const n = loads.value.length
+  // 停著的那一期不見了時焦點在整張圖上：useKeepFocus 會走到旁邊的
   let j = focusIndex.value
+  if (j === null) return
   if (e.key === 'ArrowRight') j = Math.min(n - 1, j + 1)
   else if (e.key === 'ArrowLeft') j = Math.max(0, j - 1)
   else if (e.key === 'Home') j = 0

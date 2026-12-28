@@ -234,6 +234,34 @@ describe('GerberViewer', () => {
       wrapper.unmount()
     })
 
+    it('關掉的圖層：更新時還是關著；外面自己改了照外面的；換了檔案才全部重來', async () => {
+      const layers = (color: string, extra: Record<string, unknown> = {}) => [
+        { gerberText: GERBER, name: 'A', color },
+        { gerberText: DRILL, name: 'B', ...extra },
+      ]
+      const wrapper = await mountViewer({ layers: layers('#111111') })
+      const hidden = () => ['A', 'B'].filter((_, i) => wrapper.find(`#gerber-layer-${i}`).attributes('display') === 'none')
+      const update = async (next: unknown) => {
+        await wrapper.setProps({ layers: next } as never)
+        await waitUntilLoaded(wrapper)
+      }
+      await wrapper.find('[title="B"]').trigger('click')
+      expect(hidden()).toEqual(['B'])
+      await update(layers('#222222'))
+      expect(hidden()).toEqual(['B'])
+      // 順序換了也認得出是哪一層
+      await update([{ gerberText: GERBER, name: 'A', color: '#333333', visible: false }, { gerberText: DRILL, name: 'B' }])
+      expect(hidden()).toEqual(['A', 'B'])
+      await update(layers('#333333', { visible: false }))
+      await update(layers('#333333', { visible: true }))
+      expect(hidden()).toEqual([])
+      await wrapper.find('[title="B"]').trigger('click')
+      expect(hidden()).toEqual(['B'])
+      await update([{ gerberText: DRILL, name: 'A' }, { gerberText: GERBER, name: 'B' }])
+      expect(hidden()).toEqual([])
+      wrapper.unmount()
+    })
+
     it('沒給名稱時用序號當預設名稱', async () => {
       const wrapper = await mountViewer({
         layers: [{ gerberText: GERBER }, { gerberText: DRILL }],

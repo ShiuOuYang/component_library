@@ -56,7 +56,6 @@
           <g
             v-for="seg in segments(l)"
             :key="seg.el.id"
-            :ref="(el) => setSegEl(seg.el.id, el as SVGGElement | null)"
             role="button"
             :tabindex="seg.el.id === activeId ? 0 : -1"
             :aria-label="segLabel(seg.el, l)"
@@ -515,14 +514,9 @@ function commitMove(id: string, to: string): void {
 
 // ---- 鍵盤 ----
 const announcement = ref('')
-const segEls = new Map<string, SVGGElement>()
-function setSegEl(id: string, el: SVGGElement | null): void {
-  if (el) segEls.set(id, el)
-  else segEls.delete(id)
-}
 function focusSeg(id: string): void {
   activeId.value = id
-  void nextTick(() => segEls.get(id)?.focus())
+  void nextTick(() => svgRef.value?.querySelector<SVGGElement>(`[data-element="${CSS.escape(id)}"]`)?.focus())
 }
 function onKeydown(e: KeyboardEvent, el: LbElement): void {
   if (isShortcut(e)) return

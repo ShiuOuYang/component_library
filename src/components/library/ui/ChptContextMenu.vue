@@ -16,7 +16,7 @@
       v-for="(level, li) in levels"
       :id="`${uid}-menu-${li}`"
       :key="li"
-      :ref="(el) => setMenuEl(li, el as HTMLElement | null)"
+      ref="menus"
       v-top-layer
       v-tap-guard
       role="menu"
@@ -30,7 +30,6 @@
       <template v-for="(item, index) in level.items" :key="itemKey(item, index)">
         <div v-if="item.divided && index > 0" role="separator" class="my-1 h-px bg-stroke-light"></div>
         <button
-          :ref="(el) => setItemEl(li, index, el as HTMLElement | null)"
           type="button"
           :role="item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'"
           tabindex="-1"
@@ -71,7 +70,7 @@ const TAKEN = new WeakSet<Event>()
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
@@ -89,6 +88,7 @@ import { vTopLayer } from '../shared/topLayer'
  * - 項目格式沿用 ChptDropdown 的 DropdownItem，另外可以有 children（子選單）與 checked（勾選項）
  * - select 事件會帶回右鍵點到的元素（target）：表格裡可以從 target.closest('tr') 知道是哪一列
  * - 超出視窗時往內移；子選單放在右側，右邊放不下時改放左側
+ * - 點外面、把點到的東西捲走時關閉；頁面別處捲動、資料更新不會關
  * - 鍵盤照 WAI-ARIA menu：↓ ↑ Home End 移動（略過停用）、→ / Enter 開子選單、← 關子選單、Enter / 空白鍵執行、Escape 關一層、Tab 全關
  * - 關閉時焦點還給打開前的元素
  */
@@ -156,15 +156,15 @@ interface Level {
 }
 
 const levels = ref<Level[]>([])
-const menuEls: (HTMLElement | null)[] = []
-const itemEls: (HTMLElement | null)[][] = []
+const menus = useTemplateRef<HTMLElement[]>('menus')
+/** 第幾層的選單、裡面的第幾項：照畫面上的找 */
+const menuEl = (li: number) => menus.value?.find((el) => el.dataset.menuLevel === String(li))
+const itemEl = (li: number, i: number) => menuEl(li)?.querySelectorAll<HTMLElement>('[data-item]')[i]
 let ctx: ContextMenuContext = { target: null, x: 0, y: 0 }
+/** 打開時，點到的東西和它外面一層一層的在畫面上的哪裡 */
+let spots: { el: Element; left: number; top: number }[] = []
 let returnFocus: HTMLElement | null = null
 
-const setMenuEl = (li: number, el: HTMLElement | null) => (menuEls[li] = el)
-const setItemEl = (li: number, i: number, el: HTMLElement | null) => {
-  ;(itemEls[li] ??= [])[i] = el
-}
 const itemKey = (item: ContextMenuItem, index: number) => item.key ?? `${index}-${item.label}`
 const enabled = (items: ContextMenuItem[]) => items.flatMap((it, i) => (it.disabled ? [] : [i]))
 
@@ -176,7 +176,7 @@ const room = ref({ top: 0, bottom: 0 })
 async function place(li: number, anchor?: DOMRect) {
   await nextTick()
   const level = levels.value[li]
-  const el = menuEls[li]
+  const el = menuEl(li)
   if (!level || !el) return
   const w = el.offsetWidth
   const h = el.offsetHeight
@@ -201,7 +201,7 @@ function focusItem(li: number, index: number) {
   const level = levels.value[li]
   if (!level) return
   level.active = index
-  itemEls[li]?.[index]?.focus()
+  itemEl(li, index)?.focus()
 }
 
 async function openAt(x: number, y: number, target: Element | null) {
@@ -216,11 +216,12 @@ async function openAt(x: number, y: number, target: Element | null) {
   if (!items.length) return
   if (!levels.value.length) returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
   ctx = next
+  spots = spotsFrom(target ?? targetRef.value)
   room.value = visibleArea()
   levels.value = [{ items, x, y, placed: false, parentIndex: -1, parentLabel: '', active: -1 }]
   emit('open', ctx)
   await place(0)
-  menuEls[0]?.focus()
+  menuEl(0)?.focus()
   const first = enabled(items)[0]
   if (first !== undefined) focusItem(0, first)
 }
@@ -247,7 +248,7 @@ async function openSub(li: number, index: number, focusFirst: boolean) {
   }
   closeFrom(li + 1)
   levels.value.push({ items: item.children, x: 0, y: 0, placed: false, parentIndex: index, parentLabel: item.label, active: -1 })
-  const anchor = itemEls[li]?.[index]?.getBoundingClientRect()
+  const anchor = itemEl(li, index)?.getBoundingClientRect()
   await place(li + 1, anchor)
   if (focusFirst) focusItem(li + 1, enabled(item.children)[0] ?? 0)
 }
@@ -364,18 +365,36 @@ function onMenuKeydown(e: KeyboardEvent, li: number) {
   }
 }
 
-// 點選單外面、捲動、視窗改變大小、切走視窗：全部關閉
+// 點選單外面、點到的東西被捲走、視窗改變大小、切走視窗：全部關閉
+const isInside = (e: Event) => menus.value?.some((el) => e.target instanceof Node && el.contains(e.target))
 function onPointerDown(e: PointerEvent) {
-  if (!levels.value.length) return
-  if (menuEls.some((el) => el && e.target instanceof Node && el.contains(e.target))) return
+  if (!levels.value.length || isInside(e)) return
   closeAll(false)
 }
 function onDismiss() {
   closeAll(false)
 }
+function spotsFrom(el: Element | null) {
+  const out: typeof spots = []
+  for (let at = el; at; at = at === targetRef.value ? null : at.parentElement) {
+    const { left, top } = at.getBoundingClientRect()
+    out.push({ el: at, left, top })
+  }
+  return out
+}
+/** 點到的東西還在原本的位置；它自己被更新換掉了就看外面那一層 */
+function stayedPut(): boolean {
+  const was = spots.find((s) => s.el.isConnected)
+  const now = was?.el.getBoundingClientRect()
+  return !!was && !!now && Math.abs(now.left - was.left) <= 1 && Math.abs(now.top - was.top) <= 1
+}
 function onScroll(e: Event) {
   // 選單本身捲動（項目很多時）不算
-  if (menuEls.some((el) => el && e.target instanceof Node && el.contains(e.target))) return
+  if (!levels.value.length || isInside(e)) return
+  // 沒說點到哪個元素的（自己呼叫 openAt）：目標區裡面捲動就算
+  const inner = !ctx.target && e.target instanceof Node && targetRef.value?.contains(e.target)
+  // 🔧 點到的東西沒動就不關：旁邊的紀錄跟著最新的捲、前面多了幾筆時瀏覽器補捲，以前選單會一直被關掉
+  if (!inner && stayedPut()) return
   closeAll(false)
 }
 onMounted(() => {

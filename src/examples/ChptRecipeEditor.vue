@@ -217,6 +217,7 @@ import { vDisabled } from '@/components/library/shared/disabled'
 import { AS_TYPED, vLive, vValue } from '@/components/library/shared/typing'
 import type { AuditEntry } from '@/components/library/shared/auditTrail'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { sameContent } from '@/components/library/shared/sameRow'
 import { vControlled } from '@/components/library/shared/controlled'
 
 export interface RecipeSavePayload {
@@ -280,7 +281,10 @@ const paramOf = (key: string) => props.params.find((p) => p.key === key)!
 // ---- 草稿：外部值變了就重新載入 ----
 const base = computed(() => props.modelValue ?? {})
 const draft = reactive<RecipeValues>({})
+/** 上一次載入的內容 */
+let loaded: RecipeValues | null = null
 function load() {
+  loaded = structuredClone({ ...base.value })
   for (const k of Object.keys(draft)) delete draft[k]
   Object.assign(draft, structuredClone({ ...base.value }))
   for (const k of Object.keys(reasons)) delete reasons[k]
@@ -290,7 +294,8 @@ function load() {
 const reasons = reactive<Record<string, string>>({})
 const note = ref('')
 const attempted = ref(false)
-watch(base, load, { immediate: true, deep: true })
+// 🔧 內容真的變了才重新載入：同樣的配方又抓了一次，改到一半的值、原因、說明都要留著
+watch(base, () => sameContent({ ...base.value }, loaded) || load(), { immediate: true, deep: true })
 
 const changes = computed(() => diffRecipe(props.params, base.value, draft))
 const errors = computed(() => validateRecipe(props.params, draft))

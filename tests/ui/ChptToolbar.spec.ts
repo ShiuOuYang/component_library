@@ -78,6 +78,17 @@ describe('ChptToolbar', () => {
     expect(more(w).exists()).toBe(false)
   })
 
+  it('放得下時前面多了一顆：焦點留在最後一顆上，沒有先被收進「更多」', async () => {
+    const w = await mountIt()
+    const last = itemButtons(w)[4].element as HTMLElement
+    last.focus()
+    await w.setProps({ items: [{ key: 'print', label: '列印' }, ...items] })
+    await nextTick()
+    expect(itemButtons(w)).toHaveLength(6)
+    expect(document.activeElement).toBe(last)
+    expect(last.isConnected).toBe(true)
+  })
+
   it('按工具列按鈕與選單項目都送 action；停用的不送', async () => {
     const w = await mountIt({}, 300)
     await itemButtons(w)[1].trigger('click')
