@@ -177,13 +177,17 @@
       </div>
 
       <!-- 進階：行內編輯 -->
-      <h3 class="mt-10 mb-2 text-lg font-semibold text-content-primary">行內編輯</h3>
+      <h3 id="inline-edit" class="mt-10 mb-2 scroll-mt-24 text-lg font-semibold text-content-primary">行內編輯</h3>
       <p class="text-sm text-content-secondary mb-3">
         欄位設 <code>editable</code> 後，格子可以直接改：雙擊或聚焦時按 <kbd>Enter</kbd> / <kbd>F2</kbd> 開始，
         <kbd>Enter</kbd> 或離開輸入框送出、<kbd>Esc</kbd> 取消。<code>editor</code> 可選文字、數字、下拉；
         <code>validate</code> 不通過時留在編輯狀態並顯示訊息。表格不會自己改資料，請在 <code>cell-change</code> 裡更新。
         下面「已結案」的列不能改備註（<code>editable</code> 給函式）。
       </p>
+      <p class="text-sm text-content-secondary mb-3">
+        編輯到一半資料更新了，輸入框跟著原本那一筆走，重新排序、被擠到下一頁也一樣，打到一半的字留著；那一筆不見了就不送出。打開開關，邊改邊看：
+      </p>
+      <ChptSwitch v-model="editLive" class="mb-3" label="模擬定時更新（每 2 秒前面多一筆）" />
       <ChptTable
         aria-label="可編輯的工單"
         :columns="editColumns"
@@ -502,7 +506,7 @@
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptLogViewer 設備日誌</h2>
         <p class="text-sm text-content-secondary mb-4">
           <strong>使用時機：</strong>設備、通訊、排程的即時日誌。只畫看得到的列，幾萬筆也順。等級篩選（含各等級筆數）、搜尋並標出關鍵字
-          （寫成 <code>/pattern/i</code> 是正規式）。<strong>跟隨最新</strong>：新紀錄進來時自動捲到底，往上捲就暫停並顯示「N 筆新紀錄」。
+          （寫成 <code>/pattern/i</code> 是正規式）。<strong>跟隨最新</strong>：新紀錄進來時自動捲到底，往上捲就暫停並顯示「N 筆新紀錄」；這時換等級、改搜尋字，看到的那幾筆留在原位，停在一筆錯誤上打開「資訊」，前後發生的事就出現在它的上下。
           點一列看完整內容；可以複製或下載篩選後的紀錄。新的錯誤以 aria-live 念出。鍵盤：↑↓、PageUp / PageDown、Home / End、Enter 看內容。
         </p>
         <p class="text-sm text-content-secondary mb-4">
@@ -600,7 +604,7 @@ socket.onmessage = (e) => {
   if (entries.value.length > 20000) entries.value.splice(0, entries.value.length - 20000)
 }`
 const logProps = [
-  { name: 'entries', type: 'LogEntry[]', def: '—', desc: '紀錄（照時間順序，最新的在最後）' },
+  { name: 'entries', type: 'LogEntry[]', def: '—', desc: '紀錄（照時間順序，最新的在最後）。一筆一筆加在後面，或每次給整份新的（定時重新查詢）都可以' },
   { name: 'height / rowHeight', type: 'number', def: '360 / 24', desc: '清單高度／每列高度（px）' },
   { name: 'defaultLevels', type: 'LogLevel[]', def: "['info','warn','error','fatal']", desc: '預設顯示的等級（debug 預設隱藏）' },
   { name: 'defaultFollow', type: 'boolean', def: 'true', desc: '預設跟隨最新' },
@@ -613,7 +617,7 @@ const logEntryRows = [
   { name: 'time', type: 'string | number | Date', def: '—', desc: '時間' },
   { name: 'level', type: "'debug' | 'info' | 'warn' | 'error' | 'fatal'", def: '—', desc: '等級（顏色 + 文字）' },
   { name: 'message', type: 'string', def: '—', desc: '訊息（可以有換行，點開看完整內容）' },
-  { name: 'source / id', type: 'string', def: '—', desc: '來源（機台、模組）／唯一鍵（建議給，串流時比較順）' },
+  { name: 'source / id', type: 'string', def: '—', desc: '來源（機台、模組）／唯一鍵：建議給，資料更新後靠它認出同一筆；沒有時看時間、等級、來源與內容' },
 ]
 const logEvents = [{ name: 'select', params: '(entry: LogEntry | null)', desc: '選取一筆（再點一次或 Esc 取消）' }]
 const logMethods = [
@@ -770,6 +774,20 @@ const editRows = ref([
   { id: 3, wo: 'WO-24122', part: 'CS-300', qty: 80, status: 'closed', note: '已入庫' },
   { id: 4, wo: 'WO-24123', part: 'MB-100', qty: 300, status: 'open', note: '' },
 ])
+// 模擬別人也在開工單：每次抓回來的每一筆都是新的物件，跟真的 API 一樣
+const editLive = ref(false)
+let editTimer = null
+let editNo = 24123
+watch(editLive, (on) => {
+  clearInterval(editTimer)
+  if (!on) return
+  editTimer = setInterval(() => {
+    const rows = editRows.value.map((row) => ({ ...row }))
+    editNo++
+    editRows.value = [{ id: editNo, wo: `WO-${editNo}`, part: 'PS-220', qty: 100, status: 'open', note: '' }, ...(rows.length < 8 ? rows : rows.slice(-4))]
+  }, 2000)
+})
+onBeforeUnmount(() => clearInterval(editTimer))
 const lastEdit = ref('—')
 function onCellChange({ item, key, value, oldValue }) {
   item[key] = value
@@ -1097,7 +1115,7 @@ const tableProps = [
   { name: 'headerBgGradient / headerTextColor / groupHeaderTextColor', type: 'string', def: "'from-accent-subtle to-accent-subtle' / 'text-content-primary' / 'text-accent'", desc: '表頭底色（漸層 class）、欄位標題文字色、群組標題文字色' },
   { name: 'evenRowBgColor / hoverRowBgColor', type: 'string', def: 'rgb(var(--t-surface-secondary)) / rgb(var(--t-accent-subtle))', desc: '偶數列／hover 列底色（CSS 色值；用主題變數才會跟著深色模式）' },
   { name: 'fontSize', type: 'string', def: "'text-xs'", desc: '字級 class' },
-  { name: 'rowKey', type: "string | (row) => key", def: "'id'", desc: '每列唯一鍵；勾選、展開跨頁保留靠它（沒有時退回列序，不穩定）' },
+  { name: 'rowKey', type: "string | (row) => key", def: "'id'", desc: '每列唯一鍵；勾選、展開跨頁保留，資料更新後還在編輯同一筆，都靠它（沒有時看內容與列序推測，不穩定）' },
   { name: 'selectable', type: "boolean | 'single'", def: 'false', desc: '勾選列：多選（含全選本頁）或單選' },
   { name: 'selectedKeys', type: 'key[]', def: '—', desc: '已勾選的鍵（v-model:selected-keys）' },
   { name: 'isRowSelectable', type: '(row) => boolean', def: '—', desc: '哪些列可以勾' },
@@ -1133,7 +1151,7 @@ const tableEvents = [
   { name: 'update:treeExpandedKeys', params: '(keys)', desc: '樹節點展開 / 收合' },
   { name: 'update:hiddenColumns', params: '(keys)', desc: '使用者在欄位設定裡顯示 / 隱藏欄位' },
   { name: 'reach-bottom', params: '—', desc: 'virtual 時捲到接近底部（無限捲動載入下一批；loading 時不送，資料變多前只送一次）' },
-  { name: 'cell-change', params: '({ item, key, value, oldValue, column, index })', desc: '行內編輯送出（值有變才送）；表格不會自己改資料，請在這裡更新' },
+  { name: 'cell-change', params: '({ item, key, value, oldValue, column, index })', desc: '行內編輯送出（值有變才送）；表格不會自己改資料，請在這裡更新。編輯到一半資料更新了，item 是現在的那一筆' },
 ]
 
 const fixedTableProps = [

@@ -851,7 +851,7 @@ const ctxProps = [
 const ctxEvents = [
   { name: 'select', params: '(item, { target, x, y })', desc: '執行一個項目；target 是右鍵、長按點到的元素' },
   { name: 'open', params: '({ target, x, y })', desc: '選單打開' },
-  { name: 'close', params: '()', desc: '選單關閉' },
+  { name: 'close', params: '()', desc: '選單關閉：選了一項、按 Esc 或 Tab、點外面、改變視窗大小、切到別的視窗、點到的東西被捲走。旁邊的清單捲動、資料更新不會關' },
 ]
 const ctxMethods = [
   { name: 'openAt()', type: '(x: number, y: number, target?: Element | null) => Promise<void>', desc: '在視窗座標打開（例如從「更多」按鈕）' },

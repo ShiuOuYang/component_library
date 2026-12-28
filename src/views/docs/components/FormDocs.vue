@@ -1499,7 +1499,7 @@ const rules = {
   'measures.*.value': [{ required: true }, { type: 'number' }],
 }`
 const formListProps = [
-  { name: 'modelValue', type: 'T[]', def: '—', desc: '陣列（v-model）' },
+  { name: 'modelValue', type: 'T[]', def: '—', desc: '陣列（v-model）；每打一個字就換一個新物件（{ ...item, qty }）也可以，焦點留在同一列' },
   { name: 'prop', type: 'string', def: "''", desc: '陣列在 ChptForm model 裡的路徑；插槽的 path() 以它為開頭' },
   { name: 'label / itemLabel', type: 'string', def: "''", desc: '整組標題（群組名稱）；每一列的名稱（螢幕閱讀器念「量測值 第 2 筆」）' },
   { name: 'createItem', type: '() => T', def: '() => ({})', desc: '新增一列時的初始值' },
@@ -2616,7 +2616,7 @@ const fileListItemRows = [
   { name: 'type', type: 'string', def: '—', desc: 'MIME；副檔名判斷不出來時才用' },
   { name: 'url / thumbnail', type: 'string', def: '—', desc: '檔案網址（預覽、下載）/ 縮圖網址（圖片沒給時用 url）' },
   { name: 'uploadedBy / uploadedAt', type: 'string / Date | number | string', def: '—', desc: '上傳者 / 上傳時間（相對時間顯示）' },
-  { name: 'key', type: 'string | number', def: 'url 或 name', desc: '識別值' },
+  { name: 'key', type: 'string | number', def: 'name', desc: '識別值' },
 ]
 
 // ---- ChptKeyValueEditor ----

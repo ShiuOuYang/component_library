@@ -1074,7 +1074,7 @@ const virtualProps = [
   { name: 'items / itemHeight', type: 'T[] / number', def: '—', desc: '資料與每列高度（px，必須固定）' },
   { name: 'height', type: 'string', def: "'24rem'", desc: '清單高度' },
   { name: 'overscan', type: 'number', def: '6', desc: '可視範圍外多畫幾列' },
-  { name: 'keyField', type: 'string', def: '索引', desc: '每列的 key' },
+  { name: 'keyField', type: 'string', def: '索引', desc: '每列的 key 是哪個欄位。列裡有輸入框、按鈕的一定要給：用索引時，前面多一筆，焦點、打到一半的字就跑到別列上' },
   { name: 'threshold / loading', type: 'number / boolean', def: '120 / false', desc: '距底多少 px 送出 reach-bottom／載入中' },
   { name: 'reach-bottom', type: 'event', def: '—', desc: '到底送一次；新資料進來後可再觸發' },
   { name: 'scrollToIndex(i, align?)', type: 'ref 方法', def: '—', desc: "align: 'start' | 'center' | 'end'" },

@@ -832,7 +832,6 @@ describe('不是選單，也是用方向鍵走的一排（卡片、圖上的長�
       const list = ref(all)
       const seen: string[] = []
       const onKeydown = (e: KeyboardEvent) => {
-        if (e.defaultPrevented) return
         e.preventDefault()
         seen.push(e.key)
         $('a').focus()
