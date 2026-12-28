@@ -264,7 +264,8 @@ function autoSize(): void {
   const max = props.maxRows * LINE + 16
   const min = props.rows * LINE + 16
   height.value = Math.max(min, Math.min(max, ta.scrollHeight))
-  ta.style.height = ''
+  // 🔧 量完自己寫回去：高度沒變時 Vue 不會重畫，選字的時候輸入框就縮回原本那幾行
+  ta.style.height = `${height.value}px`
 }
 function syncScroll(): void {
   if (mirrorEl.value && taEl.value) mirrorEl.value.scrollTop = taEl.value.scrollTop

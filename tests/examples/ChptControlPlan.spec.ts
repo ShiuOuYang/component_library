@@ -85,6 +85,30 @@ describe('ChptControlPlan', () => {
     expect(wrapper!.text()).toContain('已刪除 爐溫')
   })
 
+  it('改了工序名稱就到下一格去填：還是同一格，焦點、打到一半的都在；改成一樣的名稱併在一起也是', async () => {
+    const { rows } = mountIt()
+    const next = async (from: string, name: string, to: string) => {
+      const cell = r(to).find<HTMLInputElement>('[data-field="spec"]').element
+      const process = wrapper!.find<HTMLInputElement>(`[data-process="${from}"] [data-edit-process]`)
+      process.element.focus()
+      process.element.value = name
+      // 瀏覽器在離開的時候先送出 change，畫面更新完才換焦點
+      await process.trigger('change')
+      cell.focus()
+      cell.value = '打到一半'
+      await nextTick()
+      expect(r(to).find('[data-field="spec"]').element).toBe(cell)
+      expect(document.activeElement).toBe(cell)
+      expect(cell.value).toBe('打到一半')
+      cell.blur()
+    }
+    await next('10 印刷', '10 錫膏印刷', 'b')
+    expect(rows.value.map((x) => x.process)).toEqual(['10 錫膏印刷', '10 錫膏印刷', '30 迴焊'])
+    await next('30 迴焊', '10 錫膏印刷', 'c')
+    expect(wrapper!.findAll('[data-process]')).toHaveLength(1)
+    expect(wrapper!.get('[data-process]').attributes('rowspan')).toBe('3')
+  })
+
   it('FMEA 涵蓋與帶入（併入名稱相符的工序）', async () => {
     const { rows } = mountIt({ fmea: FMEA })
     expect(wrapper!.find('[data-coverage-count]').text()).toBe('1 / 3 已有管制')

@@ -226,6 +226,18 @@ describe('ChptMentionInput', () => {
     expect(chosen).toEqual(['u03'])
   })
 
+  it('內容很多行時用輸入法選字：輸入框不會縮回原本那幾行', async () => {
+    const { el, ta } = mountIt({ rows: 3, maxRows: 8 }, { value: '一\n二\n三\n四\n五' })
+    vi.spyOn(el(), 'scrollHeight', 'get').mockReturnValue(116)
+    await ta().trigger('input')
+    expect(el().style.height).toBe('116px')
+    await ta().trigger('compositionstart')
+    el().value += 'ㄒ'
+    el().dispatchEvent(new InputEvent('input', { isComposing: true, bubbles: true }))
+    await nextTick()
+    expect(el().style.height).toBe('116px')
+  })
+
   it('刪到提及時整個刪除、游標放在刪除處；在提及中間打字變回文字', async () => {
     const { value, emitted, el, type } = mountIt({}, { value: '找 @[王小明](u01) 幫忙' })
     // Backspace 刪掉「明」
