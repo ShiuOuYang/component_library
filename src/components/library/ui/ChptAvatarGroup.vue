@@ -3,7 +3,7 @@
     <ul class="flex items-center" role="list">
       <li
         v-for="(item, i) in visible"
-        :key="keyOf(item, i)"
+        :key="keys[i]"
         class="relative flex rounded-full ring-2 ring-surface-primary"
         :class="[i > 0 ? overlapClass : '', props.shape === 'square' ? 'rounded-md' : 'rounded-full']"
         :style="{ zIndex: visible.length - i }"
@@ -27,7 +27,7 @@
           </template>
           <template #content>
             <ul class="max-h-64 overflow-y-auto py-1" role="list" :aria-label="t.rest" :tabindex="hidden.length > 6 ? 0 : undefined" data-fill data-avatar-rest>
-              <li v-for="(item, i) in hidden" :key="keyOf(item, i + visible.length)" class="flex items-center gap-2 px-3 py-1.5 text-sm text-content-primary">
+              <li v-for="(item, i) in hidden" :key="keys[i + visible.length]" class="flex items-center gap-2 px-3 py-1.5 text-sm text-content-primary">
                 <ChptAvatar :src="item.src" :alt="item.alt" :name="item.name" :variant="item.variant ?? 'neutral'" size="xs" :shape="props.shape" aria-hidden="true" />
                 <span class="min-w-0 truncate" data-avatar-name>{{ item.name || item.alt }}</span>
               </li>
@@ -54,6 +54,7 @@ import ChptPopover from './ChptPopover.vue'
 import ChptTooltip from './ChptTooltip.vue'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRowKeys } from '../shared/useRowKeys'
 
 export interface AvatarGroupItem {
   /** 識別值（預設用 name） */
@@ -105,7 +106,7 @@ const hidden = computed(() => props.items.slice(visibleCount.value))
 /** 「+3」後面補「還有 3 人」；前面的空白讓輔助科技念成兩段（模板裡的開頭空白會被編譯器去掉） */
 const moreText = computed(() => ` ${t.value.more(hidden.value.length)}`)
 
-const keyOf = (item: AvatarGroupItem, i: number) => item.key ?? (item.name ? `${item.name}-${i}` : i)
+const keys = useRowKeys(() => props.items, (item) => item.key ?? (item.name || undefined))
 
 const SIZE: Record<string, string> = {
   xs: 'h-6 w-6 text-[10px]',

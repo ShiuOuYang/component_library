@@ -126,9 +126,10 @@ import { formatBytes } from '../shared/commentThread'
 import { FILE_KIND_ICON, fileKind, isSafeFileUrl, type FileKind } from '../shared/fileType'
 import type { TimeInput } from '../shared/relativeTime'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRowKeys } from '../shared/useRowKeys'
 
 export interface FileListItem {
-  /** 識別值（預設用 url 或 name） */
+  /** 識別值（預設用 name） */
   key?: string | number
   name: string
   /** 位元組 */
@@ -178,7 +179,7 @@ useKeepFocus()
 const uid = useId()
 
 interface Entry {
-  key: string | number
+  key: number
   item: FileListItem
   kind: FileKind
   size: string
@@ -188,6 +189,7 @@ interface Entry {
   previewLink: string | undefined
 }
 
+const keys = useRowKeys(() => props.items, (item) => item.key ?? item.name)
 const entries = computed<Entry[]>(() =>
   props.items.map((item, i) => {
     const kind = fileKind(item.name, item.type)
@@ -195,7 +197,7 @@ const entries = computed<Entry[]>(() =>
     const thumbSrc = item.thumbnail ?? (kind === 'image' ? item.url : undefined)
     const thumb = isSafeFileUrl(thumbSrc, 'image') ? thumbSrc : undefined
     return {
-      key: item.key ?? `${item.url ?? item.name}-${i}`,
+      key: keys.value[i],
       item,
       kind,
       size: typeof item.size === 'number' ? formatBytes(item.size) : '',
@@ -219,9 +221,9 @@ function openPreview(entry: Entry, index: number): void {
 }
 
 // ---- 刪除 ----
-const confirming = ref<string | number | null>(null)
-const removeButtons = new Map<string | number, HTMLElement>()
-function setRemoveButton(key: string | number, el: unknown): void {
+const confirming = ref<number | null>(null)
+const removeButtons = new Map<number, HTMLElement>()
+function setRemoveButton(key: number, el: unknown): void {
   if (el instanceof HTMLElement) removeButtons.set(key, el)
   else removeButtons.delete(key)
 }
@@ -236,7 +238,7 @@ function askRemove(entry: Entry, index: number): void {
   confirming.value = entry.key
   void nextTick(() => listEl.value?.querySelector<HTMLElement>('[data-file-confirm-yes]')?.focus())
 }
-function cancelRemove(key: string | number): void {
+function cancelRemove(key: number): void {
   confirming.value = null
   void nextTick(() => removeButtons.get(key)?.focus())
 }

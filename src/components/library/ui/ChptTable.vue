@@ -119,7 +119,7 @@
       ref="scroller"
       v-uncover-focus
       class="relative w-full overflow-x-auto focus:outline-none"
-      :class="{ 'overflow-y-auto': props.virtual }"
+      :class="{ 'overflow-y-auto [overflow-anchor:none]': props.virtual }"
       :style="props.virtual ? { height: props.height } : undefined"
       :tabindex="scrollable ? 0 : undefined"
       :role="scrollable ? 'group' : undefined"
@@ -296,7 +296,7 @@
               <tr class="virtual-spacer" aria-hidden="true"><td :colspan="totalColumnCount" :style="{ height: `${windowRange.padTop}px` }"></td></tr>
               <tr v-if="windowRange.start % 2 === 0" class="virtual-spacer" aria-hidden="true"><td :colspan="totalColumnCount"></td></tr>
             </template>
-            <template v-for="(item, index) in renderedData" :key="keyOf(item, index + renderStart)">
+            <template v-for="(item, index) in drawn.rows" :key="drawn.keys[index]">
               <slot name="table-row" :item="item" :index="index + renderStart">
                 <tr
                   class="data-row"
@@ -401,7 +401,7 @@
                           @input="editDraft = ($event.target as HTMLSelectElement).value"
                           @change="editDraft = ($event.target as HTMLSelectElement).value"
                           @keydown="onEditorKeydown"
-                          @blur="commitEdit(false)"
+                          @blur="onEditorBlur"
                         >
                           <option v-for="opt in column.editOptions ?? []" :key="String(opt.value)" :value="String(opt.value)">{{ opt.label }}</option>
                         </select>
@@ -418,7 +418,7 @@
                           :aria-describedby="editError ? `${uid}-edit-error` : undefined"
                           @input="editDraft = ($event.target as HTMLInputElement).value"
                           @keydown="onEditorKeydown"
-                          @blur="commitEdit(false)"
+                          @blur="onEditorBlur"
                         />
                       </span>
                       <span v-if="editError" :id="`${uid}-edit-error`" role="alert" class="cell-edit-error">{{ editError }}</span>
@@ -539,7 +539,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, shallowReactive, useSlots, onMounted, onBeforeUnmount, getCurrentInstance, useId, nextTick } from 'vue'
+import { ref, computed, watch, shallowReactive, shallowRef, useSlots, onMounted, onBeforeUnmount, onBeforeUpdate, onUpdated, getCurrentInstance, useId, nextTick } from 'vue'
 import ChptPagination from './ChptPagination.vue'
 import ChptSpinner from './ChptSpinner.vue'
 import ChptPopover from './ChptPopover.vue'
@@ -548,6 +548,9 @@ import { AS_TYPED, isImeKey, isShortcut, vLive, vValue } from '../shared/typing'
 import { useConfig, useLocale } from '../shared/config'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { copyOf, nearest, rowMark, sameContent, uniqueKeys } from '../shared/sameRow'
+import { useRowAnchor } from '../shared/useRowAnchor'
+import { useRowKeys } from '../shared/useRowKeys'
 import { useSteadyPlace } from '../shared/useSteadyPlace'
 import { vUncoverFocus } from '../shared/uncoverFocus'
 import { vControlled } from '../shared/controlled'
@@ -1086,12 +1089,13 @@ const headerRows = computed<HeaderCell[][]>(() => {
   const lead = (expandEnabled.value ? 1 : 0) + (selectionEnabled.value ? 1 : 0)
   let leafIndex = 0
   const walk = (columns: Column[], level: number, path: string) => {
+    const names = uniqueKeys(columns.map(colId))
     columns.forEach((column, i) => {
-      const id = `${path}${i}`
+      const id = `${path}${names[i]}`
       const divider = leafIndex > 0 || lead > 0
       if (isGroup(column)) {
         rows[level].push({ id, column, isGroup: true, colspan: leavesOf(column.children!).length, rowspan: 1, divider })
-        walk(column.children!, level + 1, `${id}-`)
+        walk(column.children!, level + 1, `${id}/`)
       } else {
         rows[level].push({ id, column, isGroup: false, colspan: 1, rowspan: depth - level, divider })
         leafIndex++
@@ -1584,12 +1588,18 @@ onBeforeUnmount(() => clearTimeout(announceTimer))
 const uid = useId()
 const instance = getCurrentInstance()
 
-/** 每列的唯一鍵；沒有 rowKey 欄位時退回列序（跨頁 / 資料變動時不穩定，建議給 id） */
-function keyOf(row: DataRow, index: number): RowKey {
+/** 列自己的鍵；沒有 rowKey 欄位時是 undefined */
+function ownKeyOf(row: DataRow): RowKey | undefined {
   if (typeof props.rowKey === 'function') return props.rowKey(row)
   const v = row[props.rowKey]
-  return typeof v === 'string' || typeof v === 'number' ? v : `__row_${index}`
+  return typeof v === 'string' || typeof v === 'number' ? v : undefined
 }
+/** 每列的唯一鍵；沒有 rowKey 欄位時退回列序（跨頁 / 資料變動時不穩定，建議給 id） */
+function keyOf(row: DataRow, index: number): RowKey {
+  return ownKeyOf(row) ?? `__row_${index}`
+}
+/** 不看位置也認得出是哪一列；沒有自己的鍵時用內容 */
+const identityOf = (row: DataRow): RowKey => ownKeyOf(row) ?? rowMark(row)
 
 function rowClassOf(row: DataRow, index: number) {
   if (!props.rowClass) return undefined
@@ -1740,8 +1750,17 @@ function onRowClick(row: DataRow, index: number, event: MouseEvent | KeyboardEve
 }
 
 // ----- 行內編輯 -----
-interface EditingCell { id: string; item: DataRow; column: Column; index: number }
-const editing = ref<EditingCell | null>(null)
+interface EditingCell {
+  /** 哪一格，見 editCellId；那一列現在不在資料裡時是空的 */
+  id: string
+  column: Column
+  /** 哪一列，見 identityOf；最後一次看到它是第幾列 */
+  row: RowKey
+  index: number
+  /** 開始編輯時的文字：沒動過的離開時不送 */
+  start: string
+}
+const editing = shallowRef<EditingCell | null>(null)
 const editDraft = ref('')
 const editError = ref('')
 
@@ -1769,17 +1788,27 @@ function cellEl(selector: string, id?: string): HTMLElement | null {
   return null
 }
 
+/** 正在編輯的那一格現在是哪一筆：資料更新後是新的物件，也可能換了位置；不在了是 null */
+function editedRow({ id, column }: EditingCell): { item: DataRow; index: number } | null {
+  const i = displayRows.value.findIndex((row, i) => editCellId(row, i + startIndex.value, column) === id)
+  return i < 0 ? null : { item: displayRows.value[i], index: i + startIndex.value }
+}
+
+/** 還沒打字的整格選起來，一打就換掉 */
+function focusEditor(): void {
+  const el = cellEl('[data-cell-editor]')
+  el?.focus()
+  if (el instanceof HTMLInputElement && editDraft.value === editing.value?.start) el.select()
+}
+
 function startEdit(item: DataRow, index: number, column: Column): void {
   if (!canEditCell(column, item)) return
   const v = item[column.key!]
-  editing.value = { id: editCellId(item, index, column), item, column, index }
-  editDraft.value = v == null ? '' : String(v)
+  const start = v == null ? '' : String(v)
+  editing.value = { id: editCellId(item, index, column), column, row: identityOf(item), index, start }
+  editDraft.value = start
   editError.value = ''
-  nextTick(() => {
-    const el = cellEl('[data-cell-editor]') as HTMLInputElement | null
-    el?.focus()
-    if (el && 'select' in el && el.tagName === 'INPUT') el.select()
-  })
+  nextTick(focusEditor)
 }
 
 function cancelEdit(returnFocus: boolean): void {
@@ -1794,7 +1823,10 @@ function cancelEdit(returnFocus: boolean): void {
 function commitEdit(returnFocus: boolean): boolean {
   const cur = editing.value
   if (!cur) return true
-  const { column, item } = cur
+  const now = editedRow(cur)
+  if (!now) return false
+  const { item, index } = now
+  const column = displayColumns.value.find((c) => c.key === cur.column.key) ?? cur.column
   const raw = editDraft.value
   let value: unknown = raw
   if (column.editor === 'number') {
@@ -1816,10 +1848,50 @@ function commitEdit(returnFocus: boolean): boolean {
   const oldValue = item[key]
   editing.value = null
   editError.value = ''
-  if (!Object.is(oldValue, value)) emit('cell-change', { item, key, value, oldValue, column, index: cur.index })
+  // 沒動過的不送：編輯中外面可能改了這一格，送出去就把它蓋掉了
+  if (raw !== cur.start && !Object.is(oldValue, value)) emit('cell-change', { item, key, value, oldValue, column, index })
   if (returnFocus) nextTick(() => cellEl('[data-edit-cell]', cur.id)?.focus())
   return true
 }
+
+// 編輯中資料更新了：跟著同一列走
+watch(
+  () => (editing.value && !props.tree ? copyOf(sortedAndFilteredData.value) : null),
+  (now, before) => {
+    const cur = editing.value
+    if (!cur || !now || !before) return
+    const first = props.remote ? startIndex.value : 0
+    let at = nearest(now, Math.max(0, cur.index - first), (row) => identityOf(row) === cur.row)
+    if (at < 0) {
+      // 沒有 rowKey 的是用內容認：同一個位置、內容又是以前沒有的，就是它自己被改了
+      const here = now[cur.index - first] as DataRow | undefined
+      if (here && ownKeyOf(here) === undefined && !before.some((row) => rowMark(row) === rowMark(here))) at = cur.index - first
+    }
+    const moved = at < 0 ? { id: '' } : { id: editCellId(now[at], first + at, cur.column), row: identityOf(now[at]), index: first + at }
+    if (!sameContent({ ...cur, ...moved }, cur)) editing.value = { ...cur, ...moved }
+    // 前面多了幾筆，被擠到下一頁：正在打字的話跟過去
+    const page = Math.floor(at / pageSize.value) + 1
+    if (at < 0 || props.remote || props.virtual || page === currentPage.value || cellEl('[data-cell-editor]') !== document.activeElement) return
+    currentPage.value = page
+    emit('update:page', page)
+  }
+)
+
+/** 正在更新畫面 */
+let patching = false
+/** 正在那一格打字。更新後輸入框可能換了一個，也可能先不見、過一會兒才回來（重新載入時先清空） */
+let typing = false
+onBeforeUpdate(() => {
+  patching = true
+  const el = cellEl('[data-cell-editor]')
+  if (el) typing = el === document.activeElement
+})
+onUpdated(() => {
+  patching = false
+  if (typing && !document.activeElement?.closest(INTERACTIVE)) focusEditor()
+})
+// 🔧 更新畫面時換位置、拿掉輸入框，Chrome 也會送出 blur：那不是離開，打到一半的不能送出去
+const onEditorBlur = () => patching || commitEdit(false)
 
 function onEditorKeydown(event: KeyboardEvent): void {
   if (isImeKey(event)) return
@@ -2207,6 +2279,12 @@ const renderedData = computed(() =>
   props.virtual ? displayRows.value.slice(windowRange.value.start, windowRange.value.end) : displayRows.value
 )
 const renderStart = computed(() => (props.virtual ? windowRange.value.start : startIndex.value))
+/** 沒有 rowKey 的列：畫面上的元素（焦點、儲存格裡的輸入框）跟著內容走。展開記的是第幾列，有明細時照列序 */
+const rowKeys = useRowKeys(() => (expandEnabled.value || renderedData.value.every((row) => ownKeyOf(row) !== undefined) ? [] : renderedData.value))
+const drawn = computed(() => ({
+  rows: renderedData.value,
+  keys: renderedData.value.map((row, i) => rowKeys.value[i] ?? keyOf(row, i + renderStart.value)),
+}))
 
 /**
  * 只畫部分列時告訴螢幕閱讀器總列數，每列帶 aria-rowindex：讀到「第 1,234 列，共 10,001 列」。
@@ -2230,6 +2308,9 @@ function onScroll(): void {
   const el = scroller.value
   if (!props.virtual || !el) return
   scrollTop.value = el.scrollTop
+  // 編輯中的那一列捲出畫面，輸入框就拿掉了：等於離開，送出（檢查不過的留著，捲回來還看得到）
+  const row = editing.value && editedRow(editing.value)
+  if (row && (row.index < windowRange.value.start || row.index >= windowRange.value.end)) commitEdit(false)
   const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - props.reachBottomThreshold
   // 到底只送一次；離開底部區域或資料變多後才重新啟用（避免捲動事件連發 → 重複載入同一批）
   if (nearBottom && reachArmed && !props.loading && displayRows.value.length) {
@@ -2240,6 +2321,24 @@ function onScroll(): void {
   }
 }
 watch(() => displayRows.value.length, () => (reachArmed = true))
+
+// 上面多了幾筆、少了幾筆：看到的還是同樣那幾列；正在編輯的那一列留在原位
+const arrangement = () => JSON.stringify([searchQuery.value, sortColumns.value])
+let arranged = arrangement()
+watch(displayRows, () => (arranged = arrangement()), { flush: 'post' })
+useRowAnchor({
+  scroller: () => scroller.value,
+  rows: () => (props.virtual ? displayRows.value : []),
+  keyOf: identityOf,
+  offsets: () => {
+    const [offsets, h] = [rowOffsets.value, rowHeightPx.value]
+    return (i) => offsets?.[i] ?? i * h
+  },
+  scrollTop,
+  hold: () => editing.value?.row,
+  // 自己搜尋、排序的從頭看
+  skip: () => arranged !== arrangement(),
+})
 
 /** 捲到第 index 列（篩選、排序後的順序）；index 超出範圍時夾到兩端 */
 function scrollToIndex(index: number): void {

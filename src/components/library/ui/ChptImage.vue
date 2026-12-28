@@ -65,8 +65,8 @@
     <ChptImageViewer
       v-if="canPreview"
       v-model:open="previewOpen"
+      v-model:index="shownIndex"
       :images="previewImages"
-      :index="previewIndex"
       :thumbnails="previewImages.length > 1"
     />
   </span>
@@ -155,8 +155,11 @@ const previewImages = computed<ViewerImage[]>(() => {
   return list.some((img) => img.src === props.src) ? list : [{ src: props.src, alt: props.alt }, ...list]
 })
 const previewIndex = computed(() => Math.max(0, previewImages.value.findIndex((img) => img.src === props.src)))
+/** 正在看第幾張。🔧 不直接給 previewIndex：看到別張時整組更新了，不能跳回自己這一張 */
+const shownIndex = ref(0)
 
 function openPreview(): void {
+  shownIndex.value = previewIndex.value
   previewOpen.value = true
   emit('preview', previewIndex.value)
 }

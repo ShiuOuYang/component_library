@@ -35,10 +35,10 @@
         <ul class="flex flex-wrap gap-1.5">
           <li
             v-for="(chip, i) in chipsOf(zone)"
-            :key="`${chip.field}-${i}`"
+            :key="chip.key"
             draggable="true"
             class="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-stroke-default bg-surface-primary py-0.5 pl-1.5 pr-1 text-xs text-content-primary"
-            @dragstart="onDragStart($event, zone, i)"
+            @dragstart="onDragStart($event, zone, chip)"
             @dragend="dragging = null; dropZone = null"
           >
             <span class="material-symbols-outlined cursor-grab text-sm text-content-tertiary" aria-hidden="true">drag_indicator</span>
@@ -184,7 +184,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { computed, getCurrentInstance, ref, shallowRef, useId, useTemplateRef, watch, type ComputedRef } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptSwitch from './ChptSwitch.vue'
 import { vDisabled } from '../shared/disabled'
@@ -204,6 +204,7 @@ import {
   type PivotValue,
 } from '../shared/pivot'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRowKeys } from '../shared/useRowKeys'
 import { vUncoverFocus } from '../shared/uncoverFocus'
 import { vControlled } from '../shared/controlled'
 
@@ -289,7 +290,9 @@ const targetsFor = (key: string): Array<'rows' | 'cols' | 'values'> => (isMeasur
 
 type Zone = 'available' | 'rows' | 'cols' | 'values'
 const ZONES: Zone[] = ['available', 'rows', 'cols', 'values']
-function chipsOf(zone: Zone): Array<{ field: string; agg?: PivotAgg }> {
+/** 同一個欄位可以放好幾次（加總、平均），所以 key 不能只用欄位名稱 */
+const chipKeys = Object.fromEntries(ZONES.map((zone) => [zone, useRowKeys(() => placedIn(zone))])) as Record<Zone, ComputedRef<readonly number[]>>
+function placedIn(zone: Zone): Array<{ field: string; agg?: PivotAgg }> {
   const c = config.value
   if (zone === 'rows') return c.rows.map((field) => ({ field }))
   if (zone === 'cols') return c.cols.map((field) => ({ field }))
@@ -297,6 +300,7 @@ function chipsOf(zone: Zone): Array<{ field: string; agg?: PivotAgg }> {
   const used = new Set([...c.rows, ...c.cols])
   return props.fields.filter((f) => !used.has(f.key)).map((f) => ({ field: f.key }))
 }
+const chipsOf = (zone: Zone) => placedIn(zone).map((chip, i) => ({ ...chip, key: chipKeys[zone].value[i] }))
 function move(field: string, to: Zone, index?: number): void {
   const agg: PivotAgg = isMeasure(field) ? 'sum' : 'count'
   setConfig(moveField(config.value, field, to === 'available' ? 'none' : to, index, agg))
@@ -317,11 +321,11 @@ function setAgg(i: number, agg: PivotAgg): void {
 }
 
 // ---- 拖曳 ----
-const dragging = ref<{ zone: Zone; index: number } | null>(null)
+const dragging = ref<{ zone: Zone; key: number } | null>(null)
 const dropZone = ref<Zone | null>(null)
-function onDragStart(e: DragEvent, zone: Zone, index: number): void {
-  dragging.value = { zone, index }
-  e.dataTransfer?.setData('text/plain', chipsOf(zone)[index].field)
+function onDragStart(e: DragEvent, zone: Zone, { field, key }: { field: string; key: number }): void {
+  dragging.value = { zone, key }
+  e.dataTransfer?.setData('text/plain', field)
   if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
 }
 function onDrop(zone: Zone): void {
@@ -329,12 +333,14 @@ function onDrop(zone: Zone): void {
   dragging.value = null
   dropZone.value = null
   if (!d || d.zone === zone) return
-  const field = chipsOf(d.zone)[d.index]?.field
+  const chips = chipsOf(d.zone)
+  const at = chips.findIndex((chip) => chip.key === d.key)
+  const field = chips[at]?.field
   if (!field) return
   // 數值欄位只能放到值；從值拖走就是移除
   if (zone !== 'values' && zone !== 'available' && isMeasure(field)) return
   if (d.zone === 'values') {
-    remove('values', d.index)
+    remove('values', at)
     if (zone !== 'available') move(field, zone)
     return
   }

@@ -73,7 +73,7 @@
           </thead>
 
           <tbody class="sticky top-4" :class="divideClasses">
-            <tr v-for="(row, rowIndex) in displayData" :key="rowIndex" class="hover:bg-surface-secondary">
+            <tr v-for="(row, rowIndex) in displayData" :key="rowKeys[rowIndex]" class="hover:bg-surface-secondary">
               <td
                 v-for="column in innerColumns"
                 :key="column.dataIndex"
@@ -176,6 +176,7 @@ import { vScrollRegion } from '../shared/scrollRegion'
 import ChptDataTooltip from './ChptDataTooltip.vue'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRowKeys } from '../shared/useRowKeys'
 import { vUncoverFocus } from '../shared/uncoverFocus'
 
 /**
@@ -357,6 +358,7 @@ const displayData = computed<ChptFixedTableRow[]>(() => {
   const end = start + itemsPerPage.value
   return finishedData.value.slice(start, end)
 })
+const rowKeys = useRowKeys(() => displayData.value)
 
 // ===== 分隔線樣式 =====
 const divideClasses = computed(() => {

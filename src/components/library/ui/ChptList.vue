@@ -41,7 +41,7 @@
     >
       <li
         v-for="(item, index) in props.items"
-        :key="keyOf(item, index)"
+        :key="keys[index]"
         :tabindex="index === landing ? -1 : undefined"
         class="focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-stroke-focus"
         :class="[paddingClass, props.grid ? 'rounded-lg border border-stroke-light' : '']"
@@ -98,6 +98,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useConfig, useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRowKeys } from '../shared/useRowKeys'
 
 /**
  * ChptList —— 通知、待辦、最近活動這類「一筆一行」的清單
@@ -164,10 +165,10 @@ function field(item: T, name: string): unknown {
   return item && typeof item === 'object' ? (item as Record<string, unknown>)[name] : name === 'title' ? item : undefined
 }
 
-function keyOf(item: T, index: number): string | number {
+const keys = useRowKeys(() => props.items, (item) => {
   const v = field(item, props.itemKey)
-  return typeof v === 'string' || typeof v === 'number' ? v : index
-}
+  return typeof v === 'string' || typeof v === 'number' ? v : undefined
+})
 
 const hasAvatar = computed(() => props.items.length === 0 || props.items.some((i) => !!field(i, 'avatar')))
 
@@ -203,9 +204,9 @@ const footerRef = ref<HTMLElement | null>(null)
 /** 剛載入的第一筆是第幾筆；其他列不能聚焦，點文字時焦點才不會停在列上 */
 const landing = ref(-1)
 /** 按下去之前就有的 */
-let known: Set<string | number> | null = null
+let known: ReadonlySet<number> | null = null
 function requestMore(): void {
-  known = new Set(props.items.map(keyOf))
+  known = new Set(keys.value)
   emit('load-more')
 }
 watch(
@@ -219,7 +220,10 @@ watch(
       // 等的時候已經去做別的事了，不把焦點搶回來；還停在按鈕上的（沒有給 loading）一樣要移
       const active = document.activeElement
       if (active && active !== document.body && active.isConnected && !footerRef.value?.contains(active)) return
-      landing.value = props.items.findIndex((item, index) => !before.has(keyOf(item, index)))
+      // 接在最後面的才是剛載入的：等的時候可能又有新的插在最前面
+      const old = keys.value.map((key) => before.has(key))
+      const next = old.lastIndexOf(true) + 1
+      landing.value = next < old.length ? next : old.indexOf(false, old.indexOf(true))
       await nextTick()
       const row = listRef.value?.children[landing.value] as HTMLElement | undefined
       if (row) {
