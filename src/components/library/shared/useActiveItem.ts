@@ -50,9 +50,12 @@ export function useActiveItem<T>(rows: () => readonly T[], { keyOf, skip, initia
   const held = shallowRef<{ key: unknown; at: number } | null>(null)
   /** 停在預設的，還沒自己移過 */
   const untouched = shallowRef(false)
+  /** 上一次看到的全部：剛停過去就更新了也比得出來 */
+  let seen: readonly T[] = []
 
   const stay = (i: number) => {
-    const row = rows()[i]
+    seen = copyOf(rows())
+    const row = seen[i]
     held.value = row === undefined ? null : { key: keyOf(row), at: i }
   }
   const index = computed<number>({
@@ -68,11 +71,14 @@ export function useActiveItem<T>(rows: () => readonly T[], { keyOf, skip, initia
 
   watch(
     () => (held.value || untouched.value ? copyOf(rows()) : null),
-    (now, before) => {
+    (now) => {
       const mine = held.value
+      if (!now) return
       // 打開時還沒有資料的：現在有了
-      if (now && !mine) return start()
-      if (!now || !mine || !before || (now[mine.at] !== undefined && keyOf(now[mine.at]) === mine.key)) return
+      if (!mine) return start()
+      const before = seen
+      seen = now
+      if (now === before || (now[mine.at] !== undefined && keyOf(now[mine.at]) === mine.key)) return
       const kept = firstKept(before, now, mine.at, keyOf)
       // 往前才找到的是它前面的那一個：補上來的在後一個
       const at = kept ? (kept.was < mine.at ? kept.is + 1 : kept.is) : 0

@@ -429,8 +429,8 @@ const held = computed(() => {
   const item = id === null ? undefined : findItem(props.modelValue, id)?.item
   return item && canDrag(item) ? item : undefined
 })
-watch(held, (now, before) => {
-  if (!before || (dragId.value ?? grabbedId.value) === null) return
+watch(held, (now) => {
+  if ((dragId.value ?? grabbedId.value) === null) return
   if (now) {
     if (drag) drag.item = now
     return

@@ -324,3 +324,92 @@ describe('ChptKanban：手指', () => {
     expect(colTitles(w, 'todo')).toEqual(['更換吸嘴', '校正 AOI'])
   })
 })
+
+// 看板定時更新：每次抓回來都是新的物件，拿起來的那一張可能改了、不見了
+describe('拖到一半資料更新', () => {
+  type Board = ReturnType<typeof mountBoard>
+  const refresh = async (m: Board, change: (cards: Card[]) => Card[] = (cards) => cards) => {
+    m.model.value = change(m.model.value.map((c) => ({ ...c })))
+    await nextTick()
+    fakeLayout(m.w)
+  }
+  const E = { id: 'E', title: '新工單', status: 'todo' }
+  const ids = (m: Board, status: string) => m.model.value.filter((c) => c.status === status).map((c) => c.id)
+  const pick = async (m: Board, key: string, x: number, y: number) => {
+    fakeLayout(m.w)
+    card(m.w, key).element.dispatchEvent(pointer('pointerdown', x, y))
+    window.dispatchEvent(pointer('pointermove', 640, 20))
+    await nextTick()
+  }
+  const release = async () => {
+    window.dispatchEvent(pointer('pointerup', 640, 20))
+    await nextTick()
+  }
+
+  it('滑鼠：畫面上的跟著改；放下時用現在的資料，這段時間新增的卡片還在', async () => {
+    const m = mountBoard()
+    await pick(m, 'B', 20, 110)
+    await refresh(m, (cards) => [E, ...cards.map((c) => (c.id === 'B' ? { ...c, title: '校正 AOI（急）' } : c))])
+    expect(colTitles(m.w, 'todo')).toEqual(['新工單', '更換吸嘴'])
+    expect(colTitles(m.w, 'done')).toEqual(['校正 AOI（急）'])
+    expect(m.w.find('.kanban-ghost').text()).toContain('校正 AOI（急）')
+    await release()
+    expect([ids(m, 'todo'), ids(m, 'done')]).toEqual([['E', 'A'], ['B']])
+    expect(m.board().emitted('move')![0][0]).toMatchObject({ card: { id: 'B', title: '校正 AOI（急）', status: 'done' }, from: 'todo', to: 'done' })
+  })
+
+  it('拿起來的卡片被刪掉、鎖住了：取消並念出來，放開時什麼都不做', async () => {
+    for (const change of [(cards: Card[]) => cards.filter((c) => c.id !== 'B'), (cards: Card[]) => cards.map((c) => ({ ...c, locked: c.id === 'B' || c.locked }))]) {
+      const m = mountBoard({ isLocked: (c: Card) => !!c.locked })
+      await pick(m, 'B', 20, 110)
+      await refresh(m, change)
+      expect(m.w.find('.kanban-ghost').exists()).toBe(false)
+      expect(live(m.w)).toBe('取消移動「校正 AOI」')
+      await release()
+      expect(m.board().emitted('update:modelValue')).toBeUndefined()
+      expect(live(m.w)).toBe('取消移動「校正 AOI」')
+      m.w.unmount()
+    }
+  })
+
+  it('要放的那一欄這時被別人放滿了（enforceLimit）：放不進去', async () => {
+    const m = mountBoard({ enforceLimit: true })
+    await refresh(m, (cards) => cards.filter((c) => c.id !== 'C'))
+    card(m.w, 'A').element.dispatchEvent(pointer('pointerdown', 20, 60))
+    window.dispatchEvent(pointer('pointermove', 220, 20))
+    await nextTick()
+    expect(colTitles(m.w, 'doing')).toEqual(['更換吸嘴'])
+    await refresh(m, (cards) => [...cards, { ...E, status: 'doing' }])
+    window.dispatchEvent(pointer('pointerup', 220, 20))
+    await nextTick()
+    expect(statusOf(m.model, 'A')).toBe('todo')
+    expect(m.board().emitted('update:modelValue')).toBeUndefined()
+    expect(live(m.w)).toContain('處理中')
+  })
+
+  it('鍵盤：接在同一張後面；前面多一張不會插到別的地方', async () => {
+    const m = mountBoard()
+    await card(m.w, 'A').trigger('keydown', { key: ' ' })
+    await card(m.w, 'A').trigger('keydown', { key: 'ArrowDown' })
+    expect(colTitles(m.w, 'todo')).toEqual(['校正 AOI', '更換吸嘴'])
+    await refresh(m, (cards) => [E, ...cards, { id: 'F', title: '最後', status: 'todo' }])
+    expect(colTitles(m.w, 'todo')).toEqual(['新工單', '校正 AOI', '更換吸嘴', '最後'])
+    await card(m.w, 'A').trigger('keydown', { key: ' ' })
+    expect(ids(m, 'todo')).toEqual(['E', 'B', 'A', 'F'])
+    expect(live(m.w)).toBe('「更換吸嘴」已放到「待處理」第 3 張')
+  })
+
+  it('鍵盤：拿著的卡片被別人移到另一欄，焦點還在它上面', async () => {
+    const m = mountBoard()
+    const el = card(m.w, 'A').element as HTMLElement
+    el.focus()
+    await card(m.w, 'A').trigger('keydown', { key: ' ' })
+    await refresh(m, (cards) => cards.map((c) => (c.id === 'A' ? { ...c, status: 'qa' } : c)))
+    await nextTick()
+    expect(colTitles(m.w, 'qa')).toContain('更換吸嘴')
+    expect((document.activeElement as HTMLElement).dataset.cardKey).toBe('A')
+    await card(m.w, 'A').trigger('keydown', { key: 'Escape' })
+    expect(live(m.w)).toBe('取消移動「更換吸嘴」')
+    expect(m.board().emitted('update:modelValue')).toBeUndefined()
+  })
+})

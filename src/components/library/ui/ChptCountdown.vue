@@ -124,7 +124,8 @@ function start(): void {
   }, step)
 }
 
-watch(() => [props.value, props.interval, props.format], start, { immediate: true })
+// 🔧 看的是哪個時間，不是哪個物件：寫成 :value="new Date(...)" 時父層每次重畫都是新的，計時一直重來就永遠數不完
+watch([target, () => props.interval, () => props.format], start, { immediate: true })
 onBeforeUnmount(stop)
 
 defineExpose({ remaining })

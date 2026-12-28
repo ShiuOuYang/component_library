@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptQueryBuilder from '@/components/library/ui/ChptQueryBuilder.vue'
@@ -216,6 +216,21 @@ describe('ChptQueryBuilder', () => {
     items()[0].element.dispatchEvent(drag('dragstart'))
     endRows[0].element.dispatchEvent(drag('drop'))
     expect(query.value!.rules).toHaveLength(1)
+  })
+
+  it('拖到一半條件被換掉了：不動，也不會出錯', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { w, query, items } = mountIt()
+    items()[1].element.dispatchEvent(drag('dragstart'))
+    query.value = { ...base(), rules: base().rules.slice(1) }
+    await nextTick()
+    const now = JSON.stringify(query.value)
+    w.findAll('li[data-row="end"]')[0].element.dispatchEvent(drag('drop'))
+    await nextTick()
+    expect(JSON.stringify(query.value)).toBe(now)
+    expect(w.find('[aria-live="polite"]').text()).toBe('')
+    expect(error).not.toHaveBeenCalled()
+    error.mockRestore()
   })
 
   it('群組拖進群組超過最大深度時不移', async () => {

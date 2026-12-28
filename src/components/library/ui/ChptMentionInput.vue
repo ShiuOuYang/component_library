@@ -68,7 +68,7 @@
           class="flex cursor-pointer items-center gap-2 px-3 py-1.5"
           :class="i === active ? 'bg-accent-subtle text-accent-on-subtle' : 'text-content-primary hover:bg-surface-secondary'"
           @mousedown.prevent="choose(o)"
-          @mouseenter="active = i"
+          @mouseenter="point(i)"
         >
           <slot name="option" :option="o" :trigger="query?.trigger" :active="i === active">
             <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold" :style="{ background: colorOf(query?.trigger ?? '') }" aria-hidden="true">
@@ -277,6 +277,8 @@ const active = ref(0)
 const loading = ref(false)
 const open = computed(() => !!query.value && !props.disabled && !props.readonly)
 const currentTrigger = computed(() => props.triggers.find((x) => x.char === query.value?.trigger))
+/** 自己用方向鍵、滑鼠移過了 */
+let moved = false
 let requestId = 0
 let timer: ReturnType<typeof setTimeout> | null = null
 onBeforeUnmount(() => timer && clearTimeout(timer))
@@ -306,6 +308,7 @@ function search(q: MentionQuery): void {
   const trig = props.triggers.find((x) => x.char === q.trigger)!
   const id = ++requestId
   active.value = 0
+  moved = false
   if (!trig.search) {
     options.value = filterMentionOptions(trig.options ?? [], q.query, props.limit)
     announce()
@@ -317,7 +320,10 @@ function search(q: MentionQuery): void {
     try {
       const res = await trig.search!(q.query)
       if (id !== requestId) return
+      // 🔧 等的時候在前一次的結果裡移過：還在的話停在同一個，不是停在第幾個
+      const at = moved ? options.value[active.value]?.id : undefined
       options.value = res.slice(0, props.limit)
+      active.value = Math.max(0, options.value.findIndex((o) => o.id === at))
     } catch {
       if (id === requestId) options.value = []
     } finally {
@@ -365,8 +371,13 @@ function choose(o: MentionOption): void {
 
 /** 方向鍵移到第幾個；清單裡看不到的捲出來 */
 function moveTo(index: number): void {
-  active.value = index
+  point(index)
   document.getElementById(`${uid}-opt-${index}`)?.scrollIntoView?.({ block: 'nearest' })
+}
+
+function point(index: number): void {
+  moved = true
+  active.value = index
 }
 
 function onKeydown(e: KeyboardEvent): void {
