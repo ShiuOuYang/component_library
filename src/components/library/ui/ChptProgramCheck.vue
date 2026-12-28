@@ -89,6 +89,7 @@ import {
   type ProgramRequirement,
   type ProgramStatus,
 } from '../shared/programCheck'
+import { useHeldItem } from '../shared/useHeldItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
@@ -142,7 +143,7 @@ watch(
   (v) => (list.value = v),
 )
 
-const selected = shallowRef<ProgramRequirement | null>(null)
+const selected = useHeldItem(() => props.requirements, (r) => r.machine)
 const statusOf = (r: ProgramRequirement): ProgramStatus => programStatus(list.value, r)
 const passCount = computed(() => props.requirements.filter((r) => statusOf(r) === 'pass').length)
 const ready = computed(() => allProgramsPass(list.value, props.requirements))

@@ -94,6 +94,7 @@ import {
   type GownStep,
   type GownStepDone,
 } from '../shared/gowningCheck'
+import { useHeldItem } from '../shared/useHeldItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
@@ -149,7 +150,7 @@ watch(
 
 const list = computed<GownStep[]>(() => props.steps ?? DEFAULT_GOWN_STEPS.map((s) => ({ ...s, label: t.value.defaultSteps[s.id] })))
 
-const person = shallowRef<GownPerson | null>(null)
+const person = useHeldItem(() => props.people, (p) => p.id)
 const startedAt = ref(0)
 const done = shallowRef<GownStepDone[]>([])
 const timerAt = ref<number | null>(null)

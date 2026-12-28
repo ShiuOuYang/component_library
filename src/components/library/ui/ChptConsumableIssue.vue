@@ -83,6 +83,7 @@ import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import { startOfDay } from '../shared/errorProof'
 import { checkIssue, findConsumable, issuedQty, quotaLeft, type Consumable, type IssueRecord, type IssueRejectKind } from '../shared/consumableIssue'
+import { useHeldItem } from '../shared/useHeldItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
@@ -142,7 +143,7 @@ function commit(next: IssueRecord[]): void {
 }
 
 const since = computed(() => props.periodStart ?? startOfDay())
-const pendingExchange = shallowRef<Consumable | null>(null)
+const pendingExchange = useHeldItem(() => props.items, (i) => i.code)
 
 const rows = computed(() =>
   props.items.map((item) => {

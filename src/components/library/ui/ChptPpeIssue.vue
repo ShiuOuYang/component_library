@@ -97,6 +97,7 @@ import {
   type PpeRole,
   type PpeState,
 } from '../shared/ppeIssue'
+import { useHeldItem } from '../shared/useHeldItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
@@ -152,7 +153,7 @@ watch(
   (v) => (list.value = v),
 )
 
-const person = shallowRef<PpePerson | null>(null)
+const person = useHeldItem(() => props.people, (p) => p.id)
 const now = ref(Date.now())
 const statuses = computed(() => (person.value ? ppeStatus(person.value, props.roles, props.items, list.value, now.value, props.warnDays) : []))
 const dueItems = computed(() => statuses.value.filter((s) => s.state === 'missing' || s.state === 'due'))

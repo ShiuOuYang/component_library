@@ -108,6 +108,7 @@ import {
   type MeterReadingEntry,
   type MeterRejectKind,
 } from '../shared/meterReading'
+import { useHeldItem } from '../shared/useHeldItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
@@ -197,7 +198,7 @@ const TONE = {
   neutral: { panel: 'border-stroke-light bg-surface-secondary', text: 'text-content-secondary', icon: 'content-tertiary' },
 } as const
 
-const pending = shallowRef<Meter | null>(null)
+const pending = useHeldItem(() => props.meters, (m) => m.id)
 const valueInput = ref<number | null>(null)
 const remark = ref('')
 const preview = computed(() => (pending.value && valueInput.value !== null ? meterUsage(pending.value, valueInput.value) : null))

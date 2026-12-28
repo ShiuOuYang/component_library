@@ -90,6 +90,7 @@ import {
   type PatrolRejectKind,
   type PatrolResult,
 } from '../shared/patrolRoute'
+import { useHeldItem } from '../shared/useHeldItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
@@ -179,7 +180,7 @@ const TONE = {
   neutral: { panel: 'border-stroke-light bg-surface-secondary', text: 'text-content-secondary', icon: 'content-tertiary' },
 } as const
 
-const pending = shallowRef<PatrolCheckpoint | null>(null)
+const pending = useHeldItem(() => props.points, (p) => p.id)
 const abnormalMode = ref(false)
 const remark = ref('')
 

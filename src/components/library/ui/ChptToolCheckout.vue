@@ -119,6 +119,7 @@ import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import type { Operator } from '../shared/useOperator'
 import { activeLoan, findTool, loanState, loansOf, outstandingLoans, summarizeTools, type ToolItem, type ToolLoan } from '../shared/toolCheckout'
+import { useHeldItem } from '../shared/useHeldItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
@@ -192,8 +193,8 @@ const ticker = setInterval(() => (now.value = Date.now()), 30_000)
 type Phase = 'idle' | 'borrow' | 'return' | 'needBorrower'
 const phase = ref<Phase>('idle')
 const borrower = shallowRef<Operator | null>(null)
-const pendingTool = shallowRef<ToolItem | null>(null)
-const pendingReturn = shallowRef<ToolLoan | null>(null)
+const pendingTool = useHeldItem(() => props.tools, (t) => t.id)
+const pendingReturn = useHeldItem(() => list.value, (l) => l.id)
 
 const outstanding = computed(() => outstandingLoans(list.value, now.value))
 const summary = computed(() => summarizeTools(props.tools, list.value, now.value))
@@ -288,11 +289,20 @@ function giveBack(toolId: string, condition: 'ok' | 'damaged' = 'ok'): ToolLoan 
   emit('return', returned, tool)
   beep.play(condition === 'ok' ? 'ok' : 'warn')
   show(condition === 'ok' ? t.value.returned(tool?.name ?? toolId) : t.value.returnedDamaged(tool?.name ?? toolId), condition === 'ok' ? 'success' : 'danger')
+  leaveReturn()
+  return returned
+}
+/** 不用還了：回到借用人那一頁 */
+function leaveReturn(): void {
   pendingReturn.value = null
   phase.value = borrower.value ? 'borrow' : 'idle'
   touch()
-  return returned
 }
+// 問要不要歸還的時候，別站已經還了
+watch(
+  () => phase.value === 'return' && !activeLoan(list.value, pendingReturn.value?.toolId ?? ''),
+  (gone) => gone && leaveReturn(),
+)
 
 let token = 0
 /** 掃描：工具條碼 → 借出或歸還；其他條碼 → 借用人識別證 */

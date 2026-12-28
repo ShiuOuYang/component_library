@@ -107,6 +107,7 @@ import {
   type ChemRejectKind,
   type ChemStock,
 } from '../shared/chemStorage'
+import { useHeldItem } from '../shared/useHeldItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
@@ -159,7 +160,7 @@ watch(
   (v) => (list.value = v),
 )
 
-const pending = shallowRef<Chemical | null>(null)
+const pending = useHeldItem(() => props.catalog, (c) => c.id)
 type Mode = 'store' | 'take'
 const mode = ref<Mode>('store')
 const cabinetId = ref('')

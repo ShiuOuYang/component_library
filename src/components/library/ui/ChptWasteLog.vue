@@ -100,6 +100,7 @@ import {
   type WasteRejectKind,
   type WasteTotal,
 } from '../shared/wasteLog'
+import { useHeldItem } from '../shared/useHeldItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useOwnValue } from '../shared/useOwnValue'
 
@@ -197,7 +198,7 @@ const TONE = {
   neutral: { panel: 'border-stroke-light bg-surface-secondary', text: 'text-content-secondary', icon: 'content-tertiary' },
 } as const
 
-const current = shallowRef<WasteCategory | null>(null)
+const current = useHeldItem(() => props.categories, (c) => c.code)
 const weightInput = ref<number | null>(null)
 const manifestInput = ref('')
 

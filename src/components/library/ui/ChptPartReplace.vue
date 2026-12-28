@@ -133,6 +133,7 @@ import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import { checkNewPart, checkOldPart, currentPart, matchPartPattern, replacementsOf, type PartPosition, type PartRejectKind, type PartReplacement } from '../shared/partReplace'
+import { useHeldItem } from '../shared/useHeldItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 const props = withDefaults(
@@ -196,7 +197,7 @@ watch(
 type Step = 'serial' | 'position' | 'old' | 'new' | 'reason' | 'done'
 const step = ref<Step>('serial')
 const serial = ref('')
-const position = shallowRef<PartPosition | null>(null)
+const position = useHeldItem(() => props.positions, (p) => p.id)
 const oldPart = ref('')
 const newPart = ref('')
 const last = shallowRef<PartReplacement | null>(null)

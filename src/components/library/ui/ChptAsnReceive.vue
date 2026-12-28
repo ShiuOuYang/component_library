@@ -234,14 +234,15 @@ function receive(code: string, line: AsnLine, qty: number, damaged: number, lot?
   commit([...list.value, receipt])
   pending.value = null
   emit('receive', receipt)
-  const st = statuses.value.find((s) => s.line === line)!
+  // 等數量的時候收貨單可能更新過，用料號找
+  const st = statuses.value.find((s) => s.line.part === line.part)!
   if (complete.value && !wasComplete) {
     beep.play('done')
     show(t.value.allReceived, true)
     emit('complete', list.value)
   } else {
     beep.play(damaged ? 'ng' : 'ok')
-    show(t.value.received(line.part, fmt(qty), fmt(st.received), fmt(line.qty)), true)
+    show(t.value.received(line.part, fmt(qty), fmt(st.received), fmt(st.line.qty)), true)
   }
   return receipt
 }
