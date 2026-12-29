@@ -555,6 +555,10 @@ import { useSteadyPlace } from '../shared/useSteadyPlace'
 import { vUncoverFocus } from '../shared/uncoverFocus'
 import { vControlled } from '../shared/controlled'
 
+/**
+ * ChptTable - 資料表格：排序、篩選、分頁、勾選、展開列、樹狀、合計、欄位設定、編輯儲存格、虛擬捲動、伺服器端模式
+ */
+
 // === 型別定義 ===
 export type DataRow = Record<string, unknown>
 

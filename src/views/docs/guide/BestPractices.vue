@@ -37,17 +37,16 @@
 
     <!-- ============ 深色模式 ============ -->
     <section id="dark-mode" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
-      <h2 class="text-2xl font-bold text-content-primary mb-2">深色模式：優先用會自動翻轉的變數</h2>
+      <h2 class="text-2xl font-bold text-content-primary mb-2">深色模式：用會自動翻轉的主題角色</h2>
       <p class="text-sm text-content-secondary mb-4">
-        文字 / 背景 / 邊框 / 圖表軸線的 CSS 變數會在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">.dark</code>
-        下自動換值，不需要寫任何 <code class="bg-surface-tertiary px-1 py-0.5 rounded">dark:</code>。
+        沒有數字的角色（<code class="bg-surface-tertiary px-1 py-0.5 rounded">surface-primary</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">accent</code>）會在 <code class="bg-surface-tertiary px-1 py-0.5 rounded">.dark</code>
+        下自動換值，不需要寫 <code class="bg-surface-tertiary px-1 py-0.5 rounded">dark:</code>；有數字的（<code class="bg-surface-tertiary px-1 py-0.5 rounded">primary-600</code>）永遠是同一個顏色。
       </p>
 
-      <ChptCodeBlock language="css" :code="darkGood" />
+      <ChptCodeBlock language="html" :code="darkGood" />
 
       <p class="text-sm text-content-secondary mt-4 mb-2">
-        只有<strong>需要換色階</strong>時才用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">dark:</code>
-        —— 品牌色與語意色階不會翻轉，深色底下要改用較淺的階：
+        只有<strong>沒有對應角色</strong>的顏色才用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">dark:</code>，例如次要品牌色：
       </p>
       <ChptCodeBlock language="html" :code="darkShade" />
 
@@ -580,9 +579,9 @@ import { ChptAlert, ChptCodeBlock } from '@/components/library'
 import ApiTable from '../components/_ApiTable.vue'
 
 const tokenGood = `.panel {
-  color: var(--color-text-primary);
-  background: var(--color-bg-secondary);
-  border: 1px solid var(--color-border-default);
+  color: rgb(var(--t-content-primary));
+  background: rgb(var(--t-surface-secondary));
+  border: 1px solid rgb(var(--t-stroke-default));
 }`
 
 const tokenBad = `.panel {
@@ -591,21 +590,21 @@ const tokenBad = `.panel {
   border: 1px solid #d4d4d4;
 }`
 
-const darkGood = `/* 亮色深色都正確，不需要寫 dark: */
-.panel {
-  color: var(--color-text-primary);
-  background: var(--color-bg-secondary);
-  border: 1px solid var(--color-border-default);
-}`
+const darkGood = `<!-- ✅ 淺色深色都正確 -->
+<span class="text-accent">連結</span>
+<div class="border border-stroke-default bg-surface-secondary text-content-primary">卡片</div>
 
-const darkShade = `<span class="text-primary-600 dark:text-primary-400">連結</span>
-<div class="bg-neutral-100 dark:bg-neutral-800">卡片</div>`
+<!-- ❌ 深色模式下還是白底；bg-blue-500 改品牌色時也不會跟著變 -->
+<div class="border border-gray-200 bg-white text-gray-700">卡片</div>
+<button type="button" class="bg-blue-500 text-white">送出</button>`
+
+const darkShade = `<span class="text-secondary-600 dark:text-secondary-200">次要</span>`
 
 const focusCode = `<!-- ❌ 焦點完全看不見 -->
 <button type="button" class="focus:outline-none">送出</button>
 
 <!-- ✅ 有替代的焦點樣式 -->
-<button type="button" class="focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2">
+<button type="button" class="focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-primary">
   送出
 </button>`
 
@@ -704,8 +703,8 @@ const { logout } = useAuth()
 </template>`
 
 const darkTokenRows = [
-  { name: '會自動翻轉', type: '--color-text-* / --color-bg-* / --color-border-* / --viz-axis-*', desc: '直接用，不需要寫 dark:' },
-  { name: '不會翻轉', type: '--color-primary-* / --color-neutral-* / 語意色階 / --viz-cat-*', desc: '深色下需要換色階時用 dark: 指定較淺的階' },
+  { name: '會自動翻轉', type: '沒有數字的 class（bg-surface-primary、text-accent）/ --t-* / --color-text-* / --color-bg-* / --color-border-* / --viz-axis-*', desc: '直接用，不需要寫 dark:' },
+  { name: '不會翻轉', type: '有數字的 class（bg-primary-600）/ --color-primary-* / --color-neutral-* / 語意色階 / --viz-cat-*', desc: '刻意要固定的顏色才用；元件裡用 gray-500、blue-500 這種色名，check:theme 會擋下' },
 ]
 
 const dragRules = [

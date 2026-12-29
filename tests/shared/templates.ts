@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { parse } from '@vue/compiler-sfc'
 
-/** 元件庫與範例所有元件的模板，給「以後的元件也要照做」的規則測試用 */
+/** 元件庫、範例所有元件的 <template>，加上 AI 照抄的模板（skill/），給「以後的元件也要照做」的規則測試用 */
 export interface Node {
   type: number
   tag?: string
@@ -23,7 +23,7 @@ export interface Prop {
 const ELEMENT = 1
 const DIRECTIVE = 7
 
-const FOLDERS = ['src/components/library', 'src/examples']
+const FOLDERS = ['src/components/library', 'src/examples', 'skill/component-library-skill/assets']
 export const files = FOLDERS.flatMap((dir) => (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith('.vue')).map((f) => `${dir}/${f}`))
 export const treeOf = (source: string) => parse(source).descriptor.template?.ast as unknown as Node | undefined
 export const sources = new Map(files.map((f) => [f, readFileSync(f, 'utf8')]))

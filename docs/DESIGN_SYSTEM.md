@@ -30,26 +30,22 @@ src/design/tokens.js        ← 唯一手動維護的檔案
 | `tailwind.config.js` | Tailwind theme |
 | `postcss.config.js` | 需含 `postcss-import` |
 
-## 組件目錄與匯入（2026-09-06 重整）
+## 組件目錄與匯入
 
-元件已分群搬到 **`@/components/library`**，正式入口依群別：
+都在 `src/components/library/`，每一群有自己的 `index.ts`，正式入口是 `@/components/library`：
 
 ```
-@/components/library
-  ui/       通用 UI（Chpt*：表單/資料/反饋/浮層/導覽）   → ui/index.js
-  charts/   D3 圖表（雙軸/柏拉圖/熱力/分面）              → charts/index.js
-  viewer/   領域檢視器（Gerber / PCB）                    → viewer/index.js
-  excel/    Excel 編輯/匯出/匯入                          → excel/index.js
-  shared/   types/ui.types.ts、useToast.ts（跨群共用）
-  index.js  正式公開 API
+src/components/library/
+  ui/       通用 UI 與製造現場的元件（Chpt*）
+  charts/   圖表；composables/ 是互動與版面，utils/ 是計算
+  viewer/   領域檢視器（Gerber / PCB）
+  excel/    Excel 編輯 / 匯出 / 匯入
+  shared/   composable、指令、計算、型別、介面文字
+  index.ts  正式公開 API
 ```
 
-- 新程式一律由 `@/components/library` 匯入（`ChptButton`、`ChptTable`、
-  `DualAxisComboChart`、`GerberViewer`、`ChptExcelEditor`…）。
-- `@/components/common` 保留為**相容 facade（@deprecated）**：舊匯出名不變，
-  供既有程式碼／舊文件零改動遷移；legacy／alias stub（CommonTable、ExcelEditor、
-  ModalDock、FilterBar/FilterDropdown/FilterSelect/TagFilterDropdown、CommonTooltip、
-  DraggableModal 等）建議改用對應 canonical `Chpt*`。
+- 一律由 `@/components/library` 匯入。舊的 `@/components/common` 與沒有 `Chpt` 開頭的元件已移除，對照表在 `README.md`「舊元件遷移對照表」。
+- 新增元件從 `skill/component-library-skill/assets/` 的模板開始（元件、圖表、文件頁各一份），步驟與寫法在同一個資料夾的 `SKILL.md`。模板跟正式元件跑同一套檢查。
 
 ## 安裝
 
@@ -63,7 +59,7 @@ npm i -D postcss-import
 import '@/styles/index.css'
 ```
 
-`index.html` 加上字型（目前 repo 缺這段，`Noto Sans TC` 與 `IBM Plex Mono` 實際上都沒載到）：
+`index.html` 載入字型（搬到別的專案時要一起帶，不然 `Noto Sans TC` 與 `IBM Plex Mono` 會退回系統字型）：
 
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -129,15 +125,16 @@ selection.transition().duration(duration.chartUpdate)
 - **不要**在元件裡硬寫色碼（`#6b7280`、`#d1d5db`）。軸線、格線、文字色一律走 `viz.axis.*`。
 - **不要**在 Tailwind config 重複宣告與預設值相同的東西（`neutral`、`emerald`、`green`、`borderRadius`）。
 - **不要**用 `@layer utilities` 定義與 Tailwind 內建同名的 class。
-- SVG 元素不能用 Tailwind class（JIT 掃不到動態產生的元素），一律寫在 `<style scoped>` 搭配 `:deep()`。
+- SVG 的顏色寫在 `:style`（元件庫用 `charts/chartTheme.ts`）：`fill="…"` 屬性不認得 `var(--…)`，會變黑色。
+  D3 `.append()` 出來的元素沒有 scoped 的標記，樣式寫在 `<style scoped>` 時要搭配 `:deep()`；新圖表的圖形寫在樣板裡，用不到。
 - **按鈕與輸入框的高度不要用 `py-*` 撐**，一律用 `h-control-*`（見下節）。
 - **每個 `<button>` 都要明確寫 `type`**。HTML 的預設值是 `type="submit"`，
   使用端把元件放進 `<form>` 時點下去會誤觸表單送出、整頁重新載入。
   由 `npm run check:buttons` 在 CI 擋住（用 Vue 的 template compiler 檢查，不是正規式）。
 - **純圖示按鈕要做成正方形**：`h-control-xs min-w-control-xs`。
   WCAG 2.5.8 的 24×24 是兩個方向都要算，只給高度的話 `h-control-xs px-1` 還是只有 24×18。
-- **元件裡不要寫死淺色**（`bg-white`、`text-neutral-700`）。一律用主題化角色，
-  否則深色模式下那一塊不會跟著翻轉。由 `npm run check:theme` 在 CI 擋住。
+- **元件裡不要寫死顏色**：`bg-white`、`text-neutral-700`，也包括 Tailwind 自己的色名（`bg-blue-500`、`text-red-600`）與 `bg-[#3b82f6]`。
+  一律用主題化角色，否則深色模式下那一塊不會跟著翻轉，改品牌色時也不會跟著變。由 `npm run check:theme` 在 CI 擋住。
 - **不要用 `display: none`(`class="hidden"`) 藏可聚焦元素**（例如 file input）。
   `display: none` 的元素不在可聚焦序列裡，鍵盤使用者完全無法操作（WCAG 2.1.1）。
   要視覺上隱藏但保留可聚焦性請用 `sr-only`，外面那一層加 `sr-only-parent`（見「只給螢幕閱讀器的文字」）。
@@ -456,12 +453,13 @@ function onKeydown(event: KeyboardEvent) {
 
 ### 兩道 CI 關卡
 
-- `npm run check:theme` —— 元件庫與文檔站（`src/views/docs`、`src/layouts`）不得出現寫死的淺色 class；
+- `npm run check:theme` —— 元件庫（包括圖表）、範例、文檔站（`src/views/docs`、`src/layouts`）與 AI 用的模板（`skill/`）不得出現寫死的顏色：
+  灰階與白底（`bg-white`、`text-gray-500`）、Tailwind 的色名（`bg-blue-500`）、方括號裡的色碼（`bg-[#3b82f6]`）、D3 `.attr('fill', '#374151')`。
+  帶數字的品牌色階（`bg-success-500`）是刻意固定的，可以。
   元件與文檔的 `<style>` 裡也不得寫死色值（`#fafafa`、`rgb(55 65 81)`），
   要用 `rgb(var(--t-<角色>))`，例如 `color: rgb(var(--t-content-primary))`。
   黑色陰影 `rgba(0, 0, 0, …)` 允許；刻意固定的顏色在同一行註明 `theme-ok`。
   文檔頁只檢查 `<template>` 與 `<style>`（`<script>` 裡是程式碼範例字串）。
-  圖表（`charts/`）的 D3 顏色尚未納入，見待辦。
 - `npm run check:contrast` —— 每個「前景 × 背景」在兩個主題都要達 WCAG AA
   （目前 58 組，最緊的是淺色警告前景 4.92:1）
 
@@ -515,15 +513,17 @@ function onKeydown(event: KeyboardEvent) {
 
 舊版 `tailwind.config.js` 與 `designTokens.js` 兩份 z-index 順序互相矛盾（前者 `dropdown(90) > tooltip(60)`，後者相反）。統一為：
 
-| 語意 | 值 | 對應元件 |
+| 語意 | 值 | 用在 |
 |---|---|---|
-| `sticky` | 100 | JxFixedTable 固定表頭 / 固定欄 |
-| `dropdown` | 200 | FilterDropdown / TagFilterDropdown / JxSelect |
-| `backdrop` | 300 | Modal 遮罩 |
-| `modal` | 400 | DraggableModal |
-| `popover` | 500 | — |
-| `tooltip` | 600 | CommonTooltip（**必須高於 modal**） |
-| `toast` | 700 | — |
+| `sticky` | 100 | 頁面自己的固定表頭（`ChptTable`、`ChptFixedTable` 在自己的框裡面排，不用它） |
+| `dropdown` | 200 | `ChptSelect`、`ChptDropdown`、`ChptPopover`、`ChptFilter` 等展開的面板 |
+| `backdrop` | 300 | 頁面自己的遮罩 |
+| `modal` | 400 | `ChptConfirmHost`、`ChptCommandPalette`、`ChptImageViewer` 等蓋住畫面的 |
+| `popover` | 500 | `ChptPopconfirm` |
+| `tooltip` | 600 | `ChptTooltip`、`ChptDataTooltip`（**必須高於 modal**） |
+| `toast` | 700 | 頁面自己的通知（`ChptToast` 固定在 9999） |
+
+`ChptModal` 可以同時開好幾個，誰在上面由 `shared/useModalManager.ts` 依點擊的先後排。
 
 用法：`class="z-modal"`、`z-index: var(--z-tooltip)`。
 
@@ -560,7 +560,7 @@ CSS 變數名稱**全數保持不變**，既有元件的 scoped CSS 不需修改
 
 | 環節 | 檔案 | 作用 |
 |---|---|---|
-| 1. Tailwind 設定 | `tailwind.config.js` → `darkMode: 'class'` | 讓 `dark:` 前綴聽 `.dark` 而不是作業系統偏好 |
+| 1. Tailwind 設定 | `tailwind.config.js` → `darkMode: 'class'` | 深色模式聽 `<html>` 的 `.dark`，不是作業系統偏好 |
 | 2. 狀態來源 | `library/shared/useDarkMode.ts` | 在 `<html>` 掛 / 卸 `.dark`，並存進 `localStorage` |
 | 3. 令牌覆寫 | `src/design/tokens.js` → `darkColors` / `darkViz` | 提供深色的文字 / 背景 / 邊框 / 軸線值 |
 | 4. 變數注入 | `src/design/tokensPlugin.js` | 把 3. 產出到 `.dark { … }`，變數名稱與亮色相同 |
@@ -570,23 +570,23 @@ CSS 變數名稱**全數保持不變**，既有元件的 scoped CSS 不需修改
 
 ### 元件怎麼寫
 
-**優先用 CSS 變數**，它們會自動翻轉，不需要寫任何 `dark:`：
+**用主題化角色**，它們會自動翻轉，不需要寫 `dark:`：
+
+```html
+<span class="text-accent">連結</span>
+<div class="border border-stroke-default bg-surface-secondary text-content-primary">卡片</div>
+```
 
 ```css
-/* scoped CSS — 亮色深色都正確 */
+/* scoped CSS：同樣的角色，加上 --t- */
 .panel {
-  color: var(--color-text-primary);
-  background: var(--color-bg-secondary);
-  border: 1px solid var(--color-border-default);
+  color: rgb(var(--t-content-primary));
+  background: rgb(var(--t-surface-secondary));
+  border: 1px solid rgb(var(--t-stroke-default));
 }
 ```
 
-只有在**需要換色階**時才用 `dark:`（品牌色與語意色階不翻轉，深色底下要改用較淺的階）：
-
-```html
-<span class="text-primary-600 dark:text-primary-400">連結</span>
-<div class="bg-neutral-100 dark:bg-neutral-800">卡片</div>
-```
+需要比角色深一階、淺一階時，先看「角色對照」裡有沒有（`accent-strong`、`-subtle-hover`…）。沒有對應角色的才寫 `dark:`，例如次要品牌色 `text-secondary-600 dark:text-secondary-200`。
 
 自己寫的 `<input>`、`<textarea>`、`<select>` 要寫底色與框線顏色，不然底色是瀏覽器預設的灰、框線是亮白色，深色模式下跟旁邊的欄位不一樣。少寫底色會被 `tests/design/nativeFields.spec.ts` 擋下來：
 
@@ -594,7 +594,7 @@ CSS 變數名稱**全數保持不變**，既有元件的 scoped CSS 不需修改
 <select class="rounded-md border border-stroke-default bg-surface-primary text-content-primary">…</select>
 ```
 
-會自動翻轉的變數：`--color-text-*`、`--color-bg-*`、`--color-border-*`、
+會自動翻轉的變數：`--t-*`、`--color-text-*`、`--color-bg-*`、`--color-border-*`、
 `--viz-axis-*`、`--viz-missing`、`--viz-selection`、`--viz-highlight`。
 **不會**翻轉的：`--color-primary-*`、`--color-neutral-*`、語意色階、`--viz-cat-*`。
 
@@ -617,8 +617,5 @@ mode.value           // 'light' | 'dark' | 'system'
 ## 待辦
 
 - [ ] 確認 `src/assets/animations.css` 的 keyframes 是否與 `tailwind.config.js` 的 `keyframes` 重複，重複的刪掉一邊
-- [ ] 把既有圖表元件 scoped CSS 裡硬寫的軸線色改成 `var(--viz-axis-*)`，
-      以及 D3 `.attr('fill', '#374151')` 這類寫死的顏色（深色模式下標籤與格線看不見），
-      完成後把 `charts/` 納入 `check:theme` 的 `<style>` 檢查
 - [ ] `.btn` / `.input` / `.tag` 待頁面遷移到 ChptButton / ChptInput 後移除
 - [ ] `primary` 色階 400→500→600 明度落差偏大，若要做平滑漸層需重新校準

@@ -2,7 +2,7 @@
 /**
  * 文件站路由檢查
  *
- * 擋下兩種曾經存在的問題：
+ * 擋下曾經存在的問題：
  *
  * 1. 指向不存在檔案的路由 —— 點下去是執行期錯誤。
  * 2. 佔位頁路由 —— 側欄或首頁連過去卻是一片「開發中」，
@@ -11,6 +11,8 @@
  * 3. 孤兒文件頁 —— src/views/docs 底下沒有任何路由或檔案 import 的頁面。
  *    沒人看得到，卻還是會被當成「文件」維護、搜尋時誤導人
  *    （CommonTableDoc / DraggableModal / TagFilterDropdown 曾經這樣放了很久，內容早已過時）。
+ * 4. 側邊欄沒有的頁面、元件段落 —— 寫了文件，但側邊欄與搜尋（Ctrl / ⌘ + K）都找不到
+ *    （ChptImportWizard 曾經這樣）。
  */
 import { readFile, access, readdir } from 'node:fs/promises'
 import { dirname, resolve, join } from 'node:path'
@@ -86,6 +88,21 @@ for (const page of srcFiles.filter((f) => f.startsWith(join('src', 'views', 'doc
   }
 }
 
+// --- 4. 每一頁、每個元件段落在側邊欄都找得到 ---
+const LAYOUT = 'src/layouts/DocLayout.vue'
+const sidebar = await readFile(LAYOUT, 'utf8')
+const links = new Set([...sidebar.matchAll(/\bto: '([^']+)'/g)].map((m) => m[1]))
+const anchors = new Set([...sidebar.matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]))
+for (const [, path] of source.matchAll(/path:\s*["'](components\/[^"']+)["']/g)) {
+  if (!links.has(`/docs/${path}`)) problems.push(`/docs/${path} 不在側邊欄。請在 ${LAYOUT} 的 navSections 加一項`)
+}
+for (const page of srcFiles.filter((f) => f.startsWith(join('src', 'views', 'docs')) && f.endsWith('.vue'))) {
+  const code = await readFile(page, 'utf8')
+  for (const [, id] of code.matchAll(/<section[^>]*?\sid="((?:chpt|use)-[^"]+)"/g)) {
+    if (!anchors.has(id)) problems.push(`${page} 的 #${id} 不在側邊欄。請在 ${LAYOUT} 那一頁的 anchors 加 { label, code, id: '${id}' }`)
+  }
+}
+
 if (problems.length > 0) {
   console.error('文件站路由檢查失敗：\n')
   for (const p of problems) console.error(`  ${p}`)
@@ -93,4 +110,4 @@ if (problems.length > 0) {
 }
 
 const routeCount = [...source.matchAll(/^\s*path:\s*["']/gm)].length
-console.log(`文件站路由檢查通過：${routeCount} 條路由，無佔位頁、無斷掉的引用、無孤兒文件頁。`)
+console.log(`文件站路由檢查通過：${routeCount} 條路由，無佔位頁、無斷掉的引用、無孤兒文件頁，側邊欄都找得到。`)

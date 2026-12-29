@@ -116,6 +116,10 @@ import { uniqueKeys } from '../shared/sameRow'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
+/**
+ * PcbLayout —— PCB 佈局檢視器：吃整理好的資料（板框、走線、焊盤、零件），圖層開關、點選看內容、縮放、平移
+ */
+
 // ===== Props =====
 interface PcbLayoutProps {
   /**

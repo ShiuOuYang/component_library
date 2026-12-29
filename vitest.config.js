@@ -1,5 +1,24 @@
+import { resolve } from 'node:path'
 import { defineConfig, mergeConfig } from 'vitest/config'
 import viteConfig from './vite.config.js'
+import { TEMPLATE_DIR } from './scripts/skill-templates.mjs'
+
+/**
+ * AI 用的模板（skill/）也要測：模板裡的 '../shared/config'、'./ChptIcon.vue' 照它搬進 src 之後的位置去找，
+ * 測試就能直接掛載模板，不用先複製一份
+ */
+const templateImports = {
+  name: 'skill-template-imports',
+  enforce: 'pre',
+  async resolveId(source, importer, options) {
+    if (!source.startsWith('.') || !importer?.includes(`/${TEMPLATE_DIR}/`)) return null
+    for (const home of ['src/components/library/ui', 'src/components/library/charts', 'src/views/docs/components']) {
+      const found = await this.resolve(source, resolve(home, 'x.vue'), { ...options, skipSelf: true })
+      if (found) return found
+    }
+    return null
+  },
+}
 
 /**
  * Vitest 設定
@@ -12,6 +31,7 @@ import viteConfig from './vite.config.js'
 export default mergeConfig(
   viteConfig,
   defineConfig({
+    plugins: [templateImports],
     test: {
       environment: 'jsdom',
       globals: true,

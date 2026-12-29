@@ -281,6 +281,10 @@ import {
 import { useKeepFocus } from './composables/useKeepFocus'
 import { isImeKey, isShortcut } from '../shared/typing';
 
+/**
+ * FacetedChart —— 垂直分面圖：同一段時間的多個指標上下對照（產量、良率、停機時間），共用 X 軸
+ */
+
 // ===== 型別 =====
 
 /**

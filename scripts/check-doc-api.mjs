@@ -26,10 +26,13 @@
  *      GerberViewer、PcbLayout、ChptExcelExporter…），第 2 點管不到它們。
  *   4. 每個 prop 都真的有人讀 —— 宣告了、文件也寫了，但元件從來沒用到的 prop，傳了沒有任何效果，
  *      型別、測試、文件都不會報錯。原本有三個（ContourPlot 的 responseLabel、ChptFilter 的 labelClass、ChptSpinner 的 color）。
+ *
+ * AI 用的模板（skill/）也算：文件頁模板的 API 表要對得上元件模板。
  */
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { join, basename, relative, dirname } from 'node:path'
 import { parse, compileScript, babelParse } from '@vue/compiler-sfc'
+import { COMPONENT_TEMPLATES, DOC_TEMPLATES } from './skill-templates.mjs'
 
 const LIB = 'src/components/library'
 const DOCS = 'src/views'
@@ -49,7 +52,10 @@ function walk(dir, ext) {
 
 // 範例元件（src/examples，從組件庫降級的業務畫面）也有文件 API 表，一併檢查
 const EXAMPLES = 'src/examples'
-const componentFiles = new Map([...walk(LIB, '.vue'), ...walk(EXAMPLES, '.vue')].map((f) => [basename(f, '.vue'), f]))
+const componentFiles = new Map([
+  ...[...walk(LIB, '.vue'), ...walk(EXAMPLES, '.vue')].map((f) => [basename(f, '.vue'), f]),
+  ...Object.entries(COMPONENT_TEMPLATES).map(([name, { file }]) => [name, file]),
+])
 const apiCache = new Map()
 
 /** 物件或陣列常值的鍵：{ a: …, 'b-c': … } → [a, b-c]；['a', 'b'] → [a, b] */
@@ -285,7 +291,7 @@ function unreadProps(name) {
   if (whole) return []
   const rest = props.filter((p) => !read.has(p) && !UNREAD_ON_PURPOSE[name]?.includes(p))
   if (!rest.length || !passed) return rest
-  const outside = sourcesOf(localImports(descriptor.scriptSetup.content, dirname(file)))
+  const outside = sourcesOf(localImports(descriptor.scriptSetup.content, COMPONENT_TEMPLATES[name]?.home ?? dirname(file)))
   return rest.filter((p) => !new RegExp(`\\.${p}\\b`).test(outside))
 }
 
@@ -300,7 +306,7 @@ const documentedOf = (component) => {
 let tableCount = 0
 let checkedNames = 0
 
-for (const docFile of walk(DOCS, '.vue')) {
+for (const docFile of [...walk(DOCS, '.vue'), ...DOC_TEMPLATES]) {
   const source = readFileSync(docFile, 'utf8')
   const scriptStart = source.indexOf('<script')
   const template = scriptStart >= 0 ? source.slice(0, scriptStart) : source

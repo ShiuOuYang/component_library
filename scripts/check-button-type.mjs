@@ -24,8 +24,9 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parse, compileTemplate } from 'vue/compiler-sfc'
+import { TEMPLATE_DIR } from './skill-templates.mjs'
 
-const ROOT = 'src'
+const ROOTS = ['src', TEMPLATE_DIR]
 
 /** Vue AST 的節點型別（compiler-core 的 NodeTypes） */
 const ELEMENT = 1
@@ -65,7 +66,7 @@ function walk(node, file, found) {
   for (const branch of node.branches ?? []) walk(branch, file, found)
 }
 
-const files = await collectVueFiles(ROOT)
+const files = (await Promise.all(ROOTS.map(collectVueFiles))).flat()
 const offenders = []
 let buttonCount = 0
 let templateCount = 0

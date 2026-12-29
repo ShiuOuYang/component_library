@@ -1,3 +1,7 @@
+/**
+ * 元素背後實際看到的底色：半透明的疊起來算成一個顏色（固定在旁邊的欄位要蓋住捲過去的內容）
+ */
+
 /** 顏色的不透明度（0～1）。看得懂 rgba(r, g, b, a)、rgb(r g b / a)；其他寫法都當成不透明 */
 function alphaOf(color: string): number {
   if (!color || color === 'transparent') return 0

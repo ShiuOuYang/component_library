@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
 import { mountSample } from './mountSample'
-import { CHART_SAMPLES } from './samples'
+import { CHART_SAMPLES, TEMPLATE_CHART } from './samples'
 
 /** 不是圖表，或只是圖表的內部零件 */
 const NOT_CHARTS = ['ChptChartFrame', 'ChptKpiCard', 'ChartAxisPin', 'ChartDataTable', 'ChartHiddenTable', 'FreshnessNote']
@@ -21,7 +21,7 @@ describe('圖表共用測試資料', () => {
       .filter((f) => f.endsWith('.vue'))
       .map((f) => f.replace('.vue', ''))
       .filter((n) => !NOT_CHARTS.includes(n))
-    expect([...NAMES].sort()).toEqual(files.sort())
+    expect([...NAMES].sort()).toEqual([...files, TEMPLATE_CHART.name].sort())
   })
 
   it.each(NAMES)('%s：prop 名稱正確、沒有警告、畫得出來', async (name) => {

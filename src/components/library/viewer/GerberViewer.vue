@@ -180,6 +180,10 @@ import { uniqueKeys } from '../shared/sameRow'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
+/**
+ * GerberViewer —— PCB Gerber（RS-274X）、鑽孔檔的檢視器：圖層開關、縮放、平移
+ */
+
 // ===== Props =====
 
 /** 外部傳入的圖層定義 */

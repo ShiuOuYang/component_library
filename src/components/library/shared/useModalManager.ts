@@ -1,3 +1,6 @@
+/**
+ * useModalManager — 對話框的上下層順序與最小化清單（ChptModal、ChptModalDock 用）
+ */
 import { reactive, computed } from 'vue'
 
 export interface MinimizedModalInfo {

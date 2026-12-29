@@ -126,6 +126,10 @@ const menuDisabled = computed(() => props.disabled || props.loading || props.men
 /** 箭頭：左邊不圓角、窄一點；實心時用半透明白線和主動作分開，輪廓樣式則讓兩條邊框重疊成一條 */
 const ARROW_PAD: Record<string, string> = { xs: '!px-1', sm: '!px-1.5', md: '!px-2', lg: '!px-3' }
 const arrowClass = computed(() =>
-  ['rounded-l-none justify-center', ARROW_PAD[size.value] ?? ARROW_PAD.md, props.isOutline ? '-ml-px' : 'border-l border-l-white/40'].join(' '),
+  [
+    'rounded-l-none justify-center',
+    ARROW_PAD[size.value] ?? ARROW_PAD.md,
+    props.isOutline ? '-ml-px' : 'border-l border-l-white/40', // theme-ok：底下是實心色，兩個主題都一樣
+  ].join(' '),
 )
 </script>
