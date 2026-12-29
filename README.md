@@ -46,6 +46,8 @@ npm run format           # Prettier 排版
 npm run verify           # 以上全部 + build，CI 跑的就是這串
 ```
 
+匯入 GitLab 時由 `.gitlab-ci.yml` 跑同一套檢查。Runner 連不到外網的話，要設定的兩個變數（Node 映像、npm 來源）寫在檔案最上面。
+
 元件正式入口為 **`@/components/library`**：
 
 ```vue
@@ -89,7 +91,8 @@ src/examples/        範例元件：從組件庫降級的業務流程畫面與�
 src/design/          設計系統（tokens.js 唯一手動來源 → tokensPlugin / Tailwind）
 src/styles/          全域樣式（base / charts / components / index）
 src/views/docs/      組件文檔站（/docs 子頁）
-skill/               給 AI 用的說明、模板、元件清單（見「用 AI 開發元件」）
+AGENTS.md            給 AI 工具的專案規則
+.agents/skills/      給 AI 用的步驟、模板、元件清單（見「用 AI 開發」）；skill/ 是產生的副本
 ```
 
 ---
@@ -107,9 +110,17 @@ skill/               給 AI 用的說明、模板、元件清單（見「用 AI 
 兩個 `index.ts` 的匯出（群別的與 `library/index.ts`）、語系（`shared/locale.ts` 的型別與中英文）、文件頁或文件段落、`router/index.js` 的路由、
 `DocLayout.vue` 的側欄項目、測試、`npm run inventory`（更新給 AI 查的清單），以及 CHANGELOG。
 
-### 用 AI 開發元件（`skill/`）
+### 用 AI 開發
 
-`skill/component-library-skill/` 是給 AI 看的說明與模板，跟程式一起維護。整個資料夾就是技能（Agent Skills）的格式，放進工具讀取技能的資料夾就能用（Claude Code 是 `.claude/skills/`）；只能貼檔案的工具，用 `skill/` 底下同名的那幾份。
+規則跟程式放在一起維護，打開專案就能用：
+
+| 位置 | 內容 | 誰會讀 |
+|---|---|---|
+| `AGENTS.md` | 專案規則：先找現成的、做頁面的寫法、大檔案怎麼讀、不能動的地方 | ZooCode、Claude Code（2.1.277 以後，專案裡沒有 `CLAUDE.md` 時）自動讀；其他工具請它先讀這一份 |
+| `.agents/skills/component-library/` | 新增、修改元件的步驟、寫法、模板、清單 | ZooCode 自動載入；其他工具由 `AGENTS.md` 帶過去 |
+| `skill/` | 上面那個資料夾的副本，說明都在同一層 | 只能貼檔案的工具。由 `npm run inventory` 產生，不要直接改 |
+
+`.agents/skills/component-library/` 裡面：
 
 | 檔案 | 內容 |
 |---|---|
@@ -312,7 +323,7 @@ Vitest + @vue/test-utils + jsdom。測試檔在 `tests/`：
 | `tests/excel/`、`tests/viewer/` | Excel（含公式引擎）與檢視器 |
 | `tests/design/` | 設計令牌、tokensPlugin 產出的 CSS 變數、元件用的 class |
 | `tests/build/` | 公開 API 的匯出清單與型別、無副作用匯入、樣式來源 |
-| `tests/skill/` | 給 AI 用的模板與說明 |
+| `tests/skill/` | 給 AI 用的模板與說明（`AGENTS.md`、`.agents/skills/`） |
 | `tests/examples/` | 範例元件（`src/examples`） |
 | `tests/api/` | app 端的 API 設定（不屬於組件庫） |
 

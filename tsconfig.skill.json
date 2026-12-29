@@ -1,4 +1,4 @@
-// AI 用的元件模板（skill/）的型別檢查，npm run typecheck 會一起跑。
+// AI 用的元件模板（.agents/skills/）的型別檢查，npm run typecheck 會一起跑。
 // 模板寫的是搬進元件庫之後的相對路徑（./ChptIcon.vue、../shared/config），rootDirs 讓它們在原地也找得到。
 // 不寫進 tsconfig.json：那樣元件庫自己 import 錯資料夾時就查不出來了。
 {
@@ -8,10 +8,10 @@
       "./src/components/library",
       "./src/components/library/ui",
       "./src/components/library/charts",
-      "./skill/component-library-skill",
-      "./skill/component-library-skill/assets"
+      "./.agents/skills/component-library",
+      "./.agents/skills/component-library/assets"
     ]
   },
-  "include": ["skill/component-library-skill/assets/*.vue"],
+  "include": [".agents/skills/component-library/assets/*.vue"],
   "references": []
 }

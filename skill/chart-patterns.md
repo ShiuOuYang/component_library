@@ -1,6 +1,8 @@
 # 圖表：模板以外的部分
 
-先複製 `component-library-skill/assets/Chart.template.vue`。它已經有滑過、點選、鍵盤、手機、窄畫面、資料定時更新、放進外框、給螢幕閱讀器的表格，這份只講模板沒有、需要時才加的。
+<!-- 副本：由 npm run inventory 從 .agents/skills/component-library/ 產生，要改請改那裡 -->
+
+先複製 `.agents/skills/component-library/assets/Chart.template.vue`。它已經有滑過、點選、鍵盤、手機、窄畫面、資料定時更新、放進外框、給螢幕閱讀器的表格，這份只講模板沒有、需要時才加的。
 
 檔案都在 `src/components/library/charts/`：互動與版面在 `composables/`，計算在 `utils/`。完整清單在 `shared-inventory.md`，參數與用法寫在各檔案開頭的註解。
 

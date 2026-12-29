@@ -1,6 +1,6 @@
 import type { Component } from 'vue'
 import * as lib from '@/components/library'
-import XxxChart from '../../skill/component-library-skill/assets/Chart.template.vue'
+import XxxChart from '../../.agents/skills/component-library/assets/Chart.template.vue'
 
 /**
  * 每個圖表一份最小但完整的資料，給跨圖表的測試共用（Esc、外框高度…）。
@@ -248,4 +248,4 @@ export const CHART_SAMPLES: ChartSample[] = [
 
 /** 圖表的原始碼（相對於專案根目錄） */
 export const chartFile = (name: string): string =>
-  name === TEMPLATE_CHART.name ? 'skill/component-library-skill/assets/Chart.template.vue' : `src/components/library/charts/${name}.vue`
+  name === TEMPLATE_CHART.name ? '.agents/skills/component-library/assets/Chart.template.vue' : `src/components/library/charts/${name}.vue`

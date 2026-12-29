@@ -50,7 +50,8 @@ src/components/library/     元件庫：整包複製到別的專案也能用
 src/examples/               流程專門的範例，不對外匯出
 src/views/docs/             文件頁；src/router/index.js 是路由，src/layouts/DocLayout.vue 是側邊欄
 src/design/tokens.js        顏色、間距等設計值，只改這裡
-tests/                      測試；skill/ 是這份說明與模板
+tests/                      測試
+.agents/skills/             這份說明、模板與清單；skill/ 是產生的副本，不要改
 scripts/                    npm run check:* 的檢查
 ```
 

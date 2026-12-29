@@ -27,7 +27,7 @@
  *   4. 每個 prop 都真的有人讀 —— 宣告了、文件也寫了，但元件從來沒用到的 prop，傳了沒有任何效果，
  *      型別、測試、文件都不會報錯。原本有三個（ContourPlot 的 responseLabel、ChptFilter 的 labelClass、ChptSpinner 的 color）。
  *
- * AI 用的模板（skill/）也算：文件頁模板的 API 表要對得上元件模板。
+ * AI 用的模板（.agents/skills/）也算：文件頁模板的 API 表要對得上元件模板。
  */
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { join, basename, relative, dirname } from 'node:path'

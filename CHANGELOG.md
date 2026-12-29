@@ -2213,13 +2213,15 @@
 
 ### 文件與工具
 
-- **AI 開發元件的模板與說明（`skill/`）跟上現在的規範，之後也不會再脫節**。以前的模板還在用 `bg-blue-500`、`:disabled`，拿掉外框卻沒有補焦點樣式；說明寫著「專案沒有測試」，指到早就移除的檔案：
+- **AI 工具打開專案就讀得到規則**：新增 `AGENTS.md`（先找現成的、做頁面的寫法、大檔案怎麼讀、不能動的地方），步驟與模板從 `skill/component-library-skill/` 搬到 `.agents/skills/component-library/`。ZooCode 兩個都會自動讀，Claude Code 會讀 `AGENTS.md`。`skill/` 留下只能貼檔案的工具用的副本。
+- **新增 `.gitlab-ci.yml`**：匯入 GitLab 時跑跟 GitHub 一樣的檢查；Runner 連不到外網時要設的兩個變數寫在檔案最上面。
+- **AI 開發元件的模板與說明跟上現在的規範，之後也不會再脫節**。以前的模板還在用 `bg-blue-500`、`:disabled`，拿掉外框卻沒有補焦點樣式；說明寫著「專案沒有測試」，指到早就移除的檔案：
   - 模板重寫成真的能用的元件、圖表（新增）、文件頁：主題角色的顏色、`v-disabled`、鍵盤焦點、注音、手機、深色模式、資料定時更新都已經寫好，複製後改名稱就能用。
   - 模板跟正式元件跑同一套檢查與測試：`check:*`、ESLint、`vue-tsc`、`tests/shared/` 的規則、跨圖表的測試。改了規範沒有改模板，CI 不會過。
   - 元件與函式清單改由 `npm run inventory` 從原始碼產生，`npm run check:inventory` 檢查有沒有過期。以前是手寫的，371 個元件漏了 278 個，還列了兩個不存在的。
   - `SKILL.md` 重寫：每一條寫法旁邊寫著由哪個檢查擋下，檢查失敗時怎麼處理。`tests/skill/docs.spec.ts` 核對說明裡寫到的檔案、指令、元件、函式都存在，新的規則測試也一定要寫進去。
 - **原本沒有檢查會擋下的，補上了**：
-  - `check:theme`：Tailwind 自己的色名（`bg-blue-500`、`text-red-600`）與 `bg-[#3b82f6]`。以前只擋白色與灰階。
+  - `check:theme`：Tailwind 自己的色名（`bg-blue-500`、`text-red-600`）與 `bg-[#3b82f6]`。以前只擋白色與灰階。新做的頁面（`src/views/` 底下）也會檢查，以前只看文件站、登入頁與 404 頁。
   - `check:inventory`：寫了元件卻忘了在 `index.ts` 匯出。
   - `check:docs`：文件頁或段落沒有放進側邊欄，搜尋（Ctrl + K）也找不到。`ChptImportWizard` 就是這樣漏掉的，現在找得到了。
   - ESLint：元件庫的元件要寫 `lang="ts"`。
