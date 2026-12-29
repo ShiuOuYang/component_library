@@ -364,12 +364,12 @@ const duration = {
 const zIndex = {
   base: '0',
   raised: '10',
-  sticky: '100',   // ChptFixedTable 固定表頭 / 固定欄
-  dropdown: '200', // ChptFilter / ChptSelect（Teleport）
-  backdrop: '300', // Modal 遮罩
-  modal: '400',    // ChptModal / ChptDrawer
-  popover: '500',
-  tooltip: '600',  // ChptDataTooltip —— 必須高於 modal，否則彈窗內的 tooltip 會被吃掉
+  sticky: '100',   // 頁面自己的固定表頭
+  dropdown: '200', // ChptSelect / ChptDropdown / ChptPopover 等展開的面板
+  backdrop: '300', // 頁面自己的遮罩
+  modal: '400',    // ChptConfirmHost / ChptCommandPalette 等蓋住畫面的（ChptModal 由 useModalManager 排）
+  popover: '500',  // ChptPopconfirm
+  tooltip: '600',  // ChptTooltip / ChptDataTooltip —— 必須高於 modal，否則彈窗內的 tooltip 會被吃掉
   toast: '700',
 }
 

@@ -2,7 +2,7 @@
 
 一套以**設計 token 單一真實來源**驅動的 Vue 3 + TypeScript 組件庫，
 涵蓋表單、資料表格、反饋、浮層、導覽、圖表（D3）、領域檢視器與 Excel 元件，
-以及製造現場、品質分析用的元件與圖表（約 110 個 UI 元件、50 個圖表）。
+以及製造現場、品質分析用的元件與圖表（約 280 個 UI 元件、80 多個圖表）。
 綁定特定業務流程的完整畫面（8D、FMEA、MRP、看板…）不在組件庫裡，放在 `src/examples` 當作範例，見下方「範例元件」。
 
 - 品牌主色：`primary` ＝ 藍（600 `#2563EB`）
@@ -78,7 +78,7 @@ src/components/library/          正式組件庫入口
   ui/index.ts        通用 UI（Chpt*：表單/資料/反饋/浮層/導覽）與製造現場元件
   charts/index.ts    D3 圖表（雙軸/柏拉圖/SPC/產能/流程/探索分析…）
   charts/utils/      圖表的純計算函式（Cpk、GR&R、產能平準化…），可單獨匯入測試
-  charts/composables/  圖表專用的 D3 composable（scales / brush / facet layout / autoResize）
+  charts/composables/  圖表專用的 composable（拖曳、提示框、跟著容器大小、左右捲動…）
   viewer/index.ts    領域檢視器（Gerber / PCB）
   excel/index.ts     Excel 編輯/匯出/匯入
   shared/            跨群共用：語系（locale.ts）、設定（config.ts）、composables，
@@ -89,6 +89,7 @@ src/examples/        範例元件：從組件庫降級的業務流程畫面與�
 src/design/          設計系統（tokens.js 唯一手動來源 → tokensPlugin / Tailwind）
 src/styles/          全域樣式（base / charts / components / index）
 src/views/docs/      組件文檔站（/docs 子頁）
+skill/               給 AI 用的說明、模板、元件清單（見「用 AI 開發元件」）
 ```
 
 ---
@@ -103,8 +104,22 @@ src/views/docs/      組件文檔站（/docs 子頁）
 曾經指向「開發中」佔位頁的路由已全部移除 —— **元件真的做出來之後再加路由**（`npm run check:docs` 會擋下佔位頁復活）。
 
 新增元件時請一併補上：實作（`library/ui/` 或 `library/charts/`，計算邏輯放 `shared/` 或 `charts/utils/`）、
-`index.ts` 的匯出、語系（`shared/locale.ts` 的型別與中英文）、文件頁或文件段落、`router/index.js` 的路由、
-`DocLayout.vue` 的側欄項目、測試，以及 CHANGELOG。
+兩個 `index.ts` 的匯出（群別的與 `library/index.ts`）、語系（`shared/locale.ts` 的型別與中英文）、文件頁或文件段落、`router/index.js` 的路由、
+`DocLayout.vue` 的側欄項目、測試、`npm run inventory`（更新給 AI 查的清單），以及 CHANGELOG。
+
+### 用 AI 開發元件（`skill/`）
+
+`skill/component-library-skill/` 是給 AI 看的說明與模板，跟程式一起維護。整個資料夾就是技能（Agent Skills）的格式，放進工具讀取技能的資料夾就能用（Claude Code 是 `.claude/skills/`）；只能貼檔案的工具，用 `skill/` 底下同名的那幾份。
+
+| 檔案 | 內容 |
+|---|---|
+| `SKILL.md` | 流程、每一條寫法與擋下它的檢查、檢查失敗時怎麼處理 |
+| `assets/*.template.vue` | 元件、圖表、文件頁的模板：複製之後改名稱就能用 |
+| `references/component-inventory.md`、`references/shared-inventory.md` | 有哪些元件與函式（`npm run inventory` 產生） |
+| `references/chart-patterns.md`、`references/architecture.md` | 圖表的拖曳、縮放、大量資料；登入、路由、API |
+
+模板不會再跟規範脫節：它們跟正式元件跑同一套檢查與測試（`check:*`、ESLint、`vue-tsc`、`tests/shared/` 的規則、跨圖表的測試），
+說明裡寫到的檔案、指令、元件由 `tests/skill/` 核對，清單過期由 `npm run check:inventory` 擋下。**改了規範就要改模板，不然 CI 不會過。**
 
 ### 範例元件（`src/examples`）
 
@@ -295,8 +310,10 @@ Vitest + @vue/test-utils + jsdom。測試檔在 `tests/`：
 | `tests/ui/` | UI 元件 |
 | `tests/charts/` | 圖表元件與 `charts/utils/` 的計算函式 |
 | `tests/excel/`、`tests/viewer/` | Excel（含公式引擎）與檢視器 |
-| `tests/design/` | 設計令牌與 tokensPlugin 產出的 CSS 變數 |
+| `tests/design/` | 設計令牌、tokensPlugin 產出的 CSS 變數、元件用的 class |
 | `tests/build/` | 公開 API 的匯出清單與型別、無副作用匯入、樣式來源 |
+| `tests/skill/` | 給 AI 用的模板與說明 |
+| `tests/examples/` | 範例元件（`src/examples`） |
 | `tests/api/` | app 端的 API 設定（不屬於組件庫） |
 
 > ⚠️ 本專案的 Vite 是 5.x，所以 Vitest 必須留在 **2.x**
@@ -304,17 +321,17 @@ Vitest + @vue/test-utils + jsdom。測試檔在 `tests/`：
 
 ### 覆蓋率現況
 
-2026-12 的數字（`npm run test:coverage`，約 280 個測試檔、3800 多個測試）：
+2026-12 的數字（`npm run test:coverage`，約 900 個測試檔、13,000 個測試）：
 
 | 範圍 | 敘述 | 分支 |
 |---|---|---|
-| 整體 | 98.4% | 92.6% |
-| `library/ui/` | 98.7% | 91.2% |
-| `library/charts/` | 98.4% | 91.0% |
-| `library/charts/utils/`（純計算） | 99.9% | 97.7% |
-| `library/shared/` | 99.9% | 96.9% |
+| 整體 | 99.1% | 92.8% |
+| `library/ui/` | 99.0% | 91.6% |
+| `library/charts/` | 99.5% | 92.1% |
+| `library/charts/utils/`（純計算） | 99.6% | 95.5% |
+| `library/shared/` | 98.9% | 95.3% |
 | `library/excel/formula/`（公式引擎） | 99.1% | 94.9% |
-| `src/design/`（設計令牌） | 93.6% | 88.9% |
+| `src/design/`（設計令牌） | 96.1% | 90.3% |
 
 `vitest.config.js` 的門檻設在「目前水準減兩三點」而不是理想值：目的是讓覆蓋率只能往上，
 又不會因為一次小重構就讓 CI 變紅。`shared/`、`design/`、公式引擎等已測透的部分另外掛獨立門檻，
@@ -449,8 +466,8 @@ const { isDark, mode, setMode, toggle } = useDarkMode()
 - 使用者選擇存在 `localStorage['chpt-theme']`，可為 `light` / `dark` / `system`
 - 應用進入點需呼叫一次 `initDarkMode()`（`src/main.js` 已接）
 - `index.html` 有一段前置腳本在首次繪製前套用主題，避免畫面閃爍
-- 元件優先使用會自動翻轉的 CSS 變數（`--color-text-*` / `--color-bg-*` /
-  `--color-border-*` / `--viz-axis-*`），只有需要換色階時才寫 `dark:`
+- 元件用會自動翻轉的主題角色（`bg-surface-primary`、`text-accent`；CSS 裡是 `rgb(var(--t-surface-primary))`），
+  沒有對應角色的顏色才寫 `dark:`
 
 細節見 [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md#深色模式dark-mode)。
 
@@ -461,8 +478,8 @@ const { isDark, mode, setMode, toggle } = useDarkMode()
 所有顏色／尺寸／圓角／動效皆由 **`src/design/tokens.js`** 定義，
 改任何設計值只需改它，CSS 變數（`:root`）與 Tailwind utility 自動同步：
 
-- Tailwind class：`bg-primary-500`、`text-success-600`、`border-neutral-300`…
-- Scoped CSS / SVG：`var(--color-primary-500)`、`var(--viz-axis-line)`…
+- Tailwind class：`bg-surface-primary`、`text-content-secondary`、`bg-accent-solid`…（跟著主題）；`bg-primary-600`（有數字的，固定）
+- Scoped CSS / SVG：`rgb(var(--t-accent))`、`var(--viz-axis-line)`…
 - D3：`import { viz, categoricalRange } from '@/design'`（應用程式端；組件庫內部不能用 `@/` 別名，圖表改用 `charts/chartTheme` 的 `chartPalette` / `chartTheme`，或讀 CSS 變數）
 
 | token | 用途 | 主值 |
