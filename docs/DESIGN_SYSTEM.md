@@ -45,7 +45,7 @@ src/components/library/
 ```
 
 - 一律由 `@/components/library` 匯入。舊的 `@/components/common` 與沒有 `Chpt` 開頭的元件已移除，對照表在 `README.md`「舊元件遷移對照表」。
-- 新增元件從 `skill/component-library-skill/assets/` 的模板開始（元件、圖表、文件頁各一份），步驟與寫法在同一個資料夾的 `SKILL.md`。模板跟正式元件跑同一套檢查。
+- 新增元件從 `.agents/skills/component-library/assets/` 的模板開始（元件、圖表、文件頁各一份），步驟與寫法在同一個資料夾的 `SKILL.md`。模板跟正式元件跑同一套檢查。
 
 ## 安裝
 
@@ -453,7 +453,7 @@ function onKeydown(event: KeyboardEvent) {
 
 ### 兩道 CI 關卡
 
-- `npm run check:theme` —— 元件庫（包括圖表）、範例、文檔站（`src/views/docs`、`src/layouts`）與 AI 用的模板（`skill/`）不得出現寫死的顏色：
+- `npm run check:theme` —— 元件庫（包括圖表）、範例、所有頁面（`src/views`、`src/layouts`，`D3Learning` 除外）與 AI 用的模板（`.agents/skills/`）不得出現寫死的顏色：
   灰階與白底（`bg-white`、`text-gray-500`）、Tailwind 的色名（`bg-blue-500`）、方括號裡的色碼（`bg-[#3b82f6]`）、D3 `.attr('fill', '#374151')`。
   帶數字的品牌色階（`bg-success-500`）是刻意固定的，可以。
   元件與文檔的 `<style>` 裡也不得寫死色值（`#fafafa`、`rgb(55 65 81)`），

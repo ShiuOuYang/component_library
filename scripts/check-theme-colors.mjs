@@ -51,10 +51,9 @@ const ROOTS = [
   { dir: TEMPLATE_DIR, scope: 'file' },
   { dir: 'src/views/docs', scope: 'markup' },
   { dir: 'src/layouts', scope: 'markup' },
-  // ⚠️ 原本只掃上面三個目錄，src/views 直接放的頁面沒人管：404 頁的標題是 text-neutral-900，
-  //    深色模式下與背景的對比只有 1.08，幾乎看不見。（D3Learning 是另外的學習區，不在範圍內）
-  { file: 'src/views/NotFound.vue', scope: 'markup' },
-  { file: 'src/views/Login.vue', scope: 'markup' },
+  // 其他頁面，之後新增的也算。⚠️ 原本沒人管：404 頁的標題是 text-neutral-900，深色模式下與背景的
+  // 對比只有 1.08，幾乎看不見；後來也只補上那兩頁，AI 新做的頁面還是不會被檢查。（D3Learning 是另外的學習區，不在範圍內）
+  { dir: 'src/views', scope: 'file', skip: ['src/views/docs/', 'src/views/D3Learning/'] },
 ]
 
 /**
@@ -168,9 +167,9 @@ function blankScripts(source) {
 const offenders = []
 let scanned = 0
 
-for (const { dir, file: single, scope } of ROOTS) for (const file of single ? [single] : await collectVueFiles(dir)) {
+for (const { dir, scope, skip = [] } of ROOTS) for (const file of await collectVueFiles(dir)) {
   const rel = file.replace(/\\/g, '/')
-  if (ALLOWED_FILES.has(rel)) continue
+  if (ALLOWED_FILES.has(rel) || skip.some((folder) => rel.startsWith(folder))) continue
   scanned += 1
 
   const raw = await readFile(file, 'utf8')
@@ -243,7 +242,7 @@ for (const file of [...(await collectSourceFiles('src/components/library')), ...
 }
 
 if (offenders.length > 0) {
-  console.error('✗ 元件庫、文檔站或模板出現寫死的顏色 —— 切換深色模式、改品牌色時這些地方不會跟著變：\n')
+  console.error('✗ 元件庫、頁面或模板出現寫死的顏色 —— 切換深色模式、改品牌色時這些地方不會跟著變：\n')
   for (const o of offenders.slice(0, 40)) {
     console.error(`  ${o.where}  ${o.cls}`)
   }
@@ -265,4 +264,4 @@ if (offenders.length > 0) {
   process.exit(1)
 }
 
-console.log(`✓ 主題色 class 檢查通過（掃了 ${scanned} 個元件、文檔頁與模板，沒有寫死的顏色）`)
+console.log(`✓ 主題色 class 檢查通過（掃了 ${scanned} 個元件、頁面與模板，沒有寫死的顏色）`)

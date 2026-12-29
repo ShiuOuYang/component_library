@@ -4,7 +4,7 @@ import viteConfig from './vite.config.js'
 import { TEMPLATE_DIR } from './scripts/skill-templates.mjs'
 
 /**
- * AI 用的模板（skill/）也要測：模板裡的 '../shared/config'、'./ChptIcon.vue' 照它搬進 src 之後的位置去找，
+ * AI 用的模板（.agents/skills/）也要測：模板裡的 '../shared/config'、'./ChptIcon.vue' 照它搬進 src 之後的位置去找，
  * 測試就能直接掛載模板，不用先複製一份
  */
 const templateImports = {

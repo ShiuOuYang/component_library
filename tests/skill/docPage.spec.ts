@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { type } from '../shared/ime'
 import { pressKey } from '../shared/pressKey'
-import DocPage from '../../skill/component-library-skill/assets/DocPage.template.vue'
+import DocPage from '../../.agents/skills/component-library/assets/DocPage.template.vue'
 
 /** 文件頁模板寫的是 import { ChptXxx } from '@/components/library'：這裡把元件模板放進去 */
 vi.mock('@/components/library', async (original) => ({
   ...(await original<Record<string, unknown>>()),
-  ChptXxx: (await import('../../skill/component-library-skill/assets/ChptComponent.template.vue')).default,
+  ChptXxx: (await import('../../.agents/skills/component-library/assets/ChptComponent.template.vue')).default,
 }))
 
 let wrapper: VueWrapper | null = null

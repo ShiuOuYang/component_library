@@ -7,7 +7,7 @@ import { COMPONENT_TEMPLATES, DOC_TEMPLATES, SKILL_FLAT, SKILL_ROOT } from '../.
 import { designTokens } from '../../src/design/tokens.js'
 
 /**
- * 給 AI 看的說明（skill/）寫到的東西都要真的存在，每一條會擋下來的規則說明裡都要有。
+ * 給 AI 看的說明（AGENTS.md、.agents/skills/）寫到的東西都要真的存在，每一條會擋下來的規則說明裡都要有。
  *
  * ⚠️ 說明不會自己壞掉：原本還寫著「專案沒有測試框架」、早就刪掉的 src/components/common、不存在的元件，
  *    AI 照著做就會做錯。元件與函式的清單另外由 npm run check:inventory 檢查。
@@ -21,6 +21,7 @@ const SKILL = read(`${SKILL_ROOT}/SKILL.md`)
 const ARCHITECTURE = read(`${SKILL_ROOT}/references/architecture.md`)
 const FLOW = 'skill/component-library-dev-flow-detailed.drawio'
 const DOCS: Record<string, string> = {
+  'AGENTS.md': read('AGENTS.md'),
   'SKILL.md': SKILL,
   'architecture.md': ARCHITECTURE,
   'chart-patterns.md': read(`${SKILL_ROOT}/references/chart-patterns.md`),
@@ -57,7 +58,7 @@ function missing(text: string): string[] {
   const isFile = (word: string) => /^[\w*./-]+\.(?:vue|ts|js|mjs|json|md|css|yml|cjs)$/.test(word)
 
   // npx vitest run 後面的可以只寫一部分，另外看
-  for (const [path] of text.replaceAll(/npx vitest run.*/g, '').matchAll(/(?<![\w/.@-])(?:src|tests|scripts|docs|skill)\/[\w./*-]*[\w*/]/g)) flag(found(path), path)
+  for (const [path] of text.replaceAll(/npx vitest run.*/g, '').matchAll(/(?<![\w/.@-])(?:src|tests|scripts|docs|skill|\.agents)\/[\w./*-]*[\w*/]/g)) flag(found(path), path)
   for (const word of words) if (isFile(word) || (/^[\w./-]+\/$/.test(word) && word !== 'dist/')) flag(found(word), word)
 
   for (const [, name] of text.matchAll(/npm run ([\w-]+(?::[\w-]+)?)(?![\w*:])/g)) flag(name in scripts || name === 'check', `npm run ${name}`)
@@ -111,6 +112,19 @@ describe('給 AI 看的說明', () => {
     expect(steps(read('.github/workflows/ci.yml'))).toEqual(steps(scripts.verify))
   })
 
+  it('GitLab 跑的是同一套檢查、同一個 Node 版本', () => {
+    const gitlab = read('.gitlab-ci.yml')
+    const [, node] = /node-version: '(\d+)'/.exec(read('.github/workflows/ci.yml'))!
+    expect(gitlab).toContain('- npm run verify')
+    expect(gitlab).toContain(`NODE_IMAGE: node:${node}\n`)
+  })
+
+  it('AI 工具找得到技能：資料夾名稱跟 name 一樣，說明不超過 1024 字', () => {
+    const [, name, description] = /^---\nname: (.+)\ndescription: (.+)\n---\n/.exec(SKILL)!
+    expect(SKILL_ROOT).toBe(`.agents/skills/${name}`)
+    expect(description.length).toBeLessThanOrEqual(1024)
+  })
+
   it('提到的章節都有', () => {
     const all = [...Object.values(DOCS), ...TEMPLATES.map(read)].join('\n')
     const quoted = [...all.matchAll(/`?([\w./-]+\.md)`? ?的?「([^」]+)」/g)].map(([, file, title]) => [file, title])
@@ -124,8 +138,11 @@ describe('給 AI 看的說明', () => {
 
   it('單獨貼給其他 AI 工具的那一份：檔案都在寫的位置', () => {
     for (const flat of Object.keys(SKILL_FLAT)) {
-      const names = [...read(flat).matchAll(/`((?:component-library-skill\/assets\/|(?:[a-z]+-)+)[\w.-]+\.(?:md|vue))`/g)].map((m) => m[1])
-      expect(names.filter((name) => !existsSync(`${dirname(flat)}/${name}`)), flat).toEqual([])
+      const text = read(flat)
+      expect(text, flat).toMatch(/副本：由 npm run inventory|由 npm run inventory 產生/)
+      // 說明在旁邊，模板寫從專案根目錄看的位置
+      const names = [...text.matchAll(/`((?:\.agents\/[\w./-]*|(?:[a-z]+-)+)[\w.-]+\.(?:md|vue))`/g)].map((m) => m[1])
+      expect(names.filter((name) => !existsSync(name.startsWith('.agents/') ? name : `${dirname(flat)}/${name}`)), flat).toEqual([])
     }
   })
 })

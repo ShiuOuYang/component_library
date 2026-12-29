@@ -5,7 +5,7 @@ import { ChptConfigProvider, ChptForm, ChptFormItem, enUS } from '@/components/l
 import { commit, compose, imeKey, type } from '../shared/ime'
 import { focusedName, pressKey, settle } from '../shared/pressKey'
 import { twin, useTwinClock } from '../shared/twin'
-import ChptXxx from '../../skill/component-library-skill/assets/ChptComponent.template.vue'
+import ChptXxx from '../../.agents/skills/component-library/assets/ChptComponent.template.vue'
 
 /**
  * AI 開發新元件時照抄的元件模板。規則測試（tests/shared 的 *Rules.spec.ts）看的是寫法，這裡看的是真的能用。

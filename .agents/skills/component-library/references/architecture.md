@@ -56,7 +56,7 @@
 
 - `vite.config.js`：`@` 指到 `src`，開發伺服器 `4000`，輸出到 `dist/`。
 - `package.json` 的 `sideEffects` 與 `vite.config.js` 的 `treeshake` 讓使用端只打包用到的元件，不要拿掉（`tests/build/side-effects.spec.js`）。
-- `.github/workflows/ci.yml`：每個 PR 跑跟 `npm run verify` 一樣的檢查。沒有部署流程，`dist/` 由使用端自己放。
+- `.github/workflows/ci.yml`：每個 PR 跑跟 `npm run verify` 一樣的檢查；匯入 GitLab 時由 `.gitlab-ci.yml` 跑。沒有部署流程，`dist/` 由使用端自己放。
 
 ## TypeScript
 

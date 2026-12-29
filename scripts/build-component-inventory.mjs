@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 產生 AI 技能（skill/）用的兩份清單：有哪些元件、有哪些共用函式
+ * 產生 AI 技能（.agents/skills/）用的兩份清單：有哪些元件、有哪些共用函式
  *
  * ⚠️ 清單原本是手寫的：元件從 80 幾個長到 371 個，漏掉的有 278 個，還寫著早就刪掉的檔案。
  * AI 查不到現成的，就會重做一個。改由原始碼產生，verify 與 CI 檢查有沒有過期。
@@ -12,7 +12,7 @@
  *   - 元件：`ChptXxx - 用途` 開頭的那一段
  *   - 函式檔：檔案開頭的註解，或跟檔案同名的函式上面的註解
  *
- * skill/ 底下另外放一份可以單獨貼給其他 AI 工具的（檔案都在同一層），也由這裡產生。
+ * skill/ 底下的副本（給只能貼檔案的 AI 工具，檔案都在同一層）也由這裡產生。
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'

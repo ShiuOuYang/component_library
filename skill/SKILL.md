@@ -5,6 +5,8 @@ description: 在 component-library 這個 Vue 3 + Vite + Tailwind + D3 企業級
 
 # 共用元件庫開發
 
+<!-- 副本：由 npm run inventory 從 .agents/skills/component-library/ 產生，要改請改那裡 -->
+
 Vue 3 `<script setup lang="ts">`、Vite 5、Tailwind CSS 3、D3 7。元件庫在 `src/components/library/`，文件站在 `src/views/docs/`，同一個 repo。
 
 跟程式不一樣時以程式為準，並把這份改對。這裡提到的檔案、指令、元件，`tests/skill/docs.spec.ts` 會核對是不是真的存在。
@@ -17,9 +19,9 @@ Vue 3 `<script setup lang="ts">`、Vite 5、Tailwind CSS 3、D3 7。元件庫在
 
    | 要做 | 模板 |
    |---|---|
-   | UI 元件 | `component-library-skill/assets/ChptComponent.template.vue` |
-   | 圖表 | `component-library-skill/assets/Chart.template.vue` |
-   | 文件的一段或一頁 | `component-library-skill/assets/DocPage.template.vue` |
+   | UI 元件 | `.agents/skills/component-library/assets/ChptComponent.template.vue` |
+   | 圖表 | `.agents/skills/component-library/assets/Chart.template.vue` |
+   | 文件的一段或一頁 | `.agents/skills/component-library/assets/DocPage.template.vue` |
 
 4. **大檔案只搜尋、只讀要改的那一段**：`src/components/library/shared/locale.ts`、`src/components/library/shared/locales/enUS.ts`、`src/components/library/index.ts`、`src/components/library/ui/ChptTable.vue`、`src/components/library/excel/ChptExcelEditor.vue`、`src/layouts/DocLayout.vue`、`src/views/docs/components/` 的 `*Docs.vue`、`CHANGELOG.md`。
 
@@ -50,13 +52,14 @@ src/components/library/     元件庫：整包複製到別的專案也能用
 src/examples/               流程專門的範例，不對外匯出
 src/views/docs/             文件頁；src/router/index.js 是路由，src/layouts/DocLayout.vue 是側邊欄
 src/design/tokens.js        顏色、間距等設計值，只改這裡
-tests/                      測試；skill/ 是這份說明與模板
+tests/                      測試
+.agents/skills/             這份說明、模板與清單；skill/ 是產生的副本，不要改
 scripts/                    npm run check:* 的檢查
 ```
 
 ## 新增一個元件
 
-1. 複製 `component-library-skill/assets/ChptComponent.template.vue` 到 `src/components/library/ui/`，檔名就是元件名稱，`Chpt` 開頭。
+1. 複製 `.agents/skills/component-library/assets/ChptComponent.template.vue` 到 `src/components/library/ui/`，檔名就是元件名稱，`Chpt` 開頭。
 2. 判斷、計算寫成純函式放 `src/components/library/shared/`，元件只管畫面。例如 `ui/ChptLineClearance.vue` 配 `shared/lineClearance.ts`：測試不用掛元件，後端也能用同一套規則。
 3. 介面文字加在 `shared/locale.ts`（型別 `ChptLocale` 與中文）和 `shared/locales/enUS.ts`（英文）。
 4. 匯出元件與型別：`ui/index.ts` 和 `src/components/library/index.ts` **兩個都要**。
@@ -84,7 +87,7 @@ scripts/                    npm run check:* 的檢查
 
 步驟同上，不一樣的地方：
 
-1. 複製 `component-library-skill/assets/Chart.template.vue` 到 `src/components/library/charts/`，名稱 `Chart` 結尾，不加 `Chpt`。
+1. 複製 `.agents/skills/component-library/assets/Chart.template.vue` 到 `src/components/library/charts/`，名稱 `Chart` 結尾，不加 `Chpt`。
 2. 計算放 `charts/utils/`，測試檔 `tests/charts/名稱.utils.spec.ts`。
 3. 匯出：`charts/index.ts` 和 `src/components/library/index.ts`。已經對外匯出的名稱不要移除、不要改名，別的專案在用。
 4. 在 `tests/charts/samples.ts` 加一筆最小但完整的資料。鍵盤、手機、窄畫面、資料定時更新、放進外框、匯出圖片這些跨圖表的測試會自動跑到它；自己的行為另外寫 `tests/charts/` 的測試。
@@ -94,7 +97,7 @@ scripts/                    npm run check:* 的檢查
 
 ## 文件
 
-- **加在現有頁面**：從 `component-library-skill/assets/DocPage.template.vue` 複製 `<section>` 那一段，放進 `src/views/docs/components/` 主題最接近的那一頁（欄位 `FormAtoms.vue`、`PickerDocs.vue`；表單 `FormDocs.vue`；表格與篩選 `DataFilterDocs.vue`；展示 `DataDisplayDocs.vue`；回饋 `FeedbackDocs.vue`；按鈕與互動 `InteractiveDocs.vue`；浮層 `OverlayDocs.vue`；導覽 `NavigationDocs.vue`；版面與流程 `LayoutNavDocs.vue`；掃描與現場作業 `ScanInputDocs.vue`；其他 `UtilityDocs.vue`）。段落的 `id` 用 `chpt-元件名`，外面包 `DocLazy`，捲到才載入。
+- **加在現有頁面**：從 `.agents/skills/component-library/assets/DocPage.template.vue` 複製 `<section>` 那一段，放進 `src/views/docs/components/` 主題最接近的那一頁（欄位 `FormAtoms.vue`、`PickerDocs.vue`；表單 `FormDocs.vue`；表格與篩選 `DataFilterDocs.vue`；展示 `DataDisplayDocs.vue`；回饋 `FeedbackDocs.vue`；按鈕與互動 `InteractiveDocs.vue`；浮層 `OverlayDocs.vue`；導覽 `NavigationDocs.vue`；版面與流程 `LayoutNavDocs.vue`；掃描與現場作業 `ScanInputDocs.vue`；其他 `UtilityDocs.vue`）。段落的 `id` 用 `chpt-元件名`，外面包 `DocLazy`，捲到才載入。
 - **新的一頁**：複製整個模板，在 `src/router/index.js` 的 `/docs` 底下加一條路由（`component: () => import(...)`、`meta.title`）。
 - **側邊欄**：`src/layouts/DocLayout.vue` 的 `navSections`。新的一頁加一項 `{ to, icon, label }`；段落加在那一頁的 `anchors`，`{ label, code, id }`。搜尋（Ctrl / ⌘ + K）也是用這份。
 - **API 表**：每個 prop、事件、插槽、對外的方法各一列。`<ApiTable of="元件名" title="Props" :rows="…" />`，`title` 是 `Props`、`Events`、`Slots`、`方法（ref）`；`rows` 寫成頁面裡的常數 `const X_PROPS = [ … ]`，檢查才讀得到；不是元件 API 的表寫 `of="-"`。
