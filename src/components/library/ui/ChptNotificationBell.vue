@@ -43,8 +43,18 @@
           <ChptSegmented v-model="tab" size="xs" block :aria-label="t.filter" :options="tabOptions" data-notification-tabs />
         </div>
 
-        <ul v-if="visibleItems.length" class="mt-1 overflow-y-auto" :style="{ maxHeight: props.maxHeight }" data-notification-list>
-          <li v-for="item in visibleItems" :key="item.id" class="relative" :data-notification-item="item.id" :data-read="!!item.read">
+        <ul v-if="visibleItems.length" ref="list" class="mt-1 overflow-y-auto" :style="{ maxHeight: props.maxHeight }" data-notification-list>
+          <template v-for="{ key, gap, row: item, index } in shown.items" :key="key">
+          <li v-if="gap" v-bind="gap"></li>
+          <li
+            v-else
+            class="relative"
+            :data-notification-item="item.id"
+            :data-read="!!item.read"
+            :data-window-row="shown.long ? index : undefined"
+            :aria-setsize="shown.long ? visibleItems.length : undefined"
+            :aria-posinset="shown.long ? index + 1 : undefined"
+          >
             <div class="flex gap-3 px-3 py-2.5" :class="item.read ? 'hover:bg-surface-secondary' : 'bg-accent-subtle hover:bg-accent-subtle-hover'">
               <span
                 class="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full"
@@ -87,6 +97,7 @@
               </div>
             </div>
           </li>
+          </template>
         </ul>
         <div v-else class="px-3 py-8 text-center text-sm text-content-secondary" data-notification-empty>
           <slot name="empty" :tab="tab">{{ tab === 'unread' ? t.emptyUnread : t.empty }}</slot>
@@ -109,6 +120,7 @@ import ChptSegmented from './ChptSegmented.vue'
 import ChptRelativeTime from './ChptRelativeTime.vue'
 import { useLocale } from '../shared/config'
 import type { TimeInput } from '../shared/relativeTime'
+import { useRowWindow } from '../shared/useRowWindow'
 
 /**
  * ChptNotificationBell（CHPT 主題） - 通知中心
@@ -226,15 +238,25 @@ const tabOptions = computed(() => [
 
 // ---- 動作 ----
 const panelBody = useTemplateRef<HTMLElement>('panelBody')
+const list = useTemplateRef<HTMLElement>('list')
+/** ✅ 累積上百則時只畫看得到的附近；第一則一定在，「全部標示為已讀」之後焦點要回到那裡 */
+const shown = useRowWindow({
+  rows: () => visibleItems.value,
+  keyOf: (item) => item.id,
+  box: () => list.value,
+  estimate: (item) => 40 + (item.body ? 34 : 0) + (item.time !== undefined ? 20 : 0),
+  keep: () => [0],
+})
 
 /** 標示已讀後按鈕會消失（未讀頁籤連整則都消失）：把焦點放到同一則或原位置的下一則 */
 async function refocus(id: string | number, index: number): Promise<void> {
   await nextTick()
   const body = panelBody.value
   if (!body) return
+  const items = visibleItems.value
+  const next = items.find((i) => i.id === id) ?? items[Math.min(index, items.length - 1)]
   const rows = Array.from(body.querySelectorAll<HTMLElement>('[data-notification-item]'))
-  const same = rows.find((r) => r.dataset.notificationItem === String(id))
-  const target = same ?? rows[Math.min(index, rows.length - 1)]
+  const target = next && rows.find((r) => r.dataset.notificationItem === String(next.id))
   const btn = target?.querySelector<HTMLElement>('[data-notification-open]') ?? body.querySelector<HTMLElement>('[data-notification-tabs] [tabindex="0"], [data-notification-tabs] button, [data-notification-tabs] input')
   btn?.focus()
 }

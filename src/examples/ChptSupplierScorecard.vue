@@ -126,6 +126,7 @@ import {
   type SupplierScore,
 } from '@/examples/utils/supplierScore'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { localeNumber } from '@/components/library/shared/intl'
 
 /**
  * ChptSupplierScorecard —— 供應商評鑑
@@ -191,15 +192,15 @@ function setWeight(k: ScoreKey, v: number) {
 }
 
 // ---- 文字與樣式 ----
-const fmt = (v: number | null) => (v === null ? '—' : new Intl.NumberFormat(i18n.value.code, { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(v))
+const fmt = (v: number | null) => (v === null ? '—' : localeNumber(v, i18n.value.code, { maximumFractionDigits: 1, minimumFractionDigits: 1 }))
 const fmtSigned = (v: number) => `${v > 0 ? '+' : ''}${fmt(v)}`
-const pct = (v: number) => new Intl.NumberFormat(i18n.value.code, { style: 'percent', maximumFractionDigits: 1 }).format(v)
+const pct = (v: number) => localeNumber(v, i18n.value.code, { style: 'percent', maximumFractionDigits: 1 })
 const deltaClass = (d: number | null) => (d === null || d === 0 ? 'text-content-secondary' : d > 0 ? 'text-success' : 'text-danger')
 const scoreClass = (v: number | null) => (v === null ? 'text-content-tertiary' : v < cfg.value.thresholds.C ? 'font-semibold text-danger' : 'text-content-primary')
 const recordOf = (id: string) => props.suppliers.find((s) => s.id === id)!
 const rawQuality = (id: string, i: number) => {
   const p = recordOf(id).periods[i]
-  if (typeof p.ppm === 'number') return t.value.ppm(new Intl.NumberFormat(i18n.value.code).format(p.ppm))
+  if (typeof p.ppm === 'number') return t.value.ppm(localeNumber(p.ppm, i18n.value.code))
   if (typeof p.lotReject === 'number') return t.value.reject(pct(p.lotReject))
   return '—'
 }

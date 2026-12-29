@@ -207,6 +207,7 @@ import { useKeepFocus } from '../shared/useKeepFocus'
 import { useRowKeys } from '../shared/useRowKeys'
 import { vUncoverFocus } from '../shared/uncoverFocus'
 import { vControlled } from '../shared/controlled'
+import { localeNumber } from '../shared/intl'
 
 /**
  * ChptPivotTable（CHPT 主題） - 樞紐分析表
@@ -426,7 +427,7 @@ function format(n: number | null, v: PivotValue): string {
   if (n === null) return ''
   const f = fieldOf.value.get(v.field)?.format
   if (f && v.agg !== 'count' && v.agg !== 'countDistinct') return f(n)
-  return n.toLocaleString(t.value.code, { maximumFractionDigits: v.agg === 'avg' ? 2 : 4 })
+  return localeNumber(n, t.value.code, { maximumFractionDigits: v.agg === 'avg' ? 2 : 4 })
 }
 const cellValue = (rowPath: string[], c: ValueColumn) => result.value.value(rowPath, c.colKey, c.vi)
 const cellText = (rowPath: string[], c: ValueColumn) => format(cellValue(rowPath, c), config.value.values[c.vi])

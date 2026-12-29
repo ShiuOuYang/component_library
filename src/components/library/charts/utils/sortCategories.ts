@@ -1,3 +1,5 @@
+import { compareNatural } from '../../shared/intl'
+
 /**
  * 類別值排序
  *
@@ -13,7 +15,7 @@ export function sortCategories(values: unknown[]): unknown[] {
   if (allNumeric) {
     return [...values].sort((a, b) => Number(a) - Number(b))
   }
-  return [...values].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }))
+  return [...values].sort((a, b) => compareNatural(String(a), String(b)))
 }
 
 /** sortCategories 的字串版：band scale 的 domain 一定是字串 */

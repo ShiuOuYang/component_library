@@ -177,8 +177,11 @@ const levels = computed(() => {
   for (const s of props.sensors) map.set(s.id, envLevel(s, now.value, props.staleAfter))
   return map
 })
+const NO_TREND: EnvTrendGeometry = { points: '', band: null, dots: [] }
+/** ✅ 走勢只跟讀值有關：不用跟著時鐘每秒、每按一次靜音就全部重算 */
+const trends = computed(() => props.sensors.map((sensor) => (props.showTrend ? envTrend(sensor, TREND_W, TREND_H) : NO_TREND)))
 const views = computed<SensorView[]>(() => {
-  const out = props.sensors.map((sensor) => {
+  const out = props.sensors.map((sensor, i) => {
     const level = levels.value.get(sensor.id) ?? 'nodata'
     return {
       sensor,
@@ -187,7 +190,7 @@ const views = computed<SensorView[]>(() => {
       acknowledged: acked.value.has(sensor.id),
       deviation: envDeviation(sensor),
       age: sensor.updatedAt !== null && sensor.updatedAt !== undefined ? Math.max(0, now.value - sensor.updatedAt) : null,
-      trend: props.showTrend ? envTrend(sensor, TREND_W, TREND_H) : { points: '', band: null, dots: [] },
+      trend: trends.value[i],
     }
   })
   if (props.sortBySeverity) out.sort((a, b) => ENV_LEVEL_RANK[a.level] - ENV_LEVEL_RANK[b.level])
@@ -242,18 +245,15 @@ watch(
   { immediate: true },
 )
 
-function acknowledge(id: string): boolean {
-  const view = views.value.find((v) => v.sensor.id === id)
-  if (!view || !view.alarming || view.acknowledged) return false
-  acked.value = new Set([...acked.value, id])
-  emit('acknowledge', view.sensor)
-  return true
+/** 一次記完再通知；全部靜音時一個一個來的話，每一個都要把全部的感測點重算一次 */
+function mute(pending: SensorView[]): number {
+  if (!pending.length) return 0
+  acked.value = new Set([...acked.value, ...pending.map((v) => v.sensor.id)])
+  for (const v of pending) emit('acknowledge', v.sensor)
+  return pending.length
 }
-function acknowledgeAll(): number {
-  let n = 0
-  for (const v of unacknowledged.value) if (acknowledge(v.sensor.id)) n++
-  return n
-}
+const acknowledge = (id: string): boolean => mute(unacknowledged.value.filter((v) => v.sensor.id === id)) > 0
+const acknowledgeAll = (): number => mute(unacknowledged.value)
 
 // ---- 顯示
 function levelIcon(level: EnvLevel): string {

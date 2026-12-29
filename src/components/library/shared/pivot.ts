@@ -6,6 +6,7 @@
  *   - 每一層列都有小計；欄只展開到最後一層（另加一欄總計）
  *   - 一次掃過資料，把每筆加到「每一層列前綴 × 欄（含總計欄）」的累加器裡
  */
+import { compareNatural } from './intl'
 
 export type PivotAgg = 'sum' | 'avg' | 'count' | 'min' | 'max' | 'countDistinct'
 export const PIVOT_AGGS: PivotAgg[] = ['sum', 'avg', 'count', 'min', 'max', 'countDistinct']
@@ -95,7 +96,7 @@ export function compareGroup(a: string, b: string, order?: string[]): number {
   const na = Number(a)
   const nb = Number(b)
   if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb
-  return a.localeCompare(b, undefined, { numeric: true })
+  return compareNatural(a, b)
 }
 
 export interface PivotRowNode {

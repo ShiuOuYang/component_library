@@ -627,7 +627,7 @@
         <ApiTable of="ChptConfigProvider" title="Props" :rows="configProps" />
         <ApiTable of="-" title="相關 composable" :rows="configComposables" />
         <p class="text-sm text-content-secondary mt-4"><strong>會讀取設定的元件：</strong>尺寸 —— ChptButton、ChptInput、ChptSelect、ChptInputNumber、ChptTextarea、ChptInputTag；
-          文字 —— 組件庫所有元件（ui、圖表、PCB / Gerber 檢視器、Excel）。Provider 可以巢狀，內層只覆寫它有給的欄位，群組也可以只給部分欄位。</p>
+          文字 —— 組件庫所有元件（ui、圖表、PCB / Gerber 檢視器、Excel）。Provider 可以巢狀，內層只覆寫它有給的欄位，群組也可以只給部分欄位。<code>renderAll</code> 影響哪些清單，見<RouterLink class="text-accent underline" to="/docs/guide/best-practices#long-lists">最佳實踐：清單、選單很長時</RouterLink>。</p>
         <p class="text-sm text-content-secondary mt-2"><strong>新增元件文字時：</strong>把文字加進 <code>ChptLocale</code>（zhTW 與 enUS 都要補，型別與測試會擋），
           元件裡用 <code>useLocale()</code> 讀取；<code>npm run check:i18n</code> 會掃出組件庫裡寫死的中文。</p>
       </DocLazy>
@@ -1007,9 +1007,10 @@ const dataTooltipProps = [
 const configProps = [
   { name: 'size', type: "'sm'|'md'|'lg'", def: '—', desc: '表單元件與按鈕的預設尺寸（元件自己的 size 優先）' },
   { name: 'locale', type: 'ChptLocaleInput', def: 'zhTW', desc: '內建文字；可只給部分欄位，群組逐層合併。內建 zhTW、enUS' },
+  { name: 'renderAll', type: 'boolean', def: '—', desc: '很長的清單、選單、樹每一列都畫出來（平常超過 100 列時只畫看得到的附近）。用真的瀏覽器做自動化測試、要找畫面外的某一列時用' },
 ]
 const configComposables = [
-  { name: 'useConfig()', type: '() => ComputedRef<ChptConfig>', desc: '自訂元件讀取目前設定（{ size, locale }）' },
+  { name: 'useConfig()', type: '() => ComputedRef<ChptConfig>', desc: '自訂元件讀取目前設定（{ size, locale, renderAll }）' },
   { name: 'useLocale()', type: '() => ComputedRef<ChptLocale>', desc: '只讀內建文字；template 裡 t.modal.close、script 裡 t.value.modal.close' },
   { name: 'mergeLocale(base, override)', type: '(ChptLocale, ChptLocaleInput) => ChptLocale', desc: '以現有語系為基礎產生新語系（不修改原物件）' },
 ]

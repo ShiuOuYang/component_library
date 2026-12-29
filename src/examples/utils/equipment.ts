@@ -4,6 +4,7 @@
  * 狀態名稱與 StateTimeline 相同（run / idle / maintenance / down），多一個 offline（沒有連線、拿不到狀態）：
  * 同一份 MES 狀態資料可以同時餵給狀態牆（現在）與狀態時間軸（今天的歷程）。
  */
+import { compareLoose } from '@/components/library/shared/intl'
 
 export type EquipmentStatus = 'run' | 'idle' | 'maintenance' | 'down' | 'offline'
 
@@ -68,13 +69,12 @@ export function filterEquipment(items: EquipmentItem[], statuses: EquipmentStatu
 /** 排序：none 保持原順序；status 依需要處理的程度（同狀態保持原順序）；name 依名稱（數字自然排序） */
 export function sortEquipment(items: EquipmentItem[], by: 'none' | 'status' | 'name'): EquipmentItem[] {
   if (by === 'none') return items
-  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
   return items
     .map((it, i) => ({ it, i }))
     .sort((a, b) =>
       by === 'status'
         ? STATUS_PRIORITY[a.it.status] - STATUS_PRIORITY[b.it.status] || a.i - b.i
-        : collator.compare(a.it.name, b.it.name) || a.i - b.i
+        : compareLoose(a.it.name, b.it.name) || a.i - b.i
     )
     .map((x) => x.it)
 }

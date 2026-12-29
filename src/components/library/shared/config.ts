@@ -4,6 +4,7 @@
  * 讓一個區塊（或整個 App）統一：
  *   - size：表單元件與按鈕的預設尺寸（密集的後台表格頁用 sm、觸控面板用 lg）
  *   - locale：元件內建的文字（「無資料」「載入中」「已選 N 筆」…）
+ *   - renderAll：很長的清單每一列都畫出來（平常只畫看得到的附近，見 useRowWindow.ts）
  *
  * 規則：元件自己有傳 prop 時一律以 prop 為準；沒傳才看最近的 ConfigProvider；
  * 都沒有就用預設（繁體中文、原本的尺寸）—— 沒有 Provider 的既有頁面行為完全不變。
@@ -21,12 +22,15 @@ export interface ChptConfig {
   /** undefined = 各元件自己的預設尺寸 */
   size?: ConfigSize
   locale: ChptLocale
+  /** 很長的清單每一列都畫出來 */
+  renderAll?: boolean
 }
 
 export interface ChptConfigInput {
   size?: ConfigSize
   /** 可以只給部分欄位（群組可巢狀部分覆寫），其餘沿用外層（或預設）語系 */
   locale?: ChptLocaleInput
+  renderAll?: boolean
 }
 
 const DEFAULT_CONFIG: ChptConfig = { size: undefined, locale: zhTW }
@@ -54,6 +58,7 @@ export function provideConfig(input: () => ChptConfigInput): ComputedRef<ChptCon
     return {
       size: own.size ?? parent.value.size,
       locale: mergeLocale(parent.value.locale, own.locale),
+      renderAll: own.renderAll ?? parent.value.renderAll,
     }
   })
   provide(CONFIG_KEY, merged)

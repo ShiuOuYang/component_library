@@ -44,6 +44,7 @@ import {
   type Scalar,
   type Value,
 } from './value'
+import { localeNumber } from '../../shared/intl'
 
 export interface FunctionContext {
   evaluate: (node: Node) => Value
@@ -453,7 +454,7 @@ function formatNumber(n: number, fmt: string): string {
   v = roundHalfAway(v, digits)
   const grouping = intPart.includes(',')
   const minInt = (intPart.match(/0/g) ?? []).length
-  let s = Math.abs(v).toLocaleString('en-US', {
+  let s = localeNumber(Math.abs(v), 'en-US', {
     minimumFractionDigits: decimals.startsWith('#') ? 0 : digits,
     maximumFractionDigits: digits,
     useGrouping: grouping,

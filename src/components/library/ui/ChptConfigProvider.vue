@@ -26,12 +26,15 @@ interface ChptConfigProviderProps {
   size?: ConfigSize
   /** 內建文字；可以只給部分欄位 */
   locale?: ChptLocaleInput
+  /** 很長的清單、選單、樹每一列都畫出來（平常超過 100 列時只畫看得到的附近）：自動化測試要找畫面外的某一列時用 */
+  renderAll?: boolean
 }
 
 const props = withDefaults(defineProps<ChptConfigProviderProps>(), {
   size: undefined,
   locale: undefined,
+  renderAll: undefined,
 })
 
-provideConfig(() => ({ size: props.size, locale: props.locale }))
+provideConfig(() => ({ size: props.size, locale: props.locale, renderAll: props.renderAll }))
 </script>

@@ -71,6 +71,7 @@ import { chartPalette, chartTheme } from '@/components/library/charts/chartTheme
 import { useExampleLocale as useLocale } from '@/examples/locale'
 import { checkRanges, formatSerial, nextFreeRange, type RangeStat, type SerialAllocation } from '@/examples/utils/serialRange'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { localeNumber } from '@/components/library/shared/intl'
 
 /**
  * ChptSerialRange —— 序號區間管理
@@ -123,7 +124,7 @@ const issueCount = computed(
   () => check.value.overlaps.length + check.value.invalid.length + check.value.duplicates.length + check.value.outOfRange.length + check.value.unparsable.length,
 )
 
-const num = (v: number) => new Intl.NumberFormat(i18n.value.code).format(v)
+const num = (v: number) => localeNumber(v, i18n.value.code)
 const byId = (id: string) => props.allocations.find((a) => a.id === id)!
 const rangeText = (prefix: string, start: number, end: number, width = 0) => t.value.range(formatSerial(prefix, start, width), formatSerial(prefix, end, width))
 const label = (id: string) => {

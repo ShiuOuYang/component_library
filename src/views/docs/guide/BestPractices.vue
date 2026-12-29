@@ -324,6 +324,34 @@
       </p>
     </section>
 
+    <!-- ============ 很長的清單、選單 ============ -->
+    <section id="long-lists" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">清單、選單很長時</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        上千筆直接給就好，不用另外設定。<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTree</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTreeSelect</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptSelect</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptFilter</code>（dropdown、tag）、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptCommandPalette</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTransfer</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptNotificationBell</code> 超過 100 列時，只畫看得到的附近那幾十列，打開、打字、勾選都不用等。用起來跟每一列都畫出來時一樣：
+      </p>
+      <dl class="divide-y divide-stroke-light rounded-lg border border-stroke-light text-sm">
+        <div v-for="r in longRules" :key="r.name" class="px-4 py-3 sm:flex sm:gap-4">
+          <dt class="shrink-0 font-semibold text-content-primary sm:w-32">{{ r.name }}</dt>
+          <dd class="text-content-secondary">{{ r.desc }}</dd>
+        </div>
+      </dl>
+
+      <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">自動化測試</h3>
+      <p class="text-sm text-content-secondary mb-3">
+        單元測試的環境（jsdom）量不到高度，每一列都會畫出來，測試不用改。用真的瀏覽器測、要找畫面外的某一列時，先捲過去，或在測試環境打開 <code class="bg-surface-tertiary px-1 py-0.5 rounded">render-all</code>：
+      </p>
+      <ChptCodeBlock language="html" :code="longCode" />
+
+      <h3 class="text-base font-semibold text-content-primary mt-6 mb-2">自己寫的清單</h3>
+      <p class="text-sm text-content-secondary">
+        自己用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-for</code> 畫的不會自動變成這樣。上千列、每列一樣高的用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptVirtualList</code>；表格用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTable</code> 分頁，或加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">virtual</code>。
+      </p>
+      <p class="text-sm text-content-secondary mt-4">
+        在組件庫裡新增清單、選單時，用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">useRowWindow</code>：每一列標 <code class="bg-surface-tertiary px-1 py-0.5 rounded">data-window-row</code>，沒畫出來的那一段綁 <code class="bg-surface-tertiary px-1 py-0.5 rounded">gap</code>。每一列都要做的排序、數字、時間用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">shared/intl.ts</code>：<code class="bg-surface-tertiary px-1 py-0.5 rounded">toLocaleString(locale, { … })</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">localeCompare(b, undefined, { … })</code> 每呼叫一次，瀏覽器就重新準備一份規則，五千筆時間要兩百多毫秒，準備好重複用只要幾毫秒。<code class="bg-surface-tertiary px-1 py-0.5 rounded">tests/shared/longListRules.spec.ts</code> 會檢查這兩件事。
+      </p>
+    </section>
+
     <!-- ============ 圖表的觸控 ============ -->
     <section id="touch" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">圖表：手機與平板</h2>
@@ -776,10 +804,21 @@ const refreshRules = [
   { name: '停在哪一項', desc: '用方向鍵停著的還是同一項。那一項不見了，按 Enter 不會選到別的，方向鍵從它的位置接著走。' },
   { name: '打到一半', desc: '表格就地編輯、一列一列的表單，輸入框跟著原本那一筆走，打到一半的字留著。那一筆不見了，表格不會把打到一半的送出去。' },
   { name: '展開、收起', desc: '按過的維持原樣，新出現的照預設。' },
-  { name: '捲到哪裡', desc: '往下捲在看時，上面多了幾筆，看到的還是同樣那幾筆（Safari 26 以前只有虛擬捲動的清單）。捲在最上面時照常看到新的。' },
+  { name: '捲到哪裡', desc: '往下捲在看時，上面多了幾筆，看到的還是同樣那幾筆（Safari 26 以前只有虛擬捲動的，和只畫一部分的長清單）。捲在最上面時照常看到新的。' },
   { name: '拖到一半', desc: '放下時照現在的資料算，別人剛加的、剛改的都在。拿著的那一個不見了就取消，並唸出來。' },
   { name: '等著確認', desc: '掃到之後要填數量、按確認的那一筆，用的是現在的單價、額度，不是掃到那一刻的。' },
 ]
+const longRules = [
+  { name: '列高', desc: '不用指定，每一列也可以不一樣高：畫出來的量一次，還沒捲到的先用平均。' },
+  { name: '鍵盤', desc: '停著的那一個捲遠了也還在，按方向鍵從那裡接著走。Home、End、打字都到得了還沒畫出來的。' },
+  { name: '勾選', desc: '全選、勾父節點、搜尋，照全部的資料算，不是只有畫出來的。' },
+  { name: '上面多了幾筆', desc: '往下捲在看時，看到的還是同樣那幾筆。' },
+  { name: '瀏覽器的搜尋', desc: '按 Ctrl + F、Ctrl + A 時先把每一列都畫出來，找得到、選得到；回來操作清單之後再收起來。自己有搜尋的選單（ChptSelect、ChptCommandPalette）不用。' },
+  { name: '列印', desc: '每一列都印得到，印完再收起來。' },
+]
+const longCode = `<ChptConfigProvider :render-all="isE2E">
+  <RouterView />
+</ChptConfigProvider>`
 const refreshCode = `<!-- 不要：<li v-for="(row, i) in rows" :key="i"> -->
 <li v-for="row in rows" :key="row.id">
   <input v-value="row.note" @change="save(row, $event)" />

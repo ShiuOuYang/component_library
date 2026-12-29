@@ -43,8 +43,15 @@
         </div>
       </div>
 
-      <ul class="overflow-auto py-1" :style="{ height: props.listHeight }" :aria-labelledby="`${uid}-${side.key}-title`">
-        <li v-for="item in side.visible" :key="String(item.key)">
+      <ul :ref="(el) => (lists[side.key] = el as HTMLElement | null)" class="overflow-auto py-1" :style="{ height: props.listHeight }" :aria-labelledby="`${uid}-${side.key}-title`">
+        <template v-for="{ key, gap, row: item, index } in shown[side.key].items" :key="key">
+        <li v-if="gap" v-bind="gap"></li>
+        <li
+          v-else
+          :data-window-row="shown[side.key].long ? index : undefined"
+          :aria-setsize="shown[side.key].long ? side.visible.length : undefined"
+          :aria-posinset="shown[side.key].long ? index + 1 : undefined"
+        >
           <label
             class="flex min-h-control-sm items-center gap-2 px-3 py-1 text-sm"
             :class="
@@ -69,6 +76,7 @@
             </span>
           </label>
         </li>
+        </template>
         <li v-if="!side.visible.length" class="flex h-full flex-col items-center justify-center gap-1 text-sm text-content-tertiary">
           <ChptIcon :size="24">inbox</ChptIcon>
           {{ query[side.key] ? t.common.noMatch : (props.emptyText ?? t.common.noData) }}
@@ -109,13 +117,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, useId, watch } from 'vue'
+import { computed, reactive, ref, shallowReactive, useId, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
 import { AS_TYPED, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useOwnValue } from '../shared/useOwnValue'
+import { useRowWindow } from '../shared/useRowWindow'
 import { vControlled } from '../shared/controlled'
 
 /**
@@ -241,6 +250,17 @@ const sides = computed(() =>
   })
 )
 
+/** ✅ 上百項時，兩邊都只畫看得到的附近 */
+const lists = shallowReactive<Record<Side, HTMLElement | null>>({ source: null, target: null })
+const windowOf = (key: Side) =>
+  useRowWindow({
+    rows: () => sides.value.find((side) => side.key === key)!.visible,
+    keyOf: (item) => String(item.key),
+    box: () => lists[key],
+    estimate: (item) => (item.description ? 44 : 32),
+  })
+const shown = { source: windowOf('source'), target: windowOf('target') }
+
 // 移過去了、資料或已選值從外面改掉時，清掉已經不在該側的勾選（外面沒收下的還在原來那邊，勾選留著）
 watch(
   () => [model.value, props.data],
@@ -272,9 +292,10 @@ function move(to: Side): void {
   const movingSet = new Set(moving)
   let next: Key[]
   if (to === 'target') {
+    const there = new Set(model.value)
     next = props.targetOrder === 'push'
       ? [...model.value, ...props.data.filter((i) => movingSet.has(i.key)).map((i) => i.key)]
-      : props.data.filter((i) => movingSet.has(i.key) || model.value.includes(i.key)).map((i) => i.key)
+      : props.data.filter((i) => movingSet.has(i.key) || there.has(i.key)).map((i) => i.key)
   } else {
     next = model.value.filter((k) => !movingSet.has(k))
   }

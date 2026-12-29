@@ -127,6 +127,7 @@ import {
   type ToolSort,
   type ToolStatus,
 } from '@/examples/utils/toolLife'
+import { localeNumber, localeDate } from '@/components/library/shared/intl'
 
 /**
  * ChptToolLife —— 刀具 / 模具壽命
@@ -208,8 +209,8 @@ const unitText = computed(() => props.unit ?? t.value.unit)
 const reasonList = computed(() => props.reasons ?? t.value.reasons)
 
 // ---- 文字 ----
-const num = (v: number) => new Intl.NumberFormat(i18n.value.code, { maximumFractionDigits: 1 }).format(v)
-const pct = (v: number) => new Intl.NumberFormat(i18n.value.code, { style: 'percent', maximumFractionDigits: 0 }).format(v)
+const num = (v: number) => localeNumber(v, i18n.value.code, { maximumFractionDigits: 1 })
+const pct = (v: number) => localeNumber(v, i18n.value.code, { style: 'percent', maximumFractionDigits: 0 })
 const usageText = (tool: ToolItem) => t.value.used(num(Math.max(0, tool.used)), num(tool.life), unitText.value, pct(Math.min(9.99, ratio(tool))))
 const remainingText = (tool: ToolItem) => {
   if (statusOf(tool) === 'expired') return t.value.over(num(Math.max(0, tool.used - tool.life)), unitText.value)
@@ -222,7 +223,7 @@ const statsText = (tool: ToolItem) => {
 }
 const dateText = (iso: string) => {
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? iso : new Intl.DateTimeFormat(i18n.value.code, { dateStyle: 'short', timeStyle: 'short' }).format(d)
+  return Number.isNaN(d.getTime()) ? iso : localeDate(d, i18n.value.code, { dateStyle: 'short', timeStyle: 'short' })
 }
 
 // ---- 紀錄 ----

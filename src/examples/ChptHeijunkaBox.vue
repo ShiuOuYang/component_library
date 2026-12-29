@@ -110,6 +110,7 @@ import { levelSequence, mixDeviation, moveCard, slotCounts, slotPlan, type Heiju
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
 import { isShortcut } from '@/components/library/shared/typing'
+import { localeNumber } from '@/components/library/shared/intl'
 
 /**
  * ChptHeijunkaBox —— 平準化箱
@@ -172,7 +173,7 @@ const colorOf = (id: string) => {
   const i = props.products.findIndex((p) => p.id === id)
   return props.products[i]?.color ?? chartPalette.categorical[Math.max(0, i) % chartPalette.categorical.length]
 }
-const num = (v: number) => new Intl.NumberFormat(i18n.value.code, { maximumFractionDigits: 2 }).format(v)
+const num = (v: number) => localeNumber(v, i18n.value.code, { maximumFractionDigits: 2 })
 
 // ---- 移動 ----
 const announcement = ref('')

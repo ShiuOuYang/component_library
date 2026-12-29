@@ -46,6 +46,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
+import { localeNumber } from '../shared/intl'
 
 /**
  * ChptStatistic（CHPT 主題） - 統計數值（KPI）
@@ -126,9 +127,9 @@ function roundTo(n: number, digits: number): number {
 
 function formatNumber(n: number, digits: number | undefined, grouping: boolean): string {
   if (digits === undefined) {
-    return Number(n.toPrecision(15)).toLocaleString('en-US', { useGrouping: grouping, maximumFractionDigits: 15 })
+    return localeNumber(Number(n.toPrecision(15)), 'en-US', { useGrouping: grouping, maximumFractionDigits: 15 })
   }
-  return roundTo(n, digits).toLocaleString('en-US', {
+  return localeNumber(roundTo(n, digits), 'en-US', {
     useGrouping: grouping,
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,

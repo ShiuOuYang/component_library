@@ -421,6 +421,9 @@
         <p class="text-sm text-content-secondary mt-2">
           <strong>鍵盤（dropdown）：</strong>↓ 打開並移到第一項，↑ ↓ 換項、空白鍵勾選，Esc 收起、焦點回到按鈕。焦點移到別的欄位時自己收起來。
         </p>
+        <p class="text-sm text-content-secondary mt-2">
+          <strong>選項很多：</strong><code>dropdown</code>、<code>tag</code> 超過 100 個時只畫看得到的附近，見<RouterLink class="text-accent underline" to="/docs/guide/best-practices#long-lists">最佳實踐：清單、選單很長時</RouterLink>。
+        </p>
       </DocLazy>
     </section>
 

@@ -4,6 +4,7 @@
  * 用文字而不是數字存正在輸入的值：打到「12.」或「-」時還不是一個完整的數字，
  * 存成 number 會把小數點、負號吃掉。確定（confirm）時才轉成數字並檢查範圍。
  */
+import { localeNumber } from './intl'
 
 /** 數字鍵盤上的按鍵 */
 export type NumpadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '.' | 'negate' | 'backspace' | 'clear'
@@ -68,7 +69,7 @@ export function numpadText(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return ''
   // 避開 1e-7 這種科學記號
   const s = String(value)
-  return /e/i.test(s) ? value.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 }) : s
+  return /e/i.test(s) ? localeNumber(value, 'en-US', { useGrouping: false, maximumFractionDigits: 20 }) : s
 }
 
 /** 範圍檢查：小於 min 為 'below'、大於 max 為 'above'，在範圍內為 null */

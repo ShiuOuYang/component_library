@@ -66,6 +66,7 @@
 
 ### 新增
 
+- **`ChptConfigProvider` 的 `render-all`**：很長的清單、選單、樹每一列都畫出來，畫面外的也在 DOM 裡。用真的瀏覽器做自動化測試、要找畫面外的某一列時打開；平常不用，見下方「變更」的「清單、選單、樹很長時不再卡住」。
 - **`ChptDrawer` 可以用 `open()`、`close()` 打開、關閉**：跟 `ChptModal` 一樣，不用另外準備一個變數。
 - **`useOverlayTarget()` 自己寫的對話框，看板全螢幕時也看得到**：用 `<Teleport>` 寫的浮層，`to` 不要寫死 `body`，改用它的值。平常就是 `body`；有元素全螢幕時放進那個元素裡，離開時搬回來，焦點、打到一半的字、捲到哪裡都留著。
   組件庫的元件都已經有了，見下方「修正」。用法與示範見〈主題與工具元件〉的「全螢幕」。
@@ -1259,6 +1260,16 @@
 
 ### 變更
 
+- **清單、選單、樹很長時不再卡住**（上千筆），不用另外設定；100 列以下跟原本一樣。說明見〈最佳實踐：清單、選單很長時〉：
+  - `ChptTree`、`ChptTreeSelect`、`ChptSelect`、`ChptFilter`（`dropdown`、`tag`）、`ChptCommandPalette`、`ChptTransfer`、`ChptNotificationBell` 超過 100 列時，只畫看得到的附近那幾十列。以前每一列都畫，之後每按一下都把全部的列再比一遍。
+  - 例如 `ChptTreeSelect` 八千個節點打字搜尋 1.2 秒 → 0.06 秒，`ChptTree` 展開三千列第一次顯示 0.27 秒 → 0.03 秒，`ChptSelect` 兩千個選項多選時清掉搜尋字 0.28 秒 → 0.02 秒，`ChptTransfer` 兩千項全部搬到另一邊 0.28 秒 → 0.04 秒，
+    `ChptNotificationBell` 三百則打開 0.25 秒 → 0.05 秒（4 核心的電腦、Chromium）。現場的平板慢好幾倍，差得更多。
+  - 用起來一樣：方向鍵、Home、End、打字、全選都到得了還沒畫出來的；每一列可以不一樣高；往下捲在看時上面多了幾筆，看到的還是同樣那幾筆；瀏覽器的搜尋（Ctrl + F）與列印會先把每一列畫出來。
+  - **用程式去畫面上找某一列的要注意**：超過 100 列時，畫面外的不在 DOM 裡。單元測試（jsdom）照樣每一列都畫；用真的瀏覽器測的，先捲過去，或打開 `ChptConfigProvider` 的 `render-all`。
+  - `ChptSelect` 的 `virtual` 平常不用開了。它是每列固定高度的版本，照舊能用。
+- **數字、時間、名稱排序的規則準備一次就重複用**，寫出來的文字與順序不變：以前每一格都重新準備一份，資料一多就慢。`ChptPivotTable` 一萬筆換一次資料 0.78 秒 → 0.14 秒；
+  `ChptTable`、`ChptLogViewer`、`ChptDiffViewer`、`ChptPeriodPicker`、`ChptTimeScrubber`、`ChptStatistic`、`ChptKpiCard`、`CalendarHeatmap`、`CapabilitySummaryChart`、`AbcXyzChart`、分面圖的時間，與 `ChptExcelEditor` 的排序、千分位也改了。
+- **`ChptEnvMonitor` 測點很多時按「全部靜音」不再停住**：200 個測點 0.5 秒 → 0.08 秒。以前每靜音一個就把全部重算一次；趨勢圖也改成資料換了才重算，不是每秒。
 - **Excel 元件的顏色跟著主題**，不用另外設定：
   - `ChptExcelExporter` 的 `variant="primary"`：以前是固定的靛紫色，現在是品牌藍，跟其他主要按鈕一樣，改品牌色時也會跟著變。
   - `ChptExcelEditor` 目前儲存格的外框、函式清單滑過的框線：以前是固定的綠，現在淺色深一階、深色亮一階，看得比較清楚。
@@ -2213,6 +2224,8 @@
 
 ### 文件與工具
 
+- **資料很多時的寫法也有檢查了**：元件庫、範例與 AI 用的模板裡，排序、數字、時間要用 `shared/intl.ts`，很長的清單用 `useRowWindow()` 並標好每一列，由 `tests/shared/longListRules.spec.ts` 檢查。
+  原因與寫法在 `docs/DESIGN_SYSTEM.md`「資料很多時」，AI 開發元件的說明（`.agents/skills/component-library/SKILL.md`）也加上了。
 - **AI 工具打開專案就讀得到規則**：新增 `AGENTS.md`（先找現成的、做頁面的寫法、大檔案怎麼讀、不能動的地方），步驟與模板從 `skill/component-library-skill/` 搬到 `.agents/skills/component-library/`。ZooCode 兩個都會自動讀，Claude Code 會讀 `AGENTS.md`。`skill/` 留下只能貼檔案的工具用的副本。
 - **新增 `.gitlab-ci.yml`**：匯入 GitLab 時跑跟 GitHub 一樣的檢查；Runner 連不到外網時要設的兩個變數寫在檔案最上面。
 - **AI 開發元件的模板與說明跟上現在的規範，之後也不會再脫節**。以前的模板還在用 `bg-blue-500`、`:disabled`，拿掉外框卻沒有補焦點樣式；說明寫著「專案沒有測試」，指到早就移除的檔案：

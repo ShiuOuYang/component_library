@@ -12,6 +12,7 @@
  */
 
 import { formatSerial, isDateFormat, MAX_SERIAL, parseDateText } from './formula/dates'
+import { compareIgnoreCase, localeNumber } from '../shared/intl'
 
 /** 看起來像數字的字串：前後不能有空白，允許正負號、小數與科學記號（與 Excel 輸入時的判斷一致） */
 export const NUMERIC_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/
@@ -110,7 +111,7 @@ export function formatValue(v: string | number, fmt: string | undefined): string
     case '#,##0':
       return Math.round(n).toLocaleString('en-US')
     case '#,##0.00':
-      return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      return localeNumber(n, 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     case '0%':
       return (n * 100).toFixed(0) + '%'
     case '0.00%':
@@ -159,7 +160,7 @@ export function sortCompare(
   } else if (ra === 3) {
     order = 0
   } else {
-    order = String(a).localeCompare(String(b), undefined, { sensitivity: 'base' })
+    order = compareIgnoreCase(String(a), String(b))
   }
   return direction === 'desc' ? -order : order
 }

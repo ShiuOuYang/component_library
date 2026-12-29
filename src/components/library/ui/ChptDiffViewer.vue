@@ -147,6 +147,7 @@ import {
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useOpenKeys } from '../shared/useOpenKeys'
 import { vUncoverFocus } from '../shared/uncoverFocus'
+import { localeNumber } from '../shared/intl'
 
 /**
  * ChptDiffViewer（CHPT 主題） - 參數比對
@@ -294,7 +295,7 @@ function valueText(r: DiffRow, side: 'left' | 'right'): string {
   const u = typeof v === 'number' ? unitOf(r.path) : undefined
   return u ? `${formatParam(v)} ${u}` : formatParam(v)
 }
-const signed = (n: number, digits: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toLocaleString(t.value.code, { maximumFractionDigits: digits })}`
+const signed = (n: number, digits: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${localeNumber(Math.abs(n), t.value.code, { maximumFractionDigits: digits })}`
 function deltaText(r: DiffRow): string {
   if (r.status === 'added') return t.value.diffViewer.status.added
   if (r.status === 'removed') return t.value.diffViewer.status.removed

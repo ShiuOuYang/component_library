@@ -6,6 +6,7 @@
  * - XYZ：各期需求的變異係數 CV = 標準差 / 平均（母體標準差）。CV ≤ X 門檻（預設 0.5）是 X（穩定），
  *   ≤ Y 門檻（預設 1.0）是 Y（有波動），其餘是 Z（不規則）。平均為 0（沒有需求）算 Z
  */
+import { compareNatural } from '../../shared/intl'
 
 export type AbcClass = 'A' | 'B' | 'C'
 export type XyzClass = 'X' | 'Y' | 'Z'
@@ -142,7 +143,7 @@ export interface AbcXyzSort {
 export function sortAbcXyzRows(rows: readonly AbcXyzRow[], sort: AbcXyzSort): AbcXyzRow[] {
   const sign = sort.dir === 'asc' ? 1 : -1
   return [...rows].sort((a, b) => {
-    if (sort.key === 'name') return sign * a.name.localeCompare(b.name, undefined, { numeric: true }) || a.rank - b.rank
+    if (sort.key === 'name') return sign * compareNatural(a.name, b.name) || a.rank - b.rank
     const x = a[sort.key]
     const y = b[sort.key]
     const fx = Number.isFinite(x)

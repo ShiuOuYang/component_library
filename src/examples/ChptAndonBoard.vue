@@ -106,6 +106,7 @@ import {
 import { vDisabled } from '@/components/library/shared/disabled'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import { holdPlace } from '@/components/library/shared/useSteadyPlace'
+import { localeDate } from '@/components/library/shared/intl'
 
 /**
  * ChptAndonBoard（CHPT 主題） - 安東看板
@@ -174,7 +175,7 @@ onMounted(() => {
   if (props.now === null) timer = setInterval(() => (clock.value = Date.now()), 1000)
 })
 const nowMs = computed(() => (props.now === null ? clock.value : props.now instanceof Date ? props.now.getTime() : props.now))
-const clockText = computed(() => new Date(nowMs.value).toLocaleTimeString(t.value.code, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }))
+const clockText = computed(() => localeDate(nowMs.value, t.value.code, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }))
 
 // ---- 原因 ----
 const types = computed<AndonCallType[]>(() =>

@@ -154,4 +154,31 @@ describe('ChptEnvMonitor', () => {
     expect(wrapper!.find('[data-env-ack-all]').exists()).toBe(false)
     expect(events.filter((e) => e[0] === 'ack')).toHaveLength(2)
   })
+
+  it('測站很多時，全部靜音、每秒更新時間都不用把走勢重算一次', async () => {
+    let read = 0
+    const many = Array.from({ length: 50 }, (_, i) => ({
+      id: `s${i}`,
+      label: `測站 ${i}`,
+      value: 99,
+      max: 30,
+      updatedAt: T0,
+      get history() {
+        read++
+        return [20, 25, 99]
+      },
+    }))
+    const { api, events } = mountMonitor(many)
+    expect(read).toBe(50)
+    expect(wrapper!.findAll('[data-env-trend]')).toHaveLength(50)
+    expect(api.acknowledgeAll()).toBe(50)
+    await nextTick()
+    expect(events.filter((e) => e[0] === 'ack').map((e) => e[1])).toEqual(many.map((s) => s.id))
+    expect(wrapper!.find('[data-env-ack]').exists()).toBe(false)
+    expect(api.acknowledgeAll()).toBe(0)
+    vi.advanceTimersByTime(3000)
+    await nextTick()
+    expect(card('s0').get('[data-env-age]').text()).toContain('3')
+    expect(read).toBe(50)
+  })
 })

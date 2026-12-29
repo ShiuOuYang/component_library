@@ -141,6 +141,7 @@ import { useKeepFocus } from '../shared/useKeepFocus'
 import { copyOf, firstKept, nearest, uniqueKeys } from '../shared/sameRow'
 import { useActiveItem } from '../shared/useActiveItem'
 import { useRowAnchor } from '../shared/useRowAnchor'
+import { localeDate, FULL_TIME } from '../shared/intl'
 
 /**
  * ChptLogViewer（CHPT 主題） - 設備日誌檢視器
@@ -235,7 +236,7 @@ const keyOf = (e: LogEntry) => e.id ?? `${+toDate(e.time) || e.time}\n${e.level}
 const timeText = (e: LogEntry) => (props.timeFormat ? props.timeFormat(toDate(e.time)) : formatLogTime(e.time))
 const fullTime = (e: LogEntry) => {
   const d = toDate(e.time)
-  return Number.isNaN(d.getTime()) ? String(e.time) : d.toLocaleString(t.value.code, { hour12: false }) + `.${String(d.getMilliseconds()).padStart(3, '0')}`
+  return Number.isNaN(d.getTime()) ? String(e.time) : localeDate(d, t.value.code, FULL_TIME) + `.${String(d.getMilliseconds()).padStart(3, '0')}`
 }
 
 // ---- 虛擬捲動：只畫看得到的列（上下多畫幾列緩衝） ----

@@ -122,6 +122,7 @@ import {
   type StepStatus,
 } from '@/examples/utils/approval'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { localeDate } from '@/components/library/shared/intl'
 
 /**
  * ChptApprovalFlow（CHPT 主題） - 簽核流程
@@ -181,7 +182,7 @@ onBeforeUnmount(() => timer && clearInterval(timer))
 const nowMs = computed(() => (props.now === null ? clock.value : props.now instanceof Date ? props.now.getTime() : props.now))
 const timeText = (v: string | number | Date | undefined) => {
   const ms = toMs(v)
-  return ms === null ? '—' : new Date(ms).toLocaleString(t.value.code, { hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return ms === null ? '—' : localeDate(ms, t.value.code, { hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 const durText = (ms: number) => {
   const p = durationParts(ms)

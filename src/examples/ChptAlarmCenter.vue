@@ -163,6 +163,7 @@ import {
   type AlarmView,
 } from '@/examples/utils/alarm'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { localeDate, FULL_TIME } from '@/components/library/shared/intl'
 
 /**
  * ChptAlarmCenter（CHPT 主題） - 警報中心
@@ -250,7 +251,7 @@ function sinceText(a: AlarmItem): string {
 }
 const timeText = (v: AlarmItem['raisedAt'] | null | undefined) => {
   const ms = toMs(v)
-  return ms === null ? '—' : new Date(ms).toLocaleString(t.value.code, { hour12: false })
+  return ms === null ? '—' : localeDate(ms, t.value.code, FULL_TIME)
 }
 
 // ---- 篩選 ----

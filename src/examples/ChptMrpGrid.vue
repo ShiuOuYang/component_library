@@ -71,6 +71,7 @@ import { mrpExplode, type LotRule, type MrpPeriod, type MrpResult } from '@/comp
 import { uniqueKeys } from '@/components/library/shared/sameRow'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
+import { localeNumber } from '@/components/library/shared/intl'
 
 /**
  * ChptMrpGrid —— 物料需求計畫表（單一料號）
@@ -141,7 +142,7 @@ const result = computed<MrpResult>(() =>
   }),
 )
 
-const num = (v: number) => new Intl.NumberFormat(i18n.value.code, { maximumFractionDigits: 2 }).format(v)
+const num = (v: number) => localeNumber(v, i18n.value.code, { maximumFractionDigits: 2 })
 const qty = (v: number) => (props.unit ? `${num(v)} ${props.unit}` : num(v))
 const ruleText = computed(() => {
   const r = props.lotRule

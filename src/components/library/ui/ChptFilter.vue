@@ -65,11 +65,14 @@
               <span class="ml-2 text-xs font-medium text-content-primary">{{ t.common.all }}</span>
             </label>
           </div>
-          <div class="min-h-0 overflow-auto py-1">
-            <label v-for="option in options" :key="getOptionValue(option)" class="flex items-center px-2 py-1 pointer-coarse:py-2 hover:bg-surface-secondary cursor-pointer">
-              <input type="checkbox" :checked="arrayValue.includes(getOptionValue(option))" v-controlled @change="toggleOption(getOptionValue(option))" class="rounded border-stroke-default text-accent focus:ring-stroke-focus">
+          <div ref="listRef" class="min-h-0 overflow-auto py-1">
+            <template v-for="{ key, gap, row: option, index } in shown.items" :key="key">
+            <div v-if="gap" v-bind="gap"></div>
+            <label v-else :data-window-row="shown.long ? index : undefined" class="flex items-center px-2 py-1 pointer-coarse:py-2 hover:bg-surface-secondary cursor-pointer">
+              <input type="checkbox" :checked="chosen.has(getOptionValue(option))" v-controlled @change="toggleOption(getOptionValue(option))" class="rounded border-stroke-default text-accent focus:ring-stroke-focus">
               <span class="ml-2 text-xs text-content-primary">{{ getOptionLabel(option) }}</span>
             </label>
+            </template>
           </div>
         </template>
       </div>
@@ -96,25 +99,28 @@
       <input v-live v-model="searchText" type="text" v-bind="AS_TYPED" v-disabled="disabled" :placeholder="placeholder ?? t.common.search" :aria-label="t.common.search" class="block w-full px-2 py-1 text-xs border border-stroke-default rounded bg-surface-primary focus:outline-none focus:ring-1 focus:ring-stroke-focus focus:border-stroke-focus disabled:cursor-not-allowed disabled:bg-surface-tertiary aria-disabled:cursor-not-allowed aria-disabled:bg-surface-tertiary">
     </div>
     <div class="px-2 py-1">
-      <div class="space-y-0.5 max-h-60 overflow-y-auto">
+      <div ref="listRef" class="space-y-0.5 max-h-60 overflow-y-auto">
         <!-- 選項是可切換的按鈕（原本是 div，鍵盤到不了） -->
+        <template v-for="{ key, gap, row: option, index } in shown.items" :key="key">
+        <div v-if="gap" v-bind="gap"></div>
         <button
-          v-for="option in filteredOptions"
-          :key="getOptionValue(option)"
+          v-else
           type="button"
-          :aria-pressed="arrayValue.includes(getOptionValue(option))"
+          :data-window-row="shown.long ? index : undefined"
+          :aria-pressed="chosen.has(getOptionValue(option))"
           v-disabled="disabled"
           @click="toggleOption(getOptionValue(option))"
           class="flex w-full items-center px-1 py-0.5 pointer-coarse:py-1.5 border border-stroke-light rounded text-left text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
           :class="[
-            arrayValue.includes(getOptionValue(option)) ? 'border-stroke-focus bg-accent-subtle text-accent-on-subtle' : 'text-content-primary',
+            chosen.has(getOptionValue(option)) ? 'border-stroke-focus bg-accent-subtle text-accent-on-subtle' : 'text-content-primary',
             disabled ? '' : 'cursor-pointer hover:border-accent-subtle-border',
-            disabled || arrayValue.includes(getOptionValue(option)) ? '' : 'hover:bg-surface-secondary',
+            disabled || chosen.has(getOptionValue(option)) ? '' : 'hover:bg-surface-secondary',
           ]"
         >
-          <span class="w-2 h-2 rounded border mr-1 flex-shrink-0" :class="arrayValue.includes(getOptionValue(option)) ? 'bg-accent-solid border-stroke-focus' : 'border-stroke-default'" aria-hidden="true"></span>
+          <span class="w-2 h-2 rounded border mr-1 flex-shrink-0" :class="chosen.has(getOptionValue(option)) ? 'bg-accent-solid border-stroke-focus' : 'border-stroke-default'" aria-hidden="true"></span>
           <span class="truncate">{{ getOptionLabel(option) }}</span>
         </button>
+        </template>
         <div v-if="filteredOptions.length === 0" class="text-center py-1"><p class="text-xs text-content-tertiary">{{ t.filter.noOptions }}</p></div>
       </div>
       <div v-if="filteredOptions.length > 0" class="flex justify-between items-center mt-1 pt-1 border-t border-stroke-light">
@@ -139,6 +145,7 @@ import type { Recordable, SelectOption } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useOwnValue } from '../shared/useOwnValue'
+import { useRowWindow } from '../shared/useRowWindow'
 import { vControlled } from '../shared/controlled'
 
 /**
@@ -291,6 +298,8 @@ const placeholderText = computed(() => props.placeholder ?? t.value.common.all)
 const arrayValue = computed<SelectOption['value'][]>(() =>
   Array.isArray(model.value) ? (model.value as SelectOption['value'][]) : []
 )
+/** 勾著的；每個選項都要問 */
+const chosen = computed(() => new Set(arrayValue.value))
 
 const displayText = computed(() => {
   if (arrayValue.value.length === 0) return placeholderText.value
@@ -343,10 +352,23 @@ function selectAll(): void {
 }
 
 function unselectAll(): void {
-  const filteredValues = filteredOptions.value.map(getOptionValue)
-  const remaining = arrayValue.value.filter((v) => !filteredValues.includes(v))
+  const filteredValues = new Set(filteredOptions.value.map(getOptionValue))
+  const remaining = arrayValue.value.filter((v) => !filteredValues.has(v))
   model.value = remaining
 }
+
+/** ✅ 選項上百個時只畫看得到的附近；頭尾一定在，方向鍵才循環得到 */
+const listRef = ref<HTMLElement | null>(null)
+const listed = computed<ReadonlyArray<SelectOption | string | number>>(() =>
+  props.type === 'dropdown' ? props.options : props.type === 'tag' ? filteredOptions.value : []
+)
+const shown = useRowWindow({
+  rows: () => listed.value,
+  keyOf: getOptionValue,
+  box: () => listRef.value,
+  estimate: () => 24,
+  keep: () => [0, listed.value.length - 1],
+})
 
 // ===== dropdown 專屬：開關與鍵盤 =====
 const rootRef = ref<HTMLElement | null>(null)

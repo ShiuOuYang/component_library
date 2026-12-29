@@ -64,6 +64,7 @@ import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import { isSamePeriod, periodRange, quarterOf, shiftPeriod, weekNumber, type PeriodRange, type PeriodUnit } from '../shared/period'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { localeDate } from '../shared/intl'
 
 /**
  * ChptPeriodPicker（CHPT 主題） - 期間切換
@@ -195,7 +196,7 @@ function setUnit(next: string | number | boolean | null | undefined): void {
 // ---- 文字 ----
 const unitOptions = computed(() => props.units.map((u) => ({ label: t.value.units[u], value: u })))
 function fmt(d: Date, o: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(i18n.value.code, o).format(d)
+  return localeDate(d, i18n.value.code, o)
 }
 function span(r: PeriodRange): string {
   const o: Intl.DateTimeFormatOptions = { month: 'numeric', day: 'numeric' }
