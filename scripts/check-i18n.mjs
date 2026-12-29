@@ -7,7 +7,7 @@
  * `<ChptConfigProvider :locale="enUS">` 真的把整個區塊切成英文，
  * 而不是只有分頁換了語言、其他地方還是中文，螢幕閱讀器也照念中文。
  *
- * 掃描範圍：src/components/library 底下的 .vue / .ts（語系檔本身除外）
+ * 掃描範圍：src/components/library 底下的 .vue / .ts（語系檔本身除外），以及會搬進組件庫的模板
  *   - template：文字節點、靜態屬性、v-bind / 事件等指令運算式裡的字串
  *   - script：字串字面值與樣板字面值（用 TypeScript 的 AST，不用正規式猜）
  *
@@ -25,6 +25,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { parse } from 'vue/compiler-sfc'
 import ts from 'typescript'
+import { COMPONENT_TEMPLATES } from './skill-templates.mjs'
 
 const ROOT = 'src/components/library'
 /** 語系檔：中文本來就該出現在這裡 */
@@ -156,7 +157,7 @@ function scanTemplate(ast, templateStartLine, sourceLines) {
   return found
 }
 
-const files = (await collect(ROOT)).filter((f) => !LOCALE_FILES.has(f))
+const files = [...(await collect(ROOT)).filter((f) => !LOCALE_FILES.has(f)), ...Object.values(COMPONENT_TEMPLATES).map((t) => t.file)]
 const offenders = []
 
 for (const file of files) {

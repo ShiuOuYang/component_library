@@ -151,7 +151,7 @@
         <button type="button"
           v-for="fn in FUNCTION_LIST"
           :key="fn.name"
-          class="text-left px-2 py-1.5 text-xs bg-surface-primary border border-stroke-light rounded hover:border-green-400 hover:bg-success-subtle transition-colors"
+          class="text-left px-2 py-1.5 text-xs bg-surface-primary border border-stroke-light rounded hover:border-success hover:bg-success-subtle transition-colors"
           @click="insertFunction(fn.name)"
         >
           <span class="font-mono font-semibold text-success">{{ fn.name }}</span>
@@ -2902,7 +2902,7 @@ defineExpose({
   @apply bg-success-subtle-hover/40;
 }
 .cell-active {
-  @apply outline outline-2 outline-offset-[-2px] outline-green-600 bg-surface-primary;
+  @apply outline outline-2 outline-offset-[-2px] outline-success bg-surface-primary;
 }
 
 /* 拖曳填充把手 */
@@ -2983,7 +2983,7 @@ defineExpose({
   @apply flex items-center gap-1 px-1 py-0.5 text-sm text-content-secondary border border-stroke-default rounded-md cursor-pointer transition-colors;
 }
 .sheet-tab.active {
-  @apply bg-success-solid text-white border-green-600;
+  @apply bg-success-solid text-white border-success-solid;
 }
 .sheet-close {
   @apply flex items-center justify-center w-4 h-4 text-xs rounded hover:bg-surface-primary/20;

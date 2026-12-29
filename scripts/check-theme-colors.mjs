@@ -23,12 +23,14 @@
  *      → 深色 canvas 上的疊層 UI，本來就固定是深色
  *   5. 帶數字的品牌色階（bg-success-500）
  *      → 刻意鎖定某個顏色時的逃生門；命名規則是「有數字 = 固定，無數字 = 跟主題」
+ *      （bg-green-500 不算：那是 Tailwind 自己的綠色，不是我們的）
  *   6. ChptTag / ChptRadio / ChptSwitch / ChptBadge
  *      → 色彩變體裡有叫 dark / light 的 key（<ChptTag color="dark">），
  *        同樣是呼叫端選的皮膚，不是 app 主題
  */
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { TEMPLATE_DIR } from './skill-templates.mjs'
 
 /**
  * 掃描範圍。
@@ -45,6 +47,8 @@ const ROOTS = [
   { dir: 'src/components/library', scope: 'file' },
   // 從組件庫降級的範例元件，一樣要跟著主題
   { dir: 'src/examples', scope: 'file' },
+  // AI 照抄的模板：模板裡寫死一個顏色，之後的每個新元件都會跟著寫死
+  { dir: TEMPLATE_DIR, scope: 'file' },
   { dir: 'src/views/docs', scope: 'markup' },
   { dir: 'src/layouts', scope: 'markup' },
   // ⚠️ 原本只掃上面三個目錄，src/views 直接放的頁面沒人管：404 頁的標題是 text-neutral-900，
@@ -96,12 +100,22 @@ const ALLOWED_FILES = new Set([
   'src/components/library/viewer/PcbLayout.vue',
 ])
 
+/** 會上色的 class */
+const COLORED = String.raw`(?:bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|divide|placeholder|from|via|to|outline|fill|stroke|shadow|accent|caret|decoration)`
+/** 灰階：深色模式一定會壞掉的部分（白底、灰字、灰框） */
+const GRAYS = 'neutral|gray|slate|zinc|stone'
 /**
- * 禁止的 class。
- * 只抓「中性色」—— 那是深色模式真正會壞掉的部分（白底、灰字、灰框）。
- * 帶數字的品牌色階不在此列，見上方第 5 點。
+ * Tailwind 自己的色名（bg-blue-500、text-red-600）
+ *
+ * ⚠️ 原本只抓灰階，這些全部放行。AI 最常寫的就是這一種，而它的問題畫面上看不出來：
+ *    改品牌色時不會跟著變，深色模式下當文字用對比又不夠。
+ *    帶數字的品牌色階（bg-success-500）不在此列，見上方第 5 點。
  */
-const FORBIDDEN = String.raw`(?:bg|text|border|ring|divide|placeholder|from|via|to)-(?:white|neutral-\d{2,3}|gray-\d{2,3}|slate-\d{2,3}|zinc-\d{2,3}|stone-\d{2,3})`
+const HUES = 'red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose'
+/** 方括號裡直接寫色碼：bg-[#3b82f6]、text-[rgb(59_130_246)]。[rgb(var(--t-…))] 是主題色，可以 */
+const RAW_VALUE = String.raw`\[(?:#[0-9a-fA-F]{3,8}|(?:rgb|hsl)a?\(\s*[\d.])[^\]]*\]`
+
+const FORBIDDEN = String.raw`${COLORED}-(?:white|(?:${GRAYS}|${HUES})-\d{2,3}|${RAW_VALUE})`
 
 // variant 前綴（hover: / focus: / sm: …）與透明度後綴（/80）都要一起抓出來報告
 const PATTERN = new RegExp(
@@ -114,7 +128,7 @@ const PATTERN = new RegExp(
  * 上面的 class 檢查看不到這種寫法。
  * ⚠️ ChptInput 的放大鏡、ChptFixedTable 的釘選 / 篩選圖示都是這樣漏掉的：深色模式下仍是固定灰。
  */
-const COLOR_PROP = /\b(?:color|hover-color|hoverColor)="((?:white|neutral|gray|slate|zinc|stone)(?:-\d{2,3})?)"/g
+const COLOR_PROP = new RegExp(String.raw`\b(?:color|hover-color|hoverColor)="((?:white|${GRAYS})(?:-\d{2,3})?|(?:${HUES})-\d{2,3})"`, 'g')
 
 /**
  * D3 的 .attr / .style 直接給寫死色值。
@@ -217,7 +231,7 @@ async function collectSourceFiles(dir) {
   return out
 }
 
-for (const file of await collectSourceFiles('src/components/library')) {
+for (const file of [...(await collectSourceFiles('src/components/library')), ...(await collectSourceFiles(TEMPLATE_DIR))]) {
   const rel = file.replace(/\\/g, '/')
   const lines = (await readFile(file, 'utf8')).split('\n')
   lines.forEach((line, idx) => {
@@ -229,7 +243,7 @@ for (const file of await collectSourceFiles('src/components/library')) {
 }
 
 if (offenders.length > 0) {
-  console.error('✗ 元件庫或文檔站出現寫死的淺色 class —— 深色模式下這些地方不會跟著翻轉：\n')
+  console.error('✗ 元件庫、文檔站或模板出現寫死的顏色 —— 切換深色模式、改品牌色時這些地方不會跟著變：\n')
   for (const o of offenders.slice(0, 40)) {
     console.error(`  ${o.where}  ${o.cls}`)
   }
@@ -243,9 +257,12 @@ if (offenders.length > 0) {
       '  text-neutral-500  → text-content-tertiary\n' +
       '  border-neutral-200→ border-stroke-light\n' +
       '  border-neutral-300→ border-stroke-default\n' +
+      '  bg-blue-500       → bg-accent-solid（文字 text-accent，淡底 bg-accent-subtle + text-accent-on-subtle）\n' +
+      '  bg-green-500      → bg-success-solid（文字 text-success，淡底 bg-success-subtle + text-success-on-subtle）\n' +
+      '  bg-yellow-500     → bg-warning-solid，紅色 danger、天藍 info，用法一樣\n' +
       '\n完整對照見 docs/DESIGN_SYSTEM.md 的「深色模式」一節。'
   )
   process.exit(1)
 }
 
-console.log(`✓ 主題色 class 檢查通過（掃了 ${scanned} 個元件與文檔頁，無寫死的淺色）`)
+console.log(`✓ 主題色 class 檢查通過（掃了 ${scanned} 個元件、文檔頁與模板，沒有寫死的顏色）`)

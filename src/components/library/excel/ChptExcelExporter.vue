@@ -244,7 +244,7 @@ const iconSizes: Record<ExporterSize, string> = {
 const variantClasses: Record<ExporterVariant, string> = {
   green: 'bg-success-solid hover:bg-success-solid text-white border border-transparent hover:shadow',
   blue: 'bg-accent-solid hover:bg-accent-solid-hover text-white border border-transparent hover:shadow',
-  primary: 'bg-indigo-600 hover:bg-indigo-700 text-white border border-transparent hover:shadow',
+  primary: 'bg-accent-solid hover:bg-accent-solid-hover text-white border border-transparent hover:shadow',
   outline: 'bg-surface-primary hover:bg-surface-secondary text-content-primary border border-stroke-default hover:border-stroke-medium',
   soft: 'bg-success-subtle hover:bg-success-subtle-hover text-success-on-subtle border border-success-subtle-border hover:border-success-subtle-border',
 }

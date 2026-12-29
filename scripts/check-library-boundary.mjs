@@ -16,6 +16,7 @@
  */
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
+import { COMPONENT_TEMPLATES } from './skill-templates.mjs'
 
 const LIBRARY_ROOT = 'src/components/library'
 const ALLOWED_ALIAS_PREFIXES = []
@@ -45,7 +46,8 @@ async function collectFiles(dir) {
 
 const violations = []
 
-for (const file of await collectFiles(LIBRARY_ROOT)) {
+// 會搬進組件庫的模板也一樣：模板裡寫 @/，照著寫的每個元件都會寫 @/
+for (const file of [...(await collectFiles(LIBRARY_ROOT)), ...Object.values(COMPONENT_TEMPLATES).map((t) => t.file)]) {
   const source = await readFile(file, 'utf8')
 
   // 去掉區塊註解與行註解，避免說明文字裡的範例被誤判

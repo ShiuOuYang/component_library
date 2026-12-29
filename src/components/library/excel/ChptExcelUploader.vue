@@ -142,7 +142,7 @@ const iconValues: Record<UploaderSize, string> = {
 const variantClasses: Record<UploaderVariant, string> = {
   'solid-green': 'bg-success-solid hover:bg-success-solid text-white border border-transparent',
   'solid-blue': 'bg-accent-solid hover:bg-accent-solid-hover text-white border border-transparent',
-  'solid-red': 'bg-danger-solid hover:bg-red-700 text-white border border-transparent',
+  'solid-red': 'bg-danger-solid hover:bg-danger-700 text-white border border-transparent',
   'soft-blue': 'bg-info-subtle hover:bg-info-subtle-hover text-info-on-subtle border border-info-subtle-border hover:border-info-subtle-border',
   'outline-gray': 'bg-surface-primary hover:bg-surface-secondary text-content-primary border border-stroke-default hover:border-stroke-medium',
   ghost: 'bg-transparent hover:bg-surface-tertiary/10 text-content-disabled hover:text-white border border-transparent',

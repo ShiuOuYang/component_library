@@ -3,6 +3,7 @@ import globals from 'globals'
 import pluginVue from 'eslint-plugin-vue'
 import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescript'
 import skipFormatting from '@vue/eslint-config-prettier/skip-formatting'
+import { COMPONENT_TEMPLATES, TEMPLATE_DIR } from './scripts/skill-templates.mjs'
 
 /**
  * ESLint 設定（flat config）
@@ -29,8 +30,6 @@ export default defineConfigWithVueTs(
       // 學習用途的獨立 HTML / 練習檔，不屬於組件庫
       'src/d3-learning/**',
       'public/**',
-      // 技能封裝的樣板與說明資產（含刻意留白的 placeholder），不是應用程式碼
-      'skill/**',
     ],
   },
 
@@ -84,8 +83,7 @@ export default defineConfigWithVueTs(
       'vue/max-attributes-per-line': 'off',
       'vue/singleline-html-element-content-newline': 'off',
 
-      // 本專案 JS 與 TS 元件並存（charts / viewer / excel 仍是 JS），
-      // 強制每個 SFC 都要 lang="ts" 不符現況；型別由 vue-tsc 把關。
+      // 文件頁大多是 JS，不強制；元件庫的在下面另外要求
       'vue/block-lang': 'off',
     },
   },
@@ -93,16 +91,25 @@ export default defineConfigWithVueTs(
   {
     // 組件庫本體不允許殘留 console —— 這些訊息會跟著打包進使用端
     name: 'library/no-console',
-    files: ['src/components/library/**/*.{js,ts,vue}'],
+    files: ['src/components/library/**/*.{js,ts,vue}', `${TEMPLATE_DIR}/*.vue`],
     rules: {
       'no-console': ['error', { allow: ['warn', 'error'] }],
     },
   },
 
   {
+    // 元件庫一律 TypeScript：props、事件的型別是使用端唯一看得到的說明，寫成 JS 時 vue-tsc 也查不出錯
+    name: 'library/typescript-only',
+    files: ['src/components/library/**/*.vue', ...Object.values(COMPONENT_TEMPLATES).map((t) => t.file)],
+    rules: {
+      'vue/block-lang': ['error', { script: { lang: 'ts' } }],
+    },
+  },
+
+  {
     // 圖表吃的是整批資料：把陣列攤開成參數，幾萬筆就超過瀏覽器的上限（RangeError），整張圖不見
     name: 'library/charts-no-spread-extent',
-    files: ['src/components/library/charts/**/*.{ts,vue}'],
+    files: ['src/components/library/charts/**/*.{ts,vue}', COMPONENT_TEMPLATES.XxxChart.file],
     rules: {
       'no-restricted-syntax': [
         'error',
