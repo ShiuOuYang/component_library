@@ -42,6 +42,30 @@
       </p>
     </section>
 
+    <!-- ============ 放進自己的資料 ============ -->
+    <section id="excel-data" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <DocLazy>
+        <h2 class="text-2xl font-bold text-content-primary mb-2">放進自己的資料</h2>
+        <p class="text-sm text-content-secondary mb-2">
+          <code>v-model</code> 的每一筆是一列，鍵是<strong>欄名</strong>：第一欄 <code>A</code>、第二欄 <code>B</code>，超過 26 欄接著是 <code>AA</code>、<code>AB</code>。後端給的 <code>lot</code>、<code>qty</code> 要先換成欄名；沒換的不會顯示，開發時會在主控台列出是哪幾個鍵。
+        </p>
+        <p class="text-sm text-content-secondary mb-4">
+          資料比 <code>row-count</code> 多時全部都在，下面再多一列空的可以接著打。超過 100 列時只畫看得到的附近那幾十列，兩千列照樣馬上打開、打字、復原。
+        </p>
+
+        <div class="mb-3 flex flex-wrap items-center gap-2 text-sm text-content-secondary">
+          <ChptButton size="sm" is-outline color="secondary" data-excel-rows="20" @click="lots = toSheet(makeLots(20))">放 20 筆</ChptButton>
+          <ChptButton size="sm" is-outline color="secondary" data-excel-rows="2000" @click="lots = toSheet(makeLots(2000))">放 2,000 筆</ChptButton>
+          <span role="status">現在 {{ (lots.length - 1).toLocaleString() }} 筆，不良合計 {{ ngTotal.toLocaleString() }} 片</span>
+        </div>
+        <ChptExcelEditor v-model="lots" default-filename="批號不良" :col-count="8" :show-sheet-tabs="false" />
+
+        <div class="mt-6">
+          <ChptCodeBlock :code="dataSample" />
+        </div>
+      </DocLazy>
+    </section>
+
     <!-- ============ 功能特色 ============ -->
     <section id="excel-features" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <DocLazy>
@@ -93,6 +117,12 @@
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">📤 匯出 .xlsx</p>
             <p class="text-xs text-content-secondary">保留樣式、合併儲存格、欄寬，多工作表一次匯出。</p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">📏 上千列</p>
+            <p class="text-xs text-content-secondary">
+              只畫看得到的附近，欄寬不會跟著捲動忽寬忽窄。列印、按 <code>Ctrl+F</code> 用瀏覽器搜尋時會先把全部的列畫出來（兩千列要等一兩秒），回來點表格就收起來。
+            </p>
           </div>
         </div>
       </DocLazy>
@@ -156,7 +186,7 @@
 
 <script setup>
 import DocLazy from './_DocLazy.vue'
-import { ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { ChptExcelEditor, ChptCodeBlock } from '@/components/library'
 import { ChptImportWizard, ChptButton } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
@@ -178,6 +208,33 @@ const editorSample = `<ChptExcelEditor
   default-sheet-name="銷售"
   @export-complete="handleExport"
 />`
+
+// ---- 放進自己的資料 ----
+const makeLots = (n) =>
+  Array.from({ length: n }, (_, i) => ({ lot: `LOT-${String(26120001 + i)}`, part: ['PCB-A100', 'PCB-B220', 'PCB-C330'][i % 3], qty: 500 + ((i * 37) % 400), ng: (i * 7) % 23 }))
+const toSheet = (rows) => [
+  { A: '批號', B: '料號', C: '投入', D: '不良', E: '不良率 %' },
+  ...rows.map(({ lot, part, qty, ng }, i) => ({ A: lot, B: part, C: qty, D: ng, E: `=ROUND(D${i + 2}/C${i + 2}*100,2)` })),
+]
+const lots = shallowRef(toSheet(makeLots(20)))
+const ngTotal = computed(() => lots.value.slice(1).reduce((sum, { D }) => sum + (Number(D) || 0), 0))
+const dataSample = `<ChptExcelEditor v-model="sheet" />
+
+// 一筆是一列，鍵是欄名；字串以 = 開頭的是公式
+const toSheet = (rows) => [
+  { A: '批號', B: '料號', C: '投入', D: '不良', E: '不良率 %' },
+  ...rows.map((r, i) => {
+    const n = i + 2   // 第 1 列是標題
+    return { A: r.lot, B: r.part, C: r.qty, D: r.ng, E: '=ROUND(D' + n + '/C' + n + '*100,2)' }
+  }),
+]
+// 存檔時換回來；公式在這裡已經是算好的結果
+const toLots = (sheet) =>
+  sheet.slice(1).map(({ A, B, C, D }) => ({ lot: A, part: B, qty: C, ng: D }))
+
+const sheet = shallowRef([])
+onMounted(async () => { sheet.value = toSheet(await api.getLots()) })
+const save = () => api.saveLots(toLots(sheet.value))`
 
 // ---- API 資料（依元件使用方式整理，細節以元件為準） ----
 const exporterProps = [
@@ -282,28 +339,29 @@ const importExpose = [
 ]
 
 const editorProps = [
-  { name: 'modelValue', type: 'Record<string, unknown>[]', def: '[]', desc: '目前工作表的值（v-model）。依列位置對應：第 i 個元素就是第 i+1 列，中間的空白列是 {}；每列以欄名 A、B… 為鍵，公式為計算結果。父層換成新資料或傳 [] 時，編輯器會跟著換並清空復原紀錄；把編輯器送出的值原樣（或同內容的複本）傳回則不會重載。公式、格式、合併儲存格、其他工作表不在這裡，要完整保存請用匯出' },
+  { name: 'modelValue', type: 'Record<string, unknown>[]', def: '[]', desc: '目前工作表的值（v-model）。依列位置對應：第 i 個元素就是第 i+1 列，中間的空白列是 {}；每列以欄名 A、B… 為鍵（不是欄名的鍵不會顯示），公式為計算結果。父層換成新資料或傳 [] 時，編輯器會跟著換並清空復原紀錄；把編輯器送出的值原樣（或同內容的複本）傳回則不會重載。公式、格式、合併儲存格、其他工作表不在這裡，要完整保存請用匯出' },
   { name: 'showToolbar', type: 'boolean', def: 'true', desc: '顯示格式化工具列' },
   { name: 'showSheetTabs', type: 'boolean', def: 'true', desc: '顯示工作表頁籤' },
-  { name: 'rowCount / colCount', type: 'number', def: '—', desc: '預設列數／欄數' },
-  { name: 'editable', type: 'boolean', def: 'true', desc: '是否可編輯；false 時仍可選取範圍、複製' },
-  { name: 'enableFormula', type: 'boolean', def: 'true', desc: '是否啟用公式' },
-  { name: 'defaultFilename', type: 'string', def: "''", desc: '匯出預設檔名' },
-  { name: 'defaultSheetName', type: 'string', def: "''", desc: '第一個工作表名稱' },
+  { name: 'rowCount / colCount', type: 'number', def: '25 / 26', desc: '至少幾列、幾欄。資料比較多、貼上或填充超出去時自己變多' },
+  { name: 'editable', type: 'boolean', def: 'true', desc: '是否可編輯；false 時仍可選取範圍、複製、切換工作表' },
+  { name: 'enableFormula', type: 'boolean', def: 'true', desc: '是否啟用公式；false 時照原樣顯示 =A1+B1' },
+  { name: 'defaultFilename', type: 'string', def: "'Excel_Editor'", desc: '匯出預設檔名' },
+  { name: 'defaultSheetName', type: 'string', def: "'Sheet1'", desc: '第一個工作表名稱' },
 ]
 const editorEvents = [
   { name: 'update:modelValue', params: '(data)', desc: '資料變更（v-model）；公式送出的是計算結果' },
-  { name: 'cell-change', params: '(cell)', desc: '儲存格變更' },
-  { name: 'selection-change', params: '(range)', desc: '選取範圍變更' },
-  { name: 'sheet-add / sheet-remove', params: '(sheet)', desc: '新增／移除工作表' },
-  { name: 'export-start / export-complete / export-error', params: '(payload)', desc: '匯出流程事件' },
+  { name: 'cell-change', params: "({ ref: 'B3', value })", desc: '打完一格（格子裡或公式列）；公式的 value 是原式。貼上、清除、復原只發 update:modelValue' },
+  { name: 'selection-change', params: "({ start: 'A1', end: 'C5', range: 'A1:C5' })", desc: '選取範圍變更' },
+  { name: 'sheet-add / sheet-remove', params: '({ name })', desc: '新增／移除工作表' },
+  { name: 'export-start / export-complete / export-error', params: '— / ({ filename }) / (error)', desc: '匯出流程事件' },
 ]
 const editorExpose = [
   { name: 'exportExcel()', params: '—', desc: '程式化匯出 .xlsx' },
   { name: 'getData()', params: '—', desc: '目前工作表的值，格式同 modelValue（依列位置、空白列為 {}）' },
-  { name: 'getCell(r, c)', params: '(row, col)', desc: '取得指定儲存格' },
+  { name: 'getCell(r, c)', params: '(row, col)', desc: '第幾列、第幾欄的值（從 1 起算）；公式是計算結果' },
   { name: 'undo() / redo()', params: '—', desc: '復原／重做' },
-  { name: 'addSheet()', params: '—', desc: '新增工作表' },
-  { name: 'clear()', params: '—', desc: '清空內容' },
+  { name: 'addSheet()', params: '—', desc: '新增工作表並切換過去' },
+  { name: 'switchSheet(index) / removeSheet(index)', params: '(index: number)', desc: '切換到第幾張、刪除第幾張工作表（從 0 起算）；最後一張不能刪' },
+  { name: 'clear()', params: '—', desc: '清空選取範圍的內容，格式留著（跟按 Delete 一樣）' },
 ]
 </script>

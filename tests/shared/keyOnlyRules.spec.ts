@@ -171,6 +171,7 @@ const STICKY: Record<string, string> = {
   ChptExcelEditor: '作用中的格子不是焦點，由 scrollActiveIntoView 扣掉表頭與凍結欄',
   ChptRecipeEditor: '寬畫面才有的側欄，跟表格並排、不會重疊',
   ChptStorageMap: '寬畫面才有的側欄，跟平面圖並排、不會重疊',
+  ExcelRow: 'ChptExcelEditor 的一列，同上',
   GageRRChart: '表格標題的文字左右捲動時留在左邊，自己一列、下面沒有東西',
   GridFacetChart: '列名與欄名：焦點在小圖上，移動時由圖表自己捲',
 }

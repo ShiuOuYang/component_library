@@ -6,9 +6,9 @@
 
 - 元件庫裡面用相對路徑引用；頁面從 `@/components/library` 引入。
 - 標「內部用」的沒有對外匯出，只有元件庫裡面可以用。
-- 子資料夾（`charts/composables/dualAxis/`、`charts/composables/faceChart/`、`excel/formula/`、`viewer/gerber/`、`viewer/pcb/`）是單一元件拆開的一部分，不在這裡。
+- 子資料夾（`charts/composables/dualAxis/`、`charts/composables/faceChart/`、`excel/editor/`、`excel/formula/`、`viewer/gerber/`、`viewer/pcb/`）是單一元件拆開的一部分，不在這裡。
 
-## 通用（`shared/`，241 個檔案）
+## 通用（`shared/`，242 個檔案）
 
 - `airLeak.ts`：壓縮空氣洩漏成本：以等效孔徑與管路壓力估算洩漏的自由空氣量，再換算空壓機耗電與每年成本。`AIR_LEAK_DEFAULTS`、`airLeakFlow`、`airLeakCost`、`airLeakOf`、`airLeakTotals`、`checkAirLeak`、`nextAirLeakTag`
 - `aql.ts`：AQL 抽樣檢驗（ANSI/ASQ Z1.4 / ISO 2859-1，單次抽樣、正常檢驗）。`AQL_LEVELS`、`AQL_VALUES`、`aqlVerdict`；內部用：`CODE_LETTERS`、`codeLetter`、`sampleSizeOf`、`normalPlan`、`switchingAdvice`
@@ -235,6 +235,7 @@
 - `useSpeech.ts`：語音播報（Web Speech API 的 speechSynthesis）。`pickVoice`、`useSpeech`
 - `useSteadyPlace.ts`：點選之後上面冒出東西，手指底下的內容不移位。內部用：`holdPlace`、`useSteadyPlace`
 - `useStorage.ts`：存在瀏覽器（localStorage / sessionStorage）的響應式狀態。`useStorage`；內部用：`inferSerializer`
+- `useTextMeter.ts`：照實際的字型算文字多寬。內部用：`useTextMeter`
 - `useTitleBadge.ts`：分頁標題與網站圖示上的未讀數。`badgeLabel`、`drawFaviconBadge`、`useTitleBadge`
 - `useToast.ts`：全域輕提示 composable。`useToast`
 - `useUnsavedChanges.ts`：未儲存變更的離開提醒。`useUnsavedChanges`；內部用：`snapshot`、`isSame`
@@ -395,7 +396,7 @@
 
 - `autofill.ts`：自動填入（填充控點）的數列判斷。內部用：`extendSeries`
 - `clipboard.ts`：試算表剪貼簿格式（TSV）。內部用：`parseTSV`、`toTSV`
-- `sheetOps.ts`：工作表的結構性操作（插入 / 刪除列欄）。內部用：`applyStructuralChange`、`rewriteFormulas`、`adjustOtherSheetFormulas`、`renameSheetFormulas`、`removeSheetFormulas`
+- `sheetOps.ts`：工作表的結構性操作（插入 / 刪除列欄）。內部用：`countAfter`、`applyStructuralChange`、`rewriteFormulas`、`adjustOtherSheetFormulas`、`renameSheetFormulas`、`removeSheetFormulas`
 - `values.ts`：儲存格值的型別判斷與顯示規則（Excel 的「通用」格式）。內部用：`NUMERIC_RE`、`asNumber`、`ERROR_VALUES`、`isErrorValue`、`isBooleanValue`、`generalAlign`、`impliedFormat`、`formatValue`、`sortCompare`
 - `xlsxExport.ts`：把編輯器的工作表轉成 SheetJS 的 WorkSheet（純函式，不碰 DOM）。內部用：`toExcelFormula`、`toCellObject`、`sheetToWorksheet`、`buildWorkbook`
 

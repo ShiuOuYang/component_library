@@ -90,16 +90,16 @@ function remapMerges(
   return out
 }
 
-/** 凍結的列數 / 欄數：凍結區內插入就變多，刪掉凍結區內的列就變少 */
-function remapFreeze(frozen: number, change: StructuralChange): number {
-  if (frozen === 0) return 0
-  if (change.count > 0) return change.at <= frozen ? frozen + change.count : frozen
+/** 前 count 列（欄）變成幾列：凍結的、放過內容的。在裡面插入就變多，刪掉裡面的就變少 */
+export function countAfter(count: number, change: StructuralChange): number {
+  if (count === 0) return 0
+  if (change.count > 0) return change.at <= count ? count + change.count : count
   const n = -change.count
   const first = change.at
   const last = change.at + n - 1
-  // 凍結區是 1..frozen，算出被刪掉的交集大小
-  const overlap = Math.max(0, Math.min(last, frozen) - Math.max(first, 1) + 1)
-  return frozen - overlap
+  // 算出 1..count 被刪掉幾列
+  const overlap = Math.max(0, Math.min(last, count) - Math.max(first, 1) + 1)
+  return count - overlap
 }
 
 /**
@@ -136,8 +136,8 @@ export function applyStructuralChange<Cell extends { raw?: string | number }>(
     rowHeights: change.axis === 'row' ? remapSizes(sheet.rowHeights, change) : sheet.rowHeights,
     colWidths: change.axis === 'col' ? remapSizes(sheet.colWidths, change) : sheet.colWidths,
     merges: remapMerges(sheet.merges, change),
-    freezeRows: change.axis === 'row' ? remapFreeze(sheet.freezeRows, change) : sheet.freezeRows,
-    freezeCols: change.axis === 'col' ? remapFreeze(sheet.freezeCols, change) : sheet.freezeCols,
+    freezeRows: change.axis === 'row' ? countAfter(sheet.freezeRows, change) : sheet.freezeRows,
+    freezeCols: change.axis === 'col' ? countAfter(sheet.freezeCols, change) : sheet.freezeCols,
   }
 }
 

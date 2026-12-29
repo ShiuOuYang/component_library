@@ -43,6 +43,7 @@ const OWN: Record<string, string> = {
   ChptCard: '整張卡片可以點時才有的按鈕：看外層有沒有接 click，不會按了之後不見',
   ChptJobCenter: '在 ChptPopover 裡，由它登記',
   ChptNotificationBell: '在 ChptPopover 裡，由它登記',
+  ExcelRow: 'ChptExcelEditor 的一列，由它登記',
 }
 
 describe('焦點不會不見', () => {

@@ -59,6 +59,7 @@ const FINE: Record<string, string> = {
   'ChptCascader <div> @keydown': '插槽只放選項的文字',
   'ChptContextMenu <div> @keydown': '只收 Shift + F10 與選單鍵',
   'ChptExcelEditor <div> @keydown': '焦點在輸入框裡時自己就不處理',
+  'ExcelRow <input> @keydown': 'ChptExcelEditor 的 onEditorKeydown 會分辨',
 }
 const typing = typingComponents(new Map(files.map((f) => [nameOf(f), trees.get(f)])))
 

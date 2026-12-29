@@ -14,6 +14,9 @@ export class FormulaError {
   constructor(readonly code: ErrorCode) {}
 }
 
+/** 一格最多幾個字（Excel 的上限） */
+export const MAX_TEXT = 32_767
+
 /** 空白儲存格（與 "" 不同：=A1 在 A1 空白時是 0，=A1&"" 是 ""） */
 export const BLANK = Symbol('blank')
 export type Blank = typeof BLANK

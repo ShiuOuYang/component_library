@@ -1067,6 +1067,7 @@ const navSections = [
         to: '/docs/components/excel-editor', icon: '📑', label: 'Excel 編輯器', code: 'ChptExcelEditor',
         anchors: [
           { label: '完整試算表示範', id: 'excel-demo' },
+          { label: '放進自己的資料', id: 'excel-data' },
           { label: '功能特色', id: 'excel-features' },
           { label: '匯出與匯入', code: 'ChptExcelExporter / ChptExcelUploader', id: 'excel-io' },
           { label: '匯入精靈', code: 'ChptImportWizard', id: 'chpt-import-wizard' },

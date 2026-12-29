@@ -384,6 +384,7 @@ function onKeydown(event: KeyboardEvent) {
 | 要做的 | 照平常寫會怎樣 | 寫法 |
 |---|---|---|
 | 清單、選單、樹 | 每一列都畫：打開要等，之後每一次更新都把全部的列比一遍 | `useRowWindow()`：超過 100 列時只畫看得到的附近 |
+| 一列有很多格的表格 | 選一格、打一個字，畫出來的每一格都比一遍 | 一列一個元件，只給它數字、文字的 props，共用的用 `provide`；範本 `excel/editor/ExcelRow.vue` |
 | 排序、數字、時間 | `localeCompare(b, undefined, { … })`、`toLocaleString(locale, { … })` 每呼叫一次就重新準備一份規則 | `shared/intl.ts`：`compareNatural`、`localeNumber()`、`localeDate()` |
 | 這一列有沒有勾、選項叫什麼 | `includes()`、`find()` 每一列都從頭找一次 | 先做成 `Set`、`Map`，放在 `computed` |
 | 「全部…」的按鈕 | 一筆一筆改，每改一筆就把全部重算一次 | 算好新的一份再一次換掉，最後才送事件 |
@@ -408,7 +409,9 @@ const shown = useRowWindow({
 })
 ```
 
-- 每一列是 `box` 的直接子元素，一列一個。欄寬自動分配的 `<table>` 不要用：欄寬會跟著畫出來的列變。
+- 每一列是 `box` 的直接子元素，一列一個。
+- 欄寬自動分配的 `<table>`：把每一欄最寬的字放在欄標題裡撐著（看不見、`aria-hidden`），不然一捲動欄寬就跟著畫出來的列變。最寬的用 `useTextMeter()` 照實際的字型從全部的資料裡挑，範本 `excel/editor/sheets.ts` 的 `widest`。
+- 跨列合併的儲存格：`together` 說哪幾列要一起畫，不然只畫到一半時右邊的格子會位移。
 - 「全部」要從資料算，不要從畫面上找：`querySelectorAll()` 只找得到畫出來的。
 - 誰在捲、每列多高、篩選、上面多了幾筆、`Ctrl + F`、列印，`useRowWindow()` 都處理好了。
 - 測試的環境（jsdom）量不到高度，一律全部畫出來；要測只畫一部分的樣子，用 `tests/shared/fakeList.ts`，並在 `tests/ui/longLists.spec.ts` 加一筆。

@@ -42,9 +42,10 @@
 
         <!-- 數值格式 -->
         <select
-          class="h-7 px-2 text-xs text-content-primary bg-surface-primary border border-stroke-light rounded focus:outline-none focus:ring-1 focus:ring-success"
+          class="h-7 px-2 text-xs text-content-primary bg-surface-primary border border-stroke-light rounded focus:outline-none focus:ring-1 focus:ring-success disabled:opacity-40 aria-disabled:opacity-40"
           :value="activeNumFmt"
           v-controlled
+          v-disabled="!editable"
           @pointerdown="formatPicked = true"
           @keydown="formatPicked = false"
           @change="onFormatChange"
@@ -75,6 +76,7 @@
         <span class="text-content-disabled">|</span>
         <button type="button"
           class="tb-btn !w-7 shrink-0"
+          v-disabled="!editable"
           @click.stop="toggleFxPanel"
           :title="i18n.excelEditor.insertFunction"
           :aria-label="i18n.excelEditor.insertFunction"
@@ -88,7 +90,8 @@
           v-live
           v-model="formulaBarValue"
           ref="formulaInputRef"
-          class="formula-input flex-1 px-2 py-1 text-sm text-content-primary bg-surface-primary border border-stroke-default rounded focus:outline-none focus:ring-1 focus:ring-success"
+          :readonly="!editable"
+          class="formula-input min-w-0 flex-1 px-2 py-1 text-sm text-content-primary bg-surface-primary border border-stroke-default rounded focus:outline-none focus:ring-1 focus:ring-success"
           :placeholder="i18n.excelEditor.formulaPlaceholder"
           :aria-label="i18n.excelEditor.formulaBar"
           role="combobox"
@@ -110,7 +113,9 @@
           :aria-label="i18n.excelEditor.chooseFunction"
           v-stay-in-view
           class="absolute left-2 top-full z-dropdown mt-1 w-72 max-h-56 overflow-auto bg-surface-primary border border-stroke-default rounded-lg shadow-lg py-1"
+          @mousedown.prevent.stop
         >
+          <!-- 🔧 不往外傳：外層會把焦點拉回表格，公式打到一半就被寫進格子，按 Esc 也回不來 -->
           <div
             v-for="(fn, idx) in formulaSuggestions"
             :id="`${suggestId}-${idx}`"
@@ -119,7 +124,7 @@
             :aria-selected="idx === activeSuggestionIndex"
             class="px-3 py-1.5 cursor-pointer hover:bg-success-subtle"
             :class="{ 'bg-success-subtle-hover': idx === activeSuggestionIndex }"
-            @mousedown.prevent="applySuggestion(fn)"
+            @mousedown="applySuggestion(fn)"
           >
             <span class="font-mono font-semibold text-success">{{ fn.name }}</span>
             <span class="text-xs text-content-tertiary ml-2">{{ describeFn(fn.name) }}</span>
@@ -176,15 +181,17 @@
       @focus="onGridFocus"
       @focusout="leave = ''"
     >
-      <table class="grid-table">
+      <table class="grid-table" :aria-rowcount="shown.long ? rowTotal + 1 : undefined">
         <thead>
           <tr>
-            <th class="grid-corner" @mousedown.prevent="selectAll"><span class="sr-only">{{ i18n.common.selectAll }}</span></th>
+            <th class="grid-corner" @mousedown.prevent="selectAll">
+              <span class="sr-only">{{ i18n.common.selectAll }}</span>
+              <span v-if="shown.long" class="row-sizer" aria-hidden="true">{{ widestNumber }}</span>
+            </th>
             <th
-              v-for="c in colCount"
+              v-for="c in colTotal"
               :key="'c' + c"
               class="grid-col-header"
-              :class="{ 'sticky-col': isFrozenCol(c) }"
               :style="colHeaderStyle(c)"
               @mousedown.prevent="selectColumn(c)"
             >
@@ -194,70 +201,21 @@
                 @pointerdown.stop.prevent="startResizeCol(c, $event)"
                 @mousedown.stop.prevent
               ></span>
+              <span v-for="({ text, bold }, i) in widest.get(c)" :key="i" class="col-sizer" :class="{ 'font-bold': bold }" aria-hidden="true">{{ text }}</span>
             </th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="r in rowCount" :key="'r' + r">
-            <th
-              class="grid-row-header"
-              :class="{ 'sticky-row': isFrozenRow(r) }"
-              :style="rowHeaderStyle(r)"
-              @mousedown.prevent="selectRow(r)"
-            >
-              {{ r }}
-              <span
-                class="row-resize-handle"
-                @pointerdown.stop.prevent="startResizeRow(r, $event)"
-                @mousedown.stop.prevent
-              ></span>
-            </th>
-            <!--
-              合併範圍：主格用 colspan / rowspan 撐開，被蓋住的格子不算繪。
-              ⚠️ 原本主格沒有 colspan，只把被蓋住的格子設成 display:none ——
-                 那一列少了幾個 <td>，右邊的格子整排往左位移（合併 A1:C1 後 D1 跑到 B 欄底下）。
-            -->
-            <template v-for="c in colCount" :key="c">
-            <td
-              v-if="!isMergedChild(r, c)"
-              class="grid-cell"
-              :data-rc="r + ',' + c"
-              :colspan="mergeAt(r, c)?.cols"
-              :rowspan="mergeAt(r, c)?.rows"
-              :class="[
-                cellClass(r, c),
-                isFrozenCol(c) ? 'sticky-col' : '',
-                isFrozenRow(r) ? 'sticky-row' : ''
-              ]"
-              :style="[cellStyle(r, c), cellSpanSize(r, c), frozenCellStyle(r, c)]"
-              @mousedown="onCellMouseDown(r, c, $event)"
-              @dblclick="startEditing(r, c)"
-            >
-              <input
-                v-bind="AS_TYPED"
-                enterkeyhint="enter"
-                v-if="isEditingCell(r, c)"
-                v-live
-                v-model="editValue"
-                class="cell-editor text-sm"
-                :ref="(el) => setEditorInput(el)"
-                @blur="commitEditing"
-                @keydown.stop="onEditorKeydown($event)"
-              />
-              <!-- 編輯時留著（只是看不見）撐住格子，列高、欄寬才不會變 -->
-              <span class="cell-display" :class="{ invisible: isEditingCell(r, c) }" :style="{ textAlign: cellAlign(r, c) }">
-                {{ cellDisplay(r, c) }}
-              </span>
-              <!-- 拖曳填充把手 -->
-              <span
-                v-if="r === fillHandleCell.r && c === fillHandleCell.c && editable"
-                class="fill-handle"
-                @pointerdown.stop.prevent="onFillStart"
-                @mousedown.stop.prevent
-              ></span>
-            </td>
-            </template>
-          </tr>
+        <tbody ref="bodyRef" class="text-sm" @mousedown="onCellMouseDown" @dblclick="onCellDblClick">
+          <template v-for="{ key, gap, row: r, index } in shown.items" :key="key">
+            <tr v-if="gap" v-bind="gap"></tr>
+            <ExcelRow
+              v-else
+              :r="r"
+              v-bind="marksOf(r)"
+              :data-window-row="shown.long ? index : undefined"
+              :aria-rowindex="shown.long ? r + 1 : undefined"
+            />
+          </template>
         </tbody>
       </table>
     </div>
@@ -268,7 +226,7 @@
 
     <!-- ===== 工作表頁籤 ===== -->
     <div v-if="showSheetTabs" class="flex items-center gap-1 px-2 py-1.5 border-t border-stroke-light bg-surface-secondary overflow-x-auto">
-      <button type="button" class="sheet-add" @click="addSheet" :title="i18n.excelEditor.addSheet" :aria-label="i18n.excelEditor.addSheet">＋</button>
+      <button v-if="editable" type="button" class="sheet-add" @click="addSheet" :title="i18n.excelEditor.addSheet" :aria-label="i18n.excelEditor.addSheet">＋</button>
       <div
         v-for="(sheet, idx) in sheets"
         :key="idx"
@@ -300,29 +258,25 @@
           @click.stop="switchSheet(idx)"
           @keydown.f2.prevent="startRenameSheet(idx)"
         >{{ sheet.name }}</button>
-        <button type="button" v-if="sheets.length > 1" class="sheet-close" @mousedown.stop @click.stop="removeSheet(idx)" :title="i18n.excelEditor.removeSheet" :aria-label="`${i18n.excelEditor.removeSheet} ${sheet.name}`">×</button>
+        <button type="button" v-if="editable && sheets.length > 1" class="sheet-close" @mousedown.stop @click.stop="removeSheet(idx)" :title="i18n.excelEditor.removeSheet" :aria-label="`${i18n.excelEditor.removeSheet} ${sheet.name}`">×</button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, nextTick, watch, onMounted, onBeforeUnmount, onUpdated, useId } from 'vue'
+import { ref, reactive, computed, nextTick, watch, onMounted, onBeforeUnmount, onUpdated, provide, shallowRef, toRaw, useId } from 'vue'
 // 座標工具與公式引擎都是純運算，抽到 formula/ 之下獨立測試
 // （公式引擎原本整包寫在這個檔案裡，而且是用 new Function 求值）
 import { cellRef, colName } from './formula/cellRef'
-import { evaluateFormula } from './formula/formulaEngine'
-import {
-  adjustOtherSheetFormulas,
-  applyStructuralChange,
-  removeSheetFormulas,
-  renameSheetFormulas,
-} from './sheetOps'
 import { parseTSV, toTSV } from './clipboard'
 import { buildWorkbook } from './xlsxExport'
 import { extendSeries } from './autofill'
-import { formatValue, generalAlign, impliedFormat, sortCompare, type CellAlign } from './values'
-import { shiftFormula } from './formula/refRewrite'
+import { sortCompare, type CellAlign } from './values'
+import type { MergeRange } from './sheetOps'
+import { movedBy, useSheets, withRaw, type CellData, type CellStyle, type SheetData, type WideText } from './editor/sheets'
+import { COL_WIDTH, EXCEL_GRID, ROW_HEIGHT } from './editor/grid'
+import ExcelRow from './editor/ExcelRow.vue'
 import { vDisabled } from '../shared/disabled'
 import { AS_TYPED, isImeKey, isShortcut, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
@@ -330,6 +284,8 @@ import { vStayInView } from '../shared/stayInView'
 import { downloadBlob } from '../shared/download'
 import { useEdgeScroll, useTouchHold } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRowWindow } from '../shared/useRowWindow'
+import { useTextMeter } from '../shared/useTextMeter'
 import { announce } from '../shared/useAnnouncer'
 import { vControlled } from '../shared/controlled'
 
@@ -346,40 +302,9 @@ import { vControlled } from '../shared/controlled'
  * - 合併儲存格、凍結窗格
  * - 複製 / 剪下 / 貼上、復原 / 重做
  * - 匯出 .xlsx
+ *
+ * 每一格的內容、公式的值、復原在 editor/sheets.ts，畫一列在 editor/ExcelRow.vue
  */
-
-
-interface CellStyle {
-  bold?: boolean
-  italic?: boolean
-  underline?: boolean
-  color?: string
-  bg?: string
-  align?: CellAlign
-  numFmt?: string
-}
-
-interface CellData {
-  /** 原始輸入（可能為公式 `=SUM(...)`） */
-  raw?: string | number
-  /** 儲存格樣式 */
-  style?: CellStyle
-}
-
-interface SheetData {
-  name: string
-  /** 以 "A1" 為鍵的儲存格 */
-  cells: Record<string, CellData>
-  /** 欄寬（index -> px） */
-  colWidths: Record<number, number>
-  /** 列高（rowIndex -> px） */
-  rowHeights: Record<number, number>
-  /** 合併範圍：左上角鍵 -> { r, c, rows, cols } */
-  merges: Record<string, { r: number; c: number; rows: number; cols: number }>
-  /** 凍結列數 / 欄數 */
-  freezeRows: number
-  freezeCols: number
-}
 
 interface ExcelEditorProps {
   /**
@@ -391,9 +316,9 @@ interface ExcelEditorProps {
   showToolbar?: boolean
   /** 是否顯示工作表頁籤 */
   showSheetTabs?: boolean
-  /** 列數（預設 25） */
+  /** 至少幾列（預設 25）；資料比較多時全部都在 */
   rowCount?: number
-  /** 欄數（預設 26） */
+  /** 至少幾欄（預設 26） */
   colCount?: number
   /** 是否可編輯 */
   editable?: boolean
@@ -432,12 +357,31 @@ const emit = defineEmits<{
 useKeepFocus()
 
 // ===== 工作表狀態 =====
-const sheets = reactive<SheetData[]>([
-  { name: props.defaultSheetName, cells: {}, colWidths: {}, rowHeights: {}, merges: {}, freezeRows: 0, freezeCols: 0 },
-])
+const book = useSheets(props.defaultSheetName, () => props.enableFormula)
+const { sheets, begin, put, valueOf, textOf, canUndo, canRedo } = book
 const activeSheetIndex = ref(0)
 
 const activeSheet = computed<SheetData>(() => sheets[activeSheetIndex.value])
+
+/** 合併到第幾列、第幾欄 */
+const mergedTo = computed(() => {
+  const all = Object.values(activeSheet.value.merges)
+  return {
+    rows: all.reduce((last, m) => Math.max(last, m.r + m.rows - 1), 0),
+    cols: all.reduce((last, m) => Math.max(last, m.c + m.cols - 1), 0),
+  }
+})
+/**
+ * 總共幾列：至少 rowCount 列；內容比較多時全部都在，最後多留一列空的，才能往下接著打。
+ *
+ * ⚠️ 原本固定就是 rowCount 列：載入 40 筆、預設 25 列，後面 15 筆看不到，改一格之後送出去的也只剩 25 筆；
+ *    貼上 40 列只留 25 列；最後一列有資料時在上面插入一列，最後那一筆就不見了。
+ */
+const rowTotal = computed(() => {
+  const filled = Math.max(activeSheet.value.rows, mergedTo.value.rows)
+  return filled > props.rowCount ? filled + 1 : props.rowCount
+})
+const colTotal = computed(() => Math.max(props.colCount, activeSheet.value.cols, mergedTo.value.cols))
 
 // ===== 選取目前選取範圍 =====
 const selection = reactive({ startR: 1, startC: 1, endR: 1, endC: 1 })
@@ -452,7 +396,21 @@ const editValue = ref<string | number>('')
  * 編輯模式（F2 / 雙擊）：方向鍵在文字裡移動游標
  */
 const editMode = ref<'enter' | 'edit'>('edit')
-const formulaBarValue = ref('')
+
+/** 公式列打到一半的，和它要寫進哪一格 */
+const draft = shallowRef<{ sheet: SheetData; r: number; c: number; text: string } | null>(null)
+/**
+ * 公式列：正在打的；沒有在打的時候是作用中那一格的內容。
+ *
+ * ⚠️ 原本是另外存一份，只有內容變了才更新。換到別的格子時公式列還是上一格的內容，
+ *    點進公式列再離開，就把上一格的內容寫進現在這一格。
+ */
+const formulaBarValue = computed({
+  get: () => draft.value?.text ?? String(editing.value ? editValue.value : getCellRaw(activeR.value, activeC.value)),
+  set: (text) => {
+    draft.value = { sheet: activeSheet.value, r: activeR.value, c: activeC.value, ...draft.value, text }
+  },
+})
 
 // ===== 工具列 =====
 interface Tool {
@@ -468,37 +426,39 @@ interface Tool {
 const toolGroups = computed<Tool[][]>(() => {
   const t = i18n.value.excelEditor
   const { bold = false, italic = false, underline = false, align } = activeCellStyle.value
+  // 唯讀：會改到內容的都停用，剩下複製和凍結
+  const off = !props.editable
   return [
     [
-      { label: t.undo, text: '↩', run: undo, off: !canUndo.value },
-      { label: t.redo, text: '↪', run: redo, off: !canRedo.value },
+      { label: t.undo, text: '↩', run: undo, off: off || !canUndo.value },
+      { label: t.redo, text: '↪', run: redo, off: off || !canRedo.value },
     ],
     [
-      { label: t.cut, text: '✂', run: cutSelection },
+      { label: t.cut, text: '✂', run: cutSelection, off },
       { label: t.copy, text: '⧉', run: copySelection },
-      { label: t.paste, text: '📋', run: pasteSelection },
+      { label: t.paste, text: '📋', run: pasteSelection, off },
     ],
     [
-      { label: t.bold, text: 'B', look: '!font-bold', run: () => toggleStyle('bold'), on: bold },
-      { label: t.italic, text: 'I', look: 'italic', run: () => toggleStyle('italic'), on: italic },
-      { label: t.underline, text: 'U', look: 'underline', run: () => toggleStyle('underline'), on: underline },
+      { label: t.bold, text: 'B', look: '!font-bold', run: () => toggleStyle('bold'), on: bold, off },
+      { label: t.italic, text: 'I', look: 'italic', run: () => toggleStyle('italic'), on: italic, off },
+      { label: t.underline, text: 'U', look: 'underline', run: () => toggleStyle('underline'), on: underline, off },
     ],
     [
-      { label: t.alignLeft, text: '⇤', run: () => setAlign('left'), on: align === 'left' },
-      { label: t.alignCenter, text: '⇔', run: () => setAlign('center'), on: align === 'center' },
-      { label: t.alignRight, text: '⇥', run: () => setAlign('right'), on: align === 'right' },
+      { label: t.alignLeft, text: '⇤', run: () => setAlign('left'), on: align === 'left', off },
+      { label: t.alignCenter, text: '⇔', run: () => setAlign('center'), on: align === 'center', off },
+      { label: t.alignRight, text: '⇥', run: () => setAlign('right'), on: align === 'right', off },
     ],
     [
-      { label: t.insertRow, text: t.insertRowShort, run: insertRow },
-      { label: t.insertColumn, text: t.insertColumnShort, run: insertColumn },
-      { label: t.deleteRow, text: t.deleteRowShort, run: deleteRow },
-      { label: t.deleteColumn, text: t.deleteColumnShort, run: deleteColumn },
+      { label: t.insertRow, text: t.insertRowShort, run: insertRow, off },
+      { label: t.insertColumn, text: t.insertColumnShort, run: insertColumn, off },
+      { label: t.deleteRow, text: t.deleteRowShort, run: deleteRow, off },
+      { label: t.deleteColumn, text: t.deleteColumnShort, run: deleteColumn, off },
     ],
     [
-      { label: t.merge, text: '⊞', run: toggleMerge },
-      { label: t.sortAsc, text: 'A↑', run: () => sortRange('asc') },
-      { label: t.sortDesc, text: 'A↓', run: () => sortRange('desc') },
-      { label: t.clear, text: '🗑', run: clearSelection },
+      { label: t.merge, text: '⊞', run: toggleMerge, off },
+      { label: t.sortAsc, text: 'A↑', run: () => sortRange('asc'), off },
+      { label: t.sortDesc, text: 'A↓', run: () => sortRange('desc'), off },
+      { label: t.clear, text: '🗑', run: clearSelection, off },
     ],
     [
       { label: t.freeze, text: t.freezeShort, run: freezeToActive },
@@ -576,8 +536,6 @@ const isSelecting = ref(false)
 const containerRef = ref<HTMLDivElement | null>(null)
 const gridRef = ref<HTMLDivElement | null>(null)
 const formulaInputRef = ref<HTMLInputElement | null>(null)
-/** 目前編輯中的 input（普通變數，非 reactive，僅命令式使用） */
-let editorInputEl: HTMLInputElement | null = null
 const renameSheetIndex = ref<number | null>(null)
 const renameSheetValue = ref('')
 /** 正在改名稱的那一個（在 v-for 裡，所以是陣列；同時只會有一個） */
@@ -586,35 +544,7 @@ const renameInput = ref<HTMLInputElement[]>([])
 /** 正在改欄寬／列高；moved：動過了（只按一下不算一步復原） */
 let resizing: { id: number; axis: 'col' | 'row'; index: number; from: number; size: number; moved: boolean } | null = null
 
-/** 函式 ref：捕捉目前編輯儲存格的 input 元素 */
-function setEditorInput(el: unknown) {
-  editorInputEl = el as HTMLInputElement | null
-}
-
-
-// ===== 復原 / 重做 =====
-/**
- * 一筆復原紀錄 = 某一張工作表在某個時間點的完整快照。
- *
- * ⚠️ 原本只存 SheetData、沒記是哪一張表，restore() 一律寫進「目前這張」。
- *    於是在第二張表輸入、切回第一張表按 Ctrl+Z，會把第二張表的快照
- *    整張覆蓋到第一張 —— 真實瀏覽器實測：非空儲存格 2 → 0，資料全部消失。
- */
-interface UndoEntry {
-  sheetIndex: number
-  data: SheetData
-  /**
-   * 同一個動作一起改到的其他工作表（插入 / 刪除列欄時，別張表指向這張表的公式也會被改寫）。
-   * 復原時要一起還原，否則別張表的公式停在「已位移」的狀態。
-   */
-  linked?: { sheetIndex: number; data: SheetData }[]
-}
-const undoStack = ref<UndoEntry[]>([])
-const redoStack = ref<UndoEntry[]>([])
-
-const canUndo = computed(() => undoStack.value.length > 0)
-const canRedo = computed(() => redoStack.value.length > 0)
-
+// ===== 取值 =====
 /** 取得儲存格原始內容 */
 function getCell(r: number, c: number): CellData | undefined {
   return activeSheet.value.cells[cellRef(r, c)]
@@ -622,33 +552,12 @@ function getCell(r: number, c: number): CellData | undefined {
 
 /** 取得儲存格未計算的原始字串 */
 function getCellRaw(r: number, c: number): string | number {
-  const cell = getCell(r, c)
-  return cell?.raw ?? ''
-}
-
-/** 跨工作表參照（Sheet2!A1）：工作表名稱不分大小寫，與 Excel 相同 */
-function findSheet(name: string): SheetData | undefined {
-  const lower = name.toLowerCase()
-  return sheets.find((s) => s.name.toLowerCase() === lower)
+  return getCell(r, c)?.raw ?? ''
 }
 
 /** 取得儲存格的運算後顯示值（含公式解析） */
 function getCellValue(r: number, c: number): string | number {
-  const cell = getCell(r, c)
-  if (!cell) return ''
-  const raw = cell.raw
-  if (typeof raw === 'string' && raw.startsWith('=') && props.enableFormula) {
-    const result = evaluateFormula(raw.slice(1), activeSheet.value, { resolveSheet: findSheet })
-    if (result !== null) return result
-    return raw
-  }
-  return raw ?? ''
-}
-
-/** 取得儲存格樣式（含合併主格） */
-function getCellStyle(r: number, c: number): CellStyle {
-  const cell = getCell(r, c)
-  return cell?.style ?? {}
+  return valueOf(activeSheet.value, r, c)
 }
 
 // ===== 顯示輔助 =====
@@ -657,16 +566,13 @@ const singleCellSelected = computed(
   () => selection.startR === selection.endR && selection.startC === selection.endC
 )
 
-type MergeRange = SheetData['merges'][string]
-
 /**
  * 每個被合併的格子 → 它所屬的合併範圍。
  * 算繪時每一格都要問「我在不在合併範圍裡」，原本每次都掃過全部合併範圍（格數 × 合併數）。
  */
 const mergeIndex = computed(() => {
   const index = new Map<string, MergeRange>()
-  for (const key in activeSheet.value.merges) {
-    const m = activeSheet.value.merges[key]
+  for (const m of Object.values(activeSheet.value.merges)) {
     for (let r = m.r; r < m.r + m.rows; r++) {
       for (let c = m.c; c < m.c + m.cols; c++) index.set(r + ',' + c, m)
     }
@@ -677,12 +583,6 @@ const mergeIndex = computed(() => {
 /** (r, c) 所在的合併範圍（沒有則 undefined） */
 function mergeContaining(r: number, c: number): MergeRange | undefined {
   return mergeIndex.value.get(r + ',' + c)
-}
-
-/** (r, c) 是合併主格時傳回合併範圍 */
-function mergeAt(r: number, c: number): MergeRange | undefined {
-  const m = mergeContaining(r, c)
-  return m && m.r === r && m.c === c ? m : undefined
 }
 
 /** 合併主格：傳回所在合併範圍的左上角，否則同座標 */
@@ -696,84 +596,51 @@ function isMergedChild(r: number, c: number): boolean {
   return o.r !== r || o.c !== c
 }
 
-/**
- * 儲存格顯示的文字。
- * 數字格式對「手打的數字」與「公式算出的數字」一視同仁（見 values.ts）。
- */
-function cellDisplay(r: number, c: number): string | number {
-  const o = mergeOrigin(r, c)
-  const v = getCellValue(o.r, o.c)
-  if (v === '') return ''
-  // 沒有指定格式、公式又是日期函式（=TODAY()）時，自動用日期格式顯示
-  return formatValue(v, getCellStyle(o.r, o.c).numFmt || impliedFormat(getCellRaw(o.r, o.c)))
-}
-
-/** 有指定對齊就照指定；沒有就用 Excel「通用」格式的規則（數字靠右） */
-function cellAlign(r: number, c: number): CellAlign {
-  const o = mergeOrigin(r, c)
-  return getCellStyle(o.r, o.c).align ?? generalAlign(getCellValue(o.r, o.c))
-}
-
-function cellStyle(r: number, c: number): Record<string, string> {
-  const style = getCellStyle(r, c)
-  const out: Record<string, string> = {}
-  if (style.bold) out.fontWeight = 'bold'
-  if (style.italic) out.fontStyle = 'italic'
-  if (style.underline) out.textDecoration = 'underline'
-  if (style.color) out.color = style.color
-  if (style.bg) out.backgroundColor = style.bg
-  return out
-}
-
-function cellClass(r: number, c: number): string {
-  const inSelection =
-    r >= Math.min(selection.startR, selection.endR) &&
-    r <= Math.max(selection.startR, selection.endR) &&
-    c >= Math.min(selection.startC, selection.endC) &&
-    c <= Math.max(selection.startC, selection.endC)
-  if (r === activeR.value && c === activeC.value) return 'cell-active'
-  if (inSelection) return 'cell-selected'
-  return ''
-}
-
-function cellColWidth(c: number): Record<string, string> {
-  const w = activeSheet.value.colWidths[c] ?? 80
-  return { minWidth: w + 'px', width: w + 'px' }
-}
-
-function cellRowHeight(r: number): Record<string, string> {
-  const h = activeSheet.value.rowHeights[r] ?? 24
-  return { height: h + 'px' }
-}
-
-/** 儲存格的寬高；合併主格是它涵蓋的所有欄寬 / 列高的總和 */
-function cellSpanSize(r: number, c: number): Record<string, string> {
-  const m = mergeAt(r, c)
-  if (!m) return { ...cellColWidth(c), ...cellRowHeight(r) }
-  let w = 0
-  for (let i = m.c; i < m.c + m.cols; i++) w += activeSheet.value.colWidths[i] ?? 80
-  let h = 0
-  for (let i = m.r; i < m.r + m.rows; i++) h += activeSheet.value.rowHeights[i] ?? 24
-  return { minWidth: w + 'px', width: w + 'px', height: h + 'px' }
-}
-
-function isFrozenCol(c: number): boolean {
-  return c <= activeSheet.value.freezeCols
-}
-function isFrozenRow(r: number): boolean {
-  return r <= activeSheet.value.freezeRows
-}
-
 const activeCellStyle = computed<CellStyle>(() => {
   const o = mergeOrigin(activeR.value, activeC.value)
-  return getCellStyle(o.r, o.c) || {}
+  return getCell(o.r, o.c)?.style ?? {}
 })
 
 const activeNumFmt = computed(() => activeCellStyle.value.numFmt || '')
 
+// ===== 欄寬、列高、凍結的位置 =====
 const ROW_HEADER_WIDTH = 40
 const COL_HEADER_HEIGHT = 24
 const STICKY_EDGE_OVERLAP = 1
+
+/**
+ * 欄標題實際的寬度（px），0 是左上角。只量凍結的那幾欄。
+ *
+ * ⚠️ 原本照設定的欄寬算停在哪裡。內容比欄寬長時欄會自己撐開，凍結兩欄以上，第二欄就蓋住第一欄的字。
+ */
+const headWidths = shallowRef<Record<number, number>>({})
+const headResize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver((entries) => {
+  const next = { ...headWidths.value }
+  for (const { target, borderBoxSize } of entries) next[(target as HTMLTableCellElement).cellIndex] = borderBoxSize[0].inlineSize
+  headWidths.value = next
+})
+watch(
+  [() => activeSheet.value.freezeCols, colTotal, () => gridRef.value],
+  ([freeze, , el]) => {
+    headResize?.disconnect()
+    headWidths.value = {}
+    if (freeze && el) [...el.querySelectorAll('thead th')].slice(0, freeze + 1).forEach((th) => headResize?.observe(th))
+  },
+  { flush: 'post' }
+)
+onBeforeUnmount(() => headResize?.disconnect())
+
+function frozenLeft(c: number): number {
+  let left = (headWidths.value[0] ?? ROW_HEADER_WIDTH) - STICKY_EDGE_OVERLAP
+  for (let i = 1; i < c; i++) left += headWidths.value[i] ?? activeSheet.value.colWidths[i] ?? COL_WIDTH
+  return left
+}
+
+function frozenTop(r: number): number {
+  let top = COL_HEADER_HEIGHT - STICKY_EDGE_OVERLAP
+  for (let i = 1; i < r; i++) top += activeSheet.value.rowHeights[i] ?? ROW_HEIGHT
+  return top
+}
 
 /** 欄標題、列標題加上凍結的列、欄佔的大小 */
 const headSize = computed(() => ({
@@ -781,67 +648,34 @@ const headSize = computed(() => ({
   '--head-left': `${frozenLeft(activeSheet.value.freezeCols + 1) + STICKY_EDGE_OVERLAP}px`,
 }))
 
-function frozenLeft(c: number): number {
-  let left = ROW_HEADER_WIDTH - STICKY_EDGE_OVERLAP
-  for (let i = 1; i < c; i++) {
-    left += activeSheet.value.colWidths[i] ?? 80
-  }
-  return left
-}
-
-function frozenTop(r: number): number {
-  let top = COL_HEADER_HEIGHT - STICKY_EDGE_OVERLAP
-  for (let i = 1; i < r; i++) {
-    top += activeSheet.value.rowHeights[i] ?? 24
-  }
-  return top
-}
-
+/** 欄寬寫在標題上，下面每一列都跟著 */
 function colHeaderStyle(c: number): Record<string, string> {
-  const style: Record<string, string> = { ...cellColWidth(c) }
-  if (isFrozenCol(c)) {
-    style.position = 'sticky'
-    style.left = frozenLeft(c) + 'px'
+  const w = `${activeSheet.value.colWidths[c] ?? COL_WIDTH}px`
+  const style: Record<string, string> = { minWidth: w, width: w }
+  if (c <= activeSheet.value.freezeCols) {
+    style.left = `${frozenLeft(c)}px`
     style.zIndex = '28'
   }
   return style
 }
 
-function rowHeaderStyle(r: number): Record<string, string> {
-  const style: Record<string, string> = { ...cellRowHeight(r) }
-  if (isFrozenRow(r)) {
-    style.position = 'sticky'
-    style.top = frozenTop(r) + 'px'
-    style.left = '0px'
-    // 走主題變數：寫死 #f3f4f6 在深色模式下會是一條亮灰色的凍結列標頭
-    style.backgroundColor = 'rgb(var(--t-surface-tertiary))'
-    style.zIndex = '24'
-  }
-  return style
-}
-
-function frozenCellStyle(r: number, c: number): Record<string, string> {
-  const style: Record<string, string> = {}
-  const frozenCol = isFrozenCol(c)
-  const frozenRow = isFrozenRow(r)
-  if (!frozenCol && !frozenRow) return style
-  style.position = 'sticky'
-  if (frozenCol) style.left = frozenLeft(c) + 'px'
-  if (frozenRow) style.top = frozenTop(r) + 'px'
-  // ⚠️ 原本寫死 #ffffff —— 深色模式下凍結的儲存格整塊是白的。
-  //    上一輪的 check:theme 只掃 Tailwind class，抓不到 inline style 的色碼。
-  style.backgroundColor = 'rgb(var(--t-surface-primary))'
-  style.zIndex = frozenCol && frozenRow ? '26' : '12'
-  return style
-}
-
 // ===== 選取邏輯 =====
 function clampR(r: number): number {
-  return Math.min(Math.max(r, 1), props.rowCount)
+  return Math.min(Math.max(r, 1), rowTotal.value)
 }
 function clampC(c: number): number {
-  return Math.min(Math.max(c, 1), props.colCount)
+  return Math.min(Math.max(c, 1), colTotal.value)
 }
+
+// 列、欄變少了（復原、換了比較短的資料）：選到的不能留在表格外面
+watch([rowTotal, colTotal], () => {
+  const { rs, re, cs, ce } = getSelectionRange()
+  if (re <= rowTotal.value && ce <= colTotal.value) return
+  activeR.value = clampR(activeR.value)
+  activeC.value = clampC(activeC.value)
+  setSelectionRange({ rs: clampR(rs), re: clampR(re), cs: clampC(cs), ce: clampC(ce) })
+  emitSelectionChange()
+})
 
 /** 設定選取範圍（一律擴大到完整涵蓋相交的合併格） */
 function setSelectionRange(range: { rs: number; re: number; cs: number; ce: number }) {
@@ -931,8 +765,8 @@ function emitSelectionChange() {
 function selectAll() {
   selection.startR = 1
   selection.startC = 1
-  selection.endR = props.rowCount
-  selection.endC = props.colCount
+  selection.endR = rowTotal.value
+  selection.endC = colTotal.value
   activeR.value = 1
   activeC.value = 1
   emitSelectionChange()
@@ -942,7 +776,7 @@ function selectColumn(c: number) {
   const o = mergeOrigin(1, c)
   activeR.value = o.r
   activeC.value = o.c
-  setSelectionRange({ rs: 1, re: props.rowCount, cs: c, ce: c })
+  setSelectionRange({ rs: 1, re: rowTotal.value, cs: c, ce: c })
   emitSelectionChange()
 }
 
@@ -950,13 +784,28 @@ function selectRow(r: number) {
   const o = mergeOrigin(r, 1)
   activeR.value = o.r
   activeC.value = o.c
-  setSelectionRange({ rs: r, re: r, cs: 1, ce: props.colCount })
+  setSelectionRange({ rs: r, re: r, cs: 1, ce: colTotal.value })
   emitSelectionChange()
 }
 
-function onCellMouseDown(r: number, c: number, event: MouseEvent) {
+/** 事件發生在哪一格；不在格子上（列標題、沒畫出來的那一段）是 null */
+function cellOf(target: EventTarget | null): { r: number; c: number } | null {
+  const cell = (target as Element | null)?.closest?.<HTMLElement>('[data-rc]')
+  if (!cell) return null
+  const [r, c] = cell.dataset.rc!.split(',').map(Number)
+  return { r, c }
+}
+
+function onCellDblClick(event: MouseEvent) {
+  const cell = cellOf(event.target)
+  if (cell) startEditing(cell.r, cell.c)
+}
+
+function onCellMouseDown(event: MouseEvent) {
+  const cell = cellOf(event.target)
   // 編輯中的格子：點哪裡游標就到哪裡
-  if ((event.target as Element).closest?.('input')) return
+  if (!cell || (event.target as Element).closest('input')) return
+  const { r, c } = cell
   event.preventDefault()
   tabStartC = null
   if (event.shiftKey) {
@@ -983,13 +832,7 @@ function cellFromPoint(clientX: number, clientY: number): { r: number; c: number
     clientX = within(clientX, Math.max(corner.right, 0) + 1, Math.min(left + grid.clientWidth, table.right, window.innerWidth) - 2)
     clientY = within(clientY, Math.max(corner.bottom, 0) + 1, Math.min(top + grid.clientHeight, table.bottom, window.innerHeight) - 2)
   }
-  const el = document.elementFromPoint(clientX, clientY) as HTMLElement | null
-  const cell = el?.closest('[data-rc]') as HTMLElement | null
-  if (cell && cell.dataset.rc) {
-    const [rr, cc] = cell.dataset.rc.split(',').map(Number)
-    return { r: rr, c: cc }
-  }
-  return null
+  return cellOf(document.elementFromPoint(clientX, clientY))
 }
 
 /** 拖到邊緣時自己捲，選得到畫面外的格子 */
@@ -1016,8 +859,9 @@ function onDocumentMouseUp() {
 
 function onGridMouseDown(e: MouseEvent) {
   leave.value = ''
-  // 🔧 公式列、下拉選單、編輯中的格子要自己拿焦點：一律攔下來的話，用滑鼠點公式列沒有反應、數值格式的選單打不開
-  if ((e.target as Element).closest?.('input:not([readonly]), select')) return
+  // 🔧 公式列、下拉選單、編輯中的格子要自己拿焦點：一律攔下來的話，用滑鼠點公式列沒有反應、數值格式的選單打不開。
+  //    唯讀的公式列也要：選得到字才能複製
+  if ((e.target as Element).closest?.('input:not([readonly]), .formula-input, select')) return
   // 點擊容器任一處時取得焦點，使鍵盤事件能觸發
   focusGrid()
   e.preventDefault?.()
@@ -1036,15 +880,13 @@ const hold = useTouchHold(() => gridRef.value)
 let picking: number | null = null
 
 function onCellPress(e: PointerEvent) {
-  // 公式列打到一半就點別的格子：先離開公式列，寫進原本那一格。等換了格子才離開，會寫進新的那一格
-  if (document.activeElement === formulaInputRef.value) formulaInputRef.value?.blur()
-  const cell = (e.target as Element).closest<HTMLElement>('[data-rc]')
+  const cell = cellOf(e.target)
   if (picking !== null || !cell || (e.target as Element).closest('input')) return
-  const [r, c] = cell.dataset.rc!.split(',').map(Number)
   const lift = () => {
-    // 打到一半的先寫進去
-    if (editing.value) commitEditing()
-    setActive(r, c)
+    // 公式列、格子裡打到一半的，離開時會收下
+    settle()
+    focusGrid()
+    setActive(cell.r, cell.c)
   }
   if (!hold.press(e, lift, endPick)) return
   picking = e.pointerId
@@ -1156,6 +998,7 @@ function stopFill() {
  * @param line 來源座標，依填充軸由小到大排列
  */
 function fillLine(line: { r: number; c: number }[], count: number, dir: 1 | -1, axis: 'row' | 'col') {
+  const sheet = activeSheet.value
   const n = line.length
   const src = line.map((p) => getCell(p.r, p.c))
   const values = src.map((cell) => cell?.raw ?? '')
@@ -1165,29 +1008,10 @@ function fillLine(line: { r: number; c: number }[], count: number, dir: 1 | -1, 
   for (let k = 0; k < count; k++) {
     const offset = dir * (k + 1)
     const target = axis === 'row' ? { r: anchor.r + offset, c: anchor.c } : { r: anchor.r, c: anchor.c + offset }
-    if (target.r < 1 || target.c < 1 || target.r > props.rowCount || target.c > props.colCount) continue
-    const key = cellRef(target.r, target.c)
-
     // 循環對應的來源：往下 / 右是 0,1,2,0…；往上 / 左是從最後一個往回
     const si = dir === 1 ? k % n : n - 1 - (k % n)
     const from = src[si]
-    const style = from?.style ? { ...from.style } : undefined
-
-    if (series) {
-      activeSheet.value.cells[key] = { raw: series[k], style }
-      continue
-    }
-    const raw = from?.raw
-    if (raw === undefined || raw === '') {
-      if (style) activeSheet.value.cells[key] = { style }
-      else delete activeSheet.value.cells[key]
-      continue
-    }
-    const shifted =
-      typeof raw === 'string' && raw.startsWith('=')
-        ? '=' + shiftFormula(raw.slice(1), target.r - line[si].r, target.c - line[si].c)
-        : raw
-    activeSheet.value.cells[key] = { raw: shifted, style }
+    put(sheet, target.r, target.c, series ? withRaw(from, series[k]) : movedBy(from, target.r - line[si].r, target.c - line[si].c))
   }
 }
 
@@ -1196,7 +1020,7 @@ function performFill() {
   const t = fillTarget.value!
   const count = t.axis === 'row' ? (t.dir === 1 ? t.to - re : rs - t.to) : t.dir === 1 ? t.to - ce : cs - t.to
   if (count <= 0) return
-  pushUndo()
+  begin(activeSheet.value)
   if (t.axis === 'row') {
     for (let c = cs; c <= ce; c++) {
       const line = Array.from({ length: re - rs + 1 }, (_, i) => ({ r: rs + i, c }))
@@ -1212,10 +1036,6 @@ function performFill() {
 }
 
 // ===== 就地編輯 =====
-function isEditingCell(r: number, c: number): boolean {
-  return editing.value !== null && editing.value.r === r && editing.value.c === c
-}
-
 function startEditing(r: number, c: number, initial?: string) {
   if (!props.editable) return
   const o = mergeOrigin(r, c)
@@ -1223,36 +1043,44 @@ function startEditing(r: number, c: number, initial?: string) {
   const value = initial !== undefined ? initial : getCellRaw(o.r, o.c)
   editValue.value = value
   editMode.value = initial !== undefined ? 'enter' : 'edit'
-  formulaBarValue.value = String(value)
   nextTick(() => {
-    editorInputEl?.focus()
+    const input = gridRef.value?.querySelector<HTMLInputElement>('.cell-editor')
+    input?.focus()
     // 游標放在最後（Excel 的 F2）；原本是全選，一按鍵就把整格內容蓋掉
     const end = String(value).length
-    editorInputEl?.setSelectionRange(end, end)
+    input?.setSelectionRange(end, end)
   })
 }
 
-async function commitEditing() {
-  if (editing.value === null) return
+/** 把打的寫進一格；沒有變就不算一步。清空只清內容，格式留著（與 Excel 相同） */
+function writeCell(sheet: SheetData, r: number, c: number, text: string) {
+  const cell = sheet.cells[cellRef(r, c)]
+  if (String(cell?.raw ?? '') === text) return
+  begin(sheet)
+  put(sheet, r, c, withRaw(cell, text))
+  emit('cell-change', { ref: cellRef(r, c), value: text })
+  emitModelValue()
+}
+
+/** 收下格子裡打的 */
+function commitEditing() {
+  if (!editing.value) return
   const { r, c } = editing.value
-  const key = cellRef(r, c)
-  const prev = activeSheet.value.cells[key]?.raw
-  const newVal = String(editValue.value)
-  if (String(prev ?? '') !== newVal) {
-    pushUndo()
-    if (newVal === '') {
-      delete activeSheet.value.cells[key]
-    } else {
-      const existing = activeSheet.value.cells[key] || {}
-      activeSheet.value.cells[key] = { ...existing, raw: newVal }
-    }
-    emit('cell-change', { ref: key, value: newVal })
-    emitModelValue()
-  }
   editing.value = null
-  formulaBarValue.value = String(getCellRaw(r, c))
+  writeCell(activeSheet.value, r, c, String(editValue.value))
+}
+
+/** 離開正在編輯的格子。🔧 點的是頁面上別的欄位就讓它拿到焦點：原本會搶回表格，要點第二次才點得進去 */
+function onEditorBlur(e: FocusEvent) {
+  commitEditing()
+  if (!e.relatedTarget) focusGrid()
+}
+
+/** 要換到別的地方了：打到一半的先收下 */
+function settle() {
+  if (!editing.value) return
+  commitEditing()
   focusGrid()
-  await nextTick()
 }
 
 /**
@@ -1283,7 +1111,6 @@ function onEditorKeydown(e: KeyboardEvent) {
   } else if (e.key === 'Escape') {
     e.preventDefault()
     editing.value = null
-    formulaBarValue.value = String(getCellRaw(activeR.value, activeC.value))
     focusGrid()
   } else if (e.key === 'F2') {
     e.preventDefault()
@@ -1404,8 +1231,7 @@ function hasContent(r: number, c: number): boolean {
  *   - 否則 → 跳到下一個有內容的格子；沒有就到工作表邊界
  */
 function dataEdge(r: number, c: number, dr: number, dc: number): { r: number; c: number } {
-  const inside = (rr: number, cc: number) =>
-    rr >= 1 && rr <= props.rowCount && cc >= 1 && cc <= props.colCount
+  const inside = (rr: number, cc: number) => rr >= 1 && rr <= rowTotal.value && cc >= 1 && cc <= colTotal.value
   if (!inside(r + dr, c + dc)) return { r, c }
   if (hasContent(r, c) && hasContent(r + dr, c + dc)) {
     while (inside(r + dr, c + dc) && hasContent(r + dr, c + dc)) {
@@ -1425,23 +1251,18 @@ function dataEdge(r: number, c: number, dr: number, dc: number): { r: number; c:
 
 /** 最後一個有內容的列與欄（Ctrl+End） */
 function usedRangeEnd(): { r: number; c: number } {
-  let r = 1
-  let c = 1
-  for (const key in activeSheet.value.cells) {
-    const raw = activeSheet.value.cells[key].raw
-    if (raw === undefined || raw === '') continue
-    const m = key.match(/^([A-Z]+)(\d+)$/)
-    if (!m) continue
-    r = Math.max(r, Number(m[2]))
-    c = Math.max(c, colIndexFromName(m[1]))
+  const { rows, cols } = activeSheet.value
+  const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
+  return {
+    r: upTo(rows).reverse().find((r) => upTo(cols).some((c) => hasContent(r, c))) ?? 1,
+    c: upTo(cols).reverse().find((c) => upTo(rows).some((r) => hasContent(r, c))) ?? 1,
   }
-  return { r, c }
 }
 
 /** 一頁有幾列（PageUp / PageDown） */
 function pageRows(): number {
   const h = containerRef.value?.querySelector('.excel-grid')?.clientHeight ?? 0
-  return Math.max(1, Math.floor(h / 24) - 1) || 20
+  return Math.max(1, Math.floor(h / ROW_HEIGHT) - 1) || 20
 }
 
 /**
@@ -1532,27 +1353,12 @@ function fillFromEdge(axis: 'row' | 'col') {
   if (axis === 'row' && rs === re) rs = Math.max(1, rs - 1)
   if (axis === 'col' && cs === ce) cs = Math.max(1, cs - 1)
   if ((axis === 'row' && rs === re) || (axis === 'col' && cs === ce)) return
-  pushUndo()
-  const cells = activeSheet.value.cells
+  begin(activeSheet.value)
   for (let r = rs; r <= re; r++) {
     for (let c = cs; c <= ce; c++) {
       const sr = axis === 'row' ? rs : r
       const sc = axis === 'col' ? cs : c
-      if (sr === r && sc === c) continue
-      const src = cells[cellRef(sr, sc)]
-      const key = cellRef(r, c)
-      if (!src) {
-        delete cells[key]
-        continue
-      }
-      const raw =
-        typeof src.raw === 'string' && src.raw.startsWith('=')
-          ? '=' + shiftFormula(src.raw.slice(1), r - sr, c - sc)
-          : src.raw
-      const next: CellData = {}
-      if (raw !== undefined) next.raw = raw
-      if (src.style) next.style = { ...src.style }
-      cells[key] = next
+      put(activeSheet.value, r, c, movedBy(getCell(sr, sc), r - sr, c - sc))
     }
   }
   emitModelValue()
@@ -1566,184 +1372,78 @@ function commitToSelection() {
   if (!editing.value) return
   const value = String(editValue.value)
   const { r: ar, c: ac } = editing.value
-  const { rs, re, cs, ce } = getSelectionRange()
-  pushUndo()
-  const cells = activeSheet.value.cells
-  for (let r = rs; r <= re; r++) {
-    for (let c = cs; c <= ce; c++) {
-      if (isMergedChild(r, c)) continue
-      const key = cellRef(r, c)
-      const raw = value.startsWith('=') ? '=' + shiftFormula(value.slice(1), r - ar, c - ac) : value
-      if (raw === '') {
-        const style = cells[key]?.style
-        if (style) cells[key] = { style }
-        else delete cells[key]
-      } else {
-        cells[key] = { ...(cells[key] || {}), raw }
-      }
-    }
-  }
+  begin(activeSheet.value)
+  eachSelected((r, c, cell) => {
+    if (!isMergedChild(r, c)) put(activeSheet.value, r, c, withRaw(cell, movedBy({ raw: value }, r - ar, c - ac)!.raw!))
+  })
   editing.value = null
-  formulaBarValue.value = String(getCellRaw(activeR.value, activeC.value))
   emitModelValue()
   focusGrid()
 }
 
 // ===== 復原 / 重做 =====
-function cloneSheet(index: number): SheetData {
-  return JSON.parse(JSON.stringify(sheets[index]))
-}
-
-function snapshotOf(sheetIndex: number, linkedIndexes: number[] = []): UndoEntry {
-  const entry: UndoEntry = { sheetIndex, data: cloneSheet(sheetIndex) }
-  if (linkedIndexes.length) entry.linked = linkedIndexes.map((i) => ({ sheetIndex: i, data: cloneSheet(i) }))
-  return entry
-}
-
-function pushUndo(linkedIndexes: number[] = []) {
-  undoStack.value.push(snapshotOf(activeSheetIndex.value, linkedIndexes))
-  if (undoStack.value.length > 100) undoStack.value.shift()
-  redoStack.value = []
-}
-
-/** 把快照寫回它原本所屬的工作表，並切換過去（Excel 也會帶你回到被復原的那張表） */
-function restore(entry: UndoEntry) {
-  const sheet = sheets[entry.sheetIndex]
+/** 帶你回到改到的那張表（Excel 也是） */
+function travel(sheet: SheetData | undefined) {
   if (!sheet) return
-  for (const other of entry.linked ?? []) {
-    if (sheets[other.sheetIndex]) sheets[other.sheetIndex].cells = other.data.cells
-  }
-  const snap = entry.data
-  sheet.name = snap.name
-  sheet.cells = snap.cells
-  sheet.colWidths = snap.colWidths
-  sheet.rowHeights = snap.rowHeights
-  sheet.merges = snap.merges
-  sheet.freezeRows = snap.freezeRows
-  sheet.freezeCols = snap.freezeCols
-  if (activeSheetIndex.value !== entry.sheetIndex) switchSheet(entry.sheetIndex)
+  if (sheet !== activeSheet.value) switchSheet(sheets.indexOf(sheet))
+  emitModelValue()
 }
 
 function undo() {
-  if (!canUndo.value) return
-  const entry = undoStack.value.pop()!
-  // 重做紀錄要存「被復原的那張表」現在的樣子，而不是目前顯示的表
-  redoStack.value.push(snapshotOf(entry.sheetIndex, (entry.linked ?? []).map((l) => l.sheetIndex)))
-  restore(entry)
-  emitModelValue()
+  if (props.editable) travel(book.undo())
 }
 
 function redo() {
-  if (!canRedo.value) return
-  const entry = redoStack.value.pop()!
-  undoStack.value.push(snapshotOf(entry.sheetIndex, (entry.linked ?? []).map((l) => l.sheetIndex)))
-  restore(entry)
-  emitModelValue()
-}
-
-/**
- * 刪除工作表後修正復原紀錄：被刪那張表的紀錄丟掉，
- * 後面的表索引往前移一格 —— 否則復原會寫進錯的表。
- */
-function reindexHistory(removedIndex: number) {
-  const shift = (i: number) => (i > removedIndex ? i - 1 : i)
-  const fix = (stack: UndoEntry[]) =>
-    stack
-      .filter((e) => e.sheetIndex !== removedIndex)
-      .map((e) => ({
-        ...e,
-        sheetIndex: shift(e.sheetIndex),
-        linked: e.linked
-          ?.filter((l) => l.sheetIndex !== removedIndex)
-          .map((l) => ({ ...l, sheetIndex: shift(l.sheetIndex) })),
-      }))
-  undoStack.value = fix(undoStack.value)
-  redoStack.value = fix(redoStack.value)
+  if (props.editable) travel(book.redo())
 }
 
 // ===== 格式化 =====
-function toggleStyle(prop: 'bold' | 'italic' | 'underline') {
+/** 選取範圍裡的每一格 */
+function eachSelected(run: (r: number, c: number, cell: CellData | undefined) => void) {
+  const { rs, re, cs, ce } = getSelectionRange()
+  for (let r = rs; r <= re; r++) for (let c = cs; c <= ce; c++) run(r, c, getCell(r, c))
+}
+
+/** 改選取範圍每一格的格式；給 undefined 的是拿掉 */
+function restyle(change: CellStyle) {
   if (!props.editable) return
-  const rs = Math.min(selection.startR, selection.endR)
-  const re = Math.max(selection.startR, selection.endR)
-  const cs = Math.min(selection.startC, selection.endC)
-  const ce = Math.max(selection.startC, selection.endC)
-  pushUndo()
-  const next = !getCellStyle(activeR.value, activeC.value)[prop]
-  for (let r = rs; r <= re; r++) {
-    for (let c = cs; c <= ce; c++) {
-      const key = cellRef(r, c)
-      const cell = activeSheet.value.cells[key] || { raw: '' }
-      cell.style = { ...(cell.style || {}), [prop]: next }
-      activeSheet.value.cells[key] = cell
-    }
-  }
+  begin(activeSheet.value)
+  eachSelected((r, c, cell) => {
+    const style = Object.entries({ ...cell?.style, ...change }).filter(([, value]) => value !== undefined)
+    put(activeSheet.value, r, c, { ...cell, style: Object.fromEntries(style) })
+  })
   emitModelValue()
+}
+
+function toggleStyle(prop: 'bold' | 'italic' | 'underline') {
+  restyle({ [prop]: !activeCellStyle.value[prop] })
 }
 
 function setAlign(align: CellAlign) {
-  if (!props.editable) return
-  const rs = Math.min(selection.startR, selection.endR)
-  const re = Math.max(selection.startR, selection.endR)
-  const cs = Math.min(selection.startC, selection.endC)
-  const ce = Math.max(selection.startC, selection.endC)
-  pushUndo()
-  for (let r = rs; r <= re; r++) {
-    for (let c = cs; c <= ce; c++) {
-      const key = cellRef(r, c)
-      const cell = activeSheet.value.cells[key] || { raw: '' }
-      cell.style = { ...(cell.style || {}), align }
-      activeSheet.value.cells[key] = cell
-    }
-  }
-  emitModelValue()
+  restyle({ align })
 }
 
 function setNumFmt(numFmt: string) {
-  if (!props.editable) return
-  const rs = Math.min(selection.startR, selection.endR)
-  const re = Math.max(selection.startR, selection.endR)
-  const cs = Math.min(selection.startC, selection.endC)
-  const ce = Math.max(selection.startC, selection.endC)
-  pushUndo()
-  for (let r = rs; r <= re; r++) {
-    for (let c = cs; c <= ce; c++) {
-      const key = cellRef(r, c)
-      const cell = activeSheet.value.cells[key] || { raw: '' }
-      const style = { ...(cell.style || {}) }
-      if (numFmt) style.numFmt = numFmt
-      else delete style.numFmt
-      cell.style = style
-      activeSheet.value.cells[key] = cell
-    }
-  }
-  emitModelValue()
+  restyle({ numFmt: numFmt || undefined })
 }
 
 // ===== 公式列 =====
 /** 收下公式列的內容。🔧 不動焦點：離開公式列時也會呼叫，搶回表格的話，使用者點的那個欄位就點不進去 */
 function commitFormulaBar() {
-  // 多格選取時編輯的是作用中儲存格（Excel）；原本整個公式列被停用
-  const r = activeR.value
-  const c = activeC.value
-  const key = cellRef(r, c)
-  const prev = getCellRaw(r, c)
-  const newVal = formulaBarValue.value
-  if (String(prev) !== String(newVal)) {
-    pushUndo()
-    if (newVal === '') delete activeSheet.value.cells[key]
-    else activeSheet.value.cells[key] = { ...(activeSheet.value.cells[key] || {}), raw: newVal }
-    emit('cell-change', { ref: key, value: newVal })
-    emitModelValue()
-  }
+  const typed = draft.value
+  dropDraft()
+  if (typed) writeCell(typed.sheet, typed.r, typed.c, typed.text)
+}
+
+/** 公式列打到一半的不要了 */
+function dropDraft() {
+  draft.value = null
   formulaSuggestions.value = []
   formulaHint.value = null
 }
 
 function resetFormulaBar() {
-  formulaBarValue.value = String(getCellRaw(activeR.value, activeC.value))
-  formulaSuggestions.value = []
-  formulaHint.value = null
+  dropDraft()
   focusGrid()
 }
 
@@ -1884,7 +1584,7 @@ function openFunction(body: string): string | null {
  */
 function updateFormulaSuggestions() {
   const v = formulaBarValue.value
-  if (!v.startsWith('=')) {
+  if (!props.editable || !v.startsWith('=')) {
     formulaSuggestions.value = []
     formulaHint.value = null
     return
@@ -1950,19 +1650,13 @@ function applySuggestion(fn: FunctionDef) {
   })
 }
 
+/**
+ * 從函式面板插入：開始編輯目前的儲存格，接著輸入參數。
+ * ⚠️ 原本先把 =SUM( 寫進去：按 Esc 不要了，原本的內容也已經沒了
+ */
 function insertFunction(name: string) {
-  // 從函式面板插入：在目前儲存格寫入
-  const r = activeR.value
-  const c = activeC.value
-  const key = cellRef(r, c)
-  pushUndo()
-  activeSheet.value.cells[key] = { ...(activeSheet.value.cells[key] || {}), raw: '=' + name + '(' }
-  emit('cell-change', { ref: key, value: '=' + name + '(' })
-  emitModelValue()
-  formulaBarValue.value = '=' + name + '('
   showFxPanel.value = false
-  // 開始編輯該儲存格，方便繼續輸入參數
-  startEditing(r, c, '=' + name + '(')
+  startEditing(activeR.value, activeC.value, '=' + name + '(')
 }
 
 // ===== 剪貼簿 =====
@@ -1974,11 +1668,7 @@ function insertFunction(name: string) {
  * 與它相同，代表使用者貼的是自己剛複製的東西 → 走內部路徑（保留公式）；
  * 否則是從外部（Excel、網頁）複製來的 → 當成純文字解析。
  */
-interface ClipboardCell {
-  raw: string | number
-  style?: CellStyle
-}
-const clipboard = ref<{ origin: { r: number; c: number }; cells: ClipboardCell[][]; text: string } | null>(null)
+const clipboard = shallowRef<{ origin: { r: number; c: number }; cells: (CellData | undefined)[][]; text: string } | null>(null)
 
 /** 取得目前選取範圍（歸一化後） */
 function getSelectionRange() {
@@ -1989,16 +1679,10 @@ function getSelectionRange() {
   return { rs, re, cs, ce }
 }
 
-/** 讀取選取範圍的顯示值矩陣（寫進系統剪貼簿的是畫面上看到的值，與 Excel 相同） */
-function getSelectionValues(): (string | number)[][] {
+/** 選取範圍的每一格，排成一列一列 */
+function mapSelection<T>(run: (r: number, c: number) => T): T[][] {
   const { rs, re, cs, ce } = getSelectionRange()
-  const rows: (string | number)[][] = []
-  for (let r = rs; r <= re; r++) {
-    const row: (string | number)[] = []
-    for (let c = cs; c <= ce; c++) row.push(cellDisplay(r, c))
-    rows.push(row)
-  }
-  return rows
+  return Array.from({ length: re - rs + 1 }, (_, i) => Array.from({ length: ce - cs + 1 }, (__, j) => run(rs + i, cs + j)))
 }
 
 /** 將矩陣轉為 HTML 表格（供貼到 Excel / Word 保留格線） */
@@ -2020,19 +1704,11 @@ function escapeHtml(s: string): string {
 
 /** 建立內部剪貼簿，回傳要寫進系統剪貼簿的文字與 HTML */
 function captureSelection(): { text: string; html: string } {
-  const values = getSelectionValues()
-  const { rs, re, cs, ce } = getSelectionRange()
-  const cells: ClipboardCell[][] = []
-  for (let r = rs; r <= re; r++) {
-    const row: ClipboardCell[] = []
-    for (let c = cs; c <= ce; c++) {
-      const cell = getCell(r, c)
-      row.push({ raw: cell?.raw ?? '', style: cell?.style ? { ...cell.style } : undefined })
-    }
-    cells.push(row)
-  }
+  // 寫進系統剪貼簿的是畫面上看到的值，與 Excel 相同
+  const values = mapSelection((r, c) => textOf(activeSheet.value, r, c))
+  const { rs, cs } = getSelectionRange()
   const text = toTSV(values)
-  clipboard.value = { origin: { r: rs, c: cs }, cells, text }
+  clipboard.value = { origin: { r: rs, c: cs }, cells: mapSelection(getCell), text }
   return { text, html: valuesToHTML(values) }
 }
 
@@ -2059,7 +1735,7 @@ function onCopy(e: ClipboardEvent) {
 function onCut(e: ClipboardEvent) {
   if (isTextInputTarget(e) || editing.value || !props.editable) return
   onCopy(e)
-  clearRange(getSelectionRange(), { keepStyle: false })
+  clearSelected({ keepStyle: false })
 }
 
 /** 工具列的「複製」按鈕：沒有原生事件可用，改走非同步剪貼簿 API */
@@ -2086,7 +1762,7 @@ async function copySelection() {
 function cutSelection() {
   if (!props.editable) return
   copySelection()
-  clearRange(getSelectionRange(), { keepStyle: false })
+  clearSelected({ keepStyle: false })
 }
 
 /**
@@ -2105,25 +1781,12 @@ function pasteInternal() {
   const tileRows = (re - rs + 1) % cpRows === 0 ? re - rs + 1 : cpRows
   const tileCols = (ce - cs + 1) % cpCols === 0 ? ce - cs + 1 : cpCols
 
-  pushUndo()
+  // 比表格大的照樣全部貼上：列、欄跟著變多
+  begin(activeSheet.value)
   for (let i = 0; i < tileRows; i++) {
     for (let j = 0; j < tileCols; j++) {
-      const r = rs + i
-      const c = cs + j
-      if (r > props.rowCount || c > props.colCount) continue
-      const src = cp[i % cpRows][j % cpCols]
-      const key = cellRef(r, c)
-      if (src.raw === '' && !src.style) {
-        delete activeSheet.value.cells[key]
-        continue
-      }
-      let raw = src.raw
-      if (typeof raw === 'string' && raw.startsWith('=')) {
-        const srcR = origin.r + (i % cpRows)
-        const srcC = origin.c + (j % cpCols)
-        raw = '=' + shiftFormula(raw.slice(1), r - srcR, c - srcC)
-      }
-      activeSheet.value.cells[key] = { raw, style: src.style ? { ...src.style } : undefined }
+      const [si, sj] = [i % cpRows, j % cpCols]
+      put(activeSheet.value, rs + i, cs + j, movedBy(cp[si][sj], rs + i - (origin.r + si), cs + j - (origin.c + sj)))
     }
   }
   emitModelValue()
@@ -2134,24 +1797,9 @@ function pasteText(text: string) {
   const rows = parseTSV(text)
   if (rows.length === 0) return
   const { rs, cs } = getSelectionRange()
-  pushUndo()
-  for (let i = 0; i < rows.length; i++) {
-    for (let j = 0; j < rows[i].length; j++) {
-      const r = rs + i
-      const c = cs + j
-      if (r > props.rowCount || c > props.colCount) continue
-      const key = cellRef(r, c)
-      const v = rows[i][j]
-      // 區塊內的空白格清空目標格內容，但保留格式（與 Excel 貼上純文字相同）
-      if (v === '') {
-        const existing = activeSheet.value.cells[key]
-        if (existing?.style) activeSheet.value.cells[key] = { style: existing.style }
-        else delete activeSheet.value.cells[key]
-      } else {
-        activeSheet.value.cells[key] = { ...(activeSheet.value.cells[key] || {}), raw: v }
-      }
-    }
-  }
+  begin(activeSheet.value)
+  // 區塊內的空白格清空目標格內容，但保留格式（與 Excel 貼上純文字相同）
+  rows.forEach((row, i) => row.forEach((text, j) => put(activeSheet.value, rs + i, cs + j, withRaw(getCell(rs + i, cs + j), text))))
   emitModelValue()
 }
 
@@ -2206,34 +1854,9 @@ function applyChange(axis: 'row' | 'col', mode: 'insert' | 'delete') {
   const { rs, re, cs, ce } = getSelectionRange()
   const at = axis === 'row' ? rs : cs
   const span = axis === 'row' ? re - rs + 1 : ce - cs + 1
-  const change = { axis, at, count: mode === 'insert' ? span : -span }
-  const changedSheet = activeSheet.value.name
-
-  // 別張表裡指向這張表的公式也要跟著動（先算好，才知道復原要一併記住哪幾張）
-  const otherUpdates: { index: number; cells: SheetData['cells'] }[] = []
-  sheets.forEach((other, index) => {
-    if (index === activeSheetIndex.value) return
-    const cells = adjustOtherSheetFormulas(other.cells, change, { changedSheet, formulaSheet: other.name })
-    if (cells !== other.cells) otherUpdates.push({ index, cells })
-  })
-
-  pushUndo(otherUpdates.map((u) => u.index))
-  const next = applyStructuralChange(activeSheet.value, change, { changedSheet, formulaSheet: changedSheet })
-  for (const u of otherUpdates) sheets[u.index].cells = u.cells
-  const sheet = activeSheet.value
-  sheet.cells = next.cells
-  sheet.rowHeights = next.rowHeights
-  sheet.colWidths = next.colWidths
-  sheet.merges = next.merges
-  sheet.freezeRows = next.freezeRows
-  sheet.freezeCols = next.freezeCols
-
-  // 刪除後游標留在原位置（Excel 行為），但不能超出網格
-  if (mode === 'delete') {
-    const r = Math.min(activeR.value, props.rowCount)
-    const c = Math.min(activeC.value, props.colCount)
-    setActive(axis === 'row' ? Math.min(rs, props.rowCount) : r, axis === 'col' ? Math.min(cs, props.colCount) : c)
-  }
+  book.restructure(activeSheet.value, { axis, at, count: mode === 'insert' ? span : -span })
+  // 刪除後游標留在原位置（Excel 行為）
+  if (mode === 'delete') setActive(axis === 'row' ? rs : activeR.value, axis === 'col' ? cs : activeC.value)
   emitModelValue()
 }
 
@@ -2253,17 +1876,21 @@ function deleteColumn() {
   applyChange('col', 'delete')
 }
 
+/** 凍結是怎麼看，不是改內容：唯讀也可以用，那時候不能復原，所以不留紀錄 */
+function freeze(rows: number, cols: number) {
+  const sheet = activeSheet.value
+  if (sheet.freezeRows === rows && sheet.freezeCols === cols) return
+  if (props.editable) begin(sheet)
+  sheet.freezeRows = rows
+  sheet.freezeCols = cols
+}
+
 function freezeToActive() {
-  pushUndo()
-  activeSheet.value.freezeRows = Math.max(activeR.value - 1, 0)
-  activeSheet.value.freezeCols = Math.max(activeC.value - 1, 0)
+  freeze(activeR.value - 1, activeC.value - 1)
 }
 
 function unfreezePanes() {
-  if (activeSheet.value.freezeRows === 0 && activeSheet.value.freezeCols === 0) return
-  pushUndo()
-  activeSheet.value.freezeRows = 0
-  activeSheet.value.freezeCols = 0
+  freeze(0, 0)
 }
 
 // ===== 合併儲存格 =====
@@ -2273,8 +1900,7 @@ function expandToMerges(range: { rs: number; re: number; cs: number; ce: number 
   let changed = true
   while (changed) {
     changed = false
-    for (const key in activeSheet.value.merges) {
-      const m = activeSheet.value.merges[key]
+    for (const m of Object.values(activeSheet.value.merges)) {
       const mre = m.r + m.rows - 1
       const mce = m.c + m.cols - 1
       const intersects = m.r <= re && mre >= rs && m.c <= ce && mce >= cs
@@ -2304,54 +1930,31 @@ function expandToMerges(range: { rs: number; re: number; cs: number; ce: number 
  */
 function toggleMerge() {
   if (!props.editable) return
-  const merges = activeSheet.value.merges
-  const range = expandToMerges(getSelectionRange())
-  const within = (m: MergeRange) =>
-    m.r >= range.rs && m.r + m.rows - 1 <= range.re && m.c >= range.cs && m.c + m.cols - 1 <= range.ce
+  const sheet = activeSheet.value
+  const { rs, re, cs, ce } = expandToMerges(getSelectionRange())
+  const outside = Object.entries(sheet.merges).filter(([, m]) => m.r < rs || m.r + m.rows - 1 > re || m.c < cs || m.c + m.cols - 1 > ce)
 
   if (mergeContaining(activeR.value, activeC.value)) {
-    pushUndo()
-    for (const key of Object.keys(merges)) {
-      if (within(merges[key])) delete merges[key]
-    }
+    begin(sheet)
+    sheet.merges = Object.fromEntries(outside)
     emitModelValue()
     return
   }
 
-  if (range.rs === range.re && range.cs === range.ce) return
+  if (rs === re && cs === ce) return
 
-  pushUndo()
-  const cells = activeSheet.value.cells
-  const originKey = cellRef(range.rs, range.cs)
-  let kept: CellData['raw'] | undefined
-  for (let r = range.rs; r <= range.re && kept === undefined; r++) {
-    for (let c = range.cs; c <= range.ce; c++) {
-      const raw = cells[cellRef(r, c)]?.raw
-      if (raw !== undefined && raw !== '') {
-        kept = raw
-        break
-      }
-    }
-  }
-  for (let r = range.rs; r <= range.re; r++) {
-    for (let c = range.cs; c <= range.ce; c++) {
-      const key = cellRef(r, c)
-      if (key !== originKey) delete cells[key]
-    }
-  }
-  if (kept !== undefined) cells[originKey] = { ...cells[originKey], raw: kept }
-
-  for (const key of Object.keys(merges)) {
-    if (within(merges[key])) delete merges[key]
-  }
-  merges[originKey] = { r: range.rs, c: range.cs, rows: range.re - range.rs + 1, cols: range.ce - range.cs + 1 }
-
-  selection.startR = range.rs
-  selection.startC = range.cs
-  selection.endR = range.re
-  selection.endC = range.ce
-  activeR.value = range.rs
-  activeC.value = range.cs
+  setSelectionRange({ rs, re, cs, ce })
+  begin(sheet)
+  let kept = getCellRaw(rs, cs)
+  eachSelected((r, c, cell) => {
+    if (r === rs && c === cs) return
+    if (kept === '') kept = cell?.raw ?? ''
+    put(sheet, r, c)
+  })
+  if (kept !== getCellRaw(rs, cs)) put(sheet, rs, cs, withRaw(getCell(rs, cs), kept))
+  sheet.merges = Object.fromEntries([...outside, [cellRef(rs, cs), { r: rs, c: cs, rows: re - rs + 1, cols: ce - cs + 1 }]])
+  activeR.value = rs
+  activeC.value = cs
   emitModelValue()
 }
 
@@ -2370,52 +1973,24 @@ function sortRange(direction: 'asc' | 'desc' = 'asc') {
   const { rs, re, cs, ce } = getSelectionRange()
   if (re - rs < 1) return
   // 範圍內有合併格時 Excel 拒絕排序（被蓋住的格子會被搬到合併範圍外）
-  for (const key in activeSheet.value.merges) {
-    const m = activeSheet.value.merges[key]
-    if (m.r <= re && m.r + m.rows - 1 >= rs && m.c <= ce && m.c + m.cols - 1 >= cs) return
-  }
+  if (Object.values(activeSheet.value.merges).some((m) => m.r <= re && m.r + m.rows - 1 >= rs && m.c <= ce && m.c + m.cols - 1 >= cs)) return
   const keyC = activeC.value >= cs && activeC.value <= ce ? activeC.value : cs
 
   // 排序鍵只算一次（比較函式裡重算公式會是 O(n log n) 次求值）
-  const rows = Array.from({ length: re - rs + 1 }, (_, i) => {
-    const r = rs + i
-    return {
-      r,
-      key: getCellValue(r, keyC),
-      cells: Array.from({ length: ce - cs + 1 }, (_, j) => {
-        const cell = getCell(r, cs + j)
-        return cell ? { ...cell } : null
-      }),
-    }
-  })
+  const rows = mapSelection(getCell).map((cells, i) => ({ r: rs + i, key: getCellValue(rs + i, keyC), cells }))
   rows.sort((a, b) => sortCompare(a.key, b.key, direction))
   if (rows.every((row, i) => row.r === rs + i)) return // 已經是這個順序
 
-  pushUndo()
-  rows.forEach((row, i) => {
-    const r = rs + i
-    row.cells.forEach((data, j) => {
-      const key = cellRef(r, cs + j)
-      if (!data) {
-        delete activeSheet.value.cells[key]
-        return
-      }
-      const raw = data.raw
-      activeSheet.value.cells[key] =
-        typeof raw === 'string' && raw.startsWith('=') && r !== row.r
-          ? { ...data, raw: '=' + shiftFormula(raw.slice(1), r - row.r, 0) }
-          : data
-    })
-  })
+  begin(activeSheet.value)
+  rows.forEach((row, i) => row.cells.forEach((cell, j) => put(activeSheet.value, rs + i, cs + j, movedBy(cell, rs + i - row.r, 0))))
   emitModelValue()
 }
 
 // ===== 工作表操作 =====
 function addSheet() {
-  const base = props.defaultSheetName || 'Sheet'
-  const name = uniqueSheetName(base)
-  sheets.push({ name, cells: {}, colWidths: {}, rowHeights: {}, merges: {}, freezeRows: 0, freezeCols: 0 })
-  activeSheetIndex.value = sheets.length - 1
+  const name = uniqueSheetName(props.defaultSheetName || 'Sheet')
+  book.add(name)
+  switchSheet(sheets.length - 1)
   emit('sheet-add', { name })
 }
 
@@ -2438,7 +2013,13 @@ function switchSheet(idx: number) {
   // ⚠️ 用滑鼠點頁籤時輸入框會先 blur 而自動提交，但透過公開 API
   //    switchSheet() 切換時沒有 blur，輸入到一半的內容原本會直接消失
   //    （真實瀏覽器實測：C3 從 TYPED_THEN_API 變成空白）。
-  if (editing.value) commitEditing()
+  if (!sheets[idx] || idx === activeSheetIndex.value) return
+  settle()
+  showSheet(idx)
+}
+
+/** 換一張來看，從 A1 開始 */
+function showSheet(idx: number) {
   activeSheetIndex.value = idx
   selection.startR = 1
   selection.startC = 1
@@ -2446,10 +2027,11 @@ function switchSheet(idx: number) {
   selection.endC = 1
   activeR.value = 1
   activeC.value = 1
-  editing.value = null
+  scrollActiveIntoView()
 }
 
 function startRenameSheet(idx: number) {
+  if (!props.editable) return
   renameSheetValue.value = sheets[idx].name
   renameSheetIndex.value = idx
   nextTick(() => {
@@ -2475,12 +2057,7 @@ function confirmRenameSheet(idx: number) {
       nextName = `${rawName}_${seq}`
       seq++
     }
-    // 所有工作表（含自己）裡的 =舊名!A1 改成 =新名!A1 —— 原本改名後這些公式全部找不到工作表
-    const oldName = target.name
-    if (oldName !== nextName) {
-      for (const s of sheets) s.cells = renameSheetFormulas(s.cells, oldName, nextName)
-    }
-    target.name = nextName
+    book.rename(target, nextName)
   }
   renameSheetIndex.value = null
 }
@@ -2489,12 +2066,22 @@ function cancelRenameSheet() {
   renameSheetIndex.value = null
 }
 
+// 從現在實際的大小開始拖。🔧 原本從設定的開始算：內容把欄撐到 160px 的，要先拖過 80px 才會動
 function startResizeCol(c: number, e: PointerEvent) {
-  startResize(e, 'col', c, e.clientX, activeSheet.value.colWidths[c] ?? 80)
+  const actual = (e.target as HTMLElement).closest('th')?.offsetWidth
+  startResize(e, 'col', c, e.clientX, actual || (activeSheet.value.colWidths[c] ?? COL_WIDTH))
 }
 
 function startResizeRow(r: number, e: PointerEvent) {
-  startResize(e, 'row', r, e.clientY, activeSheet.value.rowHeights[r] ?? 24)
+  const actual = (e.target as HTMLElement).closest('th')?.offsetHeight
+  startResize(e, 'row', r, e.clientY, actual || (activeSheet.value.rowHeights[r] ?? ROW_HEIGHT))
+}
+
+/** 換掉一欄的寬、一列的高 */
+function setSize(axis: 'col' | 'row', index: number, size: number) {
+  const sheet = activeSheet.value
+  if (axis === 'col') sheet.colWidths = { ...sheet.colWidths, [index]: Math.max(48, size) }
+  else sheet.rowHeights = { ...sheet.rowHeights, [index]: Math.max(20, size) }
 }
 
 function startResize(e: PointerEvent, axis: 'col' | 'row', index: number, from: number, size: number) {
@@ -2510,10 +2097,9 @@ function onResizeMove(e: PointerEvent) {
   const { axis, index, from, size } = resizing
   const by = (axis === 'col' ? e.clientX : e.clientY) - from
   if (!by && !resizing.moved) return
-  if (!resizing.moved) pushUndo()
+  if (!resizing.moved) begin(activeSheet.value)
   resizing.moved = true
-  if (axis === 'col') activeSheet.value.colWidths[index] = Math.max(48, size + by)
-  else activeSheet.value.rowHeights[index] = Math.max(20, size + by)
+  setSize(axis, index, size + by)
 }
 
 /** Alt+Shift+方向鍵：改作用中那一欄的寬、那一列的高（滑鼠是拖標題的邊） */
@@ -2522,14 +2108,15 @@ function resizeByKey(e: KeyboardEvent): boolean {
   if (!arrow || !e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return false
   if (!props.editable) return true
   const [dr, dc] = arrow
-  const [sizes, index, size, next] = dc
-    ? (['colWidths', activeC.value, 80, (w: number) => Math.max(48, w + dc * 8)] as const)
-    : (['rowHeights', activeR.value, 24, (h: number) => Math.max(20, h + dr * 4)] as const)
-  const from = activeSheet.value[sizes][index] ?? size
-  if (next(from) === from) return true
+  const { colWidths, rowHeights } = activeSheet.value
+  const [axis, index, from, least] = dc
+    ? (['col', activeC.value, colWidths[activeC.value] ?? COL_WIDTH, 48] as const)
+    : (['row', activeR.value, rowHeights[activeR.value] ?? ROW_HEIGHT, 20] as const)
+  const to = Math.max(least, from + dc * 8 + dr * 4)
+  if (to === from) return true
   // 按著不放算一步復原
-  if (!e.repeat) pushUndo()
-  activeSheet.value[sizes][index] = next(from)
+  if (!e.repeat) begin(activeSheet.value)
+  setSize(axis, index, to)
   scrollActiveIntoView()
   return true
 }
@@ -2537,8 +2124,7 @@ function resizeByKey(e: KeyboardEvent): boolean {
 function onResizeEnd(e: PointerEvent) {
   if (!resizing || resizing.id !== e.pointerId) return
   // 手勢被系統收走：回到原本的大小，也不留復原紀錄
-  const entry = e.type === 'pointercancel' && resizing.moved ? undoStack.value.pop() : undefined
-  if (entry) restore(entry)
+  if (e.type === 'pointercancel' && resizing.moved) book.cancel()
   stopResize()
 }
 
@@ -2550,36 +2136,27 @@ function stopResize() {
 }
 
 function removeSheet(idx: number) {
-  if (sheets.length <= 1) return
-  const removed = sheets.splice(idx, 1)[0]
-  // 指向被刪工作表的參照變成 #REF!（原本留著一個找不到的名字）
-  for (const s of sheets) s.cells = removeSheetFormulas(s.cells, removed.name)
-  reindexHistory(idx)
-  if (activeSheetIndex.value >= sheets.length) activeSheetIndex.value = sheets.length - 1
+  const removed = sheets[idx]
+  if (sheets.length <= 1 || !removed) return
+  settle()
+  if (draft.value?.sheet === removed) dropDraft()
+  const current = activeSheet.value
+  book.remove(removed)
+  // 🔧 刪的是別張：繼續看原本這張。原本只看編號，刪掉前面的就跳到下一張
+  if (current === removed) showSheet(Math.min(idx, sheets.length - 1))
+  else activeSheetIndex.value = sheets.indexOf(current)
   emit('sheet-remove', { name: removed.name })
 }
 
-// ===== 資料轉換（v-model） =====
 /**
  * 目前工作表的值（公式為計算結果），依列位置對應：rows[i] 就是第 i+1 列。
  *
- * ⚠️ 原本跳過空白列，loadModelValue 卻依陣列位置放回 —— 第 3 列的資料往返後跑到第 2 列。
+ * ⚠️ 原本跳過空白列，載入時卻依陣列位置放回 —— 第 3 列的資料往返後跑到第 2 列。
  *    現在中間（含開頭）的空白列輸出成 {}，只省略最後一列有內容之後的空白列。
  *    公式、格式、合併儲存格、其他工作表不在 modelValue 裡；要完整保存請用匯出。
  */
 function toModelValue(): Record<string, unknown>[] {
-  const rows: Record<string, unknown>[] = []
-  let lastWithContent = 0
-  for (let r = 1; r <= props.rowCount; r++) {
-    const row: Record<string, unknown> = {}
-    for (let c = 1; c <= props.colCount; c++) {
-      const v = getCellValue(r, c)
-      if (v !== '' && v !== null && v !== undefined) row[colName(c)] = v
-    }
-    rows.push(row)
-    if (Object.keys(row).length > 0) lastWithContent = r
-  }
-  return rows.slice(0, lastWithContent)
+  return book.rowsOf(activeSheet.value)
 }
 
 // ===== 匯出 .xlsx =====
@@ -2703,7 +2280,7 @@ function handleKeydown(e: KeyboardEvent) {
 }
 
 /**
- * 清除一個範圍。
+ * 清除選取範圍。
  *
  * keepStyle: true  → 只清內容、保留格式（Delete 鍵；Excel 的「清除內容」）
  * keepStyle: false → 內容與格式一起清（剪下）
@@ -2711,35 +2288,16 @@ function handleKeydown(e: KeyboardEvent) {
  * ⚠️ 原本 Delete 鍵連格式一起刪掉，與 Excel 不同：在 Excel 裡設好粗體與底色的
  *    表頭，按 Delete 清掉文字後重新輸入，格式應該還在。
  */
-function clearRange(
-  range: { rs: number; re: number; cs: number; ce: number },
-  { keepStyle }: { keepStyle: boolean }
-) {
+function clearSelected({ keepStyle }: { keepStyle: boolean }) {
   if (!props.editable) return
-  pushUndo()
-  for (let r = range.rs; r <= range.re; r++) {
-    for (let c = range.cs; c <= range.ce; c++) {
-      const key = cellRef(r, c)
-      const style = activeSheet.value.cells[key]?.style
-      if (keepStyle && style) activeSheet.value.cells[key] = { style }
-      else delete activeSheet.value.cells[key]
-    }
-  }
+  begin(activeSheet.value)
+  eachSelected((r, c, cell) => put(activeSheet.value, r, c, keepStyle ? withRaw(cell, '') : undefined))
   emitModelValue()
 }
 
 function clearSelection() {
-  clearRange(getSelectionRange(), { keepStyle: true })
+  clearSelected({ keepStyle: true })
 }
-
-// ===== 初始化 / watch =====
-watch(
-  () => activeSheet.value.cells,
-  () => {
-    formulaBarValue.value = String(getCellRaw(activeR.value, activeC.value))
-  },
-  { deep: true }
-)
 
 // ===== v-model 同步 =====
 //
@@ -2772,38 +2330,89 @@ function sameRows(a: Record<string, unknown>[], b: Record<string, unknown>[]): b
 watch(
   () => props.modelValue,
   (val) => {
-    const rows = val ?? []
+    // 父層用 ref 存的話，傳回來的是包過的同一份
+    const rows = toRaw(val ?? [])
     if (rows === lastEmitted || sameRows(rows, toModelValue())) return
     // 外部換了資料：結束編輯（別把打到一半的內容寫進新資料）、換內容、清掉復原紀錄
     editing.value = null
-    loadModelValue(rows)
-    undoStack.value = []
-    redoStack.value = []
-    formulaBarValue.value = String(getCellRaw(activeR.value, activeC.value))
+    dropDraft()
+    const strange = book.load(activeSheet.value, rows, props.colCount)
+    if (import.meta.env.DEV && strange.length) {
+      console.warn(`[ChptExcelEditor] modelValue 的鍵是欄名（A、B、AA）；這些不是，沒有放進表格：${strange.join('、')}`)
+    }
   },
   { immediate: true }
 )
 
-function loadModelValue(data: Record<string, unknown>[]) {
-  const cells: Record<string, CellData> = {}
-  data.forEach((row, idx) => {
-    const r = idx + 1
-    for (const key in row) {
-      const col = colIndexFromName(key)
-      const v = row[key]
-      if (v !== '' && v !== null && v !== undefined) {
-        cells[cellRef(r, col)] = { raw: typeof v === 'number' ? v : String(v) }
-      }
-    }
-  })
-  activeSheet.value.cells = cells
+// ===== 畫每一列 =====
+provide(EXCEL_GRID, {
+  sheet: activeSheet,
+  cols: colTotal,
+  valueOf,
+  textOf,
+  mergeContaining,
+  frozenLeft,
+  frozenTop,
+  typed: editValue,
+  onEditorBlur,
+  onEditorKeydown,
+  onFillStart,
+  selectRow,
+  startResizeRow,
+})
+
+/** 這一列裡作用中的、選到的、填充控點、正在編輯的是第幾欄；沒有的是 0 */
+function marksOf(r: number) {
+  const { startR, endR, startC, endC } = selection
+  const picked = r >= startR && r <= endR
+  const { value: handle } = fillHandleCell
+  return {
+    active: r === activeR.value ? activeC.value : 0,
+    from: picked ? startC : 0,
+    to: picked ? endC : 0,
+    handle: props.editable && r === handle.r ? handle.c : 0,
+    editing: editing.value?.r === r ? editing.value.c : 0,
+  }
 }
 
-function colIndexFromName(name: string): number {
-  let col = 0
-  for (const ch of name.toUpperCase()) col = col * 26 + (ch.charCodeAt(0) - 64)
-  return col
-}
+const bodyRef = ref<HTMLTableSectionElement | null>(null)
+const rowNumbers = computed(() => Array.from({ length: rowTotal.value }, (_, i) => i + 1))
+
+/** 跨列合併的，那幾列要一起畫；第幾列（從 0 起算）→ 那一組的頭尾。有重疊的併成一組 */
+const rowGroups = computed(() => {
+  const spans: [number, number][] = []
+  const tall = Object.values(activeSheet.value.merges).filter((m) => m.rows > 1)
+  for (const { r, rows } of tall.sort((a, b) => a.r - b.r)) {
+    const last = spans[spans.length - 1]
+    if (last && r - 1 <= last[1]) last[1] = Math.max(last[1], r + rows - 2)
+    else spans.push([r - 1, r + rows - 2])
+  }
+  return new Map(spans.flatMap((span) => Array.from({ length: span[1] - span[0] + 1 }, (_, i) => [span[0] + i, span] as const)))
+})
+
+// 欄寬會跟著內容撐開。只畫一部分時，沒畫出來的那幾列也要算進去，不然一捲動每一欄就忽寬忽窄
+const meter = useTextMeter(() => bodyRef.value)
+/** 跨欄合併的標題比那幾欄寬：一直畫著 */
+const wideTitles = computed(() => (meter.value ? book.wideTitles(activeSheet.value, meter.value) : []))
+
+// ✅ 上千列時只畫看得到的附近那幾十列：打開、選取、打字都不用等
+const shown = useRowWindow({
+  rows: () => rowNumbers.value,
+  keyOf: (r) => r,
+  box: () => bodyRef.value,
+  estimate: (r) => activeSheet.value.rowHeights[r] ?? ROW_HEIGHT,
+  // 要捲過去的那一格先畫出來才捲得到；凍結的列一直看得到
+  keep: () => [activeR.value, selection.startR, selection.endR, ...rowNumbers.value.slice(0, activeSheet.value.freezeRows), ...wideTitles.value].map((r) => r - 1),
+  together: (index) => rowGroups.value.get(index) ?? [index, index],
+})
+
+/** 每一欄最寬的幾格，放在欄標題裡（看不見） */
+const widest = computed(() => (shown.long && meter.value ? book.widest(activeSheet.value, meter.value) : new Map<number, WideText[]>()))
+/** 一樣多位數裡最寬的列號，放在左上角 */
+const widestNumber = computed(() => {
+  const width = (digit: string) => meter.value?.(digit, true) ?? 0
+  return [...'0123456789'].reduce((most, digit) => (width(digit) > width(most) ? digit : most)).repeat(String(rowTotal.value).length)
+})
 
 onMounted(() => {
   syncToolStop()
@@ -2876,60 +2485,13 @@ defineExpose({
   position: sticky;
   user-select: none;
 }
-.grid-row-header {
-  @apply sticky z-20 left-0 text-center text-xs font-semibold text-content-secondary bg-surface-tertiary border-l border-r border-b border-stroke-default w-10 min-w-[40px] px-1;
-  position: sticky;
-  user-select: none;
+/* 撐開欄寬用的，看不見；左右的留白跟格子裡的字一樣寬 */
+.col-sizer {
+  @apply block h-0 overflow-hidden invisible px-1.5 text-sm font-normal whitespace-nowrap;
+  margin-inline: -4px;
 }
-.grid-cell {
-  @apply border-r border-b border-stroke-light p-0 m-0 align-middle;
-  height: 24px;
-  min-height: 24px;
-  position: relative;
-  /* 點兩下是編輯，不要放大頁面 */
-  touch-action: manipulation;
-  /* 捲過去時留出欄標題、列標題、凍結窗格的位置，選到的格子才不會被蓋住 */
-  scroll-margin: var(--head-top) 0 0 var(--head-left);
-}
-.cell-display {
-  @apply block w-full h-full px-1.5 py-0.5 text-sm text-content-primary overflow-hidden whitespace-nowrap;
-  line-height: 1.4;
-}
-.cell-editor {
-  @apply absolute inset-0 w-full h-full px-1.5 text-content-primary border-2 border-success bg-surface-primary outline-none;
-}
-.cell-selected {
-  @apply bg-success-subtle-hover/40;
-}
-.cell-active {
-  @apply outline outline-2 outline-offset-[-2px] outline-success bg-surface-primary;
-}
-
-/* 拖曳填充把手 */
-.fill-handle {
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: 6px;
-  height: 6px;
-  touch-action: none;
-  /* Excel 的填充控點是綠色；外圈用背景色隔開，深色模式下才不會是一圈白邊 */
-  background: rgb(var(--t-success-solid));
-  border: 1px solid rgb(var(--t-surface-primary));
-  cursor: crosshair;
-  z-index: 20;
-}
-
-/* ===== 凍結窗格 ===== */
-.sticky-col {
-  position: sticky;
-  background: inherit;
-  scroll-margin-left: 0;
-}
-.sticky-row {
-  position: sticky;
-  background: inherit;
-  scroll-margin-top: 0;
+.row-sizer {
+  @apply block h-0 overflow-hidden invisible px-1 text-xs font-semibold;
 }
 
 .col-resize-handle {
@@ -2942,34 +2504,12 @@ defineExpose({
   touch-action: none;
 }
 
-.row-resize-handle {
-  position: absolute;
-  left: 0;
-  bottom: -2px;
-  width: 100%;
-  height: 6px;
-  cursor: row-resize;
-  touch-action: none;
-}
-
-/* 用手指：把手大一點才按得到。右邊、下面會被下一格的標題蓋住，所以往左、往上加大 */
+/* 用手指：把手大一點才按得到。右邊會被下一欄的標題蓋住，所以往左加大 */
 @media (pointer: coarse) {
-  .fill-handle {
-    width: 10px;
-    height: 10px;
-  }
-  .fill-handle::before,
-  .col-resize-handle::before,
-  .row-resize-handle::before {
+  .col-resize-handle::before {
     content: '';
     position: absolute;
-    inset: -8px;
-  }
-  .col-resize-handle::before {
     inset: 0 0 0 -20px;
-  }
-  .row-resize-handle::before {
-    inset: -8px 0 0;
   }
 }
 

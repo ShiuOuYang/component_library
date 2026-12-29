@@ -19,7 +19,7 @@
 // 只用型別：真正的 xlsx-js-style（約 640 KB）在按下匯出時才由呼叫端動態載入
 import type * as XLSX from 'xlsx-js-style'
 import { cellRef, parseRef } from './formula/cellRef'
-import { evaluateFormula, type EvaluateOptions } from './formula/formulaEngine'
+import { createResults, evaluateFormula, type EvaluateOptions } from './formula/formulaEngine'
 import { asNumber } from './values'
 
 export interface ExportCellStyle {
@@ -191,9 +191,11 @@ export function buildWorkbook(sheets: ExportSheet[], enableFormula = true): XLSX
   const wb: XLSX.WorkBook = { SheetNames: [], Sheets: {} }
   // 跨工作表參照（Sheet2!A1）的快取值也要算得出來
   const resolveSheet = (name: string) => sheets.find((s) => s.name.toLowerCase() === name.toLowerCase())
+  // ✅ 每條公式只算一次：幾千列的累計，每一格都從頭加的話要等好幾秒
+  const results = createResults()
   for (const sheet of sheets) {
     wb.SheetNames.push(sheet.name)
-    wb.Sheets[sheet.name] = sheetToWorksheet(sheet, enableFormula, { resolveSheet })
+    wb.Sheets[sheet.name] = sheetToWorksheet(sheet, enableFormula, { resolveSheet, results })
   }
   return wb
 }

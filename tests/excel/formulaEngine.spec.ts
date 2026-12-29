@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateFormula, type FormulaSheet } from '@/components/library/excel/formula/formulaEngine'
+import { createResults, evaluateCell, evaluateFormula, type FormulaSheet } from '@/components/library/excel/formula/formulaEngine'
 import { parseFormula, FormulaSyntaxError } from '@/components/library/excel/formula/parser'
 
 /**
@@ -227,6 +227,86 @@ describe('迴圈參照', () => {
     const cells: Record<string, string | number> = { A1: 1 }
     for (let i = 2; i <= 40; i++) cells[`A${i}`] = `=A${i - 1}+A${i - 1}`
     expect(ev('A40', sheet(cells))).toBe(2 ** 39)
+  })
+})
+
+describe('一格接一格的公式（累計）', () => {
+  /** B 欄是每一筆，C 欄是累計：C2 = C1+B2 */
+  const running = (n: number) => {
+    const cells: Record<string, string | number> = { B1: 1, C1: '=B1' }
+    for (let r = 2; r <= n; r++) Object.assign(cells, { [`B${r}`]: r, [`C${r}`]: `=C${r - 1}+B${r}` })
+    return sheet(cells)
+  }
+  const sum = (n: number) => (n * (n + 1)) / 2
+
+  /** ⚠️ 原本超過 256 格當成 0：三百列的累計從第 257 列開始算錯 */
+  it('幾千列都算得對，從哪一格開始算都一樣', () => {
+    const s = running(5000)
+    expect(ev('C5000', s)).toBe(sum(5000))
+    expect(evaluateCell(s, 5000, 3)).toBe(sum(5000))
+    const results = createResults()
+    for (const r of [300, 1, 257, 4000, 5000, 2]) expect(evaluateCell(s, r, 3, { results }), `C${r}`).toBe(sum(r))
+  })
+
+  it('每一格都參照前面全部、兩張表輪流參照', () => {
+    const cells: Record<string, string | number> = { A1: 1 }
+    for (let r = 2; r <= 600; r++) cells[`A${r}`] = `=MAX(A$1:A${r - 1})+1`
+    expect(ev('A600', sheet(cells))).toBe(600)
+
+    const [odd, even]: Record<string, string | number>[] = [{ A1: 1 }, {}]
+    for (let r = 2; r <= 1000; r++) (r % 2 ? odd : even)[`A${r}`] = `=${r % 2 ? 'Even' : 'Odd'}!A${r - 1}+1`
+    const sheets: Record<string, FormulaSheet> = { Odd: sheet(odd), Even: sheet(even) }
+    expect(evaluateFormula('Even!A1000', EMPTY, { resolveSheet: (name) => sheets[name] })).toBe(1000)
+  })
+
+  it('很長的一圈繞回自己：每一格都是 0，圈子外面的照算', () => {
+    const cells: Record<string, string | number> = { A1: '=A2000+1', B1: '=A700+5' }
+    for (let r = 2; r <= 2000; r++) cells[`A${r}`] = `=A${r - 1}+1`
+    const s = sheet(cells)
+    for (const start of [1, 700, 2000]) {
+      const results = createResults()
+      expect(evaluateCell(s, start, 1, { results }), `從 A${start} 開始`).toBe(0)
+      expect(evaluateCell(s, 1500, 1, { results })).toBe(0)
+      expect(evaluateCell(s, 1, 2, { results })).toBe(5)
+    }
+  })
+
+  it('一圈裡還加了別的：整圈都是 0，不管先算哪一格', () => {
+    const s = sheet({ A1: '=B1+1', B1: '=A1+C1', C1: 5, D1: '=A1+B1+C1' })
+    for (const [r, c] of [[1, 1], [1, 2], [1, 4]]) {
+      const results = createResults()
+      evaluateCell(s, r, c, { results })
+      expect([1, 2, 4].map((col) => evaluateCell(s, 1, col, { results })), `先算第 ${c} 欄`).toEqual([0, 0, 5])
+    }
+  })
+})
+
+describe('一格的值（evaluateCell）', () => {
+  it('不是公式的照原樣；寫錯的公式是 null，參照它的是 #NAME?', () => {
+    const s = sheet({ A1: 3, A2: '=1+', A3: '=A2', A4: '=IF()', A5: '=A9', A6: '=A9&""' })
+    expect(evaluateCell(s, 1, 1)).toBe(3)
+    expect(evaluateCell(s, 2, 1)).toBeNull()
+    expect(evaluateCell(s, 3, 1)).toBe('#NAME?')
+    expect(evaluateCell(s, 4, 1)).toBeNull()
+    expect(evaluateCell(s, 5, 1)).toBe(0)
+    expect(evaluateCell(s, 6, 1)).toBe('')
+  })
+
+  it('給同一份結果：每一格公式只算一次；內容改了換一份新的就重算', () => {
+    let asked = 0
+    const data = sheet({ A1: 7 })
+    const resolveSheet = () => {
+      asked++
+      return data
+    }
+    const s = sheet({ A1: '=Data!A1*2', B1: '=A1+1', B2: '=A1+2', B3: '=SUM(B1:B2)' })
+    const results = createResults()
+    expect([1, 2, 3].map((r) => evaluateCell(s, r, 2, { resolveSheet, results }))).toEqual([15, 16, 31])
+    expect(asked).toBe(1)
+
+    s.cells.A1!.raw = '=Data!A1*3'
+    expect(evaluateCell(s, 3, 2, { resolveSheet, results })).toBe(31)
+    expect(evaluateCell(s, 3, 2, { resolveSheet, results: createResults() })).toBe(45)
   })
 })
 
@@ -560,6 +640,18 @@ describe('文字', () => {
     expect(ev('PROPER("hello wORLD")')).toBe('Hello World')
     expect(ev('TRIM("  a   b  ")')).toBe('a b')
     expect(ev('REPT("-",3)')).toBe('---')
+  })
+
+  /** ⚠️ 原本沒有上限：=REPT("8",123456789) 會把瀏覽器分頁的記憶體用完 */
+  it('一格最多 32,767 個字，超過是 #VALUE!', () => {
+    expect(ev('LEN(REPT("ab",16383))')).toBe(32_766)
+    expect(ev('REPT("a",32767)')).toHaveLength(32_767)
+    expect(ev('REPT("a",32768)')).toBe('#VALUE!')
+    expect(ev('REPT("8",1E12)')).toBe('#VALUE!')
+    const s = sheet({ A1: '=REPT("a",20000)', A2: '=A1&A1', A3: '=LEN(A1&A1)' })
+    expect(ev('A2', s)).toBe('#VALUE!')
+    // 只有最後的結果要放得下
+    expect(ev('A3', s)).toBe(40_000)
   })
 
   it('CONCATENATE / CONCAT / TEXTJOIN', () => {
