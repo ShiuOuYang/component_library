@@ -52,6 +52,7 @@ const OWN: Record<string, string> = {
   'ChptImageCropper onBoxKey': 'Alt + 方向鍵改大小',
   'ChptLabelDesigner onKey': 'Ctrl + Z／Y／A／D，Alt + 方向鍵微調',
   'useKioskMode onKeydown': '就是要擋掉瀏覽器的縮放、重新整理、上一頁',
+  'useRowWindow onKey': 'Ctrl + F／G／A：不攔，只是先把每一列畫出來，瀏覽器才找得到、選得到',
   'useSelection handleKey': 'Ctrl + A 全選清單',
 }
 

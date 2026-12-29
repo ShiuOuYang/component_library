@@ -136,10 +136,12 @@
         @scroll="onListScroll"
       >
         <li v-if="virtualOn && windowRange.top > 0" role="presentation" aria-hidden="true" :style="{ height: `${windowRange.top}px` }" data-virtual-spacer></li>
-        <template v-for="item in renderItems" :key="item.key">
+        <template v-for="{ key, gap, row: item, index: at } in renderItems" :key="key">
+          <li v-if="gap" v-bind="gap"></li>
           <li
-            v-if="item.header"
+            v-else-if="item.header"
             role="presentation"
+            :data-window-row="shown.long ? at : undefined"
             class="px-3 pb-0.5 pt-2 text-xs font-semibold text-content-tertiary"
             :class="virtualOn ? 'flex items-end truncate' : ''"
             :style="virtualOn ? { height: `${rowHeight}px` } : undefined"
@@ -151,10 +153,11 @@
             v-else
             :id="optionId(item.index)"
             role="option"
+            :data-window-row="shown.long ? at : undefined"
             :aria-selected="isSelected(item.row.value)"
             :aria-disabled="item.row.disabled || undefined"
-            :aria-setsize="virtualOn ? rows.length : undefined"
-            :aria-posinset="virtualOn ? item.index + 1 : undefined"
+            :aria-setsize="partial ? rows.length : undefined"
+            :aria-posinset="partial ? item.index + 1 : undefined"
             class="flex items-center gap-2 px-3 py-1.5 text-sm"
             :style="virtualOn ? { height: `${rowHeight}px` } : undefined"
             :class="[
@@ -210,6 +213,7 @@ import { useOwnValue } from '../shared/useOwnValue'
 import { vControlled } from '../shared/controlled'
 import { useActiveItem } from '../shared/useActiveItem'
 import { useRowAnchor } from '../shared/useRowAnchor'
+import { useRowWindow, type WindowItem } from '../shared/useRowWindow'
 
 /**
  * ChptSelect（CHPT 主題） - 下拉選單
@@ -222,7 +226,7 @@ import { useRowAnchor } from '../shared/useRowAnchor'
  *   - 分組：選項物件有 group 欄位（或 groupKey 指定的欄位）時，依出現順序分組並顯示組名
  *   - 鍵盤：↓ / ↑ 移動（略過停用的選項）、Home / End、Enter 選取、Escape 關閉、Tab 離開
  *   - 遠端搜尋換掉 options 之後，已選的值仍顯示原本的文字（元件記得看過的選項）
- *   - 大量選項：virtual 時清單只渲染看得到的列（上千筆料號也不卡），每列固定高度 itemHeight
+ *   - 大量選項：超過 100 列時只畫看得到的附近，不用設定；virtual 是每列固定高度（itemHeight）的版本
  */
 
 export type SelectValue = string | number
@@ -276,8 +280,8 @@ export interface ChptSelectProps {
   /** 搜尋沒有結果時的文字 */
   noMatchText?: string
   /**
-   * 虛擬捲動：清單只渲染看得到的列，適合上千筆選項（自訂模式才有作用）。
-   * 每列固定高度（itemHeight），選項文字過長會截斷；option 插槽的內容要放得進這個高度。
+   * 虛擬捲動：清單只渲染看得到的列，每列固定高度（itemHeight），option 插槽的內容要放得進這個高度（自訂模式才有作用）。
+   * 沒設定時，超過 100 列也只畫看得到的附近，每列高度可以不同。
    */
   virtual?: boolean
   /** 虛擬捲動時每列的高度（px）；0 = 自動（有 description 時 48，否則 32） */
@@ -464,10 +468,9 @@ const allRows = computed<Row[]>(() => {
     }
   })
   // 依組出現的順序排（同組的放一起），沒有組的放最前面
-  const order: string[] = []
-  for (const r of rows) if (!order.includes(r.group)) order.push(r.group)
-  order.sort((a, b) => (a === '' ? -1 : b === '' ? 1 : 0))
-  return order.flatMap((g) => rows.filter((r) => r.group === g).map((r, i) => ({ ...r, header: g && i === 0 ? g : undefined })))
+  const groups = new Map<string, Row[]>([['', []]])
+  for (const r of rows) groups.set(r.group, groups.get(r.group) ?? []).get(r.group)!.push(r)
+  return [...groups].flatMap(([header, members]) => members.map((r, i) => (header && i === 0 ? { ...r, header } : r)))
 })
 
 const rows = computed<Row[]>(() => {
@@ -503,7 +506,9 @@ const selectedValues = computed<SelectValue[]>(() => {
 const selectedKeys = computed(() => new Set(selectedValues.value.map(keyOf)))
 const isSelected = (v: SelectValue) => selectedKeys.value.has(keyOf(v))
 const hasValue = computed(() => selectedValues.value.length > 0)
-const labelOf = (v: SelectValue) => allRows.value.find((r) => r.key === keyOf(v))?.label ?? seen.get(keyOf(v)) ?? String(v)
+/** ✅ 值 → 文字：每個標籤都要查，選項上千筆時不能每次從頭找（重複的值用第一個） */
+const labels = computed(() => new Map(allRows.value.map((r) => [r.key, r.label] as const).reverse()))
+const labelOf = (v: SelectValue) => labels.value.get(keyOf(v)) ?? seen.get(keyOf(v)) ?? String(v)
 
 const shownTags = computed(() => (props.maxTagCount > 0 ? selectedValues.value.slice(0, props.maxTagCount) : selectedValues.value))
 const hiddenTagCount = computed(() => selectedValues.value.length - shownTags.value.length)
@@ -596,9 +601,21 @@ const windowRange = computed(() => {
   const end = Math.min(n, Math.ceil((top + LIST_MAX) / h) + OVERSCAN)
   return { start, end, top: start * h, bottom: (n - end) * h }
 })
-const renderItems = computed<RenderItem[]>(() =>
-  virtualOn.value ? flatItems.value.slice(windowRange.value.start, windowRange.value.end) : flatItems.value,
-)
+/** ✅ 沒開 virtual 時，列很多也只畫看得到的附近（每列高度可以不同）；停著的那一個一定在，鍵盤、報讀器才指得到 */
+const shown = useRowWindow({
+  rows: () => (virtualOn.value ? [] : flatItems.value),
+  keyOf: (item) => item.key,
+  box: () => listRef.value,
+  estimate: (item) => (item.header ? 26 : item.row.description ? 48 : 32),
+  keep: () => [flatPos.value[activeIndex.value] ?? -1],
+})
+const renderItems = computed<WindowItem<RenderItem>[]>(() => {
+  if (!virtualOn.value) return shown.items
+  const { start, end } = windowRange.value
+  return flatItems.value.slice(start, end).map((row, i) => ({ key: row.key, row, index: start + i }))
+})
+/** 清單裡不是每個選項都在：報讀器要另外告訴它總共幾個 */
+const partial = computed(() => virtualOn.value || shown.long)
 function onListScroll() {
   if (virtualOn.value && listRef.value) scrollTop.value = listRef.value.scrollTop
 }

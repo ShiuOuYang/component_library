@@ -276,6 +276,9 @@
           未讀通知以「未讀：」開頭並加粗、有底色（不只靠顏色）。整列可點，「標示為已讀」是獨立的按鈕；標示後按鈕消失，焦點移到同一則（在「未讀」頁籤則移到下一則），
           不會掉回頁面最上方。新通知進來時禮貌報讀，載入時既有的通知不報讀。
         </p>
+        <p class="text-sm text-content-secondary mt-2">
+          <strong>通知很多：</strong>累積超過 100 則時只畫看得到的附近，見<RouterLink class="text-accent underline" to="/docs/guide/best-practices#long-lists">最佳實踐：清單、選單很長時</RouterLink>。
+        </p>
       </DocLazy>
     </section>
 

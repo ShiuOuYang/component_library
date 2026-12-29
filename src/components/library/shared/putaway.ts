@@ -5,6 +5,7 @@
  * - 揀貨（location-first）：先掃儲位 → 顯示這裡要拿的東西 → 掃物品確認
  * 所有函式都回傳新的物件，不改動傳入的資料。
  */
+import { compareLoose } from './intl'
 
 export interface PutawayTask {
   id: string
@@ -57,5 +58,5 @@ export function reopenTask(tasks: PutawayTask[], id: string): PutawayTask[] {
 
 /** 依儲位排序（字母數字自然排序，例如 A-02 在 A-10 前面），揀貨時照這個順序走 */
 export function sortByLocation(tasks: PutawayTask[]): PutawayTask[] {
-  return [...tasks].sort((a, b) => a.location.localeCompare(b.location, undefined, { numeric: true, sensitivity: 'base' }))
+  return [...tasks].sort((a, b) => compareLoose(a.location, b.location))
 }

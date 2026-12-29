@@ -163,6 +163,7 @@ import {
 } from './utils/calendarHeatmap'
 import { numberText } from './utils/numberText'
 import { extentOf } from './utils/extent'
+import { localeDate } from '../shared/intl'
 
 /**
  * CalendarHeatmap —— 日曆熱圖（每天一格，顏色深淺代表數值）
@@ -332,7 +333,7 @@ function cellStyle(c: CalendarCell): Record<string, string | number> {
 const fmt = (v: number) => (props.valueFormat ? props.valueFormat(v) : numberText(v))
 const valueText = (v: number | null) => (v === null ? i18n.value.calendarHeatmap.noData : `${fmt(v)}${props.unit ? ` ${props.unit}` : ''}`)
 const fullDate = (d: Date) => i18n.value.calendar.fullDate(d.getFullYear(), d.getMonth() + 1, d.getDate(), i18n.value.calendar.weekdaysLong[d.getDay()])
-const monthLabel = (d: Date) => new Intl.DateTimeFormat(i18n.value.code, { month: 'short' }).format(d)
+const monthLabel = (d: Date) => localeDate(d, i18n.value.code, { month: 'short' })
 /** 星期標籤欄的寬度 */
 const weekdayLabel = (row: number) => i18n.value.calendar.weekdaysShort[(row + props.weekStart) % 7]
 /** 標一、三、五（隔一列標一個，避免擠） */

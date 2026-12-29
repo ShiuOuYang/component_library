@@ -2,6 +2,7 @@ import { schemeCategory10 } from 'd3'
 import type { ChartDatum, ChartLayer, TooltipPayload } from '../../types/chart.types'
 import { zhTW, type ChptLocale } from '../../../shared/locale'
 import { numberText } from '../../utils/numberText'
+import { localeDate } from '../../../shared/intl'
 
 /**
  * 分面圖（FacetedChart / GridFacetChart）共用的小工具：
@@ -155,8 +156,8 @@ export function formatXValue(value: unknown, format?: ((value: never) => string)
   if (value instanceof Date) {
     const hasTime = value.getHours() || value.getMinutes() || value.getSeconds()
     return hasTime
-      ? value.toLocaleString(locale.code, { hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
-      : value.toLocaleDateString(locale.code, { year: 'numeric', month: '2-digit', day: '2-digit' })
+      ? localeDate(value, locale.code, { hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      : localeDate(value, locale.code, { year: 'numeric', month: '2-digit', day: '2-digit' })
   }
   // 整數可能是年份、批號，不加千分位
   if (typeof value === 'number') return Number.isInteger(value) ? String(value) : formatReading(value)

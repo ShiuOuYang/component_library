@@ -39,34 +39,37 @@
           </div>
 
           <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto p-1.5">
-            <ul :id="listId" role="listbox" :aria-label="props.title ?? t.commandPalette.title">
-              <template v-for="section in sections" :key="section.name">
-                <li v-if="section.name" role="presentation" class="px-2.5 pb-1 pt-2 text-xs font-medium text-content-tertiary">{{ section.name }}</li>
+            <ul :id="listId" ref="list" role="listbox" :aria-label="props.title ?? t.commandPalette.title">
+              <template v-for="{ key, gap, row: line, index: at } in shown.items" :key="key">
+                <li v-if="gap" v-bind="gap"></li>
+                <li v-else-if="!line.row" role="presentation" class="px-2.5 pb-1 pt-2 text-xs font-medium text-content-tertiary" :data-window-row="shown.long ? at : undefined">{{ line.name }}</li>
                 <li
-                  v-for="row in section.rows"
-                  :id="optionId(row.index)"
-                  :key="row.key"
+                  v-else
+                  :id="optionId(line.row.index)"
                   role="option"
-                  :aria-selected="row.index === activeIndex"
-                  :aria-disabled="row.item.disabled || undefined"
+                  :data-window-row="shown.long ? at : undefined"
+                  :aria-setsize="shown.long ? flat.length : undefined"
+                  :aria-posinset="shown.long ? line.row.index + 1 : undefined"
+                  :aria-selected="line.row.index === activeIndex"
+                  :aria-disabled="line.row.item.disabled || undefined"
                   class="chpt-command-item flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-sm"
                   :class="[
-                    row.index === activeIndex ? 'bg-surface-tertiary text-content-primary' : 'text-content-secondary',
-                    row.item.disabled ? 'cursor-not-allowed opacity-50' : '',
+                    line.row.index === activeIndex ? 'bg-surface-tertiary text-content-primary' : 'text-content-secondary',
+                    line.row.item.disabled ? 'cursor-not-allowed opacity-50' : '',
                   ]"
-                  @mousemove="activeIndex = row.index"
-                  @click="run(row.item)"
+                  @mousemove="activeIndex = line.row.index"
+                  @click="run(line.row.item)"
                 >
-                  <ChptIcon v-if="row.item.icon" :size="18" color="current" class="shrink-0" aria-hidden="true">{{ row.item.icon }}</ChptIcon>
+                  <ChptIcon v-if="line.row.item.icon" :size="18" color="current" class="shrink-0" aria-hidden="true">{{ line.row.item.icon }}</ChptIcon>
                   <span class="min-w-0 flex-1">
                     <span class="block truncate text-content-primary">
-                      <template v-for="(part, i) in row.parts" :key="i"><mark v-if="part.match" class="bg-transparent font-semibold text-accent">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
+                      <template v-for="(part, i) in line.row.parts" :key="i"><mark v-if="part.match" class="bg-transparent font-semibold text-accent">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
                     </span>
-                    <span v-if="row.item.description" class="block truncate text-xs text-content-tertiary">{{ row.item.description }}</span>
+                    <span v-if="line.row.item.description" class="block truncate text-xs text-content-tertiary">{{ line.row.item.description }}</span>
                   </span>
-                  <span v-if="row.showGroup && row.item.group" class="shrink-0 text-xs text-content-tertiary">{{ row.item.group }}</span>
-                  <span v-if="row.item.shortcut" class="flex shrink-0 gap-0.5" aria-hidden="true">
-                    <kbd v-for="k in formatHotkey(row.item.shortcut)" :key="k" class="rounded border border-stroke-default bg-surface-secondary px-1.5 py-0.5 text-[11px] text-content-tertiary">{{ k }}</kbd>
+                  <span v-if="line.row.showGroup && line.row.item.group" class="shrink-0 text-xs text-content-tertiary">{{ line.row.item.group }}</span>
+                  <span v-if="line.row.item.shortcut" class="flex shrink-0 gap-0.5" aria-hidden="true">
+                    <kbd v-for="k in formatHotkey(line.row.item.shortcut)" :key="k" class="rounded border border-stroke-default bg-surface-secondary px-1.5 py-0.5 text-[11px] text-content-tertiary">{{ k }}</kbd>
                   </span>
                 </li>
               </template>
@@ -103,6 +106,7 @@ import { useLocale } from '../shared/config'
 import { useOverlayTarget } from '../shared/overlayTarget'
 import { vTopLayer } from '../shared/topLayer'
 import { useOwnValue } from '../shared/useOwnValue'
+import { useRowWindow } from '../shared/useRowWindow'
 
 /**
  * ChptCommandPalette（CHPT 主題） - 指令面板（Ctrl / ⌘ + K）
@@ -180,6 +184,7 @@ const teleportTo = useOverlayTarget()
 const panel = useTemplateRef<HTMLElement>('panel')
 const input = useTemplateRef<HTMLInputElement>('input')
 const scroller = useTemplateRef<HTMLElement>('scroller')
+const list = useTemplateRef<HTMLElement>('list')
 
 const open = computed(() => model.value)
 const query = ref('')
@@ -262,6 +267,21 @@ const active = useActiveItem(() => flat.value, {
   initial: (first) => first,
 })
 const activeIndex = active.index
+/** 組名與指令攤平成一列一列 */
+const lines = computed<Array<{ key: string; name?: string; row?: Row }>>(() =>
+  sections.value.flatMap(({ name, rows }) => [
+    ...(name ? [{ key: name, name }] : []),
+    ...rows.map((row) => ({ key: `${name}\n${row.key}`, row })),
+  ])
+)
+/** ✅ 指令上百個時只畫看得到的附近；停著的那一個一定在，鍵盤、報讀器才指得到 */
+const shown = useRowWindow({
+  rows: () => lines.value,
+  keyOf: (line) => line.key,
+  box: () => list.value,
+  estimate: ({ row }) => (!row ? 28 : row.item.description ? 52 : 36),
+  keep: () => [lines.value.findIndex(({ row }) => row?.index === activeIndex.value)],
+})
 const activeId = computed(() => (activeIndex.value >= 0 ? optionId(activeIndex.value) : undefined))
 
 watch(query, active.reset)

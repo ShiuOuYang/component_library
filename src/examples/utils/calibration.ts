@@ -8,6 +8,7 @@
  *
  * 日期一律是 'YYYY-MM-DD' 字串（以 UTC 日計算天數，避免時區造成差一天）。
  */
+import { compareNatural } from '@/components/library/shared/intl'
 
 export type CalVerdict = 'pass' | 'fail'
 
@@ -96,13 +97,12 @@ const STATUS_ORDER: Record<CalStatus, number> = { overdue: 0, never: 1, due: 2, 
 
 /** 依急迫程度排序：逾期、從未校驗、即將到期、正常、停用；同狀態依剩餘天數、編號 */
 export function sortGauges(gauges: Gauge[], today: string, dueSoonDays = 30): Gauge[] {
-  const collator = new Intl.Collator(undefined, { numeric: true })
   return [...gauges].sort((a, b) => {
     const s = STATUS_ORDER[calibrationStatus(a, today, dueSoonDays)] - STATUS_ORDER[calibrationStatus(b, today, dueSoonDays)]
     if (s) return s
     const da = daysUntilDue(a, today) ?? 0
     const db = daysUntilDue(b, today) ?? 0
-    return da - db || collator.compare(a.id, b.id)
+    return da - db || compareNatural(a.id, b.id)
   })
 }
 

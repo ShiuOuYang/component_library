@@ -112,6 +112,7 @@ import { useKeepFocus } from '../shared/useKeepFocus'
 import { useRowKeys } from '../shared/useRowKeys'
 import { isShortcut } from '../shared/typing'
 import type { ChartSync } from '../charts/composables/useChartSync'
+import { localeDate } from '../shared/intl'
 
 /**
  * ChptTimeScrubber（CHPT 主題） - 時間軸回放
@@ -214,7 +215,7 @@ function fmt(ms: number): string {
   if (props.timeFormat) return props.timeFormat(ms)
   const opts: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }
   if (!sameDay.value) Object.assign(opts, { month: 'numeric', day: 'numeric' })
-  return new Date(ms).toLocaleString(t.value.code, opts)
+  return localeDate(ms, t.value.code, opts)
 }
 const width = ref(600)
 const scale = computed(() => d3.scaleTime().domain([new Date(startMs.value), new Date(endMs.value)]))
@@ -224,7 +225,7 @@ function tickFmt(ms: number): string {
   if (props.timeFormat) return props.timeFormat(ms)
   const d = new Date(ms)
   const midnight = d.getHours() === 0 && d.getMinutes() === 0
-  return d.toLocaleString(t.value.code, midnight && !sameDay.value ? { month: 'numeric', day: 'numeric' } : { hour: '2-digit', minute: '2-digit', hour12: false })
+  return localeDate(ms, t.value.code, midnight && !sameDay.value ? { month: 'numeric', day: 'numeric' } : { hour: '2-digit', minute: '2-digit', hour12: false })
 }
 /** 靠近兩端的刻度文字往內對齊，不會超出元件 */
 const edgeAlign = (ms: number) => {

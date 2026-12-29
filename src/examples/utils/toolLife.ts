@@ -5,6 +5,7 @@
  * - 剩餘時間：剩餘次數 ÷ 每小時用量（沒有用量速率時無法估算）
  * - 換刀：把目前的用量寫進紀錄、用量歸零；紀錄可以看出實際壽命（例如常常提早換刀代表崩刃或設定太保守）
  */
+import { compareNatural } from '@/components/library/shared/intl'
 
 export interface ToolChange {
   /** 換刀時間（ISO 字串） */
@@ -95,14 +96,13 @@ export function replaceTool(tool: ToolItem, change: Omit<ToolChange, 'used'>): T
 
 export type ToolSort = 'remaining' | 'station' | 'name'
 
-const collator = new Intl.Collator(undefined, { numeric: true })
 
 /** 排序：剩餘比例少的在前（超過壽命最前）、依工站、依名稱 */
 export function sortTools(tools: ToolItem[], by: ToolSort = 'remaining'): ToolItem[] {
   const arr = [...tools]
-  if (by === 'remaining') return arr.sort((a, b) => lifeRatio(b) - lifeRatio(a) || collator.compare(a.name, b.name))
-  if (by === 'station') return arr.sort((a, b) => collator.compare(a.station ?? '', b.station ?? '') || collator.compare(a.name, b.name))
-  return arr.sort((a, b) => collator.compare(a.name, b.name))
+  if (by === 'remaining') return arr.sort((a, b) => lifeRatio(b) - lifeRatio(a) || compareNatural(a.name, b.name))
+  if (by === 'station') return arr.sort((a, b) => compareNatural(a.station ?? '', b.station ?? '') || compareNatural(a.name, b.name))
+  return arr.sort((a, b) => compareNatural(a.name, b.name))
 }
 
 export function toolSummary(tools: ToolItem[], warnAt = DEFAULT_WARN_AT): Record<ToolStatus, number> {

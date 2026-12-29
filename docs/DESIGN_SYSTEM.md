@@ -377,6 +377,44 @@ function onKeydown(event: KeyboardEvent) {
 
 由 `tests/shared/refreshRules.spec.ts` 檢查寫法，`tests/ui`、`tests/charts`、`tests/examples` 的 `live*.spec.ts` 檢查結果。新的元件只要吃清單（`Array` 的 prop），就要在 `tests/ui/liveSamples.ts`（範例是 `tests/examples/liveSamples.ts`）加一份假資料，沒加的話 `liveData.spec.ts` 會失敗。
 
+## 資料很多時
+
+上千筆是常態：料號、工單、警報。每一列只多花 0.1 毫秒，三千列就是 0.3 秒，按一下方向鍵也要等。
+
+| 要做的 | 照平常寫會怎樣 | 寫法 |
+|---|---|---|
+| 清單、選單、樹 | 每一列都畫：打開要等，之後每一次更新都把全部的列比一遍 | `useRowWindow()`：超過 100 列時只畫看得到的附近 |
+| 排序、數字、時間 | `localeCompare(b, undefined, { … })`、`toLocaleString(locale, { … })` 每呼叫一次就重新準備一份規則 | `shared/intl.ts`：`compareNatural`、`localeNumber()`、`localeDate()` |
+| 這一列有沒有勾、選項叫什麼 | `includes()`、`find()` 每一列都從頭找一次 | 先做成 `Set`、`Map`，放在 `computed` |
+| 「全部…」的按鈕 | 一筆一筆改，每改一筆就把全部重算一次 | 算好新的一份再一次換掉，最後才送事件 |
+| 每秒走動的時間 | 整份資料每秒重算 | 跟時間無關的另外放一個 `computed` |
+
+```vue
+<ul ref="list">
+  <template v-for="{ key, gap, row, index } in shown.items" :key="key">
+    <li v-if="gap" v-bind="gap"></li>
+    <li v-else :data-window-row="shown.long ? index : undefined">{{ row.label }}</li>
+  </template>
+</ul>
+```
+
+```ts
+const shown = useRowWindow({
+  rows: () => props.items,
+  keyOf: (row) => row.id,
+  box: () => list.value,
+  estimate: () => 32, // 大約多高；畫出來之後會量，不用準
+  keep: () => [active.value], // 停著的那一個：捲到哪裡都要在，方向鍵、報讀器才指得到
+})
+```
+
+- 每一列是 `box` 的直接子元素，一列一個。欄寬自動分配的 `<table>` 不要用：欄寬會跟著畫出來的列變。
+- 「全部」要從資料算，不要從畫面上找：`querySelectorAll()` 只找得到畫出來的。
+- 誰在捲、每列多高、篩選、上面多了幾筆、`Ctrl + F`、列印，`useRowWindow()` 都處理好了。
+- 測試的環境（jsdom）量不到高度，一律全部畫出來；要測只畫一部分的樣子，用 `tests/shared/fakeList.ts`，並在 `tests/ui/longLists.spec.ts` 加一筆。
+
+由 `tests/shared/longListRules.spec.ts` 檢查寫法。圖表的見 `.agents/skills/component-library/references/chart-patterns.md`「大量資料」。
+
 ## 深色模式
 
 `darkMode: 'class'` —— 由 `useDarkMode()` 在 `<html>` 掛 `.dark`。

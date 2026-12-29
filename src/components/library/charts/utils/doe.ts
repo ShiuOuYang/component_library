@@ -11,6 +11,7 @@
  * - 主效果圖：每個因子低 / 高水準的平均；交互作用圖：兩因子四個組合的平均
  */
 import { tQuantile975 } from './scatter'
+import { compareNatural } from '../../shared/intl'
 
 export interface DoeRun {
   /** 各因子的編碼（−1 / +1） */
@@ -64,7 +65,7 @@ function compareLevel(a: unknown, b: unknown): number {
   const na = Number(a)
   const nb = Number(b)
   if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb
-  return String(a).localeCompare(String(b), undefined, { numeric: true })
+  return compareNatural(String(a), String(b))
 }
 
 /**

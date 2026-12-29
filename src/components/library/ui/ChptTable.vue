@@ -554,6 +554,7 @@ import { useRowKeys } from '../shared/useRowKeys'
 import { useSteadyPlace } from '../shared/useSteadyPlace'
 import { vUncoverFocus } from '../shared/uncoverFocus'
 import { vControlled } from '../shared/controlled'
+import { localeNumber } from '../shared/intl'
 
 /**
  * ChptTable - 資料表格：排序、篩選、分頁、勾選、展開列、樹狀、合計、欄位設定、編輯儲存格、虛擬捲動、伺服器端模式
@@ -2186,7 +2187,7 @@ const summaryValues = computed(() => displayColumns.value.map((c) => summarize(c
 function formatSummary(column: Column, value: unknown): string {
   if (column.summaryFormat) return column.summaryFormat(value)
   if (value === null || value === undefined) return '—'
-  if (typeof value === 'number') return value.toLocaleString(locale.value.code, { maximumFractionDigits: 2 })
+  if (typeof value === 'number') return localeNumber(value, locale.value.code, { maximumFractionDigits: 2 })
   return String(value)
 }
 

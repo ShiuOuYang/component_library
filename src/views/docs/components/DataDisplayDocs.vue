@@ -256,6 +256,9 @@
           第一次展開才呼叫 <code>load</code>；回傳空陣列就變成葉節點。失敗時不會自動重打，由使用者按「重試」。
           篩選、<code>expandAll</code> 只看已載入的節點；已勾選的父節點載入後，子節點跟著勾選。
         </p>
+        <p class="text-sm text-content-secondary mt-2">
+          <strong>節點很多：</strong>直接給就好，展開的超過 100 列時只畫看得到的附近，見<RouterLink class="text-accent underline" to="/docs/guide/best-practices#long-lists">最佳實踐：清單、選單很長時</RouterLink>。
+        </p>
       </DocLazy>
     </section>
 

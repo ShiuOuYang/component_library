@@ -7,6 +7,7 @@
  * - 最內層 → 同一個位置裡錯開的點（各自的平均），連成一條線看「位置內」的差異
  * 平方和依巢狀拆解：SS 總 = Σ 各層「組平均 − 上一層平均」的平方和 + 組內（重複量測）。
  */
+import { compareLoose } from '../../shared/intl'
 
 export interface MVCell {
   key: string
@@ -65,7 +66,6 @@ const toNum = (v: unknown): number | null => {
   return Number.isFinite(n) ? n : null
 }
 const label = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : String(v))
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
 function makeCell(key: string, path: string[], values: number[]): MVCell {
   let min = Infinity
@@ -98,7 +98,7 @@ export function buildMultiVari(rows: readonly Record<string, unknown>[], o: Mult
         seen.push(r.path[k])
       }
     }
-    return o.levelOrder === 'natural' ? seen.sort(collator.compare) : seen
+    return o.levelOrder === 'natural' ? seen.sort(compareLoose) : seen
   })
   const rank = levels.map((ls) => new Map(ls.map((l, i) => [l, i])))
   const cmpPath = (a: string[], b: string[]) => {

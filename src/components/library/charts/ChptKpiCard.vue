@@ -135,6 +135,7 @@ import { rowMark } from './utils/trackItems'
 import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import type { TimeInput } from '../shared/relativeTime'
+import { localeNumber } from '../shared/intl'
 
 /**
  * ChptKpiCard（CHPT 主題） - KPI 卡片
@@ -323,9 +324,9 @@ const comparisonText = computed(() => (deltaValue.value === null || compareRows.
 function formatNumber(v: number, digits = props.precision): string {
   const n =
     digits !== undefined
-      ? v.toLocaleString(t.value.code, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: props.groupSeparator })
+      ? localeNumber(v, t.value.code, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: props.groupSeparator })
       : // 最多三位小數；很小的數（0.00012）多留幾位，不會變成 0
-        v.toLocaleString(t.value.code, { maximumFractionDigits: decimalsIn([v], 3), useGrouping: props.groupSeparator })
+        localeNumber(v, t.value.code, { maximumFractionDigits: decimalsIn([v], 3), useGrouping: props.groupSeparator })
   return `${props.prefix}${n}${props.suffix ? ` ${props.suffix}`.replace(/^ (%)$/, '$1') : ''}`
 }
 const formatTarget = (v: number) => (props.targetFormat ? props.targetFormat(v) : formatNumber(v))
@@ -336,7 +337,7 @@ const signOf = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '±')
 function deltaParts(delta: number) {
   const d = roundHalfUp(delta, props.deltaPrecision)
   const s = t.value.statistic
-  const size = `${Math.abs(d).toLocaleString('en-US', { minimumFractionDigits: props.deltaPrecision, maximumFractionDigits: props.deltaPrecision, useGrouping: props.groupSeparator })}${deltaSuffixText.value}`
+  const size = `${localeNumber(Math.abs(d), 'en-US', { minimumFractionDigits: props.deltaPrecision, maximumFractionDigits: props.deltaPrecision, useGrouping: props.groupSeparator })}${deltaSuffixText.value}`
   if (d === 0) return { icon: 'remove', tone: 'text-content-tertiary', text: size, spoken: s.flat }
   const good = d > 0 === props.higherIsBetter
   return {
@@ -353,7 +354,7 @@ function fromTo(base: number, format: (v: number) => string = formatNumber): str
   if (v === null) return format(base)
   const digits = props.precision ?? decimalsIn([base, v], 3)
   const diff = roundHalfUp(roundHalfUp(v, digits) - roundHalfUp(base, digits), digits)
-  const size = Math.abs(diff).toLocaleString(t.value.code, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: props.groupSeparator })
+  const size = localeNumber(Math.abs(diff), t.value.code, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: props.groupSeparator })
   return t.value.kpiCard.fromTo(format(base), format(v), `${signOf(diff)}${size}`)
 }
 

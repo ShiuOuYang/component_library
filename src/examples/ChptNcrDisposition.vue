@@ -184,6 +184,7 @@ import {
   type RequiredApprover,
 } from '@/examples/utils/ncrDisposition'
 import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
+import { localeNumber } from '@/components/library/shared/intl'
 
 /**
  * ChptNcrDisposition —— 不合格品處置（MRB）
@@ -278,11 +279,11 @@ const allocationAria = computed(() =>
 )
 
 // ---- 文字 ----
-const num = (v: number) => new Intl.NumberFormat(i18n.value.code).format(v)
+const num = (v: number) => localeNumber(v, i18n.value.code)
 const money = (v: number) =>
   props.currency
-    ? new Intl.NumberFormat(i18n.value.code, { style: 'currency', currency: props.currency, maximumFractionDigits: 0 }).format(v)
-    : new Intl.NumberFormat(i18n.value.code, { maximumFractionDigits: 2 }).format(v)
+    ? localeNumber(v, i18n.value.code, { style: 'currency', currency: props.currency, maximumFractionDigits: 0 })
+    : localeNumber(v, i18n.value.code, { maximumFractionDigits: 2 })
 const roleName = (role: string) => props.roleLabels[role] ?? (t.value.roles as Record<string, string>)[role] ?? role
 const approverReason = (a: RequiredApprover) =>
   [a.types.length ? a.types.map((ty) => t.value.types[ty]).join(t.value.listSep) : '', a.threshold !== undefined ? t.value.overThreshold(money(a.threshold)) : '']

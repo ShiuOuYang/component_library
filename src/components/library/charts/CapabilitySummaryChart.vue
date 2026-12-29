@@ -125,6 +125,7 @@ import { numberText } from './utils/numberText'
 import { useLocale } from '../shared/config'
 import { SEGMENT_BUTTON as SEG } from '../shared/toggleClasses'
 import { maxOf, minOf } from './utils/extent'
+import { compareNatural } from '../shared/intl'
 
 /**
  * CapabilitySummaryChart —— 多特性製程能力總覽
@@ -278,8 +279,8 @@ const byValue = (a: CapabilityRow, b: CapabilityRow) => (a.value ?? Infinity) - 
 const sorted = computed(() => {
   const list = [...filtered.value]
   if (sortKind.value === 'worst') return list.sort(byValue)
-  if (sortKind.value === 'name') return list.sort((a, b) => a.char.label.localeCompare(b.char.label, undefined, { numeric: true }))
-  return list.sort((a, b) => (a.char.group ?? '').localeCompare(b.char.group ?? '', undefined, { numeric: true }) || byValue(a, b))
+  if (sortKind.value === 'name') return list.sort((a, b) => compareNatural(a.char.label, b.char.label))
+  return list.sort((a, b) => compareNatural(a.char.group ?? '', b.char.group ?? '') || byValue(a, b))
 })
 const other = (r: CapabilityRow) => {
   const v = indexKind.value === 'cpk' ? r.result.ppk : r.result.cpk

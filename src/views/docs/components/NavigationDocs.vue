@@ -172,6 +172,9 @@
           標籤最重要，其次是 keywords（放英文代號、拼音、舊名稱）、群組與說明；以空白分開的多個詞要全部找到。
           <strong>無障礙：</strong>搜尋框是 combobox，結果以 aria-activedescendant 指向，結果數以 aria-live 念出；關閉後焦點回到開啟前的位置。
         </p>
+        <p class="text-sm text-content-secondary mt-2">
+          <strong>指令很多：</strong>上千筆直接給就好，只畫看得到的附近，見<RouterLink class="text-accent underline" to="/docs/guide/best-practices#long-lists">最佳實踐：清單、選單很長時</RouterLink>。
+        </p>
       </DocLazy>
     </section>
 

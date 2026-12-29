@@ -6,6 +6,7 @@
  * - 掃到替代料時先回報，由使用者確認後才寫入；超揀（超過需求）預設擋下
  * - 依儲位排序（自然排序：A-2 在 A-10 前面），揀料動線最短
  */
+import { compareLoose } from '@/components/library/shared/intl'
 
 export interface PickLine {
   id: string
@@ -65,7 +66,7 @@ export function compareLocation(a?: string, b?: string): number {
   if (!a && !b) return 0
   if (!a) return 1
   if (!b) return -1
-  return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+  return compareLoose(a, b)
 }
 
 export type PickScanResult =

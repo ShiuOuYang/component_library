@@ -7,11 +7,13 @@
     class="flex flex-col text-sm"
     @keydown="onKeydown"
   >
+    <template v-for="{ key, gap, row, index: i } in shown.items" :key="key">
+    <div v-if="gap" v-bind="gap"></div>
     <div
-      v-for="(row, i) in rows"
-      :key="row.node.key"
+      v-else
       :ref="(el) => setRowRef(row.node.key, el)"
       role="treeitem"
+      :data-window-row="shown.long ? i : undefined"
       :aria-level="row.level"
       :aria-setsize="row.setSize"
       :aria-posinset="row.posInSet"
@@ -92,6 +94,7 @@
         <slot name="extra" :node="row.node" :level="row.level"></slot>
       </span>
     </div>
+    </template>
 
     <p v-if="!rows.length" class="px-2 py-3 text-content-tertiary">{{ props.filterText ? t.common.noMatch : (props.emptyText ?? t.common.noData) }}</p>
   </div>
@@ -105,6 +108,7 @@ import { useActiveItem } from '../shared/useActiveItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isInnerKey, isShortcut } from '../shared/typing'
 import { useOwnValue } from '../shared/useOwnValue'
+import { useRowWindow } from '../shared/useRowWindow'
 
 /**
  * ChptTree（CHPT 主題） - 樹狀清單
@@ -564,6 +568,14 @@ const activeIndex = active.index
 active.reset()
 /** 按 Tab 進來停在哪一個 */
 const tabStop = computed(() => (activeIndex.value >= 0 ? activeIndex.value : Math.max(0, rows.value.findIndex((r) => r.node.key === model.value))))
+/** ✅ 展開上千個節點時只畫看得到的附近；停著的那一個不管捲到哪裡都在，按 Tab 才進得來 */
+const shown = useRowWindow({
+  rows: () => rows.value,
+  keyOf: (row) => row.node.key,
+  box: () => root.value,
+  estimate: () => (props.size === 'sm' ? 28 : 32),
+  keep: () => [tabStop.value],
+})
 const rowEls = new Map<Key, HTMLElement>()
 
 function setRowRef(key: Key, el: unknown): void {

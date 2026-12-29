@@ -131,6 +131,7 @@ import { useKeepFocus } from '@/components/library/shared/useKeepFocus'
 import { OLD_STOCK_ACTIONS, cutInPlan, type CutInPeriod, type OldStockAction, type StockBucket } from '@/examples/utils/ecnCutIn'
 import { vUncoverFocus } from '@/components/library/shared/uncoverFocus'
 import { vControlled } from '@/components/library/shared/controlled'
+import { localeNumber } from '@/components/library/shared/intl'
 
 /**
  * ChptEcnCutIn —— 工程變更切換點
@@ -206,10 +207,10 @@ const plan = computed(() =>
   }),
 )
 
-const num = (v: number) => new Intl.NumberFormat(i18n.value.code, { maximumFractionDigits: 2 }).format(v)
+const num = (v: number) => localeNumber(v, i18n.value.code, { maximumFractionDigits: 2 })
 const qty = (v: number) => (props.unit ? `${num(v)} ${props.unit}` : num(v))
 const money = (v: number) =>
-  props.currency ? new Intl.NumberFormat(i18n.value.code, { style: 'currency', currency: props.currency, maximumFractionDigits: 0 }).format(v) : num(v)
+  props.currency ? localeNumber(v, i18n.value.code, { style: 'currency', currency: props.currency, maximumFractionDigits: 0 }) : num(v)
 /**
  * 切換當期的欄用 accent-subtle 底：新料數字要改用 accent-on-subtle，
  * 否則深色模式下 accent 字在 accent-subtle 底上對比只有 4.07（axe color-contrast）

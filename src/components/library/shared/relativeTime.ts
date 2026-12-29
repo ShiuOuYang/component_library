@@ -6,6 +6,7 @@
  * - useNow()：所有元件共用一個時鐘（30 秒一跳），分頁在背景時不更新、切回來立刻更新
  */
 import { getCurrentScope, onScopeDispose, readonly, ref, type Ref } from 'vue'
+import { localeDate } from './intl'
 
 export type TimeInput = Date | number | string
 
@@ -105,7 +106,7 @@ function rtf(locale: string, numeric: 'auto' | 'always'): Intl.RelativeTimeForma
 export function formatAbsoluteTime(value: TimeInput, locale = 'zh-TW', options: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }): string {
   const v = toTime(value)
   if (!Number.isFinite(v)) return ''
-  return new Intl.DateTimeFormat(locale, options).format(v)
+  return localeDate(v, locale, options)
 }
 
 /** 「3 分鐘前」；超過 maxRelative 改顯示日期；時間無效時回傳空字串 */

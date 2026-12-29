@@ -129,9 +129,9 @@
                 <ChptSelect v-model="selParts" label="料號（遠端搜尋）" :options="partOptions" :loading="partLoading" remote multiple placeholder="輸入料號查詢" full-width @search="searchParts" />
                 <p class="text-xs text-content-secondary mt-2">模擬 400ms 的查詢；選過的料號在結果換掉後仍顯示原本的名稱。</p>
               </div>
-              <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-demo="select-virtual">
-                <ChptSelect v-model="selMany" label="料號（5,000 筆，虛擬捲動）" :options="manyParts" filterable clearable virtual placeholder="捲動或輸入搜尋" full-width />
-                <p class="text-xs text-content-secondary mt-2">清單只渲染看得到的約 20 列；End 跳到最後一筆、搜尋都照常。值：<span class="font-mono">{{ selMany || '(未選擇)' }}</span></p>
+              <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-demo="select-long">
+                <ChptSelect v-model="selMany" label="料號（5,000 筆）" :options="manyParts" filterable clearable placeholder="捲動或輸入搜尋" full-width />
+                <p class="text-xs text-content-secondary mt-2">清單只畫看得到的附近幾十列；End 跳到最後一筆、搜尋都照常。值：<span class="font-mono">{{ selMany || '(未選擇)' }}</span></p>
               </div>
             </div>
             <ChptCodeBlock :code="selectSample" />
@@ -140,7 +140,7 @@
             <ApiTable of="ChptSelect" title="Slots" :rows="selectSlots" />
             <ApiTable of="ChptSelect" title="方法（ref）" :rows="selectMethods" />
             <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>物件選項可用 valueKey/labelKey 對映；numberValue 會把值轉數字（原生模式）。
-              選項上千筆時加 <code>virtual</code>，清單只渲染看得到的列；每列固定高度（<code>itemHeight</code>），option 插槽的內容要放得進去。
+              自訂模式的選項超過 100 個時，清單只畫看得到的附近，不用設定，見<RouterLink class="text-accent underline" to="/docs/guide/best-practices#long-lists">最佳實踐：清單、選單很長時</RouterLink>；<code>virtual</code> 是每列固定高度（<code>itemHeight</code>）的版本，option 插槽的內容要放得進去。
               選項多到不適合一次給（上萬筆、要查資料庫）時仍建議用 remote 只回傳符合的部分。</p>
           </DocLazy>
         </section>
@@ -1271,8 +1271,8 @@ const selectSample = `<ChptSelect v-model="v" :options="['A','B','C']" label="�
 <!-- 遠端搜尋：自己查，換掉 options -->
 <ChptSelect v-model="parts" :options="results" :loading="loading" remote multiple @search="query" />
 
-<!-- 上千筆選項：虛擬捲動，只渲染看得到的列 -->
-<ChptSelect v-model="part" :options="allParts" filterable virtual />`
+<!-- 上千筆選項：照樣給就好，清單只畫看得到的附近 -->
+<ChptSelect v-model="part" :options="allParts" filterable />`
 const radioSample = `<ChptRadio v-model="v" :items="[{label:'高',value:'high'}]" color="primary" aria-label="優先順序" />`
 const { confirm } = useConfirm()
 const lineRunning = ref(true)
@@ -1368,7 +1368,7 @@ const selectProps = [
   { name: 'maxCount', type: 'number', def: '0', desc: '多選時最多可選幾個；0 表示不限' },
   { name: 'groupKey', type: 'string', def: "'group'", desc: '物件選項的分組欄位' },
   { name: 'emptyText / noMatchText', type: 'string', def: '語系', desc: '沒有選項／搜尋沒有結果時的文字' },
-  { name: 'virtual', type: 'boolean', def: 'false', desc: '虛擬捲動：清單只渲染看得到的列，適合上千筆選項（自訂模式才有作用）' },
+  { name: 'virtual', type: 'boolean', def: 'false', desc: '虛擬捲動：清單只渲染看得到的列，每列固定高度（自訂模式才有作用）。平常不用開，超過 100 列時本來就只畫看得到的附近，每列高度可以不同' },
   { name: 'itemHeight', type: 'number', def: '0', desc: '虛擬捲動時每列高度（px）；0 = 自動（有 description 時 48，否則 32）' },
   { name: 'label / placeholder', type: 'string', def: "''", desc: '標籤／佔位符' },
   { name: 'size', type: "'xs'…'xl'", def: "'sm'", desc: '尺寸' },

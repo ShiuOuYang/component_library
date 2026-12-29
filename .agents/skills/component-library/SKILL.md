@@ -188,6 +188,15 @@ scripts/                    npm run check:* 的檢查
 | 監看資料、換了就重來的 | 先用 `sameContent()` 比過：看板每幾秒換一份一樣的資料，不能重來 | `tests/ui/liveData.spec.ts` |
 | `v-for` 的來源是寫死的常數，元素上有 `v-show` 或自訂指令 | 先用 `computed` 篩好，不然指令不會更新 | `deadDirectives.spec.ts` |
 
+### 資料很多
+
+| 情況 | 寫法 | 檢查 |
+|---|---|---|
+| 可能上百列的清單、選單、樹 | `useRowWindow()`：只畫看得到的附近。列標 `:data-window-row`，沒畫出來的那一段綁 `gap`；範本 `ui/ChptFilter.vue` | `longListRules.spec.ts` |
+| 每一列都要做的排序、數字、時間 | `shared/intl.ts` 的 `compareNatural`、`localeNumber()`、`localeDate()`；不用帶選項的 `localeCompare`、`toLocaleString` | `longListRules.spec.ts` |
+| 每一列都要問有沒有勾、叫什麼 | 先做成 `Set`、`Map` 放在 `computed`，不用 `includes`、`find` | |
+| 「全部…」的按鈕 | 從資料算，不從畫面上找；算好一次換掉，再送事件 | |
+
 ### 其他
 
 | 情況 | 寫法 | 檢查 |
@@ -238,7 +247,7 @@ scripts/                    npm run check:* 的檢查
 - SVG 的 `fill="…"` 屬性不認得 `var(--…)`，會變黑色：寫在 `:style`，D3 用 `.style()`。
 - `focus()`、量寬高要等畫面更新完（`nextTick()`）；元件可能已經卸載，先確認 `ref` 還在。
 - 全形標點後面換行，畫面上會多一個空白：文件裡的一句話寫在同一行。
-- 測試的工具有現成的，不用自己做：版面 `tests/shared/fakeLayout.ts`、全螢幕 `tests/shared/fakeFullscreen.ts`、手指 `tests/shared/finger.ts`、按鍵 `tests/shared/pressKey.ts`、注音 `tests/shared/ime.ts`。
+- 測試的工具有現成的，不用自己做：浮出面板的版面 `tests/shared/fakeLayout.ts`、長清單的版面 `tests/shared/fakeList.ts`、全螢幕 `tests/shared/fakeFullscreen.ts`、手指 `tests/shared/finger.ts`、按鍵 `tests/shared/pressKey.ts`、注音 `tests/shared/ime.ts`。
 - 測試不要固定等幾毫秒：電腦忙的時候會失敗。等畫面更新用 `nextTick()`、`flushPromises()`，計時的用假的時鐘。
 
 ## 需要更多細節時

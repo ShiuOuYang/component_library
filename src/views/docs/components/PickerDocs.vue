@@ -68,6 +68,7 @@
           <ApiTable of="ChptCascader" title="Events" :rows="cascaderEvents" />
           <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>每一欄是一個 listbox（第 2 欄起以上一層命名）。↑↓ 在同一欄移動、→ 或 Enter 進入下一層、← 回上一層、
             Escape 關閉並把焦點還給觸發鈕。使用 load 時，沒有 children 且沒標 <code>leaf: true</code> 的節點都視為還有下一層。</p>
+          <p class="text-sm text-content-secondary mt-2"><strong>節點很多：</strong>直接給就好，展開的超過 100 列時只畫看得到的附近，見<RouterLink class="text-accent underline" to="/docs/guide/best-practices#long-lists">最佳實踐：清單、選單很長時</RouterLink>。</p>
         </DocLazy>
       </section>
 
@@ -88,6 +89,7 @@
           <ApiTable of="ChptTransfer" title="Events" :rows="transferEvents" />
           <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>刻意用原生 checkbox 與按鈕組成，鍵盤與螢幕閱讀器不需要學新的操作方式；
             全選只作用在「搜尋結果中未停用」的項目，移動後以 live region 報讀移了幾項。窄螢幕時左右清單改為上下排列。</p>
+          <p class="text-sm text-content-secondary mt-2"><strong>項目很多：</strong>上千項直接給就好，兩邊都只畫看得到的附近，見<RouterLink class="text-accent underline" to="/docs/guide/best-practices#long-lists">最佳實踐：清單、選單很長時</RouterLink>。</p>
         </DocLazy>
       </section>
 
