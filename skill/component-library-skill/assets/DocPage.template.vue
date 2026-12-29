@@ -1,63 +1,75 @@
+<!--
+  模板：元件的文件。例子是 ChptComponent.template.vue 的 ChptXxx，API 表已經跟它對過一次（npm run check:doc-api）。
+
+  - 加進現有的頁面（多數情況）：只複製 <section> 那一段和它用到的資料；頁面第二段起，裡面再包一層 <DocLazy>，捲到才畫
+  - 新的一頁：整份複製成 src/views/docs/components/你的名稱Docs.vue，再加路由與側邊欄（SKILL.md 的「文件」）
+  - 圖表是一張圖一頁：照 src/views/docs/DotPlotChartDoc.vue
+-->
 <template>
   <div class="w-full px-8 py-12">
-    <!-- 頁首 -->
     <div class="mb-12">
-      <div class="flex items-center space-x-4 mb-4">
-        <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center">
-          <span class="text-3xl">🧩</span>
-        </div>
-        <div>
-          <h1 class="text-4xl font-bold text-gray-900">XXX 元件</h1>
-          <p class="text-lg text-gray-600 mt-1">ChptXxx / ChptYyy</p>
-        </div>
+      <div class="mb-4 flex items-center space-x-4">
+        <span class="text-3xl" aria-hidden="true">🧩</span>
+        <h1 class="text-4xl font-bold text-content-primary">這一頁的名稱</h1>
       </div>
-
-      <div class="flex flex-wrap gap-2 mt-6">
-        <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-medium">✓ 完成</span>
-        <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium">Vue 3</span>
-        <span class="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm font-medium">TypeScript</span>
-        <span class="px-3 py-1 bg-orange-100 text-orange-700 rounded-full text-sm font-medium">Tailwind CSS</span>
-      </div>
+      <p class="max-w-4xl text-lg text-content-secondary">這一頁有哪些元件，各自用在哪裡。</p>
     </div>
 
-    <!-- 每個組件一個 section：展示 → 程式碼 → Props/事件說明 -->
-    <section class="mb-12 bg-white rounded-xl shadow-md p-8 border border-gray-200">
-      <h2 class="text-2xl font-bold text-gray-900 mb-6 flex items-center">
-        <span class="mr-3">🔔</span>ChptXxx 元件名稱
-      </h2>
-
-      <!-- 實際渲染的範例 -->
-      <div class="space-y-3">
-        <ChptXxx label="範例" color="primary" />
-        <ChptXxx label="停用" color="secondary" disabled />
-      </div>
-
-      <!-- 程式碼片段：黑底綠字，HTML entity 轉義 -->
-      <div class="mt-8 bg-gray-900 rounded-lg p-5 overflow-x-auto">
-        <pre class="text-green-400 text-sm font-mono"><code>&lt;ChptXxx
-  label="範例"
-  color="primary"
-  :disabled="false"
-  @click="handleClick"
-/&gt;</code></pre>
-      </div>
-
-      <p class="mt-4 text-sm text-gray-500">
-        <strong>Props：</strong><code>label</code>、<code>color</code>（primary/secondary/success/warning/danger）、<code>size</code>、<code>disabled</code>。
-        <strong>事件：</strong><code>click</code>、<code>update:modelValue</code>。
+    <!-- 模板：id 是側邊欄、搜尋、網址 # 要跳到的地方 -->
+    <section id="chpt-xxx" class="mb-12 scroll-mt-24 rounded-xl border border-stroke-light bg-surface-primary p-4 shadow-md sm:p-8">
+      <h2 class="mb-2 text-2xl font-bold text-content-primary">ChptXxx 中文名稱</h2>
+      <p class="mb-4 text-sm text-content-secondary"><strong>使用時機：</strong>什麼情況用它，跟相近的元件怎麼選。</p>
+      <p class="mb-4 text-sm text-content-secondary">
+        <strong>引入：</strong><code class="rounded bg-surface-tertiary px-1 py-0.5">import { ChptXxx } from '@/components/library'</code>
       </p>
+
+      <!-- 模板：放真的能操作的範例，旁邊看得到現在的值 -->
+      <div class="flex flex-wrap items-start gap-6 rounded-lg border border-stroke-light bg-surface-secondary p-4">
+        <ChptXxx v-model="orderNo" label="工單號" placeholder="WO-2026-0001" icon="search" :error-text="error" @submit="search">查詢</ChptXxx>
+        <ChptXxx model-value="WO-2026-0001" label="停用" disabled />
+      </div>
+      <p class="mt-2 text-sm text-content-secondary">目前的內容：{{ orderNo || '（空白）' }}；查詢了：{{ searched || '（還沒）' }}</p>
+
+      <ChptCodeBlock class="mt-6" :code="sample" />
+      <ApiTable of="ChptXxx" title="Props" :rows="propRows" />
+      <ApiTable of="ChptXxx" title="Events" :rows="eventRows" />
+      <ApiTable of="ChptXxx" title="Slots" :rows="slotRows" />
+      <ApiTable of="ChptXxx" title="方法（ref）" :rows="methodRows" />
     </section>
   </div>
 </template>
 
 <script setup>
 import { ref } from 'vue'
-import { ChptXxx } from '@/components/library'
+import { ChptCodeBlock, ChptXxx } from '@/components/library'
+import ApiTable from './_ApiTable.vue'
 
-// 範例互動狀態
-const value = ref('')
-
-function handleClick() {
-  console.log('clicked')
+const orderNo = ref('')
+const searched = ref('')
+const error = ref('')
+function search(text) {
+  error.value = text.startsWith('WO-') ? '' : '工單號要以 WO- 開頭'
+  if (!error.value) searched.value = text
 }
+
+const sample = `<ChptXxx v-model="orderNo" label="工單號" icon="search" :error-text="error" @submit="search">查詢</ChptXxx>`
+
+// 模板：每個 prop、事件、插槽、方法都要有一列，少寫、寫錯名稱 check:doc-api 會失敗。
+// 說明寫「會怎樣、什麼時候用」，不要只把名稱翻成中文
+const propRows = [
+  { name: 'modelValue', type: 'string', def: "''", desc: '目前的內容（v-model）；不寫也能用' },
+  { name: 'label / placeholder', type: 'string', def: "'' / —", desc: '標籤（點標籤會聚焦到欄位）與提示文字' },
+  { name: 'icon', type: 'string', def: "''", desc: '按鈕的圖示（Material Symbols 的名稱）' },
+  { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl'", def: '—', desc: '尺寸；沒給時照 ChptConfigProvider 的設定，都沒有就是 md' },
+  { name: 'color', type: "'primary' | 'secondary' | 'success' | 'warning' | 'danger'", def: "'primary'", desc: '按鈕的顏色' },
+  { name: 'disabled', type: 'boolean', def: 'false', desc: '停用；看得到內容，不能改也不能按' },
+  { name: 'fullWidth', type: 'boolean', def: 'false', desc: '撐滿外層的寬度' },
+  { name: 'errorText', type: 'string', def: "''", desc: '錯誤訊息；欄位變紅框，並唸給螢幕閱讀器聽。放在 ChptFormItem 裡時由它顯示，不用給' },
+]
+const eventRows = [
+  { name: '@update:modelValue', params: '(value: string)', desc: '內容改變' },
+  { name: '@submit', params: '(value: string)', desc: '按了按鈕，或在欄位裡按 Enter（選字的 Enter 不算）；空白時不會送出' },
+]
+const slotRows = [{ name: '#default', type: '—', desc: '按鈕的文字；預設是「確定」' }]
+const methodRows = [{ name: 'focus()', params: '() => void', desc: '把游標放進欄位' }]
 </script>

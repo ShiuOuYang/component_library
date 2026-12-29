@@ -185,6 +185,10 @@ import { tooltipPlacement } from './utils/tooltipPlacement'
 import { useLocale } from '../shared/config'
 import { isShortcut } from '../shared/typing'
 
+/**
+ * ParetoChart —— 柏拉圖（簡易版，附統計資訊）；新程式建議用 EnterprisePareto
+ */
+
 // ===== 型別 =====
 
 /** 傳入的一筆資料 */

@@ -1,3 +1,6 @@
+/**
+ * 圖表標題放哪裡：右上角的按鈕會蓋到時讓到左邊，左邊放不下就排成兩行
+ */
 import type { ChartMargin } from '../types/chart.types'
 import { estimateTextWidth, fitLabel } from './chartText'
 

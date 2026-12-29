@@ -1,3 +1,7 @@
+/**
+ * 提示框照實際大小放哪裡（純函式）：不跑出畫面、不蓋住指到的標記與游標
+ */
+
 /** 視窗座標的範圍 */
 export interface TipArea {
   left: number

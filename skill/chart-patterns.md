@@ -1,152 +1,111 @@
-# D3 圖表組件開發規範
+# 圖表：模板以外的部分
 
-本專案的圖表組件（`DualAxisComboChart`、`EnterpriseHeatmap`、`EnterprisePareto`、`FacetedChart`、`GridFacetChart`）都是 **Vue 3 `<script setup>` (JS，非 TS) + D3 v7 命令式渲染**。修改或新增圖表時照抄以下模式。
+先複製 `component-library-skill/assets/Chart.template.vue`。它已經有滑過、點選、鍵盤、手機、窄畫面、資料定時更新、放進外框、給螢幕閱讀器的表格，這份只講模板沒有、需要時才加的。
 
-## 1. 檔案骨架
+檔案都在 `src/components/library/charts/`：互動與版面在 `composables/`，計算在 `utils/`。完整清單在 `shared-inventory.md`，參數與用法寫在各檔案開頭的註解。
 
-```vue
-<template>
-  <div ref="containerRef" class="xxx-chart"
-       :style="autoResize ? {} : { width: width + 'px', height: height + 'px' }">
-    <svg ref="svgRef" :width="effectiveWidth" :height="effectiveHeight">
-      <defs>
-        <!-- clipPath 一定要帶唯一 id，避免同頁多實例互相覆蓋 -->
-        <clipPath :id="`clip-${chartId}`"><rect :width="chartWidth" :height="chartHeight" /></clipPath>
-      </defs>
-      <g :transform="`translate(${margin.left}, ${margin.top})`">
-        <!-- 圖層順序：背景 → 網格 → 資料 → 座標軸 → 圖例 / 標題 -->
-        <g ref="gridLayerRef" class="grid-layer"></g>
-        <g :clip-path="`url(#clip-${chartId})`">
-          <g ref="barLayerRef"></g>
-          <g ref="lineLayerRef"></g>
-          <g v-if="enableBrush" ref="brushLayerRef" class="brush-layer"></g>  <!-- brush 必在最上層才收得到事件 -->
-        </g>
-        <g ref="xAxisRef" :transform="`translate(0, ${chartHeight})`" class="x-axis"></g>
-        <g ref="yAxisLeftRef" class="y-axis-left"></g>
-        <g ref="legendLayerRef"></g>
-      </g>
-    </svg>
-    <slot name="tooltip" :tooltip-data="tooltipData" :tooltip-visible="tooltipVisible" />
-  </div>
-</template>
-```
+## 畫法
 
-要點：
-- **每個圖層一個 `<g ref>`**，D3 只在該 `<g>` 內操作，Vue 不碰 SVG 內部節點。
-- `chartId` 用唯一值（例如 `Math.random().toString(36)` 或計數器）產生，避免 `clipPath` / `gradient` id 撞名。
-- Tooltip 一律透過 **具名 slot `tooltip`** 對外開放，內建預設可用 `CommonTooltip`。
+- 圖形寫在樣板裡（`v-for`），`d3` 只拿來算：比例尺、面積、堆疊、極值。不要用 `d3.select`、`d3.axisBottom` 去改 Vue 畫的東西。
+- `:key` 用名稱或編號，不用第幾個；名稱可能重複時先經過 `uniqueKeys()`。
+- 滑過哪一個不要放進算位置的 `computed`，不然滑鼠每動一下，整張圖重算一次。
+- 極值用 `utils/extent.ts` 的 `minOf`、`maxOf`、`extentOf`。`Math.max(...array)` 幾萬筆就會出錯，整張圖不見（ESLint 會擋）。
+- 顏色用 `chartTheme`（文字、格線、底色）與 `chartPalette`（資料），寫在 `:style`。類別最多 8 色，再多併成「其他」；只有代表好壞時才用綠、黃、紅，而且要配文字或圖示。
+- 漸層、裁切的 `id` 用 `useId()` 接上圖的名稱，同一頁放兩張才不會互相影響。
+- 沒有資料是 `null`，不當成 0：線在那裡斷開，提示框寫「—」。
 
-## 2. Props 分區（照這個順序寫，用 `// === 區段 ===` 分隔）
+## 不要自己重寫的
 
-```js
-const props = defineProps({
-  // === 基礎配置 ===
-  width: { type: Number, default: 800 },
-  height: { type: Number, default: 500 },
-  autoResize: { type: Boolean, default: false },
-  debounceDelay: { type: Number, default: 150 },
-  margin: { type: Object, default: () => ({ top: 60, right: 80, bottom: 60, left: 80 }) },
+| 要做的 | 用什麼 |
+|---|---|
+| 跟著容器的寬度 | `useAutoResize()` |
+| 放在 `ChptChartFrame` 裡配合高度 | 高度由列數決定 `useFrameRows()`；有 `height` 的 `useFrameHeight()` |
+| 滑過、鍵盤停著、手指點開的是哪一個 | `useItemCursor()`：記名稱，資料更新後還是同一個 |
+| 選取的不在新的資料裡 | `usePresent()` |
+| 記的是第幾筆（沒有名稱可以認） | `useFollowItem()`：資料多一筆時跟著同一筆走 |
+| 提示框放哪裡 | `useTooltipFit()` 加 `tooltipPlacement()` |
+| 手機上點一下看、點外面收起來 | `useTouchHover()` |
+| 數字、刻度 | `numberText()`、`ticksFormat()`；件數的刻度 `countTicks()`；時間軸 `timeTickFormat()` |
+| 名稱太長 | 左側 `nameClipper()`；長條下方 `bandNames()`；圖上的標籤彼此讓開 `placeLabels()` |
+| 給螢幕閱讀器的表格 | `ChartHiddenTable.vue`；可能有幾千列的加 `useTableRows()` |
 
-  // === 數據 / 圖層配置 ===
-  layers: { type: Array, required: true },
+## 拖曳
 
-  // === 欄位映射 ===
-  xField: { type: String, default: 'x' },
+滑鼠、手指、觸控筆同一套。圖面加 `touch-pan-y touch-pinch-zoom`（左右拖是操作、上下滑還是捲動頁面），參考線、把手加 `touch-none`。
 
-  // === 軸配置 ===
-  xScaleType: { type: String, default: 'band' },   // 'band' | 'linear' | 'time'
-  xAxisFormat: { type: Function, default: null },
-  xAxisLabelRotate: { type: Number, default: 0 },
+沿著 X 軸拖出一段：
 
-  // === 色階配置 ===
-  // === 互動配置 ===
-  enableBrush: { type: Boolean, default: false },
-  showResetButton: { type: Boolean, default: true },
+```ts
+const { dragSpan, onPointerdown, consumeClick } = useSpanDrag({
+  enabled: () => props.selectable,
+  indexAt: (event) => indexAtX(event.clientX),
+  onSelect: ([from, to]) => setRange(from, to),
 })
-```
-每個 prop **都要有 `type` 與 `default`**，並加繁中行內註解。
-
-## 3. `layers` 資料結構（DualAxisComboChart / FacetedChart / GridFacetChart 共用）
-
-```js
-layers: [
-  {
-    type: 'stacked-bar',              // 'stacked-bar' | 'bar' | 'line'
-    data: [...],
-    yAxis: 'left',                    // 'left' | 'right'
-    stackKeys: ['pass', 'fail'],      // 堆疊系列
-    xValue: d => d.category,          // 取 X 值函式
-    yValue: d => d.value,             // line 用
-    colorScale: d3.scaleOrdinal(d3.schemeCategory10),
-    lineColor: '#ff6b6b',
-    strokeWidth: 2,
-    showDots: true,
-    legend: { show: true, position: 'top-right' },
-  },
-]
-```
-`FacetedChart` 的 `facets` 是 `[{ id, title, layers: [...] }]`；`GridFacetChart` 則用 `data` + `xFacetVar` / `yFacetVar` 自行分組。
-
-## 4. 共用 composables（別重造輪子）
-
-| Composable | 位置 | 用途 |
-|---|---|---|
-| `useChartScales(props, chartWidth, chartHeight, currentXDomain, currentYLeftDomain, currentYRightDomain)` | `composables/d3/useChartScales.js` | 建立 x / yLeft / yRight scale、依 brush 範圍過濾資料、堆疊資料預處理、自動算 Y domain。回傳 `xScale, yLeftScale, yRightScale, leftLayers, rightLayers, originalXDomain, originalYLeftDomain, originalYRightDomain`。支援 `linear / log / sqrt / time / symlog`。 |
-| `useD3Brush(emit)` | `composables/d3/useD3Brush.js` | 回傳 `resetBtnShow, createBrushInstance(dimensions, onBrushEnd), handleBrushEnd(event, scales, redraw), resetZoom(...)`，並自動 emit `selection-change` / `zoom-reset`。 |
-| `useFacetLayout(props, emit)` / `useVerticalFacetLayout` / `useGridFacetLayout` | `composables/d3/faceChart/useFacetLayout.js` | 分面佈局計算。 |
-| `useFacetBrush()` | `composables/d3/faceChart/useFacetBrush.js` | 多面板 brush 同步。 |
-
-顏色：圖表的類別色用 `chartTheme.ts` 的 `chartPalette`（對應 tokens.js 的 chart-1～8，深淺主題都驗過），外框色用 `chartTheme`（都是 `rgb(var(--t-*))` 形式，深淺主題自動切換）。⚠️ 組件庫內部**不能** `import … from '@/design'`（`check:boundary` 會擋，因為組件庫要打包給其他 repo 用，`@` 在那邊會解析失敗）；D3 需要實際色碼時用 `getComputedStyle(el).getPropertyValue('--t-…')` 讀 CSS 變數。
-
-## 5. 響應式（autoResize）
-
-用 `ResizeObserver` + debounce（`debounceDelay`，預設 150ms），更新 `effectiveWidth` / `effectiveHeight` 後重繪，並 emit `chart-resize`。`onUnmounted` 必須 `disconnect()`。
-
-```js
-let ro = null
-onMounted(() => {
-  if (!props.autoResize) return
-  ro = new ResizeObserver(debounce(() => { /* 更新尺寸 → render() */ }, props.debounceDelay))
-  ro.observe(containerRef.value)
-})
-onUnmounted(() => ro?.disconnect())
+function onClick(): void {
+  // 拖曳後瀏覽器還會補送一次 click
+  if (consumeClick()) return
+  …
+}
 ```
 
-## 6. 重繪時機
+其他的拖曳（參考線、節點、框選）用 `usePointerDrag()`。一定要寫 `cancel`：手指往上滑變成捲動時，把畫面還原，不送出結果。範例：參考線 `GaugeChart.vue`，框選 `ScatterChart.vue`。
 
-用 `watch` / `watchEffect` 監聽 `props.data`、`props.layers`、尺寸、domain 變化後呼叫 `render()`。`render()` 內部一律：
+拖曳做得到的，鍵盤也要做得到：
 
-1. `d3.select(layerRef.value).selectAll('*').remove()`（或用 join 更新）
-2. 重新計算 scale
-3. 繪製
-4. 需要動畫時用 `.transition().duration(props.animationDuration)`
+- 參考線：方向鍵移動，加 Shift 一次多一點。
+- 框選：Shift + 方向鍵，用 `utils/keyBox.ts` 的 `boxAround()`、`stretchBox()`。
+- 有哪些鍵可以用，寫在圖的 `aria-label`（文字的 `keyHint`）或畫面上。
 
-**不要**在 template 用 `v-for` 產生 SVG 資料元素再讓 D3 也去操作同一批節點。
+## 縮放
 
-## 7. Emits 命名慣例
+- 鍵盤一律 `＋`、`−` 縮放，`0` 看全部，方向鍵走到外面時畫面跟著移：`utils/keyZoom.ts` 的 `zoomFactor()`、`zoomSpan()`（連續的軸）、`zoomItems()`（第幾筆到第幾筆）、`zoomNames()`（類別）、`slideTo()`。
+- 滾輪縮放預設要按著 Ctrl，不然頁面捲到圖上就卡住：`wheelModifierPressed()`。
+- 放大之後畫面上要有「重設」。右上角放不放得下用 `cornerTaken()` 看，才不會蓋到標題、圖例。
+- 範圍開放給外面控制（`v-model:range` 這類），多張圖才能連動。
 
-`chart-ready`、`chart-resize`、`selection-change`、`zoom-reset`、`tooltip-show`、`tooltip-hide`、`{element}-click`、`{element}-hover`（例：`bar-click`、`cell-hover`、`layer-click`）。全部 kebab-case。
+範例：時間軸 `TimeSeriesChart.vue`，第幾筆 `ControlChart.vue`，時間區段 `StateTimeline.vue`。
 
-## 8. 對外方法
+## 比容器寬、要左右捲
 
-需要外部主動控制時用 `defineExpose`，既有慣例：`render()`、`forceRerender()`（圖表）、`zoomIn/zoomOut/resetView/toggleLayer`（Gerber / PCB 檢視器）。
+期數多、每一期不能再窄的圖，在自己的框裡捲，不撐開頁面：
 
-## 9. Reset 按鈕
+- 捲動的框加 `v-scroll-region.hint`，看得出右邊還有。
+- `useChartScroll()`：一開始看哪裡（時間軸用 `latest`，看最新的）；鍵盤移動時 `reveal()` 把目前的捲進畫面。
+- `ChartAxisPin.vue`：捲過去之後，座標軸的數字與名稱留在左邊。
+- 每一點都是元素、可能有上千期的，用 `useDrawnRange()` 只畫看得到的那一段。
 
-啟用 brush 時，右上角固定樣式的 Reset 按鈕：
+範例：`MultiVariChart.vue`、`EwmaCusumChart.vue`。
 
-```vue
-<button v-if="resetBtnShow && enableBrush && showResetButton" @click="handleResetZoom"
-  class="absolute top-2 right-2 px-3 py-1.5 bg-white/30 hover:bg-white/80 text-gray-600 text-sm
-         rounded-md border border-gray-200 backdrop-blur shadow-sm opacity-70 hover:opacity-100
-         transition-all duration-200 z-10">
-  🔄 Reset
-</button>
-```
-（容器需要 `relative`。）
+## 大量資料
 
-## 10. 效能
+| 資料 | 作法 |
+|---|---|
+| 折線、面積超過畫面的像素 | `lineRows()`：每一欄像素只留頭、尾、最高、最低，尖峰不會不見 |
+| 超過 `MANY_DOTS`（1500）個點 | `dotPath()` 把同色的點合成一條路徑；有很多顏色的用 `dotLayers()` |
+| 點沒有各自的元素之後，滑過要找是哪一點 | `nearestPointIndex()` |
+| 幾萬個點以上 | 畫在 `<canvas>`；顏色先經過 `resolveCanvasColor()`，它看不懂 CSS 變數 |
 
-- 資料量大時避免每次 `remove()` 全部重繪，改用 `.data(...).join(...)`。
-- 事件用 `layer` 級委派，不要每個元素綁 `mousemove` 造成大量 listener。
-- `EnterprisePareto`（44 props）、`EnterpriseHeatmap`（37 props）已經很龐大，新需求優先加 prop 或用 slot，不要 fork 一份新檔案。
+重的計算不要放在滑過會觸發的地方。做完用一萬筆在瀏覽器實際滑過、拖曳一次。範例：`ScatterChart.vue`、`TimeSeriesChart.vue`。
+
+## 匯出成圖片
+
+`ChptChartFrame` 會把畫面上的圖轉成 PNG、SVG。只給操作用的東西（按鈕、提示框、鍵盤說明）加 `data-export-ignore`，不會印在圖片上。圖例、標題、結論要在圖片裡，不要加。
+
+## 對外的介面
+
+- 欄位對應：資料長什麼樣子由使用端決定，用 `labelField`、`valueField` 這類 prop 指定，不要求先轉換。
+- 事件用 kebab-case：`xxx-click`、`xxx-hover`（離開時給 `null`）、`chart-resize`；事件的內容帶上原本那一筆資料（`datum`）。
+- 選取、範圍、隱藏的圖例用 `v-model:名稱`，不寫也能用（`useOwnValue()`）。
+- 提示框開放 `tooltip` 插槽，並給 `enableTooltip` 可以關掉。
+- 尺寸用 `width`、`height`（或 `rowHeight`）、`autoResize`、`debounceDelay`，名稱跟其他圖一樣。
+
+## 測試
+
+- `tests/charts/samples.ts` 加一筆之後，跨圖表的測試就會跑到。寫的時候先跑這幾個（二十幾秒；整個 `tests/charts` 要幾分鐘）：
+
+  ```bash
+  npx vitest run tests/charts/samples.spec.ts tests/charts/ownValue.spec.ts tests/charts/frameHeight.spec.ts tests/charts/narrowLayout.spec.ts tests/charts/touchHover.spec.ts tests/charts/shortcuts.spec.ts tests/charts/escapeKey.spec.ts -t 你的名稱Chart
+  ```
+
+- 計算另外測：`tests/charts/名稱.utils.spec.ts`，數字用手算得出來的例子，統計方法註明出處。
+- 測試環境沒有版面，寬度用 `width` 這個 prop 給；要量位置的用 `tests/shared/fakeLayout.ts`。

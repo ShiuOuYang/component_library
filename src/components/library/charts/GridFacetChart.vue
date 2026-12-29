@@ -248,6 +248,10 @@ import {
 import { zoomFactor } from './utils/keyZoom';
 import { isImeKey, isShortcut } from '../shared/typing';
 
+/**
+ * GridFacetChart —— 網格分面圖：兩個維度交叉比較（廠區 × 產線、機台 × 班別），每一格一張小圖，表頭在上方與左側
+ */
+
 /** 欄列的排列：依名稱、摘要由大到小、由小到大 */
 export type GridFacetSort = 'none' | 'desc' | 'asc'
 

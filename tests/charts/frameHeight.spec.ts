@@ -6,10 +6,10 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptChartFrame from '@/components/library/charts/ChptChartFrame.vue'
 import { useFrameHeight } from '@/components/library/charts/composables/useFrameHeight'
 import { installFakeLayout, type FakeLayout } from './fakeLayout'
-import { CHART_SAMPLES } from './samples'
+import { CHART_SAMPLES, chartFile } from './samples'
 
 const DIR = join(process.cwd(), 'src/components/library/charts')
-const source = (name: string) => readFileSync(join(DIR, `${name}.vue`), 'utf8')
+const source = (name: string) => readFileSync(chartFile(name), 'utf8')
 const NAMES = CHART_SAMPLES.map((s) => s.name)
 /** 高度由列數（格子數）決定的圖：每列加高或縮一點，有上下限 */
 const BY_ROWS = NAMES.filter((n) => source(n).includes('useFrameRows(') || ['CalendarHeatmap', 'CorrelationMatrix', 'DumbbellChart', 'RidgelineChart'].includes(n))

@@ -1,99 +1,69 @@
-# 架構參考（進入點 / 設計令牌 / API / 狀態 / 路由 / 建置部署）
+# 架構：元件以外的部分
 
-## 應用進入點
+元件庫（`src/components/library/`）不認得這份寫的東西：登入、路由、API、store 都屬於文件站這個應用程式。元件要用到時由使用端用 props、事件傳進來，`npm run check:boundary` 會擋下直接 import。
 
-`src/main.js`：
-- 全域 CSS：`@/styles/index.css`（設計令牌與 Tailwind 入口）
-- 圖示：FontAwesome（`@fortawesome/fontawesome-free/css/all.min.css`）+ Material Symbols（`material-symbols/outlined.css`）
-- 建立 app → `app.use(router)` → `createPinia()`
-- 註冊全域指令 `v-click-outside`（點擊外部觸發回呼，下拉選單常用）
+## 進入點
 
-新增全域指令 / plugin 都在這裡註冊。
+`src/main.js` 依序做三件事：載入樣式（`src/styles/index.css`、`material-symbols/outlined.css`）、套用上次選的深淺色（`initDarkMode()`）、掛上 `router` 與 `pinia`。
 
-## 設計令牌（設計值單一來源）
+- 圖示只有 Material Symbols，用 `ChptIcon` 顯示。
+- 沒有全域元件、全域指令；要用的在各檔案 import。
 
-```
-src/design/tokens.js        ← 唯一手動維護（品牌色/語意色/間距/圓角/陰影/字級/z-index/duration/viz）
-        │
-        ├─→ tokensPlugin.js ─→ :root { --color-* / --viz-* / --z-* … }（scoped CSS / D3 用）
-        └─→ tailwind.config.js theme.extend.colors  → bg-primary-600 等 utility class 用
-```
+## 設計令牌
 
-- **品牌色**：`primary`＝藍（600 `#2563EB`）；`success`＝綠、`danger`＝紅、`warning`＝黃、`info`＝青；`neutral` 沿用 Tailwind 內建。
-- Tailwind 另有語意化別名：`content`（文字）、`surface`（背景）、`stroke`（邊框）→ `text-content-*`、`bg-surface-*`、`border-stroke-*`。
-- **改任何設計值只改 `tokens.js`**（CSS 變數 + utility class 自動同步）；改品牌色後要**重啟 dev server**（Tailwind 啟動時才讀 tokens）+ 硬刷新。
-- 三種用法：
-  1. template：`class="bg-primary-600 text-success-700 border-stroke-light"`（token utility）
-  2. scoped CSS / `:deep()` SVG：`var(--viz-axis-line)`、`var(--color-primary-600)`、`var(--z-modal)`
-  3. D3：`import { viz, duration, categoricalRange, sequentialRange } from '@/design'`（只限應用程式端；組件庫內部不能用 `@/` 別名，圖表用 `charts/chartTheme` 的 `chartPalette` / `chartTheme`）
-- 規範細節與遷移對照見 `docs/DESIGN_SYSTEM.md`。
+`src/design/tokens.js` 是顏色、間距、字級、層級唯一要手動改的地方：
 
-## API 層
+- `src/design/tokensPlugin.js` 把它變成 CSS 變數（`--t-*` 跟著深淺色換，`--color-*` 固定）和 `touch-target`、`no-hover:` 這些工具類別。
+- `tailwind.config.js` 把它變成 class：`bg-surface-primary`、`text-accent`、`h-control-md`、`z-modal`。
 
-### `src/api/index.js`
-axios 實例：
-- `baseURL = import.meta.env.VITE_API_BASE_URL || 'http://<production-host>:3007/router'`
-- `timeout: 120000`
-- **request 攔截器**：自動帶 `Authorization: Bearer`（`localStorage.auth_token`），並記錄 `config.metadata.startTime`
-- **response 攔截器**：印出耗時；`401` 清 token（未來導向登入頁）；狀態碼訊息來自 `./httpStatus.js`
+命名規則：**有數字的固定，沒數字的跟著主題**。`bg-primary-600` 永遠是那個藍，`text-accent` 深色時會變亮。改了顏色要跑 `npm run check:contrast`，兩個主題的文字都要看得清楚。
 
-### `src/api/services.js`
-依領域匯出 API 物件，例：`authApi.login()`、`authApi.verify()`。
-新增 API 加在對應領域物件內，回傳統一形狀 `{ status, message, data }`，錯誤用 try/catch 回傳，**不要讓錯誤直接 throw 到 UI**。
+應用程式端的 D3 需要真正的色碼時，從 `@/design` 拿 `viz`、`categoricalRange()`、`sequentialRange()`；元件庫裡的圖表用 `charts/chartTheme.ts`。
 
-### `src/composables/useApi.js`
-- `useApiState()`：loading / error / data 狀態管理
-- `useApiCall()`：包裝呼叫流程
+完整說明在 `docs/DESIGN_SYSTEM.md`。
 
-## 狀態管理（Pinia）
+## 文件站
 
-`src/stores/`：只有 `user.js`（登入狀態，給 `useAuth`、路由守衛用）。
-組件庫本身不相依 Pinia；文件站以外的 store 不放在這裡。
+- 路由在 `src/router/index.js`：文件頁都在 `/docs` 底下，用 `() => import(...)` 載入；`/` 會轉到 `/docs`。
+- 外框 `src/layouts/DocLayout.vue`：`<main>` 是捲動的容器，側邊欄與搜尋（Ctrl / ⌘ + K）都來自 `navSections`。項目的 `anchors` 是頁面裡的段落，`id` 要跟 `<section id="…">` 一樣。
+- `src/views/docs/components/` 底線開頭的是零件：`_ApiTable.vue`、`_DocLazy.vue`（捲到才載入）、`_*Demo.vue`（比較長的範例）。
+- 外框已經放了 `<ChptToast />`，範例可以直接用 `useToast()`；`<ChptConfirmHost />` 沒有放，範例用 `useConfirm()` 要自己放一個。
 
-## 認證與路由守衛
+## 登入與權限
 
-- `composables/useAuth.js`：`useAuth()`（登入 / 登出 / 驗證）、`useUser()`
-- `composables/useRouteGuard.js`：`checkAuth(to)`、`checkLoginPageRedirect()`
-- `src/router/index.js` 的 `beforeEach`：
-  - `/login` → 已登入則導回 `/`
-  - 其餘：`to.meta.requiresAuth !== false` 就呼叫 `checkAuth`，失敗依 `result.redirectTo` 導向或 `next(false)`
-- Vue Router 4 會把父路由 meta 合併到 `to.meta`，`/docs` 已設 `requiresAuth: false`，子路由不需重複設定
-- 首頁 `/` → redirect `/docs`；token 存 `localStorage.auth_token`（另有 `auth_time`）
+- `src/stores/user.js`（Pinia）：登入狀態、使用者、權限。
+- `src/composables/useAuth.js`：頁面用的 `useAuth()`；`src/composables/useRouteGuard.js`：路由守衛用的 `checkAuth()`。
+- `src/router/index.js` 的 `beforeEach`：路由寫了 `meta.requiresAuth: false` 就直接放行，文件站整個都是；其餘先檢查登入。
+- 開發模式會跳過登入檢查。
 
-## 文檔系統與側欄
+## API
 
-- 外框 `src/layouts/DocLayout.vue`：`main` 是捲動容器；側欄由 `navSections`（資料驅動）與 `collapsedShortcuts` 構成。
-- `navSections` item 可帶 `anchors: [{ label, id }]` → 側欄顯示可展開子項，點擊後跳轉到頁面對應的 `<section :id>`（頁面要自行放 `id`，建議 `scroll-mt-24`）；切頁時該群組會自動展開（`watch(route.path,{immediate:true})` 置於 navSections 宣告之後，勿搬回前方以免 TDZ 空白頁）。
-- **不要為已被 canonical 頁完整覆蓋的功能另開文檔路由**（已移除 common-table／draggable-modal／filter-* 等重複頁）。
-- 詳實化文件頁格式（使用時機/引入/示範/`ChptCodeBlock :code`/`_ApiTable`/注意）見 `SKILL.md` 的「工作流程 B」；共用 API 表元件 `src/views/docs/components/_ApiTable.vue`。
+- `src/api/index.js`：axios 實例，自動帶 `Authorization`，逾時 120 秒；`401` 會清掉 token。錯誤訊息在 `src/api/httpStatus.js`。
+- `src/api/services.js`：依領域分的函式，目前只有 `authApi`。新的加在這裡，錯誤接住後回傳 `{ status, message }`，不要丟到畫面上。
 
 ## 環境變數
 
-只有 `VITE_` 前綴會被注入。
+只有 `VITE_` 開頭的會進到程式。目前會讀的只有兩個，說明在 `.env.example`：
 
-| 變數 | development | production |
-|---|---|---|
-| `VITE_API_BASE_URL` | `http://<dev-host>:3005/router` | `http://<production-host>:3007/router` |
-| `VITE_API_TIMEOUT` | 10000 | 15000 |
-| `VITE_ENABLE_MOCK_DATA` | false | false |
-| `VITE_ENABLE_AUTO_REFRESH` / `VITE_REFRESH_INTERVAL` | true / 30000 | true / 60000 |
-| `VITE_DEBUG_API` / `VITE_LOG_LEVEL` | true / info | false / error |
+| 變數 | 用途 |
+|---|---|
+| `VITE_API_BASE_URL` | 後端位址 |
+| `VITE_SKIP_AUTH` | 非開發模式也要跳過登入檢查時設 `true` |
 
-## 建置與部署
+實際位址寫在 `.env.local`、`.env.production.local`（不進版控）。這個 repo 是公開的，內部位址不要寫進程式或 `.env.*`。
 
-- `vite.config.js`：alias `@` → `src`；dev server `host 0.0.0.0`、`port 4000`；build `outDir: dist`，`manualChunks` 分出 `vue-vendor`（vue/vue-router/pinia）與 `ui-vendor`（@vueuse/core）
-- `tailwind.config.js`：content 掃 `./src/**/*.{vue,js,ts,jsx,tsx}`；`theme.extend` 目前**有** token 色（primary/secondary/success/warning/danger/info + content/surface/stroke 別名）、品牌陰影、`zIndex`（z-modal/z-tooltip/z-dropdown）、keyframes/animation
-- `.github/workflows/ci.yml`：每個 PR 跑型別檢查、lint 與建置（沒有部署流程，`dist/` 由使用端自行託管）
+## 建置與 CI
 
-## TypeScript 狀態
+- `vite.config.js`：`@` 指到 `src`，開發伺服器 `4000`，輸出到 `dist/`。
+- `package.json` 的 `sideEffects` 與 `vite.config.js` 的 `treeshake` 讓使用端只打包用到的元件，不要拿掉（`tests/build/side-effects.spec.js`）。
+- `.github/workflows/ci.yml`：每個 PR 跑跟 `npm run verify` 一樣的檢查。沒有部署流程，`dist/` 由使用端自己放。
 
-- `tsconfig.json`：`strict: true`、`noUnusedLocals`、`noUnusedParameters`、`noFallthroughCasesInSwitch`、`allowJs: true`、paths `@/* → src/*`
-- 專案是 **TS / JS 混合**：`Chpt*` 原子組件多為 `lang="ts"`，圖表與部分舊組件是 JS
-- 沒有 `typecheck` script，需要時手動 `npx vue-tsc --noEmit`（既有程式碼可能本來就有錯誤，只需確認你改的檔案沒新增錯誤）
+## TypeScript
 
-## 沒有的東西（不要假設存在）
+- 元件庫全部是 TypeScript，`npm run lint` 會擋下沒寫 `lang="ts"` 的元件；文件頁、路由、store、API 多半是 JavaScript。
+- `tsconfig.json` 開了 `strict`、`noUnusedLocals`、`noUnusedParameters`；`npm run typecheck` 用 `vue-tsc` 檢查，AI 用的模板由 `tsconfig.skill.json` 一起檢查。
 
-- 沒有測試框架（無 vitest / jest / playwright）
-- 沒有 ESLint / Prettier 設定檔
-- 沒有 Storybook（文檔系統就是 `/docs` 自建頁面）
-- 沒有 `mock-server/` 目錄（`start-dev.bat` 有引用但 repo 內不存在）
+## 沒有的東西
+
+- 沒有 Storybook：文件站就是 `/docs`。
+- 沒有舊名稱的元件：沒有 `Chpt` 開頭的 UI 元件與它們的別名檔都移除了，遇到舊程式時查 `README.md`「舊元件遷移對照表」。

@@ -1,183 +1,252 @@
 ---
 name: component-library
-description: 在 component-library 這個 Vue 3 + Vite + Tailwind + D3 企業級組件庫專案中進行開發。當使用者要在此專案新增或修改共用組件（Chpt* 系列）、新增組件文檔頁面、調整 D3 圖表組件、串接 API / Pinia store、或詢問「這個專案有哪些組件可以用」「某個組件的 props 是什麼」時，務必使用此技能。即使使用者只說「幫我加一個 XXX 元件」「改一下表格」「加個 Modal」，只要工作目錄是這個組件庫專案，都要套用此技能的架構規範與註冊流程，避免漏掉 barrel export、路由、側邊欄三處註冊。
+description: 在 component-library 這個 Vue 3 + Vite + Tailwind + D3 企業級組件庫專案中進行開發。當使用者要在此專案新增或修改共用組件（Chpt* 系列）、新增組件文檔頁面、調整 D3 圖表組件、串接 API / Pinia store、或詢問「這個專案有哪些組件可以用」「某個組件的 props 是什麼」時，務必使用此技能。即使使用者只說「幫我加一個 XXX 元件」「改一下表格」「加個 Modal」，只要工作目錄是這個組件庫專案，都要套用此技能：從通過檢查的模板開始，並補齊匯出、文字、文件、側邊欄、測試、清單。
 ---
 
-# 前端共用組件庫開發 Skill
+# 共用元件庫開發
 
-專案：`component-library`（Vue 3 企業級共用組件庫）
-技術棧：Vue 3 `<script setup>` + Vite 5 + Tailwind CSS 3 + TypeScript（部分）+ D3 v7 + Pinia + Vue Router 4 + axios
+Vue 3 `<script setup lang="ts">`、Vite 5、Tailwind CSS 3、D3 7。元件庫在 `src/components/library/`，文件站在 `src/views/docs/`，同一個 repo。
 
-## 開始前必讀（30 秒版）
+跟程式不一樣時以程式為準，並把這份改對。這裡提到的檔案、指令、元件，`tests/skill/docs.spec.ts` 會核對是不是真的存在。
 
-1. **組件本尊放在 `src/components/library/`**，依群別：`ui/`（Chpt* 通用 UI）、`charts/`、`viewer/`、`excel/`、`shared/`（types 與 useToast）。正式入口是 **`@/components/library`**。
-2. **`@/components/common` 是相容 facade（@deprecated）**，只是 re-export library；新程式一律 `@/components/library`。
-3. **新組件一律用 `Chpt` 前綴 + `<script setup lang="ts">` + `interface Props` + `withDefaults`**；共用型別自 `src/components/library/shared/types/ui.types.ts`。
-4. **設計值單一來源 `src/design/tokens.js`** → `tokensPlugin.js`（CSS 變數）+ `tailwind.config.js`（utility class）。顏色用 token（`primary`/`success`/`danger`/`warning`/`info`/`neutral`），**不要硬寫色碼**；Tailwind class 必須是完整字串（`Record<string,string>` 對照表，不可字串拼接）。
-5. **不要改 4 行的相容別名檔**（`library/ui/CommonTable.vue`、`library/excel/ExcelEditor.vue`…）；那些只是 `export { default } from './ChptXxx.vue'`。要改就改 `Chpt*` 本尊。
-6. **新增文檔頁要註冊**：`src/router/index.js`、`DocLayout.vue` 的 `navSections`（必要）；多區塊頁要在 `navSections` 該 item 加 `anchors: [{label,id}]`，並在頁面放對應 `<section :id>`，否則側欄子項點下去沒反應。`collapsedShortcuts` 只在想放「收合快捷」時加。
-7. **不要為已被 canonical 頁完整覆蓋的功能再開獨立文檔路由**（2026-09-06 已移除重複頁：`common-table`、`draggable-modal`、`filter-select/filter-dropdown/filter-bar/tag-filter-dropdown`）。
+## 開始前
+
+1. **先找現成的。** 用關鍵字搜尋 `component-inventory.md`（元件與範例）和 `shared-inventory.md`（composable、指令、計算函式）。props、事件、插槽在 `src/views/docs/` 搜尋 `of="元件名"`，同一頁有範例。現有元件多一個 prop 或插槽就做得到的，改它，不要另外做一個很像的。
+2. **決定放哪裡。** 至少兩個地方用得到、不綁特定公司的欄位與流程，才放進 `src/components/library/`；流程很專門的放 `src/examples/`，讓人複製去改；只有一頁用的寫在那一頁。
+3. **複製模板，不要憑記憶寫。** 三份模板都是真的能用的元件與頁面，CI 用跟正式元件一樣的檢查與測試跑它們：
+
+   | 要做 | 模板 |
+   |---|---|
+   | UI 元件 | `component-library-skill/assets/ChptComponent.template.vue` |
+   | 圖表 | `component-library-skill/assets/Chart.template.vue` |
+   | 文件的一段或一頁 | `component-library-skill/assets/DocPage.template.vue` |
+
+4. **大檔案只搜尋、只讀要改的那一段**：`src/components/library/shared/locale.ts`、`src/components/library/shared/locales/enUS.ts`、`src/components/library/index.ts`、`src/components/library/ui/ChptTable.vue`、`src/components/library/excel/ChptExcelEditor.vue`、`src/layouts/DocLayout.vue`、`src/views/docs/components/` 的 `*Docs.vue`、`CHANGELOG.md`。
 
 ## 指令
 
 ```bash
-npm install
-npm run dev        # http://localhost:4000 → 自動導向 /docs
-npm run build      # vite build → dist/
-npm run preview
-npx vue-tsc --noEmit   # 型別檢查（專案沒有設 script，但 devDeps 有 vue-tsc）
+npm ci                                        # 安裝（照 package-lock.json）
+npm run dev                                   # 文件站 http://localhost:4000/docs
+npx vitest run tests/ui/ChptInput.spec.ts     # 只跑一個測試檔，寫的時候用這個
+npx vitest run Rules tests/design tests/build # 所有寫法規則（見下方「寫法」），約半分鐘
+npm run typecheck
+npm run lint
+npm run inventory                             # 重新產生元件與函式清單
+npm run verify                                # CI 會跑的全部，十幾分鐘
 ```
 
-專案**沒有測試框架、沒有 ESLint/Prettier 設定**。改完至少跑一次 `npm run dev` 確認能編譯；動到 `.ts`/`lang="ts"` 檔再跑 `vue-tsc --noEmit`（tsconfig 是 `strict` + `noUnusedLocals` + `noUnusedParameters`，別留沒用到的變數）。
+沒有實際跑過的檢查，不要說「已通過」。外觀、版面、觸控要在瀏覽器看：測試環境（jsdom）沒有版面，寬高都是 0。
 
-Node 22（CI 為 22）。
-
-## 目錄地圖
+## 目錄
 
 ```
-src/
-├── components/
-│   ├── library/               ★ canonical 組件庫（新結構，2026-09 重整）
-│   │   ├── ui/                通用 UI（Chpt*）            → ui/index.js
-│   │   ├── charts/            D3 圖表（雙軸/柏拉圖/熱力/分面） → charts/index.js
-│   │   ├── viewer/            領域檢視器（Gerber / PCB）    → viewer/index.js
-│   │   ├── excel/             Excel 編輯/匯出/匯入          → excel/index.js
-│   │   ├── shared/            types/ui.types.ts、useToast.ts
-│   │   └── index.js           正式公開 API（@/components/library）
-│   ├── common/index.js        @deprecated 相容 facade（re-export library）
-│   ├── whiteboard/            白板子組件
-│   └── D3Learning/            D3 教學用範例（非產品程式碼，不要拿來當規範）
-├── views/docs/               文檔頁（components/ 內多為多組件合併頁）
-├── layouts/DocLayout.vue      文檔外框：navSections（可展開 anchors）/ collapsedShortcuts
-├── design/                    tokens.js / tokensPlugin.js / index.js（設計令牌）
-├── styles/                    index.css / base.css / components.css（樣式進入點在 main.js）
-├── router/index.js            路由 + beforeEach 認證守衛
-├── composables/               useApi / useAuth / useRouteGuard
-├── stores/                    Pinia（只有 user：登入狀態）
-└── api/                       axios 實例（index.js）+ 認證 API（services.js）
+src/components/library/     元件庫：整包複製到別的專案也能用
+  ui/                       通用 UI 與製造現場的元件（Chpt*）
+  charts/                   圖表；composables/ 是互動與版面，utils/ 是計算
+  viewer/  excel/           Gerber / PCB 檢視器；Excel 編輯、匯出、匯入
+  shared/                   composable、指令、計算、型別、文字（locale.ts、locales/enUS.ts）
+  index.ts                  正式入口 @/components/library
+src/examples/               流程專門的範例，不對外匯出
+src/views/docs/             文件頁；src/router/index.js 是路由，src/layouts/DocLayout.vue 是側邊欄
+src/design/tokens.js        顏色、間距等設計值，只改這裡
+tests/                      測試；skill/ 是這份說明與模板
+scripts/                    npm run check:* 的檢查
 ```
 
-路徑別名：`@` → `src`（`vite.config.js` 與 `tsconfig.json` 都有設）。新程式碼一律用 `@/components/library`；既有檔案若仍用 `@/components/common`（facade）屬過渡，可逐步改。
+## 新增一個元件
 
-## 工作流程 A：新增一個共用組件
+1. 複製 `component-library-skill/assets/ChptComponent.template.vue` 到 `src/components/library/ui/`，檔名就是元件名稱，`Chpt` 開頭。
+2. 判斷、計算寫成純函式放 `src/components/library/shared/`，元件只管畫面。例如 `ui/ChptLineClearance.vue` 配 `shared/lineClearance.ts`：測試不用掛元件，後端也能用同一套規則。
+3. 介面文字加在 `shared/locale.ts`（型別 `ChptLocale` 與中文）和 `shared/locales/enUS.ts`（英文）。
+4. 匯出元件與型別：`ui/index.ts` 和 `src/components/library/index.ts` **兩個都要**。
+5. 測試放 `tests/ui/`，另外：
+   - 有 `v-model` 的，在 `tests/ui/ownValueSamples.ts` 加一筆參數
+   - 吃陣列的，在 `tests/ui/liveSamples.ts` 加一筆假資料
+6. 寫文件（見「文件」）。
+7. `npm run inventory`，產生的清單一起提交。
+8. `CHANGELOG.md` 的「未發布」→「新增」加一筆：做什麼用、怎麼用。
+9. `npm run verify`。
 
-1. 先查 `references/component-inventory.md` 確認**沒有既有組件可覆蓋需求**（Table/Modal/Filter/Pagination 等曾有重複版本，現已收斂到 Chpt*）。有的話優先擴充既有 props。
-2. 依性質放到對應資料夾：通用 UI → `library/ui/ChptXxx.vue`；Excel → `library/excel/ChptXxx.vue`；圖表 → `library/charts/...`；檢視器 → `library/viewer/...`。骨架用 `assets/ChptComponent.template.vue`。
-3. 在**該群別的 index.js**（如 `library/ui/index.js`）加 export；若要進正式公開 API 再在 `library/index.js` 對應區段補一行。
-4. 若要相容舊命名，另建 4 行別名檔放在同資料夾：
-   ```vue
-   <script>
-   /** XxxOld（相容別名） - re-export ChptXxx */
-   export { default } from './ChptXxx.vue'
-   </script>
-   ```
-5. 補文檔頁（見工作流程 B）。
+漏了哪一步，由誰擋下：
 
-## 工作流程 B：新增 / 更新文檔頁
-
-文檔頁位置：
-- 多組件合併頁 → `src/views/docs/components/XxxDocs.vue`（例如 FeedbackDocs / OverlayDocs / DataFilterDocs…）
-- 單一大型組件 → `src/views/docs/XxxDoc.vue`（例如 TooltipDoc / ParetoDoc…）
-
-註冊（至少前兩處）：
-
-```js
-// 1) src/router/index.js → /docs 的 children 內（lazy import）
-{ path: "components/xxx", name: "XxxDoc",
-  component: () => import("../views/docs/XxxDoc.vue"),
-  meta: { title: "XXX" } },
-
-// 2) src/layouts/DocLayout.vue → navSections 對應分類 items
-//    有「區塊內子項跳轉」需求時加 anchors（id 要與頁面 <section :id> 一致）
-{ to: '/docs/components/xxx', icon: '🧩', label: 'XXX',
-  anchors: [ { label: '功能一', id: 'xxx-f1' }, { label: '功能二', id: 'xxx-f2' } ] },
-
-// 3)（選擇性）collapsedShortcuts
-{ to: '/docs/components/xxx', icon: '🧩', title: 'XXX' },
-```
-
-**詳實化頁面格式（每頁元件建議遵守）**：
-- 每個元件一個 `<section :id>`（如 `chpt-xxx`）＋ `class="... scroll-mt-24"`，讓側欄 anchors 跳得準。
-- 區塊內依序放：使用時機（`<strong>使用時機：</strong>`）、引入方式、互動示範、程式碼、API 表、`<strong>注意：</strong>`。
-- API 表用共用元件 `_ApiTable`（`title` + `rows[{name,type|params,def?,desc}]`），放 `src/views/docs/components/_ApiTable.vue`：
-  - 頁面在 `components/` 資料夾：`import ApiTable from './_ApiTable.vue'`
-  - 頁面在 `views/docs/` 根（如 TooltipDoc）：`import ApiTable from './components/_ApiTable.vue'`
-- 程式碼範例用 `<ChptCodeBlock :code="字串" />`（在 `<script>` 用 backtick 字串，**不要**把原始 `<ChptXxx>` 寫進 template 的 `<pre><code>`，會被當成真實標籤造成 parse error）；template 一般文字也**不要**出現裸 `<某>`（用 `{某}` 代替）。
-
-路由守衛規則：`beforeEach` 判斷 `to.meta.requiresAuth !== false` 才擋。Vue Router 4 會把父層 meta 合併進 `to.meta`，`/docs` 父路由已是 `requiresAuth: false`，所以文檔子頁不用再寫。**非文檔的新頁面預設會需要登入**，若不需要請顯式加 `requiresAuth: false`。
-
-## 撰寫規範（強制）
-
-### SFC 結構
-- 一律 `<script setup>`；**新的原子/UI 組件用 `lang="ts"`**。既有 JS 圖表組件（DualAxisComboChart 等）維持 JS，不要順手改寫成 TS。
-- 註解一律**繁體中文**，組件開頭放一段 JSDoc 說明「用途 / 特性」。
-- 樣式：Tailwind utility 為主寫在 template；SVG 樣式、`:deep()`、複雜選擇器才寫 `<style scoped>`。
-
-### Props / Emits（TS 組件）
-```ts
-interface ChptXxxProps {
-  /** 每個 prop 都要有繁中註解 */
-  modelValue?: string
-  size?: 'xs' | 'sm' | 'md' | 'lg'
-  disabled?: boolean
-}
-const props = withDefaults(defineProps<ChptXxxProps>(), {
-  modelValue: '', size: 'md', disabled: false,
-})
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: string): void
-  (e: 'change', value: string): void
-}>()
-```
-- 尺寸沿用 `'xs' | 'sm' | 'md' | 'lg'`（按鈕另有 `3xs`/`2xs`）；顏色沿用 `primary | secondary | success | warning | danger | info`（**都是 token**）。共用型別（`ComponentSize`、`ColorVariant`、`SelectOption`、`Placement`、`RadiusSize`）從 `shared/types/ui.types` 用**相對路徑**匯入（`'../shared/types/ui.types'`），缺什麼就往那檔補。組件庫內部不能用 `@/` 別名，`check:boundary` 會擋。
-- 雙向綁定一律 `modelValue` + `update:modelValue`。
-
-### 樣式對照表寫法（重要）
-```ts
-const sizeClass = computed(() => {
-  const map: Record<string, string> = {
-    sm: 'px-2 py-0.5 text-xs h-6',
-    md: 'px-4 py-2 text-base h-10',
-  }
-  return map[props.size] ?? map.md   // 一律有 fallback
-})
-```
-- 顏色用 `primary-500`、`success-600`…（token）；**不要**在元件或 Tailwind config 硬寫色碼。
-- 改品牌色：只改 `src/design/tokens.js` 的 `colors.primary`（目前＝藍 `#2563EB`），CSS 變數與 utility class 自動同步（改完要重啟 dev server，Tailwind 啟動時才讀 tokens）。
-
-### 深色模式
-全域以淺色為主；需要深色時用 `ChptDarkModeToggle`（可把 `data-dark-mode`/`dark-mode` class 寫到 body）做局部控制，**不要假設全域 dark mode 可用**。
-
-### 圖示
-Material Symbols（`<ChptIcon>{{ 'settings' }}</ChptIcon>`）為主；FontAwesome（`<i class="fas fa-spinner fa-spin">`）僅用於既有 loading 等既成用法。兩者都在 `main.js` 全域引入。
-
-## 資料與狀態層
-
-- **API**：`src/api/index.js` 是 axios 實例（`VITE_API_BASE_URL`、request 攔截器帶 token 並記 `config.metadata.startTime`、response 攔截器處理 401）。新 API 加在 `src/api/services.js`，依領域分物件匯出。
-- **狀態**：Pinia，只有文件站的登入狀態（`src/stores/user.js`）。組件庫元件不得相依 store。
-- **認證**：`composables/useAuth.js` + `useRouteGuard.js`；token 存 localStorage。
-- **Toast**：`import { useToast } from '@/components/library'`；需在 App 根層掛 `<ChptToast />` 一次才看得到。
-- **Modal 疊層/最小化**：`composables/useModalManager.ts` 管 z-index 與最小化列表，搭配 `<ChptModalDock />`。新 modal 用 `generateModalId()` 取 id。
-
-環境變數只認 `VITE_` 前綴，見 `.env.development` / `.env.production`。
-
-## 需要更多細節時讀這些
-
-| 檔案 | 什麼時候讀 |
+| 漏了 | 擋下的檢查 |
 |---|---|
-| `references/component-inventory.md` | 要知道「有哪些組件、props/emits/slots 是什麼、哪些是別名」——動手寫任何 template 前先查 |
-| `references/chart-patterns.md` | 新增或修改 D3 圖表組件（layers 結構、brush、autoResize、tooltip slot、facet） |
-| `references/architecture.md` | API / store / 認證 / 路由守衛 / CI（GitHub Actions）/ 設計令牌 |
-| `assets/ChptComponent.template.vue` | 新增 TS 原子組件的起手式 |
-| `assets/DocPage.template.vue` | 新增文檔頁的起手式 |
-| `../docs/DESIGN_SYSTEM.md` | 設計令牌用法（Tailwind class / CSS 變數 / D3 色階） |
+| 在群別的 `index.ts` 匯出；清單沒更新 | `npm run check:inventory` |
+| 在總入口匯出元件、型別 | `tests/build/public-api.spec.js`、`tests/build/public-types.spec.js` |
+| 文字寫死中文；中英文對不上 | `npm run check:i18n`；`tests/shared/locale.spec.ts` |
+| 測試樣本 | `tests/ui/ownValue.spec.ts`、`tests/ui/liveData.spec.ts`；圖表 `tests/charts/samples.spec.ts` |
+| API 表，或表裡少一個 prop、事件 | `npm run check:doc-api` |
+| 路由、側邊欄 | `npm run check:docs` |
+| 元件自己的測試、`CHANGELOG.md` | **沒有檢查**，自己記得 |
+
+## 新增一個圖表
+
+步驟同上，不一樣的地方：
+
+1. 複製 `component-library-skill/assets/Chart.template.vue` 到 `src/components/library/charts/`，名稱 `Chart` 結尾，不加 `Chpt`。
+2. 計算放 `charts/utils/`，測試檔 `tests/charts/名稱.utils.spec.ts`。
+3. 匯出：`charts/index.ts` 和 `src/components/library/index.ts`。已經對外匯出的名稱不要移除、不要改名，別的專案在用。
+4. 在 `tests/charts/samples.ts` 加一筆最小但完整的資料。鍵盤、手機、窄畫面、資料定時更新、放進外框、匯出圖片這些跨圖表的測試會自動跑到它；自己的行為另外寫 `tests/charts/` 的測試。
+5. 文件獨立一頁，照 `src/views/docs/DotPlotChartDoc.vue`。
+
+拖曳、縮放、框選、左右捲動、大量資料、多張圖連動：`chart-patterns.md`。
+
+## 文件
+
+- **加在現有頁面**：從 `component-library-skill/assets/DocPage.template.vue` 複製 `<section>` 那一段，放進 `src/views/docs/components/` 主題最接近的那一頁（欄位 `FormAtoms.vue`、`PickerDocs.vue`；表單 `FormDocs.vue`；表格與篩選 `DataFilterDocs.vue`；展示 `DataDisplayDocs.vue`；回饋 `FeedbackDocs.vue`；按鈕與互動 `InteractiveDocs.vue`；浮層 `OverlayDocs.vue`；導覽 `NavigationDocs.vue`；版面與流程 `LayoutNavDocs.vue`；掃描與現場作業 `ScanInputDocs.vue`；其他 `UtilityDocs.vue`）。段落的 `id` 用 `chpt-元件名`，外面包 `DocLazy`，捲到才載入。
+- **新的一頁**：複製整個模板，在 `src/router/index.js` 的 `/docs` 底下加一條路由（`component: () => import(...)`、`meta.title`）。
+- **側邊欄**：`src/layouts/DocLayout.vue` 的 `navSections`。新的一頁加一項 `{ to, icon, label }`；段落加在那一頁的 `anchors`，`{ label, code, id }`。搜尋（Ctrl / ⌘ + K）也是用這份。
+- **API 表**：每個 prop、事件、插槽、對外的方法各一列。`<ApiTable of="元件名" title="Props" :rows="…" />`，`title` 是 `Props`、`Events`、`Slots`、`方法（ref）`；`rows` 寫成頁面裡的常數 `const X_PROPS = [ … ]`，檢查才讀得到；不是元件 API 的表寫 `of="-"`。
+- 範例要能操作，並把目前的值、事件顯示出來。範例程式放在字串裡時，結尾標籤寫成 `<\/script>`。
+
+## 依情境找範本
+
+先照模板，再看最接近的正式元件怎麼做：
+
+| 要做的東西 | 看這個 |
+|---|---|
+| 打字的欄位；掃描、代碼 | `ui/ChptInput.vue`；`ui/ChptScanInput.vue` |
+| 幾個選一個的按鈕；勾選框、單選 | `ui/ChptSegmented.vue`；`ui/ChptCheckbox.vue`、`ui/ChptRadio.vue` |
+| 按鈕打開選單；可以搜尋的下拉 | `ui/ChptDropdown.vue`；`ui/ChptAutocomplete.vue` |
+| 自己的內容放在浮出的面板 | 直接用 `ui/ChptPopover.vue` |
+| 對話框、抽屜 | 直接用 `ui/ChptModal.vue`、`ui/ChptDrawer.vue` |
+| 拖曳排序；卡片在欄之間移動 | `ui/ChptSortableList.vue`；`ui/ChptKanban.vue` |
+| 每一列有按鈕、插槽的清單 | `ui/ChptList.vue` |
+| 工具列、分頁這種一組按鈕（方向鍵移動） | `ui/ChptToolbar.vue` |
+| 現場作業：掃描、確認、紀錄、放行 | `ui/ChptLineClearance.vue` |
+| 倒數、節拍 | `ui/ChptTaktTimer.vue` |
+| 一列一個項目的圖 | `charts/BulletChart.vue`、`charts/DotPlotChart.vue` |
+| 類別在 X 軸的圖 | `charts/StackedBarChart.vue`、`charts/VariwideChart.vue` |
+| 時間在 X 軸、可以縮放 | `charts/TimeSeriesChart.vue` |
+| 散佈圖、框選、幾萬個點 | `charts/ScatterChart.vue` |
+| 圓形的圖；階層 | `charts/RadialBarChart.vue`；`charts/TreemapChart.vue` |
+
+`charts/GanttChart.vue`、`charts/DualAxisComboChart.vue`、`charts/EnterprisePareto.vue`、`charts/EnterpriseHeatmap.vue`、`charts/StatusScatterMap.vue` 是較早用 `d3.select` 畫的，新圖表不照它們寫。
+
+## 寫法
+
+每一條都是實際發生過的問題。右邊是會擋下來的檢查：`check:*` 前面加 `npm run`，只寫檔名的在 `tests/shared/`。原因與完整用法在 `README.md`「無障礙」底下各節和 `docs/DESIGN_SYSTEM.md`。
+
+### 外觀
+
+| 情況 | 寫法 | 檢查 |
+|---|---|---|
+| 顏色 | 用主題角色：`text-content-primary`、`bg-surface-primary`、`border-stroke-default`、`bg-accent-solid`、`text-danger`、`bg-success-subtle`。不用 Tailwind 的色名（`gray-500`、`blue-500`）與色碼。角色自己會跟著深淺色換，不用寫 `dark:` | `check:theme`、`check:contrast` |
+| 自訂的 class | 寫完整的字串放在對照表；`` `text-${color}` `` 這種拼的不會產生樣式 | `tests/design/dynamicClasses.spec.ts` |
+| 框線、自己寫的欄位 | 寫了 `border` 就寫框線顏色；`<input>`、`<select>` 要有底色 | `tests/design/borderColor.spec.ts`、`tests/design/nativeFields.spec.ts` |
+| 高度 | `h-control-xs`～`h-control-xl`（24、32、40、48、56px），跟旁邊的按鈕、欄位一樣高；不用 `py-*` 撐 | |
+| 圖示 | `<ChptIcon>check</ChptIcon>`，名稱放在裡面（Material Symbols） | `tests/build/icon-usage.spec.js` |
+| 兩個元件共用樣式 | 在 `<style scoped>` 裡 `@use`，不用 `<style src>` | `tests/build/no-style-src.spec.js` |
+
+### 打字與值
+
+| 情況 | 寫法 | 檢查 |
+|---|---|---|
+| 打字的欄位 | `v-value` 取代 `:value`；用 `v-model` 的加 `v-live`。注音打到一半才不會被改掉 | `typingRules.spec.ts` |
+| 欄位上的 Enter、Esc、方向鍵 | 先問 `isImeKey(event)`；掛在外層的先問 `isInnerKey(event)`。不用 `@keyup.enter` | `typingRules.spec.ts` |
+| 編號、代碼、搜尋字 | `v-bind="AS_TYPED"`（`ChptInput` 加 `code`）；自己處理 Enter 的寫 `enterkeyhint` | `keyboardRules.spec.ts` |
+| 可以不寫的 `v-model` | `useOwnValue()`，畫面讀它，不直接讀 `props` | `tests/ui/ownValue.spec.ts` |
+| 原生勾選框、單選、下拉、滑桿 | 綁 `:checked`、`:value` 時加 `v-controlled` | `controlledRules.spec.ts` |
+
+### 焦點與鍵盤
+
+| 情況 | 寫法 | 檢查 |
+|---|---|---|
+| 會停用的按鈕、欄位 | `v-disabled` 取代 `:disabled`；樣式 `disabled:` 與 `aria-disabled:` 都寫 | `focusRules.spec.ts` |
+| 按了會不見的按鈕（`v-if`、`v-for`、`v-show`） | 呼叫 `useKeepFocus()`；整個視窗用 `useOverlay()` | `focusRules.spec.ts` |
+| 拿掉外框（`outline-none`） | 自己畫：`focus-visible:ring-2 focus-visible:ring-stroke-focus`；會捲的框用 `focus-cover`，實心底色的選中按鈕用 `SOLID_SELECTED` | `keyOnlyRules.spec.ts` |
+| 能點的東西 | 是 `<button type="button">`；整張卡片能點的，裡面放一顆 `sr-only` 的按鈕 | `keyOnlyRules.spec.ts`、`check:buttons` |
+| 固定住的表頭、按鈕列（`sticky`） | 加 `v-uncover-focus` | `keyOnlyRules.spec.ts` |
+| 用方向鍵、字母、數字操作 | 最前面先寫 `if (isShortcut(event)) return`；樣板裡的 `@keydown.left` 加 `.exact` | `shortcutRules.spec.ts` |
+
+### 手機與觸控
+
+| 情況 | 寫法 | 檢查 |
+|---|---|---|
+| 矮的小按鈕 | 加 `touch-target` 或 `touch-target-sm`：看起來一樣大，手指按得到 | `noMouseRules.spec.ts` |
+| 滑過才出現的 | 加 `no-hover:opacity-100` 與 `focus-visible:opacity-100` | `noMouseRules.spec.ts` |
+| 裡面有 `sr-only` 的那一層；有 `md:grid-cols-2` 的 `grid` | 加 `sr-only-parent`；補上 `grid-cols-1` | `noMouseRules.spec.ts` |
+| 拖曳 | 聽 pointer 事件、處理 `pointercancel`、設 `touch-none`；整張卡片能拖的用 `useTouchHold()`，邊緣自己捲用 `useEdgeScroll()`，平移縮放用 `useViewGestures()` | `touchRules.spec.ts` |
+| 按了會換成別的按鈕 | `v-tap-guard`（呼叫了 `useKeepFocus()` 的已經有），連點兩下不會按到剛換上來的 | `tapRules.spec.ts` |
+
+### 浮出的面板
+
+| 情況 | 寫法 | 檢查 |
+|---|---|---|
+| 跟著按鈕、欄位的選單 | `v-stay-in-view`：不會被表格、對話框的框切掉 | `floatingRules.spec.ts` |
+| `<Teleport>` 出去的 | `to` 用 `useOverlayTarget()`，加 `v-top-layer`：全螢幕、從選單打開時才看得到 | `floatingRules.spec.ts` |
+| 蓋滿畫面、可以打字的 | `v-above-keyboard`；自己算位置的用 `visibleArea()` | `keyboardRules.spec.ts` |
+
+### 資料更新
+
+| 情況 | 寫法 | 檢查 |
+|---|---|---|
+| 清單的 `:key` | 用編號，沒有編號的用 `useRowKeys()`；不用第幾個 | `refreshRules.spec.ts` |
+| 記著停在哪一項、展開了哪些 | `useActiveItem()`、`useOpenKeys()`：記的是哪一筆，不是第幾筆 | `tests/ui/liveData.spec.ts` |
+| 監看資料、換了就重來的 | 先用 `sameContent()` 比過：看板每幾秒換一份一樣的資料，不能重來 | `tests/ui/liveData.spec.ts` |
+| `v-for` 的來源是寫死的常數，元素上有 `v-show` 或自訂指令 | 先用 `computed` 篩好，不然指令不會更新 | `deadDirectives.spec.ts` |
+
+### 其他
+
+| 情況 | 寫法 | 檢查 |
+|---|---|---|
+| 介面文字 | `useLocale()`，不寫死中文；只給開發者看的 `console.warn` 可以 | `check:i18n` |
+| 元件庫裡的 import | 只用相對路徑，不用 `@/` | `check:boundary` |
+| 匯出的型別 | 兩個 `index.ts` 都要有；內部用的標 `@internal` | `tests/build/public-types.spec.js` |
+| 給螢幕閱讀器的表格 | `sr-only` 放外層 `<div>`；圖表用 `charts/ChartHiddenTable.vue` | `tests/build/sr-only-table.spec.js` |
+| 選填的 prop | `withDefaults` 裡都要有，沒有預設值的寫 `undefined` | `npm run lint` |
+
+註解用繁體中文，寫原因，不寫看程式就知道的事：`// 🔧` 是修過的問題，`// ✅` 是效能考量。
+
+## 修改既有元件
+
+- 先讀元件裡的註解。標 `🔧`、`✅` 的寫法有原因，不要改回去。
+- 先寫一個會失敗的測試，再改到它通過。
+- props、事件、插槽、預設行為有變：API 表、文件範例、`CHANGELOG.md` 一起改。
+- 移除、改名、改預設值會讓使用端要跟著改：寫在 `CHANGELOG.md` 的「⚠️ 破壞性變更」，並寫怎麼改。
+- 只改要求的部分。順手發現的其他問題另外說明，不混在一起。
+
+不要做：
+
+- 為了通過檢查而刪測試、跳過測試、降低覆蓋率門檻、把規則改鬆。真的是例外的，加在那個檢查的例外清單，並寫原因。
+- 沒問過就新增 npm 套件，或升級 Vite、Vitest（Vite 是 5，Vitest 只能用 2）。
+- 把密碼、內部網址、公司或個人資料寫進檔案、範例、測試：這個 repo 是公開的。
+- 同一個問題改了兩次還沒過就繼續試。停下來，說明看到什麼、試過什麼。
+
+## 檢查失敗時
+
+| 失敗的 | 通常是 | 怎麼做 |
+|---|---|---|
+| `check:inventory` | 新元件、新函式、改了說明；元件忘了匯出 | `npm run inventory` 後提交；照訊息補匯出、補開頭那一行說明 |
+| `check:theme` | 寫死的顏色 | 照訊息換成主題角色；對照表在 `docs/DESIGN_SYSTEM.md`「常見對照」 |
+| `check:contrast` | 改了 `src/design/tokens.js`，字看不清楚 | 換深一階或淺一階 |
+| `check:i18n` | 樣板或字串裡有中文 | 搬到 `shared/locale.ts` 與 `shared/locales/enUS.ts` |
+| `check:doc-api` | API 表跟元件對不上，或 prop 宣告了沒有用到 | 照訊息補那一列，或拿掉沒用的 prop |
+| `check:docs` | 路由指到沒有的檔案、頁面沒有人連、側邊欄找不到 | 補路由，或 `navSections` |
+| `check:buttons` | `<button>` 沒有 `type` | 加 `type="button"` |
+| `check:boundary` | 元件庫用了 `@/` 或應用程式的檔案 | 改相對路徑；要用到登入、路由的，由使用端傳進來 |
+| `tests/shared/*Rules.spec.ts` | 沒照「寫法」 | 訊息有檔案與行號；測試檔最上面的註解寫了原因 |
+| `tests/ui/ownValue.spec.ts` | 沒寫 `v-model` 時按了沒反應，或漏了樣本 | `useOwnValue()`；補樣本 |
+| `tests/ui/liveData.spec.ts` | 資料換一份一樣的，畫面卻重來了 | `:key` 用編號、`sameContent()` |
+| 覆蓋率不到門檻 | 新程式沒有測到 | 補測試，不調 `vitest.config.js` 的門檻 |
 
 ## 常見地雷
 
-- 加了組件卻沒加該群別 `index.js`（及必要的 `library/index.js`）export → 別人 `import { X } from '@/components/library'` 是 undefined。
-- 加了文檔路由卻沒加 `navSections` → 側邊欄看不到；有 anchors 卻沒在頁面放 `<section :id>` → 子項點了沒反應。
-- 動態組 Tailwind class → build 後樣式消失。
-- 改到 `CommonTable.vue` / `ExcelEditor.vue` 等 4 行別名檔 → 白改，實體在 `ChptTable.vue` / `ChptExcelEditor.vue`。
-- 在 template 文字/`<pre>` 直接寫 `<ChptXxx>` 或裸 `<某>` → parse error（用 `ChptCodeBlock :code="字串"` 與 `{某}`）。
-- 硬寫色碼（`#2563EB` 之外的六碼）或重啟 dev server 前改 token → 顏色不同步。
-- 大型組件（`ChptExcelEditor.vue`、`DualAxisComboChart.vue`、`EnterpriseHeatmap.vue`、`EnterprisePareto.vue` 等逾千行）請用局部 str_replace，不要整檔重寫。
+- 改了 `tailwind.config.js`、`src/design/` 畫面沒變時，重啟 `npm run dev`。
+- SVG 的 `fill="…"` 屬性不認得 `var(--…)`，會變黑色：寫在 `:style`，D3 用 `.style()`。
+- `focus()`、量寬高要等畫面更新完（`nextTick()`）；元件可能已經卸載，先確認 `ref` 還在。
+- 全形標點後面換行，畫面上會多一個空白：文件裡的一句話寫在同一行。
+- 測試的工具有現成的，不用自己做：版面 `tests/shared/fakeLayout.ts`、全螢幕 `tests/shared/fakeFullscreen.ts`、手指 `tests/shared/finger.ts`、按鍵 `tests/shared/pressKey.ts`、注音 `tests/shared/ime.ts`。
+- 測試不要固定等幾毫秒：電腦忙的時候會失敗。等畫面更新用 `nextTick()`、`flushPromises()`，計時的用假的時鐘。
+
+## 需要更多細節時
+
+| 要知道 | 讀 |
+|---|---|
+| 有哪些元件、範例 | `component-inventory.md`（搜尋） |
+| 有哪些 composable、指令、計算函式 | `shared-inventory.md`（搜尋） |
+| 圖表的拖曳、縮放、捲動、大量資料、匯出 | `chart-patterns.md` |
+| 進入點、設計令牌、API、登入、路由、部署 | `architecture.md` |
+| 每條規則的原因 | `README.md`「無障礙」底下各節 |
+| 顏色、深色模式、尺寸、浮層、觸控 | `docs/DESIGN_SYSTEM.md` |

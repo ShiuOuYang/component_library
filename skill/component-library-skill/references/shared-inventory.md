@@ -1,0 +1,404 @@
+# 共用函式清單
+
+<!-- 由 npm run inventory 產生，不要手動修改 -->
+
+寫計算、composable、指令之前先用關鍵字搜尋這裡，不用整份讀完。檔案在 `src/components/library/` 底下；用法看檔案裡的註解。
+
+- 元件庫裡面用相對路徑引用；頁面從 `@/components/library` 引入。
+- 標「內部用」的沒有對外匯出，只有元件庫裡面可以用。
+- 子資料夾（`charts/composables/dualAxis/`、`charts/composables/faceChart/`、`excel/formula/`、`viewer/gerber/`、`viewer/pcb/`）是單一元件拆開的一部分，不在這裡。
+
+## 通用（`shared/`，239 個檔案）
+
+- `airLeak.ts`：壓縮空氣洩漏成本：以等效孔徑與管路壓力估算洩漏的自由空氣量，再換算空壓機耗電與每年成本。`AIR_LEAK_DEFAULTS`、`airLeakFlow`、`airLeakCost`、`airLeakOf`、`airLeakTotals`、`checkAirLeak`、`nextAirLeakTag`
+- `aql.ts`：AQL 抽樣檢驗（ANSI/ASQ Z1.4 / ISO 2859-1，單次抽樣、正常檢驗）。`AQL_LEVELS`、`AQL_VALUES`、`aqlVerdict`；內部用：`CODE_LETTERS`、`codeLetter`、`sampleSizeOf`、`normalPlan`、`switchingAdvice`
+- `asnReceive.ts`：進料收貨（ChptAsnReceive 使用，也可在後端做同樣的檢查）。`findAsnLine`、`asnLineStatus`、`checkAsnReceive`、`asnComplete`、`asnDiscrepancies`、`parseAsnLabel`
+- `auditTrail.ts`：變更紀錄（ChptAuditTrail）的資料模型與計算。`sortAudit`、`filterAudit`、`groupAuditByDay`、`auditUsers`、`auditFields`、`auditSnapshot`；內部用：`compareSnapshots`、`sameValue`
+- `barcode.ts`：一維條碼編碼（Code 128、Code 39）：純函式，輸出「黑白交替的模組寬度」。`BarcodeError`、`encodeCode128`、`code39CheckChar`、`encodeCode39`、`encodeBarcode`；內部用：`CODE128_PATTERNS`、`code128Values`、`CODE39_PATTERNS`
+- `batchWeighing.ts`：配料秤重（ChptBatchWeighing）：一個配方有好幾種原料，依序掃原料確認拿對料，再秤到目標重量 ± 容差。`ingredientLimits`、`batchWeightStatus`、`batchTotal`、`currentNet`、`batchProgress`、`matchesMaterial`
+- `breakRelief.ts`：輪休頂班：作業員輪流休息，休息時要有會那一站的頂班員頂上；同一班每人休一次，逾時回崗要提醒。`findBrPerson`、`brOnBreak`、`brTaken`、`brAvailableRelievers`、`brStationState`、`checkBrOut`、`nextBrId`
+- `cameraScan.ts`：相機掃碼（ChptCameraScanner）用的工具：錯誤分類、解碼器、重複掃描過濾。`cameraAvailability`、`classifyCameraError`、`createDetector`、`createDeduper`；內部用：`beep`
+- `carrierBind.ts`：載具綁定（ChptCarrierBind）：產品放上治具、托盤或周轉箱時，把序號綁到載具上；後段站別掃載具就知道上面有哪些產品，下線或清空時解綁。`carrierContents`、`carrierOfSerial`、`checkBind`、`unbindWhere`、`summarizeCarriers`
+- `cartonPack.ts`：裝箱計算。`findUnitCarton`、`openCarton`、`packedCount`、`packUnit`
+- `chemExposure.ts`：化學品暴露評估：把一個班次內各段採樣（濃度 × 分鐘）換算成 8 小時時量平均（TWA = Σ(C × T) ÷ 480），對照容許濃度（PEL）；15 分鐘以內的短時間採樣另外對照短時間時量平均容許濃度（STEL），任何一筆超過最高容許濃度（Ceiling）即判定超標。`CHEM_ACTION_RATIO`、`CHEM_STEL_MINUTES`、`chemLevel`、`chemResult`、`chemMixture`、`checkChemSample`、`nextChemId`
+- `chemStorage.ts`：化學品相容存放：放入儲櫃前檢查危害類別相容性、櫃子允許的類別與容量。`CHEM_CLASSES`、`DEFAULT_CHEM_INCOMPATIBLE`、`findChemical`、`chemConflicts`、`chemCabinetLoad`、`checkChemPlacement`、`suggestChemCabinets`、`chemOnHand`、`nextChemStockId`、`checkChemRemoval`
+- `clipBox.ts`：看得到的範圍：外面每一層會切掉內容的框，在視窗裡露出哪一塊。內部用：`innerBox`、`cross`、`isHeld`、`clipsFrom`
+- `coldStress.ts`：寒冷作業：以加拿大環境部公式算風寒溫度，依 ACGIH 寒冷作業作息表（4 小時班）決定每段最長作業時間與暖身休息次數。`windChill`、`coldRisk`、`coldSchedule`、`coldInside`、`coldLastExit`、`coldWarmupLeft`、`checkColdEnter`、`nextColdId`
+- `columnSettings.ts`：欄位設定（顯示 / 順序 / 固定）的狀態與套用。`defaultColumnSettings`、`normalizeColumnSettings`、`sameColumnSettings`、`orderedColumnKeys`、`applyColumnSettings`
+- `commandSearch.ts`：指令面板的搜尋與快捷鍵：純函式，不碰 DOM。`fuzzyMatch`、`scoreCommand`、`highlightParts`、`parseHotkey`、`matchHotkey`、`formatHotkey`；內部用：`isMac`
+- `commentThread.ts`：留言串（ChptCommentThread）的資料操作與相對時間。`countComments`、`addComment`、`updateComment`、`removeComment`；內部用：`toMs`、`relativeTime`、`findComment`、`sortComments`、`formatBytes`、`commentId`
+- `config.ts`：全域設定（ChptConfigProvider）。`useConfig`、`useLocale`、`provideConfig`；內部用：`resolveSize`
+- `confinedSpace.ts`：局限空間進出管制：進入前要有監視人、氣體測定合格且未逾時、人數未滿；記錄進出、監視人交接與氣體測定。`findCsPerson`、`csInside`、`csAttendant`、`csLastGas`、`csGasFailures`、`csGasState`、`checkCsEntry`、`checkCsAttendant`、`nextCsEntryId`
+- `consumableIssue.ts`：耗材領用（ChptConsumableIssue 使用，也可在後端做同樣的檢查）。`findConsumable`、`issuedQty`、`quotaLeft`、`checkIssue`、`summarizeIssues`
+- `containerLedger.ts`：周轉箱收發（ChptContainerLedger 使用，也可在後端做同樣的計算）。`findContainerType`、`containerBalances`、`partnerBalance`、`checkContainerReturn`、`totalOutstanding`
+- `controlled.ts`：v-controlled — 原生的勾選框、單選、下拉、拉桿、取色照畫面上的值：外面沒收下就改回來。內部用：`vControlled`
+- `countingScale.ts`：點數秤（用重量算數量）的計算。`countPieces`、`unitWeightFromSample`、`sampleQuality`、`enhanceUnitWeight`
+- `cron.ts`：Cron 表達式（5 欄：分 時 日 月 週）：解析、下次執行時間、可讀描述、與「每天 / 每週 / 每月」設定互轉。`parseCron`、`isCronError`、`describeCron`；內部用：`CRON_FIELDS`、`nextRuns`、`DEFAULT_SIMPLE`、`toSimple`、`fromSimple`、`compactList`
+- `datePresets.ts`：日期區間快捷選項（純函式，ChptDatePicker 用，也可以單獨使用）。`DEFAULT_DATE_PRESETS`、`shiftRange`、`resolveDatePreset`、`resolvePresetValue`；內部用：`DEFAULT_SHIFTS`
+- `dimWeight.ts`：材積重量測（ChptDimWeight 使用，也可在後端做同樣的計算）。`roundUpTo`、`sortDims`、`dimGirth`、`volumetricWeight`、`dimWeight`、`checkDimEntry`、`dimSummary`
+- `disabled.ts`：v-disabled — 停用，但有焦點時先不真的停用。`vDisabled`
+- `dockQueue.ts`：月台排隊（ChptDockQueue 使用，也可在後端做同樣的排序與統計）。`normPlate`、`activeVisits`、`waitingQueue`、`findActiveVisit`、`dockAccepts`、`dockSlots`、`nextForDock`、`checkCheckIn`、`dockStats`
+- `download.ts`：觸發瀏覽器下載一個 Blob。`downloadBlob`
+- `dualVerify.ts`：雙人覆核（ChptDualVerify）：作業員做完、簽名之後，由另一個人獨立覆核再簽名（四眼原則）。`normalizeEntry`、`sameEntry`、`compareEntries`、`missingEntries`、`checkerAllowed`
+- `duration.ts`：parseDuration / formatDuration — 時長的解析與顯示（ChptDurationInput 用，也可單獨使用）。`DURATION_SECONDS`、`parseDuration`、`roundDuration`、`formatDuration`
+- `envMonitor.ts`：溫溼度監控（ChptEnvMonitor）：無塵室、倉庫、冰箱、乾燥箱等多個感測點的即時讀值。`valueLevel`、`envLevel`、`isEnvAlarm`、`envDeviation`、`formatEnvValue`、`summarizeEnv`、`ENV_LEVEL_RANK`、`envTrend`、`pushEnvReading`
+- `errorProof.ts`：防呆驗證（ChptErrorProofCheck）：每班開工前，用已知的 OK 樣品與 NG 樣品（紅兔子）測試每個防呆裝置：OK 樣品要能通過、NG 樣品要被擋下，兩個都對才算這個裝置「本班已驗證」。`deviceSamples`、`errorProofState`、`summarizeErrorProof`、`startOfDay`
+- `esdCheck.ts`：靜電點檢（ChptEsdCheck）：進入 ESD 管制區前，人員在測試器上測手環、靜電鞋，通過後一段時間內有效（validFor），過期或沒通過就不能進站作業。`esdPass`、`esdStatus`、`esdAllowed`、`esdRoster`
+- `exportData.ts`：把資料列匯出成 CSV / Excel 檔。`toExportMatrix`、`exportCsvBlob`、`exportCsv`、`exportXlsxBlob`、`exportXlsx`；內部用：`exportCell`、`estimateColumnWidths`、`safeSheetName`
+- `extinguisher.ts`：滅火器檢查：每月目視檢查、年度保養與定期水壓測試（年限依類型，預設參考 NFPA 10，可依法規調整）。`EXT_TYPES`、`EXT_HYDRO_YEARS`、`EXT_CHECK_ITEMS`、`extDue`、`extState`、`sortExtinguishers`、`nextExtRecordId`
+- `eyewashCheck.ts`：緊急洗眼器／沖淋設備每週檢查（參考 ANSI Z358.1）：每週啟動一次讓水流到清澈；水溫應為微溫 16–38 °C；洗眼器流量至少 1.5 L/min、沖淋至少 75.7 L/min；通道無阻擋、標示清楚、防塵蓋在位、無滲漏。`EW_ITEMS`、`EW_TEMP`、`EW_MIN_FLOW`、`ewMeasureIssues`、`ewLatest`、`ewStatus`、`checkEwRecord`、`nextEwId`
+- `fallClearance.ts`：墜落淨空距離：使用全身背負式安全帶時，掛點下方需要多少淨空才不會撞到下層地面或障礙物。`FALL_MAX_FREE_FALL`、`FALL_BLOCKING`、`FALL_DEFAULTS`、`fallClearance`、`fallIssues`、`checkFallInput`、`nextFallId`
+- `fifo.ts`：先進先出 / 先到期先出檢查。`isLotExpired`、`isLotAvailable`、`fifoQueue`、`checkFifo`
+- `fileType.ts`：從檔名 / MIME 判斷檔案種類（圖示、顏色、能不能直接預覽）。`fileExtension`、`fileKind`、`FILE_KIND_ICON`、`isSafeFileUrl`、`matchesAccept`、`formatFileSize`
+- `filterDp.ts`：濾網壓差：以「乾淨時的初始壓差」到「更換壓差」為 0～100% 負載，用本次換新後的讀值做最小平方法線性迴歸推估何時達到更換壓差；壓差突然大幅下降可能是濾網破損或旁通。`filterLoadPct`、`filterForecast`、`filterDpStatus`、`nextDpReadingId`
+- `fireWatch.ts`：動火後火警監視：動火作業結束後指派監火人留守一段時間（預設 60 分鐘），期間每個巡查間隔（預設 15 分鐘）內都要巡查一次；時間到且每個間隔都有巡查才能結案。`fwWindowCount`、`fwWindows`、`fwNextDue`、`checkFwClose`、`fwState`、`checkFwStart`、`nextFwId`
+- `firstAidKit.ts`：急救箱品項管理：每項有應備數量與效期，依現有數量與到期日判定。`firstAidState`、`firstAidSummary`、`firstAidDaysLeft`、`nextFirstAidLogId`
+- `firstArticle.ts`：首件放行（ChptFirstArticle）：開線、換線或換班時先做一件，作業員自主檢查後送檢，品保核准才放行量產。`firstArticleHistory`、`firstArticleState`、`canFirstArticle`
+- `fishbone.ts`：魚骨圖（特性要因圖，ChptFishbone）的資料操作與版面。`FISHBONE_5M1E`、`createFishbone`、`fishStats`、`fishboneOutline`；內部用：`FISHBONE_MAX_DEPTH`、`fishId`、`findCause`、`flattenCauses`、`addCause`、`updateCause`、`removeCause`、`updateCategory`、`layoutFishbone`、`fitText`
+- `fiveSAudit.ts`：5S 稽核：逐項打分、各類小計、總分與等級、和同區域上次稽核比較。`FIVE_S_CATEGORIES`、`DEFAULT_FIVE_S_GRADES`、`fiveSCategoryScores`、`fiveSTotal`、`fiveSGrade`、`fiveSMissingNotes`、`checkFiveSAudit`、`lastFiveSAudit`、`nextFiveSId`
+- `floorLife.ts`：暴露時間（floor life）計算。`MSL_FLOOR_LIFE`、`exposure`、`floorLifeState`、`canFloorLifeAction`、`applyFloorLifeAction`
+- `fmea.ts`：FMEA 分析表（ChptFmeaTable）的資料模型與計算。`fmeaSummary`、`sortFmea`、`filterFmea`、`createFmeaRow`、`updateFmeaRow`、`fmeaExportRows`；內部用：`clampRating`、`rpnOf`、`actionPriority`、`localDayKey`、`actionOverdue`、`actionState`、`fmeaId`
+- `focusable.ts`：可以用 Tab 走到的元素；排除 disabled、tabindex="-1" 與隱藏的 input。內部用：`FOCUSABLE`、`isVisible`、`getFocusable`
+- `forkliftCapacity.ts`：堆高機負載換算：標牌額定荷重是在額定荷重中心（常見 500 mm）量得的；貨物重心比額定中心遠時，可用荷重依力矩平衡下降：Q × (c + d) ÷ (實際中心 + d)，d 為前輪軸到貨叉垂直面的距離；不給 d 時用 Q × c ÷ 實際中心（較保守）。`flBaseLoad`、`flCapacity`、`checkFlLift`、`nextFlId`
+- `forkliftCheck.ts`：堆高機班前點檢（ChptForkliftCheck 使用，也可在後端做同樣的檢查）。`findForklift`、`forkliftVerdict`、`forkliftServiceDue`、`checkForkliftStart`、`checkForkliftSubmit`、`lastForkliftInspection`
+- `formContext.ts`：ChptForm / ChptFormItem 與輸入元件之間的連線。內部用：`FORM_ITEM_KEY`、`useFormField`
+- `formValidation.ts`：表單驗證規則（純函式，ChptForm 用，也可以單獨使用）。`checkRule`、`validateValue`；內部用：`isEmptyValue`、`getByPath`、`setByPath`、`toRuleList`
+- `gasBumpTest.ts`：氣體偵測器功能測試（bump test）：通入標準氣體，各感測器讀值與標準濃度的偏差在容許範圍內、警報有響才算通過。`findGbDetector`、`gbDeviation`、`gbEvaluate`、`lastGbTest`、`gbState`、`checkGbTest`、`gbSummary`、`nextGbId`
+- `gasCylinder.ts`：氣瓶管理：依存放區檢查氣瓶是否固定、戴保護蓋、類別相容、區域容量，以及空瓶是否逾期未退。`GAS_CLASSES`、`DEFAULT_GAS_INCOMPATIBLE`、`cylinderIssues`
+- `gowningCheck.ts`：無塵室著裝：依序完成每個步驟，有最短時間的步驟（例如風淋、洗手）要滿時間才算完成。`findGownPerson`、`nextGownStep`、`checkGownStep`、`gownSecondsLeft`、`gownAverageSeconds`、`nextGownId`、`DEFAULT_GOWN_STEPS`
+- `gridLayout.ts`：儀表板格線的版面計算（ChptDashboardGrid 用）：碰撞、推開、往上靠攏、限制範圍。`collides`、`sortLayout`、`clampItem`、`compact`、`moveItem`、`findSpace`、`sameLayout`；內部用：`bottom`
+- `groundResistance.ts`：接地電阻量測（三點電位降法）：輔助電流極打在遠處，電位極分別放在 52%、62%、72% 距離量測。`GROUND_LIMITS`、`groundLimit`、`groundSpread`、`groundEvaluate`、`checkGroundReadings`、`groundDue`、`latestGroundTests`、`nextGroundTestId`
+- `gs1.ts`：GS1 條碼解析（GS1-128、GS1 DataMatrix、GS1 QR）。`GS1_GS`、`lookupGs1Ai`、`gs1CheckDigit`、`isValidGs1Number`、`isValidGtin`、`parseGs1Date`、`parseGs1`、`formatGs1`、`buildGs1`
+- `hearingShift.ts`：聽力閾值偏移（Standard Threshold Shift）：比較年度聽力檢查與基準聽力圖，任一耳在 2000、3000、4000 Hz 的平均閾值比基準升高達 sts dB（預設 10）即為閾值偏移；偏移且該耳目前平均達 recordable dB（預設 25）時列為需記錄的聽力損失。`HEARING_FREQS`、`STS_FREQS`、`EARS`、`stsAverage`、`hearingShift`、`hearingBaseline`、`checkAudiogram`、`nextHearingId`
+- `heatStress.ts`：熱危害：由乾球、自然濕球、黑球溫度算出 WBGT，依工作負荷查出每小時作息。`HEAT_WORKLOADS`、`DEFAULT_HEAT_LIMITS`、`wbgt`、`heatRegime`、`checkHeatReading`、`latestHeatByArea`、`nextHeatId`
+- `highlight.ts`：關鍵字標示：把文字依關鍵字切段（純函式，不碰 DOM）。`splitHighlight`、`countHighlight`、`matchesHighlight`；內部用：`normalizeKeywords`
+- `hoodVelocity.ts`：局部排氣裝置控制風速量測：包圍式氣罩量開口面各點風速，取最低值；外裝式氣罩量距罩口最遠作業位置的捕捉風速，亦取最低值，與法規控制風速比較（預設依有機溶劑：包圍式 0.4、側方／下方外裝式 0.5、上方外裝式 1.0 m/s）。`HOOD_REQUIRED`、`hoodStats`、`hoodPass`、`hoodLowPoints`、`checkHoodRecord`、`nextHoodId`
+- `illuminanceSurvey.ts`：照度量測：在區域內以網格多點量測照度（lux），算出平均、最低、最高與均勻度（最低 ÷ 平均），與作業類別的平均照度與均勻度要求比對。`DEFAULT_IL_STANDARDS`、`ilStats`、`ilEvaluate`、`checkIlSurvey`、`nextIlId`
+- `imageCompare.ts`：影像比對（ChptImageCompare）的縮放 / 平移計算。`fitImage`、`clampImageView`、`zoomImageTo`；內部用：`viewOf`、`zoomOf`、`clampPercent`、`percentAt`
+- `imageCropper.ts`：圖片裁切（ChptImageCropper）的幾何計算。內部用：`CROP_HANDLES`、`rotatedSize`、`normalizeRotation`、`initialRect`、`clampRect`、`moveRect`、`resizeRect`、`rectFromDrag`、`applyAspect`、`scaleRect`、`rotateRect`、`flipRect`、`outputSize`、`roundRect`、`isValidRect`、`fitView`、`zoomView`
+- `importWizard.ts`：匯入精靈的純邏輯（ChptImportWizard 使用，也可以單獨拿來做後端以外的檢查）。`detectDelimiter`、`parseCsv`、`decodeText`、`cellText`、`toImportTable`、`autoMapColumns`、`normalizeDate`、`validateImport`、`toCsv`；內部用：`csvCell`
+- `inputMask.ts`：格式化輸入（ChptMaskedInput）的格式解析與套用：序號、MAC、IP、電話、日期碼……。`DEFAULT_MASK_TOKENS`、`MASK_PRESETS`、`parseMask`、`formatMask`、`validIPv4`；內部用：`applyMask`、`pickMask`、`rawIndexAt`、`caretForRaw`、`deleteRange`、`maskTemplate`、`isNumericMask`
+- `inspectionDue.ts`：巡檢時機（ChptInspectionDue）：「每做 N 件或每隔 T 分鐘，先到者」要抽檢一次。`inspectionStatus`、`markInspected`
+- `insulation.ts`：絕緣電阻量測（IEEE 43）：讀值修正到 40°C、計算極化指數 PI（10 分／1 分）與介質吸收比 DAR（1 分／30 秒），並與繞組型式對應的最低絕緣電阻比較。`WINDING_TYPES`、`insulationTempFactor`、`insulationMinIr`、`insulationTestVoltage`、`insulationEvaluate`、`checkInsulationReadings`、`latestInsulationRecords`、`nextInsulationId`
+- `jsonViewer.ts`：JSON 檢視器（ChptJsonViewer）：攤平成列、路徑字串、搜尋、全部展開、差異比對。`jsonType`、`searchJson`、`diffJson`；內部用：`childrenOf`、`pathString`、`pathKey`、`flattenJson`、`containerKeys`、`ancestorPathKeys`、`previewValue`
+- `kaizenIdea.ts`：改善提案：提案檢查、評分與獎勵等級、狀態流轉、合計。`KAIZEN_BENEFITS`、`DEFAULT_KAIZEN_TIERS`、`checkKaizenDraft`、`kaizenScore`、`kaizenTier`、`canKaizenMove`、`kaizenSummary`、`nextKaizenId`
+- `kanban.ts`：看板（ChptKanban）的資料計算：卡片是一個扁平陣列，每張卡片有一個欄位記錄它在哪一欄，同一欄裡的順序就是陣列裡的先後順序。`groupCards`、`moveCard`、`indexInColumn`、`dropIndex`
+- `kanbanReplenish.ts`：看板補料（ChptKanbanReplenish）：線邊料箱空了，掃箱上的看板卡發出補料需求；倉庫送到時再掃一次（或按送達）結案。`replenishState`、`summarizeReplenish`；內部用：`findCard`、`openRequest`、`openRequests`
+- `keyValue.ts`：鍵值對的工具（ChptKeyValueEditor 用，也可單獨使用）。`parseKeyValueText`、`toKeyValueObject`、`fromKeyValueObject`、`duplicateKeyIndexes`
+- `kitCheck.ts`：配件齊套確認（ChptKitCheck 使用，也可單獨用在後端檢查）。`matchKitItem`、`kitProgress`、`kitComplete`、`checkKitScan`、`summarizeKits`
+- `labelReprint.ts`：補印管控（ChptLabelReprint）：序號、箱號標籤補印要留紀錄、要有原因，免授權的次數用完要主管授權，到上限就不能再補印，避免同一個序號有好幾張標籤在外面流通。`reprintEntries`、`checkReprint`、`reprintNeedsAuthorization`、`normalizeReprintReasons`、`reprintByReason`
+- `labelSheet.ts`：整張標籤紙的排版計算（ChptLabelSheet 使用，也可單獨用來產生 PDF / 標籤機資料）。`LABEL_SHEET_PRESETS`、`resolveLabelLayout`、`labelSheetCapacity`、`validateLabelSheet`、`labelPosition`、`paginateLabels`
+- `labelVerify.ts`：標籤比對（ChptLabelVerify）：掃描標籤上的條碼，逐欄和應有的值比對。`extractLabelValues`、`compareLabelValue`、`verifyLabel`
+- `ladderSetup.ts`：直梯／延伸梯架設檢查：由梯長與底距算出架設角度（4:1 原則約 75.5°），作為上下樓層通道時梯頂需高出上方平台至少 1 m，並逐項確認防滑、固定等現場條件。`LADDER_ITEMS`、`LADDER_LIMITS`、`LADDER_IDEAL_ANGLE`、`ladderGeometry`、`ladderBaseRange`、`ladderIssues`、`nextLadderId`
+- `leakTest.ts`：壓降式洩漏測試：充氣到測試壓力、穩壓後量測起始壓力 p1，經過 seconds 秒量測結束壓力 p2。`leakRate`、`leakMaxDrop`、`leakEvaluate`、`checkLeakInput`、`leakSummary`、`nextLeakId`
+- `liftingIndex.ts`：NIOSH 修訂抬舉公式（公制）：建議重量上限 RWL = 23 kg × HM × VM × DM × AM × FM × CM，抬舉指數 LI = 負重 ÷ RWL。`LIFT_FACTORS`、`LIFT_LOAD_CONSTANT`、`liftHm`、`liftVm`、`liftDm`、`liftAm`、`liftFm`、`liftCm`、`liftRisk`、`liftingIndex`、`checkLiftTask`、`nextLiftId`
+- `lineClearance.ts`：清線確認（ChptLineClearance 使用，也可單獨用在後端檢查）。`clearanceAreas`、`summarizeClearance`、`canConfirmArea`、`openFindings`
+- `lockout.ts`：上鎖掛牌（LOTO，ChptLockout 使用，也可在後端做同樣的檢查）。`activeLocks`、`currentSession`、`lockoutState`、`checkLock`、`checkUnlock`
+- `logViewer.ts`：設備日誌（ChptLogViewer）的解析、搜尋與輸出。`LOG_LEVELS`、`parseLogLine`、`filterLogs`、`formatLogTime`、`formatLogLine`；內部用：`compileSearch`、`countLevels`、`toDate`
+- `loneWorker.ts`：單獨作業定時回報：作業人員每隔固定分鐘回報平安，超過回報時間進入寬限期，寬限期過後仍未回報即升級警報；也可以主動求救。`loneLastCheck`、`loneNextDue`、`loneRemaining`、`loneState`、`loneClock`、`nextLoneId`
+- `lotHold.ts`：批次凍結（ChptLotHold）：品質異常時把批號凍結（hold），凍結中的批不能投料、出貨；解除（release）要有判定結果，通常要主管或品保授權。`lotHoldEntries`、`lotHoldState`、`isLotHeld`、`activeHolds`
+- `lotMerge.ts`：併批（ChptLotMerge 使用，也可在後端做同樣的檢查）。`dateSpanDays`、`checkMergeLot`、`totalQty`、`mergeLots`
+- `lotSplit.ts`：拆批數量計算。`roundQty`、`splitByPack`、`splitByCount`、`childLotId`、`checkLotSplit`
+- `materialReturn.ts`：退料（ChptMaterialReturn）：工單結束或換線時，把線邊剩下的料退回倉庫。`checkReturnQty`；內部用：`findReturn`、`summarizeReturns`
+- `mention.ts`：提及輸入（ChptMentionInput）的文字處理。`mentionMarkup`、`parseMentions`、`filterMentionOptions`；內部用：`applyPlainEdit`、`findMentionQuery`、`insertMention`、`diffMentions`
+- `meterReading.ts`：抄表（ChptMeterReading 使用，也可在後端做同樣的檢查）。`findMeter`、`findMeterReading`、`meterUsage`、`checkMeterReading`、`meterProgress`、`meterUsageTotals`
+- `moldLife.ts`：模具壽命（ChptMoldLife 使用，也可在後端做同樣的判斷）。`findMold`、`moldStatus`、`checkMoldMount`、`addMoldShots`、`completeMoldPm`、`moldOutput`
+- `mrp.ts`：物料需求計畫（MRP）單一料號的時間分期展開。`mrpExplode`
+- `mtbf.ts`：設備故障間隔：由停機紀錄算出期間內的故障次數、停機時間、MTBF、MTTR 與可用率。`mtbfStats`、`mtbfTopCauses`、`mtbfHours`、`nextFailureId`
+- `musterRoll.ts`：緊急疏散點名：疏散開始時鎖定在場名單，到集合點逐一確認；未到的人列出最後所在區域供搜救，全部到齊或宣告結束時停止計時。`musterStatus`、`musterSummary`、`findMusterPerson`、`missingByArea`、`musterElapsed`、`nextMusterId`
+- `nearMiss.ts`：虛驚事件回報（ChptNearMiss 使用，也可在後端做同樣的檢查）。`DEFAULT_NEAR_MISS_DUE_DAYS`、`nearMissDueAt`、`checkNearMiss`、`nearMissOverdue`、`nearMissDaysLeft`、`nearMissSummary`、`nextNearMissId`、`checkNearMissStatus`
+- `ngLock.ts`：連續不良鎖機（ChptNgLock）：站別判定結果的停線規則。`ngStreak`、`windowStats`、`evaluateNgLock`、`runYield`
+- `noiseDose.ts`：噪音暴露劑量：依各作業段落的音壓級（dBA）與時間累計劑量，換算八小時時量平均音壓級（TWA）。`noiseAllowedHours`、`noiseDose`、`noiseMinutesLeft`、`checkNoiseSegment`、`nextNoiseId`
+- `numberRange.ts`：numberInRange - 數值是否落在區間內（ChptNumberRange 的 v-model 格式）。`numberInRange`
+- `numpad.ts`：數字鍵盤（ChptNumpad）的輸入緩衝：按鍵 → 文字。`applyNumpadKey`、`parseNumpad`、`numpadText`、`numpadRangeError`、`numpadKeyFromKeyboard`；內部用：`isDigitKey`
+- `orgChart.ts`：組織圖（ChptOrgChart）的資料整理、版面與導覽。`orgFromFlat`、`layoutOrg`、`searchOrg`；內部用：`orgKey`、`indexOrg`、`orgRoots`、`expandedToDepth`、`ancestorsOf`、`isVisible`、`orgLinkPath`、`orgNeighbor`、`orgInitials`
+- `overlayTarget.ts`：useOverlayTarget — 對話框、訊息、提示要放在哪裡：平常是 `<body>`，有元素全螢幕時放進那個元素。`useOverlayTarget`；內部用：`keepPlace`、`overlayHost`
+- `palletBuild.ts`：棧板堆疊（ChptPalletBuild 使用，也可在後端做同樣的檢查）。`palletCapacity`、`palletLayers`、`palletWeight`、`checkPalletCarton`、`palletSummary`
+- `paramDiff.ts`：參數比對（ChptDiffViewer）：比對兩組巢狀參數（配方 A / B、機台設定修改前後、兩條線的參數）。`DIFF_STATUSES`、`flattenParams`、`toleranceFor`、`diffParams`、`countDiff`、`buildDiffTree`；內部用：`joinPath`、`lookupPath`、`splitPath`、`hasChanges`、`formatParam`
+- `partReplace.ts`：維修換件（ChptPartReplace）：維修站掃產品序號 → 選位置 → 掃拆下的舊零件 → 掃換上的新零件。`matchPartPattern`、`replacementsOf`、`currentPart`、`partUsed`、`checkOldPart`、`checkNewPart`
+- `passwordStrength.ts`：密碼強度評估（純函式，不碰 DOM）。`passwordStrength`
+- `patrolRoute.ts`：巡邏打點（ChptPatrolRoute 使用，也可在後端做同樣的檢查）。`findCheckpoint`、`patrolPointStates`、`patrolProgress`、`checkPatrolHit`、`patrolResult`
+- `period.ts`：日 / 週 / 月 / 季 / 年的期間計算。`PERIOD_UNITS`、`periodStart`、`shiftPeriod`、`periodRange`、`isSamePeriod`、`weekNumber`、`quarterOf`
+- `photoCapture.ts`：拍照存證（ChptPhotoCapture）用的工具：尺寸計算、壓縮、時間浮水印、檔名。`fitWithin`、`photoStampText`、`photoFileName`、`renderPhoto`、`compressImage`、`releasePhotos`；內部用：`drawStamp`、`canvasToBlob`
+- `pivot.ts`：樞紐分析表（ChptPivotTable）的計算。`PIVOT_AGGS`、`computePivot`；內部用：`groupKey`、`joinKey`、`compareGroup`、`visibleRows`、`moveField`、`reorder`
+- `placePanel.ts`：跟著按鈕、輸入框的面板放哪裡看得到：`v-stay-in-view` 的計算部分。內部用：`EDGE`、`shiftIntoView`、`sideOf`、`placePanel`
+- `ppeIssue.ts`：防護具發放：依崗位應配的防護具與更換週期判斷該不該發，記錄尺寸與原因。`findPpePerson`、`lastPpeIssue`、`ppeStatus`、`suggestPpeReason`、`checkPpeIssue`、`nextPpeIssueId`
+- `pressureVessel.ts`：壓力容器、鍋爐與安全閥定期檢查：依各設備的檢查週期算出下次到期日，標示即將到期與逾期；不合格的設備在複檢合格前列為停用。`PRESSURE_KINDS`、`pressureDue`、`pressureDaysLeft`、`pressureState`、`sortPressureItems`、`nextPressureId`
+- `processTimers.ts`：製程計時（ChptProcessTimers）：烤箱、固化、靜置、回溫等多個槽位同時計時。`timerElapsed`、`timerRemaining`、`timerState`、`startTimer`、`pauseTimer`、`resumeTimer`、`resetTimer`、`acknowledgeTimer`、`formatTimerClock`
+- `productionRate.ts`：工單進度的計算（ChptOrderProgress 使用，也可單獨用在看板、報表）。`orderProgress`、`productionRate`、`estimateFinish`、`orderStatus`、`pushRateSample`
+- `programCheck.ts`：程式版本確認（ChptProgramCheck）：開工或換線前，確認每台機台載入的程式與版本和工單要求的一致。`parseProgramCode`、`compareProgram`、`lastProgramCheck`、`programStatus`、`allProgramsPass`
+- `putaway.ts`：上架 / 揀貨確認（ChptPutaway）：物品與儲位兩次掃描對上了才算完成。`normalizeCode`、`sameCode`、`findTaskByItem`、`openTasksAt`、`completeTask`、`reopenTask`、`sortByLocation`
+- `qrMatrix.ts`：QR Code 模組矩陣（ChptQRCode 與標籤設計器共用；原本兩邊各一份）。內部用：`qrMatrix`
+- `qualification.ts`：上崗資格（ChptQualificationGate）：作業員的技能 / 證照對照工站要求。`checkRequirement`、`checkQualification`
+- `queryBuilder.ts`：條件建構器（ChptQueryBuilder）的資料模型：欄位、運算子、巢狀 AND / OR 群組；驗證、評估（前端篩選）與結構操作。`validateQuery`、`evaluateQuery`、`describeQuery`；內部用：`isGroup`、`operatorsFor`、`valueArity`、`defaultValue`、`qbId`、`createRule`、`createGroup`、`updateNode`、`removeNode`、`appendNode`、`findNode`、`moveNode`、`depthOf`、`countRules`
+- `radiationDose.ts`：輻射工作人員劑量累積：以人員劑量計每月讀值（深部劑量 Hp(10)、淺部劑量 Hp(0.07)）。`DOSE_LIMITS`、`parsePeriod`、`doseTotals`、`doseStatus`、`doseHeadroom`、`checkDoseReading`、`nextDoseId`
+- `reasonCodes.ts`：原因代碼（ChptReasonPicker 使用，也可單獨用在報表、匯入檢查）。`reasonCategories`、`filterReasons`、`pushRecentReason`、`recentReasons`
+- `reelSplice.ts`：接料確認（ChptReelSplice）：上料點（SMT 料站、料斗、線軸架）快用完時接上新料。`parseReelLabel`、`currentReel`、`reelUsed`、`checkSplice`、`splicesOf`
+- `relativeTime.ts`：相對時間：「3 分鐘前」「2 小時後」「昨天」。`DEFAULT_MAX_RELATIVE`、`toTime`、`formatAbsoluteTime`、`formatRelativeTime`、`useNow`；內部用：`relativeParts`、`NOW_INTERVAL`
+- `respiratorFit.ts`：呼吸防護具定量密合度測試：每個動作量得一個密合係數（FF），整體密合係數 = 列入計算的動作數 ÷ Σ(1 ÷ FF)（調和平均），依面體類型的門檻判定（預設半面體 100、全面體 500）。`DEFAULT_FIT_EXERCISES`、`DEFAULT_FIT_PASS`、`fitOverall`、`checkFitTest`、`fitAddMonths`、`fitStatus`、`nextFitId`
+- `reworkLimit.ts`：重工次數管控（ChptReworkLimit）：同一個序號重工太多次，可靠度會出問題（焊點反覆加熱、板材分層），所以每個序號有重工上限；超過就不能再重工，要判報廢或由主管放行。`sameSerial`、`reworkEntries`、`checkRework`、`reworkByReason`
+- `riggingCheck.ts`：吊掛計算：依吊索支數與吊角（吊索與水平面的夾角）算出每支吊索受力，與吊具額定荷重（WLL）、檢查有效期與吊車額定荷重比對。`rigAngleState`、`rigBearingLegs`、`rigCalc`、`checkRig`、`nextRigId`
+- `rmaReceive.ts`：客退品收貨（ChptRmaReceive 使用，也可在後端做同樣的檢查）。`matchRmaLine`、`warrantyStatus`、`checkRmaReceive`、`rmaProgress`
+- `routeInterlock.ts`：過站檢查（ChptRouteInterlock 使用，也可在後端做同樣的檢查）。`serialHistory`、`lastAtStation`、`routeProgress`、`nextStation`、`checkRoute`、`summarizeStation`
+- `safeStorage.ts`：localStorage 的安全讀寫。內部用：`readStoredString`、`writeStoredString`、`readStoredJSON`、`writeStoredJSON`、`removeStored`
+- `safeUrl.ts`：使用者輸入的連結是否安全：只接受 http、https、mailto 與站內相對路徑。`isSafeUrl`
+- `safetyCross.ts`：安全十字：每天一格記錄當日最嚴重的安全事件，排成十字形月曆，並計算無災害天數。`SAFETY_LEVELS`、`safetyDateOf`、`safetyDaysBetween`、`safetyCrossCells`、`safetyDaysWithout`、`safetyMonthSummary`
+- `safetyDistance.ts`：光柵（電敏防護設備）最小安全距離，依 ISO 13855：S = K × T + C。`checkSdInput`、`safetyDistance`、`sdIssues`、`sdMaxStopMs`、`nextSdId`
+- `safetyObservation.ts`：安全行為觀察（BBS）：依類別記錄觀察到的安全與不安全行為次數，算出安全行為比例，找出最需要加強的類別。`DEFAULT_SO_CATEGORIES`、`soTotals`、`checkSoCard`、`soSummary`、`nextSoId`
+- `sameRow.ts`：資料定時更新之後，原本那一筆現在在哪裡（清單、選單、虛擬捲動共用）。內部用：`nearest`、`firstKept`、`keepIndex`、`sameContent`、`copyOf`
+- `sampleRetain.ts`：留樣登記（ChptSampleRetain 使用，也可在後端做同樣的計算）。`toDateString`、`addDays`、`daysLeft`、`retainStatus`、`findRetained`、`dueForDisposal`、`checkRetain`、`summarizeRetain`
+- `scanDetector.ts`：條碼掃描槍偵測（純函式，ChptScanInput 用）。`DEFAULT_SCAN_TIMING`、`classifyKeystrokes`、`isEditableTarget`；內部用：`isCharacterKey`、`ScanBuffer`
+- `scanSequence.ts`：防錯掃描序列的判斷邏輯（ChptScanSequence 使用，也可單獨用在其他畫面）。`matchScanItem`、`scannedCount`、`isScanItemDone`、`nextScanItem`、`scanSequenceProgress`、`applyScan`
+- `scheduler.ts`：週 / 日行事曆（ChptScheduler）的計算：日期、重疊事件並排、吸附、移動與調整長度。`startOfDay`、`addDays`；內部用：`DAY_MS`、`MIN_MS`、`toMs`、`weekDays`、`sameDay`、`snap`、`layoutColumn`、`moveEvent`、`resizeEvent`、`overlaps`、`conflictsOf`
+- `scrapLog.ts`：報廢登錄（ChptScrapLog 使用，也可在後端做同樣的計算）。`findScrapPart`、`scrapCost`、`needsScrapApproval`、`checkScrapEntry`、`scrapTotals`、`nextScrapId`、`formatScrapMoney`
+- `scroll.ts`：捲動相關的小工具（ChptAnchor / ChptBackTop 共用）。內部用：`scrollParentOf`、`resolveScrollTarget`、`scrollTopOf`、`viewportTopOf`、`prefersReducedMotion`、`scrollToY`、`onScrollOf`、`focusWithoutScroll`
+- `scrollRegion.ts`：v-scroll-region — 可捲動的區塊。內部用：`vScrollRegion`
+- `serials.ts`：序號收集的檢查與匯出（ChptSerialCollector 使用，也可單獨用在匯入、後端回傳的檢查）。`normalizeSerial`、`checkSerial`、`findDuplicateSerials`、`serialsToCsv`、`serialsToText`
+- `sevenSegment.ts`：七段顯示器的字形與排版。`SEGMENT_NAMES`、`SEGMENT_FONT`、`segmentsFor`、`parseSegmentText`、`formatSegmentValue`；內部用：`segmentDigitCount`
+- `shift.ts`：班別計算：現在是哪一班、這班幾點到幾點、已過 / 剩餘多久、生產日是哪一天、下一班是誰。`parseShiftTime`、`resolveShift`、`productionDate`、`formatShiftDuration`；內部用：`toDateKey`、`formatClock`
+- `shipmentCheck.ts`：出貨點交（ChptShipmentCheck）：依出貨單逐項點交，掃每一箱的標籤累加數量；料號不在出貨單上、同一箱掃兩次、超過出貨數量都會擋下，全部到齊才算完成。`parseCartonLabel`、`shipmentProgress`、`summarizeShipment`、`checkCarton`
+- `signInSheet.ts`：訓練／會議簽到（ChptSignInSheet 使用，也可在後端做同樣的計算）。`findAttendee`、`isLate`、`checkSignIn`、`signInStatus`
+- `signature.ts`：簽名板（ChptSignaturePad）的筆跡資料、粗細計算與輸出。`createWidthTracker`、`signatureBounds`、`signatureToSVG`；內部用：`strokeSegment`、`drawSegment`、`drawStroke`、`exportRect`
+- `smed.ts`：快速換模（SMED）分析：把換模步驟分成內部作業（必須停機）與外部作業（可在運轉中做），標記可改為外部作業的內部步驟，算出改善後的停機時間與是否達到單分鐘換模目標。`smedSummary`、`smedTopInternal`、`smedClock`、`nextSmedId`
+- `sortableList.ts`：拖曳排序清單（ChptSortableList）的樹狀資料操作：攤平、移動、拖曳時的放置位置推算、鍵盤移動。`moveItem`；內部用：`flattenTree`、`findItem`、`isDescendant`、`removeItem`、`insertItem`、`sameStructure`、`projectDrop`、`keyboardMove`、`countItems`
+- `spec.ts`：規格判定：量測值對照規格下限（LSL）、目標值、規格上限（USL）。`normalizeSpec`、`specTolerance`、`specStatus`、`isSpecNg`、`specDomain`
+- `spillResponse.ts`：化學品洩漏應變：依危害類別與洩漏量判斷規模，給出隔離距離、防護等級、吸附材與應變步驟。`SPILL_SMALL_LIMITS`、`spillPlan`、`nextSpillId`
+- `stackStrength.ts`：紙箱堆疊強度：以 McKee 簡化公式估算抗壓強度 BCT = 5.87 × ECT × √(厚度 × 周長)（N；ECT 單位 N/mm = kN/m，厚度與周長 mm），再乘上存放天數、相對溼度、堆疊方式、懸空等環境係數得有效強度，與上方紙箱重量 × 安全係數比較，求最多可堆幾層。`stackFactors`、`mckeeBct`、`stackStrength`、`checkStackInput`、`nextStackId`
+- `stayInView.ts`：v-stay-in-view — 用 CSS 定位的浮出面板，打開後整塊看得到。`vStayInView`
+- `stockCount.ts`：盤點差異計算。`stockVariance`、`summarizeStockCount`、`findStockItem`
+- `stopwatch.ts`：碼表的時間格式與分段統計（ChptStopwatch 用，也可單獨使用）。`formatStopwatch`、`lapStats`
+- `surface.ts`：元素背後實際看到的底色：半透明的疊起來算成一個顏色（固定在旁邊的欄位要蓋住捲過去的內容）。內部用：`isTransparent`、`surfaceBehind`
+- `swimlane.ts`：泳道流程圖（ChptSwimlane）的版面計算與時間統計。`layoutSwimlane`、`swimTotals`、`swimLongestPath`
+- `takt.ts`：節拍（takt time）計算。`taktTime`、`taktStatus`、`taktPace`、`formatTaktTime`
+- `tally.ts`：計數器（ChptTallyCounter）的計算：合計、良品數、良率。`tallySummary`、`tallyHotkeys`
+- `tapGuard.ts`：v-tap-guard — 連點兩下，第二下不會按到剛換上來的東西。`vTapGuard`；內部用：`createTapWatch`、`guardTaps`
+- `textClip.ts`：估算文字寬度、依可用寬度截斷（不量字型：給 SVG 標籤用，jsdom 與 SSR 沒有 measureText）。內部用：`textWidth`、`clipText`、`clipNames`、`nameClipper`
+- `textDiff.ts`：文字比對（ChptTextDiff 使用，也可以單獨用）。`diffSequence`、`splitLines`、`diffInline`、`diffText`、`diffStats`、`diffHunks`、`changeStarts`；內部用：`tokenize`
+- `thermography.ts`：紅外線熱影像巡檢：依 NETA MTS 溫差表把熱點分成 4 個優先等級。`THERMO_COMPONENTS`、`THERMO_BANDS`、`THERMO_DUE_DAYS`、`thermoLoadCorrect`、`thermoClassify`、`thermoEvaluate`、`checkThermoReading`、`thermoOpenFindings`、`nextThermoId`
+- `time.ts`：時間值的共用轉換。`toTime`
+- `timeScrubber.ts`：時間軸回放（ChptTimeScrubber）的時間計算。`adjacentEvent`；內部用：`toMs`、`clampTime`、`advance`、`niceStep`、`snap`
+- `timeStudy.ts`：工時量測（ChptTimeStudy 使用，也可在報表或後端用同樣的算法）。`elementStats`、`suggestOutliers`、`cyclesNeeded`、`completedCycles`、`standardTime`；內部用：`stats`
+- `toggleClasses.ts`：切換按鈕的共用樣式（Tailwind class 字串）。內部用：`SOLID_SELECTED`、`SEGMENT_BUTTON`
+- `toolCheckout.ts`：工具借還（ChptToolCheckout）：工具室或線邊工具櫃，刷人員卡、掃工具條碼借出；還的時候掃工具歸還。`findTool`、`summarizeTools`；內部用：`activeLoan`、`loansOf`、`loanState`、`outstandingLoans`
+- `topLayer.ts`：瀏覽器的「最上層」（top layer）。`vTopLayer`；內部用：`canRaise`、`isRaised`、`raise`、`lower`、`leave`、`renew`
+- `torqueSequence.ts`：鎖附順序與扭力（ChptTorqueSequence）：一個工件上好幾顆螺絲，要照規定順序鎖、每顆扭力（與角度）在規格內。`pointSpec`、`checkTorque`、`torqueProgress`、`gridLayout`
+- `touchDrag.ts`：用手指拖東西：直接滑是捲動頁面，按住一下才是拿起來拖；拖到邊緣會自己捲。內部用：`isTouch`、`useTouchHold`、`useLongPress`、`canScroll`、`useEdgeScroll`
+- `towerLight.ts`：三色燈號（ChptTowerLight）的型別與常用狀態對照。`TOWER_LIGHT_PERIOD`、`towerLightPreset`、`towerLightMode`
+- `trailerSeal.ts`：貨櫃／貨車封條：出貨時登錄櫃號與封條號碼，到貨時比對櫃號、實際封條與封條是否完整。`sealNormalize`、`sealCompare`、`sealVerify`、`sealInUse`、`nextSealRecordId`
+- `trayMap.ts`：穴位盤（ChptTrayMap）：托盤、治具、拼板、測試座等 rows × cols 的位置。`rowLetter`、`trayPosition`、`parseTrayPosition`、`trayOrder`、`nextEmptyPosition`、`summarizeTray`、`setTrayMark`
+- `typing.ts`：打字的輸入框：不被中文輸入法、也不被畫面更新打斷。`isImeKey`、`isInnerKey`、`isShortcut`、`vValue`、`vLive`、`AS_TYPED`、`useNumberKeyboard`；內部用：`isUnfinished`、`useEnterHint`、`plainNumber`
+- `uncoverFocus.ts`：v-uncover-focus — 固定在邊上的表頭、首欄、底列，不蓋住有焦點的東西。`vUncoverFocus`
+- `units.ts`：單位換算（ChptUnitInput 用，也可單獨使用）。`UNIT_PRESETS`、`toBaseUnit`、`fromBaseUnit`、`convertUnit`、`baseUnitOf`；內部用：`cleanNumber`、`resolveUnits`
+- `useActiveItem.ts`：「停在哪一項」跟著那一項走，不是記第幾個。內部用：`useActiveItem`
+- `useAnnouncer.ts`：讓螢幕閱讀器念出一段訊息。`announce`、`clearAnnouncements`、`useAnnouncer`
+- `useAsync.ts`：非同步資料的載入 / 錯誤 / 空 / 有資料四種狀態。`isEmptyData`、`useAsync`
+- `useAutosave.ts`：自動儲存（草稿、設定頁、長表單）。`useAutosave`
+- `useBackgroundJobs.ts`：背景作業（匯出、批次匯入、報表產生…）。`isJobFinished`、`createJobCenter`、`provideJobCenter`、`useBackgroundJobs`
+- `useBeep.ts`：提示音（Web Audio，不需要音檔）。`BEEP_PRESETS`、`BEEP_STORAGE_KEY`、`useBeep`
+- `useBroadcast.ts`：同一個網站的多個分頁互相溝通。`tabId`、`useBroadcast`、`useTabLeader`
+- `useClipboard.ts`：剪貼簿。`clipboardText`、`isClipboardSupported`、`isClipboardReadSupported`、`copyToClipboard`、`readClipboard`、`useClipboard`
+- `useConfirm.ts`：以程式呼叫的確認對話框。`useConfirm`；內部用：`registerConfirmHost`、`hasConfirmHost`、`settleConfirm`
+- `useDarkMode.ts`：深色模式的唯一真實來源。`THEME_STORAGE_KEY`、`holdLightForPrint`、`initDarkMode`、`useDarkMode`
+- `useDropZone.ts`：把檔案拖進頁面（或某個區塊）。`hasDraggedFiles`、`filterDroppedFiles`、`useDropZone`
+- `useEventSource.ts`：伺服器推播（Server-Sent Events）。`useEventSource`
+- `useFullscreen.ts`：全螢幕與螢幕常亮。`getFullscreenElement`、`isFullscreenSupported`、`useWakeLock`、`useFullscreen`
+- `useHeldItem.ts`：掃到、選到之後先拿著，等確認的那一筆（料件、機台、人員）。內部用：`useHeldItem`
+- `useHistory.ts`：復原 / 重做。`useHistory`
+- `useHotkey.ts`：註冊鍵盤快捷鍵。`isEditableTarget`、`useHotkey`、`useHotkeyList`
+- `useIdle.ts`：偵測使用者閒置（可跨分頁同步）。`IDLE_DEFAULT_EVENTS`、`useIdle`
+- `useInfiniteScroll.ts`：分頁載入（捲到底載下一頁）的狀態。`useInfiniteScroll`
+- `useKeepFocus.ts`：用鍵盤操作時，焦點不會不見。`useKeepFocus`；內部用：`markPlace`、`holdFocus`
+- `useKioskMode.ts`：現場平板模式。`useKioskMode`
+- `useMediaQuery.ts`：在 script 裡判斷螢幕寬度與使用者偏好。`evaluateWidthQuery`、`useMediaQuery`、`usePrefersReducedMotion`、`usePrefersDark`、`TAILWIND_BREAKPOINTS`、`useBreakpoints`；內部用：`activeMediaQueryCount`
+- `useModalManager.ts`：對話框的上下層順序與最小化清單（ChptModal、ChptModalDock 用）。`generateModalId`、`useModalManager`
+- `useNfcReader.ts`：刷 NFC 卡（Web NFC）。`isNfcSupported`、`normalizeNfcSerial`、`nfcSerialToDecimal`、`decodeNfcRecord`、`toNfcResult`、`useNfcReader`、`createSimulatedNfcReader`
+- `useNotification.ts`：角落通知。`useNotification`
+- `useOfflineQueue.ts`：離線佇列：斷線時先存起來，連上後依序送出。`isClientError`、`offlineRetryDelay`、`useOfflineQueue`
+- `useOnline.ts`：網路連線狀態。`useOnline`
+- `useOpenKeys.ts`：樹、分組現在展開了哪些：只記使用者按過的，其他的照預設。內部用：`useOpenKeys`
+- `useOperator.ts`：目前作業員（刷卡登入的人）。`OPERATOR_STORAGE_KEY`、`useOperator`；內部用：`resetOperatorStores`
+- `useOptionalRouter.ts`：讓元件在「沒有安裝 vue-router」的環境下也能運作。`useOptionalRouter`
+- `useOverlay.ts`：浮層（Modal / Drawer / Popconfirm）共用的無障礙行為。`useOverlay`
+- `useOwnValue.ts`：沒綁 v-model 也能用：自己記著使用者選的、打的。內部用：`useGiven`、`useOwnValue`、`useGiveBack`
+- `usePermission.ts`：權限控制。`matchPermission`、`createPermission`、`providePermission`、`usePermission`；內部用：`resolvePermission`
+- `usePolling.ts`：定時重新抓資料（看板自動更新）。`backoffDelay`、`usePolling`
+- `usePrint.ts`：只印畫面上的某一塊。`usePrint`；內部用：`pageNumberContent`、`pageCss`
+- `useRowAnchor.ts`：虛擬捲動的清單：上面多了幾筆、少了幾筆，看到的還是同樣那幾筆。內部用：`useRowAnchor`
+- `useRowKeys.ts`：沒有編號的列也有穩定的 key。內部用：`useRowKeys`、`matchRows`
+- `useSavedViews.ts`：把 ChptSavedViews 的檢視存在瀏覽器（localStorage）。`useSavedViews`
+- `useScanListener.ts`：全頁接收掃描槍輸入。`normalizeScan`、`useScanListener`；內部用：`isListeningForScans`
+- `useSelection.ts`：清單 / 表格的選取邏輯。`useSelection`
+- `useSerialPort.ts`：序列埠（Web Serial API）。`splitSerialLines`、`useSerialPort`、`parseScaleReading`、`createSimulatedSerial`
+- `useShift.ts`：目前班別（會隨時間更新）。`useShift`
+- `useSpeech.ts`：語音播報（Web Speech API 的 speechSynthesis）。`pickVoice`、`useSpeech`
+- `useSteadyPlace.ts`：點選之後上面冒出東西，手指底下的內容不移位。內部用：`holdPlace`、`useSteadyPlace`
+- `useStorage.ts`：存在瀏覽器（localStorage / sessionStorage）的響應式狀態。`useStorage`；內部用：`inferSerializer`
+- `useTitleBadge.ts`：分頁標題與網站圖示上的未讀數。`badgeLabel`、`drawFaviconBadge`、`useTitleBadge`
+- `useToast.ts`：全域輕提示 composable。`useToast`
+- `useUnsavedChanges.ts`：未儲存變更的離開提醒。`useUnsavedChanges`；內部用：`snapshot`、`isSame`
+- `useUrlState.ts`：把篩選 / 分頁 / 排序同步到網址。`urlField`、`useUrlState`、`useUrlParam`
+- `useVoiceCommand.ts`：語音指令（Web Speech API 的 SpeechRecognition）。`normalizeSpeech`、`parseSpokenNumber`、`matchVoiceCommand`、`isVoiceSupported`、`useVoiceCommand`、`createSimulatedSpeechRecognition`
+- `useWebSocket.ts`：即時連線（設備狀態、警報推播、看板即時數字）。`useWebSocket`
+- `vibrationExposure.ts`：手臂振動暴露：依各工具的振動值（m/s²）與扳機時間，換算八小時等效振動暴露 A(8) 與暴露點數。`vibPoints`、`vibExposure`、`vibMinutesLeft`、`checkVibRecord`、`nextVibId`
+- `viewGestures.ts`：可以放大、平移的畫面（組織圖、平面圖、影像比對、圖片檢視）的手勢：拖曳、兩指縮放、連點兩下。內部用：`useViewGestures`
+- `viewTransform.ts`：可縮放、平移的平面（平面圖、組織圖…）的座標轉換。`fitTransform`、`zoomAt`、`clampPan`；內部用：`toScreen`
+- `visibleArea.ts`：看得到的範圍：螢幕鍵盤打開時，扣掉被它蓋住的部分。`vAboveKeyboard`；內部用：`isCramped`、`visibleArea`、`onVisibleArea`、`useVisibleArea`、`bringAboveKeyboard`、`revealField`
+- `visitorLog.ts`：訪客登記（ChptVisitorLog 使用，也可在後端做同樣的檢查）。`onSiteVisitors`、`findVisitorByBadge`、`stayMinutes`、`isOverstay`、`checkVisitorIn`、`visitorSummary`
+- `warnDeprecated.ts`：過渡期元件的執行期提示。`warnDeprecated`
+- `wasteLog.ts`：廢棄物登錄（ChptWasteLog 使用，也可在後端做同樣的檢查與統計）。`DEFAULT_MANIFEST_PATTERN`、`findWasteCategory`、`wasteMonth`、`wasteTotals`、`checkWasteEntry`、`wasteGrandTotal`
+- `weigh.ts`：秤重站的計算（ChptWeighStation 使用）。`isStableSeries`、`pushWeightSample`、`roundWeight`、`netWeight`
+- `windStop.ts`：起重及高處作業風速管制：以最近 10 分鐘的平均風速判斷，平均風速達停工值（預設 10 m/s）或任一筆瞬間風速達陣風停工值（預設 15 m/s）即停止作業；觸發停工後需連續 hold 分鐘（預設 10）未再觸發才可復工。`WIND_LIMITS`、`windAverage`、`windStatus`、`checkWindReading`、`nextWindId`
+- `workPermit.ts`：作業許可（ChptWorkPermit 使用，也可在後端做同樣的檢查）。`gasInRange`、`gasRangeText`、`gasFailures`、`checkPermitIssue`、`permitExpiresAt`、`permitState`、`permitMinutesLeft`、`nextPermitId`、`permitCounts`
+
+## 圖表的互動與版面（`charts/composables/`，24 個檔案）
+
+- `dragHold.ts`：拖曳中圖的大小不變，放開再調整。內部用：`holdLayout`、`whenSettled`
+- `useAutoResize.ts`：圖表的 autoResize：跟著容器大小，防抖後更新尺寸並通知呼叫端。內部用：`MIN_CHART_WIDTH`、`useAutoResize`
+- `useChartScales.ts`：圖表比例尺與資料處理。內部用：`padDomainForBars`、`createXScale`、`createYScale`、`useChartScales`
+- `useChartScroll.ts`：圖比框寬、在自己的框裡左右捲的圖共用：一開始看哪裡、把某個位置捲進畫面。內部用：`useChartScroll`
+- `useChartSync.ts`：多張 DualAxisComboChart 同步：縮放、十字線、高亮。`useChartSync`
+- `useContainerSize.ts`：量容器的大小，之後跟著它變。內部用：`useContainerSize`
+- `useD3Brush.ts`：D3 Brush（框選縮放）。內部用：`useD3Brush`
+- `useDrawnRange.ts`：在框裡左右捲的圖，很寬時只畫看得到的那一段（前後各多一個畫面寬），捲過去才換。內部用：`provideDrawWhole`、`firstFrom`、`useDrawnRange`
+- `useExpandPanel.ts`：放大檢視：把內容搬到自己那一層的上面、蓋滿整個視窗。內部用：`useExpandPanel`
+- `useFollowItem.ts`：選取（或滑過）的那一筆：資料定時更新時跟著同一筆走，不在了就取消。內部用：`useListening`、`useItemMoves`、`useFollowKeys`、`useFollowItem`
+- `useFrameHeight.ts`：高度由 prop 或內容決定的圖表用：在 ChptChartFrame 裡配合外框的高度。內部用：`provideFrameHeight`、`useFrameHeight`、`useFrameRows`
+- `useItemCursor.ts`：滑過（或鍵盤停著、手指點開）的那一個：照「第幾個」讀寫，記的是它的名稱。內部用：`useItemCursor`
+- `useKeepFocus.ts`：焦點不會不見（見 shared/useKeepFocus）：清除選取之類的按鈕按了之後不見了，焦點交給旁邊的；資料更新後還在同一個項目。`useKeepFocus`；內部用：`keepFocus`、`isFocused`
+- `useLiveTooltip.ts`：開著的提示框跟著資料更新：資料定時換新時滑鼠沒動，裡面的數字也要換成新的。內部用：`useLiveTooltip`
+- `useOwnTooltip.ts`：使用端是不是自己顯示提示框：給了 tooltip 插槽，或監聽了 tooltip-show。內部用：`useOwnTooltip`
+- `useParetoData.ts`：柏拉圖（Pareto）資料計算。`summarizeParetoSelection`；內部用：`sortParetoData`、`buildParetoData`
+- `usePointerDrag.ts`：按住拖曳：滑鼠、手指、觸控筆同一套。內部用：`usePointerDrag`
+- `usePresent.ts`：選取的名稱，只算這批資料裡真的有的（單選為 string | null，複選為 string[]）。內部用：`usePresent`、`useHoverKey`
+- `useSideScroll.ts`：固定寬度的圖（沒有開 autoResize）放在左右捲的容器裡：圖比容器寬時在圖上標 data-side-scroll，手指在圖上左右滑就交給容器捲（見 utils/sideScroll.ts）。內部用：`useSideScroll`
+- `useSpanDrag.ts`：沿著類別軸拖曳選一段（起點與終點通常是期別索引，也可以是像素位置）。內部用：`useSpanDrag`
+- `useStackedFacetLayout.ts`：垂直堆疊分面的版面計算。內部用：`MIN_FACET_HEIGHT`、`computeFacetHeights`、`computeFacetOffsets`
+- `useTableRows.ts`：給螢幕閱讀器的隱藏表格要列哪幾列。內部用：`TABLE_ROWS`、`useTableRows`
+- `useTooltipFit.ts`：提示框照實際大小放：掛在提示框的元素上（v-tip），樣式要有 --tip-x、--tip-y（tooltipPlacement 會給）。內部用：`useTooltipFit`
+- `useTouchHover.ts`：提示框什麼時候收起來，以及觸控螢幕上怎麼看：點一下打開、左右滑著看每一點、點圖以外的地方收起來。內部用：`isTouch`、`useTouchHover`
+
+## 圖表的計算（`charts/utils/`，105 個檔案）
+
+- `abcXyz.ts`：ABC / XYZ 分析：依金額（ABC）與需求變異（XYZ）把料號分成 9 類，決定庫存策略。`ABC_CLASSES`、`XYZ_CLASSES`、`DEFAULT_ABC_XYZ_THRESHOLDS`、`abcClass`、`xyzClass`、`demandCv`、`abcXyz`、`searchAbcXyz`、`sortAbcXyzRows`；內部用：`itemValue`
+- `animate.ts`：有動畫時長就回傳 transition，時長為 0（或使用者在系統設定「減少動態效果」）時直接回傳 selection（立刻套用）。內部用：`animate`、`animateAxis`、`createMotion`
+- `attributeAgreement.ts`：屬性一致性分析（Attribute Agreement Analysis）：多位評估者對同一批零件各判定幾次（良 / 不良、等級…）。`clopperPearson`、`fleissKappa`、`cohenKappa`、`analyzeAgreement`、`kappaLevel`；內部用：`betaInv`
+- `axisLabels.ts`：座標軸刻度文字：放不放得下、轉了角度後佔多高、要標哪幾個（純函式）。內部用：`TICK_FONT`、`TICK_HEIGHT`、`TICK_OFFSET`、`tickWidth`、`widestTick`、`axisRoom`、`tickX`、`sideRoom`、`rotatedHeight`、`rotatedRoom`、`labelRoom`、`fitTicks`、`tickSpace`、`fitBandLabels`、`pointTicks`、`strongTicks`、`fitTickCount`、`bandTicks`、`tiltedLabels`、`bandNames`、`bandNameAttrs`、`tiltTickText`、`axisSpace`、`bandFrame`
+- `beeswarm.ts`：蜂群圖（beeswarm）的分組、統計與點位計算。`beeswarmStatus`、`beeswarmStats`、`beeswarmGroups`、`beeswarmDomain`、`swarmOffsets`、`fitSwarm`、`beeswarmRangeSummary`、`beeswarmSelectionStats`
+- `blandAltman.ts`：Bland–Altman 一致性分析。`blandAltmanPoints`、`blandAltmanStats`、`blandAltmanStatus`、`withinLimit`
+- `boxPlot.ts`：BoxPlotChart（箱型圖、小提琴圖）的純函式：分組、四分位數、鬚與離群值、核密度估計。`boxCompare`、`shareAtLeast`；內部用：`quantileSorted`、`boxStats`、`silvermanBandwidth`、`kernelDensity`、`groupValues`、`jitter`
+- `brushGesture.ts`：d3-brush、d3-zoom 的手勢：滑鼠與手指共用的座標、拖出來的範圍，以及手指上下滑時讓頁面捲動。內部用：`brushPoint`、`brushBox`、`isPageScroll`、`letPageScroll`
+- `bullet.ts`：BulletChart / YieldFunnel 的純計算。`computeFunnel`、`funnelWhatIf`；內部用：`ratioOf`、`bandSegments`、`bandOf`、`niceMax`
+- `bump.ts`：排名變化圖（BumpChart）的計算：每一期的名次（同分同名次）、各序列的名次走勢與變化。`rankPeriod`、`bumpRows`、`compareBumpPeriods`；內部用：`maxRank`、`sortByLastRank`、`tieOffsets`
+- `calendarHeatmap.ts`：日曆熱圖（CalendarHeatmap）的版面與分級。`addDays`、`summarizeRange`、`trailingMean`；內部用：`dateKey`、`toDay`、`weekRow`、`valuesByDay`、`calendarRange`、`buildCalendar`、`evenThresholds`、`levelOf`、`levelRange`
+- `candlestick.ts`：高低圖（candlestick / OHLC）計算。`buildCandles`、`candlesFromSeries`、`candleMovingAverage`、`candleDomain`、`candleBreaches`、`widestCandle`、`candleSpanSummary`、`nextCandleBreach`
+- `capabilitySummary.ts`：多特性製程能力總覽：一次計算幾十個量測特性的 Cpk / Ppk，依能力分級與排序。`capabilityInterval`、`capabilityLevel`、`summarizeCapability`、`capabilityCounts`、`capabilityGap`
+- `chartExport.ts`：圖表匯出：把畫面上的一塊區域（圖表 + 圖例 + 標題）轉成獨立的 SVG / PNG，或把資料轉成 CSV。`elementToSvg`、`svgToPng`、`exportChart`、`toCsv`、`csvBlob`
+- `chartText.ts`：圖表共用的文字工具：估算文字寬度、在色塊上挑看得清楚的文字色。內部用：`readableTextColor`、`fitLabel`、`insideNames`、`truncateText`
+- `chartTitle.ts`：圖表標題放哪裡：右上角的按鈕會蓋到時讓到左邊，左邊放不下就排成兩行。內部用：`placeTitle`
+- `chord.ts`：和弦圖的資料整理。`chordMatrix`、`chordGroupStats`、`chordTotal`、`chordNet`；內部用：`chordLinksBelow`、`chordMaxLink`
+- `circlePack.ts`：圓堆積（CirclePackChart 用）。`packNodeId`、`packLayout`、`packView`、`findPackNode`、`packLabelFit`、`searchPack`；內部用：`packLabels`
+- `contour.ts`：回應曲面（response surface）：兩個因子對反應值的二次模型。`fitResponseSurface`、`stationaryPoint`、`evaluateContourPins`；內部用：`solveLinear`、`predictGrid`、`findOptimum`
+- `cornerRoom.ts`：右上角的「重設縮放」放不放得下：容器窄的時候，置中的標題與圖例會伸到按鈕底下，放大之後看不到標題，手機上連圖例都點不到。內部用：`cornerWidth`、`cornerTaken`
+- `correlation.ts`：相關矩陣（CorrelationMatrix）的統計。`correlationPValue`、`correlationMatrix`、`correlationPairs`；內部用：`toNum`、`ranks`、`pearson`、`incompleteBeta`、`clusterOrder`
+- `cumulativeFlow.ts`：累積流量圖（Cumulative Flow Diagram, CFD）的計算。`cfdStartIndex`、`cfdPoints`、`summarizeFlow`、`summarizeCfdRange`
+- `cyclePlot.ts`：週期子序列圖（cycle plot）計算。`cycleOrders`、`cyclePanels`、`cycleDomain`、`cycleExtremes`、`cycleStep`、`cycleTrends`、`cycleIndexes`、`cycleCompare`
+- `dataTable.ts`：圖表外框的資料表：每一欄怎麼寫、排序、複製用的內容。內部用：`describeColumns`、`sortRows`、`tableMatrix`、`matrixHtml`
+- `dendrogram.ts`：階層分群（樹狀分群圖）計算。`dendroItems`、`standardize`、`itemDistance`、`clusterTree`、`cutTree`、`cutHeightForK`、`dendroNodes`、`clusterProfiles`、`clusterQuality`、`bestClusterCount`
+- `divergingBar.ts`：發散長條圖（李克特量表、滿意度問卷）的資料整理。`neutralLevel`、`levelSide`、`divergingRows`、`sortDivergingRows`、`divergingExtent`、`divergingSideMax`、`divergingNet`、`compareDivergingRows`
+- `doe.ts`：二水準因子實驗（2^k 全因子或部分因子）的效果分析。`doeTerms`、`tCrit975`、`analyzeDoe`、`mainEffectMeans`、`interactionMeans`；內部用：`factorLetter`、`codeDesign`
+- `dotPlot.ts`：點圖（Cleveland dot plot）的計算（純函式，方便測試）。`inferDotSeries`、`dotPlotRows`、`dotDomain`、`widestRow`、`dotDiff`、`dotDiffSummary`、`isDotBeyond`、`dotBeyond`、`dotStep`
+- `dumbbell.ts`：啞鈴圖 / 斜率圖（DumbbellChart）的計算：每一列前後兩個值、變化量、變好或變差、排序、數值範圍，以及斜率圖兩側標籤的避讓。`dumbbellRows`、`sortDumbbellRows`、`dumbbellSummary`、`dumbbellSelectionSummary`；內部用：`dumbbellDomain`、`dodgeLabels`
+- `ecdf.ts`：經驗累積分布（ECDF）。`ecdfGroups`、`ecdfAt`、`ecdfBetween`、`ecdfQuantile`、`kolmogorovQ`、`ksTwoSample`、`dkwEpsilon`、`ecdfSteps`
+- `eventDrop.ts`：事件時間軸（event drops）的計算。`toTime`、`eventItems`、`orderedKeys`、`eventsInRange`、`eventBuckets`、`busiestBucket`、`nearestEvent`、`eventDomain`、`eventBursts`、`eventsAround`、`eventRate`；內部用：`lowerBound`
+- `ewmaCusum.ts`：EWMA 與 CUSUM 管制圖（小偏移偵測）的計算。`ewma`、`cusum`、`signalPositions`、`nextSignal`；內部用：`baseline`、`extractSeries`
+- `exportControls.ts`：匯出圖片：不是用底色、框線、文字組成的 HTML 元素 —— 表單元件、清單符號、圖示字型（圖表內部使用，沒有匯出）。內部用：`contentBox`、`isNativeFace`、`controlParts`、`markerPart`、`isIcon`、`iconPart`
+- `exportFonts.ts`：匯出圖片：PNG 也用得到網頁字型（圖表內部使用，沒有匯出）。內部用：`fontUses`、`fontFaces`
+- `exportPaint.ts`：匯出圖片：CSS 的顏色、漸層、框線 → SVG 圖形（圖表內部使用，沒有匯出）。內部用：`num`、`el`、`toPaint`、`paintAttrs`、`gradientOf`、`radiiOf`、`roundRect`、`bordersOf`、`insideBorder`、`snap`、`paintGridLines`、`paintBox`
+- `exportSvg.ts`：匯出圖片：把頁面上的 <svg> 複製成不靠頁面樣式也看得到的樣子（圖表內部使用，沒有匯出）。內部用：`XLINK_NS`、`multiply`、`matrixOf`、`matrixAttr`、`pictureUrl`、`imageElement`、`svgCopier`
+- `exportText.ts`：匯出圖片：HTML 的文字 → SVG 的 <text>（圖表內部使用，沒有匯出）。內部用：`fontMeasurer`、`baselineShift`、`textRuns`、`fontAttrs`、`textElement`、`verticalText`
+- `extent.ts`：找最小、最大值（圖表內部使用，沒有匯出）。內部用：`minOf`、`maxOf`、`extentOf`
+- `fanChart.ts`：分位數帶狀圖（fan chart）計算。`DEFAULT_FAN_BANDS`、`fanPeriods`、`fanDomain`、`fanOutside`、`widestFan`、`nextFanOutside`、`fanCoverage`、`fanSpanSummary`；內部用：`quantileSorted`
+- `forestPlot.ts`：信賴區間圖（forest / interval plot）計算。`normalQuantile`、`tCritical`、`sampleInterval`、`forestStatus`、`forestRows`、`forestDomain`、`forestCounts`、`forestDiff`、`forestRequiredN`
+- `gageRR.ts`：量測系統分析（Gage R&R，交叉設計、ANOVA 法）。`fPValue`、`gageVerdict`、`analyzeGage`；內部用：`outsideFraction`
+- `gamma.ts`：log Γ(x)（Lanczos 近似，g = 7、9 項，相對誤差約 1e-15）。內部用：`logGamma`
+- `gantt.ts`：GanttChart 的純函式：時間解析、任務整理、時間軸分層、文字寬度估算。`formatDuration`；內部用：`DAY`、`isDateOnly`、`parseTime`、`normalizeTasks`、`buildRows`、`timeExtent`、`timeTiers`、`upperSegments`、`groupByRow`、`resolveSnap`、`snapDelta`、`snapEdge`、`buildLinks`、`linkPath`、`nonWorkingRanges`、`ganttCriticalPath`、`ganttSlack`、`ganttDue`、`ganttOverdue`、`ganttConflicts`
+- `heatmapData.ts`：熱力圖的資料與色階（純函式）。內部用：`readCategory`、`readValue`、`bucketHeatmap`、`heatmapExtent`、`heatmapColorScale`
+- `heatmapSelection.ts`：熱力圖的一格（以 x、y 類別識別），給 v-model:selected 用。`summarizeHeatmapCells`；內部用：`heatmapCellKey`
+- `hexbin.ts`：六角形分格（HexbinChart 用）。`hexGeometry`、`hexCenter`、`hexBinOf`、`hexbinPixels`、`hexPath`、`hexCountExtent`、`hexStep`、`hexbinSummary`、`hexCore`、`hexOutline`
+- `histogram.ts`：直方圖的分組（bin）計算。`niceBinWidth`、`rawBinWidth`、`histogramBins`、`binHeight`、`histogramStats`、`densityCurve`
+- `horizon.ts`：地平線圖（HorizonChart）的計算。`toTime`、`horizonRows`、`sortHorizonRows`、`horizonRangeStats`、`summarizeHorizonRange`；內部用：`horizonExtent`、`bandSize`、`bandFraction`、`pointAt`、`horizonTimes`、`typicalStep`
+- `horizontalBar.ts`：HorizontalBarChart 的純函式：整理排行資料、長條路徑。內部用：`prepareRanking`、`barPath`
+- `icicle.ts`：冰柱圖（IcicleChart）的版面。`icicleNodeId`、`icicleLayout`、`findIcicleNode`、`icicleView`、`lerpView`、`icicleStep`、`searchIcicle`
+- `keyBox.ts`：用鍵盤框選（內部用）：Shift 加方向鍵，框往那個方向撐大；馬上往回按就縮回來。內部用：`isArrow`、`boxStep`、`boxAround`、`stretchBox`、`mouseMoved`
+- `keyZoom.ts`：用鍵盤縮放（內部用）：＋ 放大、− 縮小、0 看全部，跟地圖、瀏覽器一樣。內部用：`zoomFactor`、`zoomSpan`、`zoomItems`、`slideTo`、`zoomNames`、`slideNames`
+- `keyboardFocus.ts`：焦點是不是用鍵盤移過來的（瀏覽器會畫焦點框的時候）。內部用：`isKeyboardFocus`
+- `kpi.ts`：KPI 卡片的計算：是否達標、期間進度、連續幾期、差異的寫法。`kpiStatus`、`kpiPace`、`kpiStreak`；內部用：`kpiChange`、`roundHalfUp`
+- `labelPlacement.ts`：圖上的文字彼此讓開（純函式）。內部用：`textBox`、`slideInside`、`placeLabels`、`centeredLabel`
+- `largeData.ts`：大量資料（數萬～數十萬筆）渲染用的純函式。內部用：`minMaxDownsample`、`nearestPointIndex`、`rectIndexAt`、`resolveCanvasColor`、`wheelModifierPressed`、`zoomContinuousDomain`、`panContinuousDomain`、`zoomBandWindow`
+- `layerExtent.ts`：圖層資料的 Y 範圍，以及沒有指定範圍時 Y 軸要從哪裡到哪裡。內部用：`layerData`、`toNumber`、`stackStart`、`layersYExtent`、`layersWhole`、`zeroBasedDomain`、`autoYDomain`、`axisSpace`
+- `lineBalance.ts`：線平衡（山積圖）的計算：各站工時、瓶頸、平衡率、理論最少人數；移動作業元素。`lineBalanceSummary`；內部用：`stationLoads`、`moveElement`、`lineBalanceMax`
+- `marginalScatter.ts`：邊際分布散佈圖的計算。`marginalPoints`、`marginalFit`、`inBrush`、`marginalBins`、`marginalOut`、`marginalGroupStats`、`compareBrush`
+- `marimekko.ts`：馬賽克圖（MarimekkoChart）的計算。`buildMekko`、`mekkoLayout`、`mekkoChiSquare`、`mekkoColumnProfile`、`compareMekkoColumns`、`topMekkoResiduals`
+- `metricTree.ts`：指標樹（KPI driver tree）的計算。`combineMetric`、`metricStatus`、`resolveMetricTree`、`visibleMetrics`、`worstMetric`、`simulateMetricTree`
+- `multiVari.ts`：多變異圖（MultiVariChart）的分組與變異拆解。`buildMultiVari`、`multiVariPositions`、`multiVariPositionId`、`compareMultiVariPositions`、`widestMultiVariPosition`
+- `network.ts`：關係圖（NetworkGraph）的資料整理與力導向版面。`buildNetwork`、`fitTransform`、`searchNetwork`；內部用：`groupCenters`、`createNetworkSimulation`、`networkBounds`、`placeLabels`、`shortestPath`、`trimSegment`
+- `numberText.ts`：圖表預設的數字寫法（使用者給了 valueFormat 就照使用者的）。內部用：`spanDecimals`、`numberText`、`tidyNumber`、`ticksFormat`、`decimalsIn`、`wholeTicks`、`countTicks`
+- `oee.ts`：OEE（設備綜合效率）與六大損失的計算。`OEE_LOSSES`、`OEE_LOSS_GROUP`、`computeOee`、`oeeFromCounts`、`OEE_WORLD_CLASS`、`simulateOeeImprovement`
+- `parallel.ts`：平行座標圖（ParallelCoordinatesChart）的刻度與篩選。`passesBrushes`、`compareOutcome`、`bestWindow`；內部用：`toNum`、`axisDomains`、`axisRatio`、`moveAxis`、`indexAtX`、`nearestSegment`
+- `pie.ts`：PieChart 的純函式：整理扇形、指定顏色。內部用：`preparePie`
+- `polarArea.ts`：玫瑰圖（極座標面積圖、南丁格爾玫瑰圖）的資料整理與幾何。`polarAreaSectors`、`polarRadius`、`polarAngles`、`polarLabelStep`、`polarTicks`、`polarRangeIndices`、`summarizePolarRange`
+- `probability.ts`：機率圖（常態 / 對數常態 / Weibull）：繪圖位置、配適線、信賴帶、Anderson-Darling 檢定。`normCdf`、`normInv`、`andersonDarling`、`fitProbability`；內部用：`medianRank`、`probToY`、`yToProb`、`valueToX`、`xToValue`、`fitX`、`fitQuantile`、`fitCdf`、`bandHalfWidth`、`adNormalPValue`、`adWeibullPValue`、`probabilityTicks`
+- `punchCard.ts`：打卡圖（PunchCardChart）的計算。`punchCardGrid`、`punchRadius`、`punchPeak`、`punchScaleMax`、`punchBlockSummary`、`punchStep`、`labelEvery`
+- `radar.ts`：雷達圖（RadarChart）的刻度與座標。`radarScales`、`radarRatio`；內部用：`radarPoint`、`labelAnchor`、`seriesPolygon`
+- `radialBar.ts`：環形長條圖（RadialBarChart）的計算。`radialPace`、`radialStatus`、`radialItems`、`radialMax`、`ringLayout`、`valueAngle`、`radialSummary`
+- `radialHeatmap.ts`：環狀熱度圖計算。`combineCells`、`radialHeatmap`、`peakCell`、`sectorShare`、`radialSpan`
+- `reliability.ts`：設備可靠度：由故障紀錄算出 MTBF、MTTR、可用度，並依目標值分成四個象限。`reliabilityStats`、`quadrantTargets`、`reliabilityQuadrant`、`reliabilityTrail`、`quadrantMembers`、`niceTarget`；內部用：`median`
+- `reliabilityGrowth.ts`：可靠度成長（Crow-AMSAA / NHPP 冪律模型）。`crowAmsaa`、`crowExpected`、`instantMtbf`、`timeToMtbf`、`growthSegments`
+- `ridgeline.ts`：山脊圖（RidgelineChart）的計算：每組的統計、在共用 X 格點上的核密度、排序、規格外比例。`ridgelineGroups`、`sortRidgelineGroups`、`shareAtOrBelow`、`compareRidgelineGroups`；內部用：`cleanValues`、`ridgeBandwidth`、`densityOnGrid`、`linearGrid`、`outOfSpec`、`ridgelineDomain`
+- `ringLabels.ts`：圓外面的名稱（玫瑰圖、環狀熱圖）：放在哪裡、寫得下多少（純函式）。內部用：`ringSide`、`ringLabels`
+- `sankey.ts`：流向圖（SankeyChart）的版面計算。`sankeyLayout`、`sankeyLinkPath`；內部用：`sankeyLabels`
+- `scatter.ts`：散佈圖（ScatterChart）的迴歸與選取。`linearRegression`、`tQuantile975`；內部用：`predict`、`bandHalfWidth`、`bandPoints`、`indicesInRect`、`formatEquation`
+- `scatterMatrix.ts`：散佈圖矩陣（scatter plot matrix, SPLOM）計算。`inferMatrixFields`、`matrixColumns`、`pairCorrelation`、`columnBins`、`brushIndices`、`strongestPair`、`rankedPairs`、`compareSelection`、`matrixStep`
+- `sideScroll.ts`：圖比外面的框寬、要左右捲才看得完：手指左右滑是捲框，不是框選，不然旁邊的內容用手指到不了。內部用：`inSideScroll`、`sideScroller`
+- `slope.ts`：斜率圖（SlopeChart）的計算。`slopeItems`、`slopeDomain`、`spreadLabels`、`slopeSummary`、`slopeMovers`、`slopeSelectionStats`
+- `sortCategories.ts`：類別值排序。內部用：`sortCategories`、`sortCategoryLabels`
+- `spaghetti.ts`：動線圖（Spaghetti diagram）：人員或物料在廠區內的移動路線。`stationDistance`、`summarizeSpaghetti`、`compareSpaghetti`、`stationFlows`；內部用：`segmentIntersection`、`segmentPath`、`obstaclesFor`
+- `spc.ts`：SPC（統計製程管制）的純函式：管制常數、管制界限、Nelson 判異規則、製程能力。內部用：`MAX_RANGE_SUBGROUP`、`d2`、`d3`、`c4`、`controlConstants`、`mean`、`stdev`、`normalCdf`、`normalPdf`、`computeLimits`、`buildSamples`、`NELSON_RULES`、`checkRules`、`withinSigma`、`computeCapability`、`capabilityRangeStats`、`snapToStep`
+- `stackedArea.ts`：堆疊面積圖計算。`stackKeys`、`stackSeries`、`peakShare`、`averageShare`、`stackSpanSummary`
+- `stackedBar.ts`：堆疊長條圖的計算（純函式，方便測試）。`inferSeries`、`baseFirst`、`stackLayout`、`stackDomain`、`seriesTotals`、`stackCompare`、`stackStep`
+- `stateTimeline.ts`：StateTimeline（機台狀態時間軸）的純函式：整理狀態紀錄、依像素合併、統計稼動率。`stateRanking`、`rowStateBreakdown`；內部用：`normalizeStates`、`firstEndingAfter`、`segmentAt`、`rasterizeRow`、`dominantSegment`、`summarizeRow`
+- `statusScatter.ts`：StatusScatterMap 用的純函式：版面、刻度、狀態分組與命中測試。內部用：`extentWithPadding`、`zoomBounds`、`equalAspectRect`、`ticksWithEnds`、`groupByStatus`、`nearestInDrawOrder`、`makeDotStamp`、`stampDots`
+- `sunburst.ts`：旭日圖（SunburstChart）的版面：從目前節點往外畫幾圈，角度依數值分配。`layoutSunburst`、`searchSunburst`；內部用：`arcCentroid`、`arcLabel`、`siblingArc`
+- `survival.ts`：存活分析（Kaplan–Meier）計算。`isEvent`、`kaplanMeier`、`survivalAt`、`survivalQuantile`、`survivalGroups`、`chiSquareP`、`logRank`、`numberAtRisk`、`restrictedMean`、`compareSurvival`；內部用：`stepAt`
+- `ternary.ts`：三元圖（ternary plot）計算。`ternaryNormalize`、`ternaryPoints`、`ternaryGroups`、`ternaryXY`、`ternaryGridLine`、`ternaryGuideEnd`、`ternaryTicks`、`ternaryZone`、`ternaryMeans`、`ternaryStep`、`ternaryDistance`、`ternaryNearest`、`ternaryZoneGroups`、`ternaryPaths`
+- `thin.ts`：資料比畫面的像素多很多時，只畫看得出差別的（圖表內部使用，沒有匯出）。內部用：`MANY_DOTS`、`DRAWN_DOTS`、`dotRadius`、`lineRows`、`dotPath`、`dotRows`、`dotBatches`、`dotLayers`
+- `timeSeries.ts`：時間序列圖的資料整理：x 統一換成數字（時間用毫秒）、多條線對齊到同一組 x、堆疊與百分比。`isTimeX`、`toXNumber`、`normalizeSeries`、`xUnion`、`stackBands`、`xTotals`、`yExtent`、`nearestIndex`、`zoomSlice`、`movingAverage`、`spanStats`、`limitBreaches`
+- `timeTicks.ts`：時間軸刻度的預設文字：24 小時制的時分；整天標月/日，月初標月份，年初標年份。內部用：`timeTickFormat`
+- `tooltipFit.ts`：提示框照實際大小放哪裡（純函式）：不跑出畫面、不蓋住指到的標記與游標。內部用：`TIP_GAP`、`isFar`、`isMisplaced`、`fitTooltip`
+- `tooltipPlacement.ts`：提示框位置：放在游標（或標記）右下；靠近右緣或下緣時翻到另一側；兩側都放不下時靠容器右側對齊。內部用：`tooltipPlacement`
+- `tornado.ts`：龍捲風圖（單因子敏感度分析）的計算。`tornadoRows`、`sortTornado`、`topShare`、`tornadoDomain`、`tornadoCombined`、`tornadoScenario`、`tornadoSideAt`
+- `trackItems.ts`：資料定時更新後，原本第幾筆現在是第幾筆。內部用：`rowMark`、`trackItems`、`findItem`、`moveSpan`、`uniqueKeys`
+- `treemap.ts`：矩形樹圖（TreemapChart）的版面、鑽取與配色。`layoutTreemap`、`searchTreemap`；內部用：`nodeKey`、`buildHierarchy`、`findByPath`、`pathOf`、`metricOf`、`metricRatio`、`metricColor`、`tileTexts`
+- `upset.ts`：集合交集圖（UpSetChart）的計算。`buildUpset`、`upsetCombos`、`matchesSetFilter`、`filterCombosBySets`、`upsetFilterItems`、`cycleSetFilter`；內部用：`sortCombos`、`filterCombos`
+- `variwide.ts`：寬度可變長條圖（variwide）計算。`variwideLayout`、`variwideDomain`、`largestArea`、`variwideExcess`、`variwideImprove`
+- `waferMap.ts`：WaferMap 的純計算：格線範圍、晶粒位置、命中測試、良率統計、鍵盤移動。內部用：`gridOf`、`layoutWafer`、`farthestCorner`、`dieRect`、`cellAt`、`notchPath`、`cellKey`、`stepCell`、`centerCell`、`summarizeBins`、`ringYields`、`normalizeRegion`、`inRegion`、`summarizeRegion`
+- `waffle.ts`：格子圖（waffle chart）的格數分配與排列。`allocateCells`、`waffleItems`、`waffleCellPosition`、`waffleCellOwners`
+- `waterfall.ts`：WaterfallChart（瀑布圖）的純函式：把起點、增減、小計整理成每根長條的起訖。`waterfallRange`；內部用：`buildWaterfall`、`waterfallExtent`、`shareOfStart`
+
+## 圖表的配色（`charts/`，1 個檔案）
+
+- `chartTheme.ts`：圖表的「外框」顏色（軸線、格線、文字、tooltip、資料點外圈）。內部用：`chartTheme`、`chartPalette`
+
+## Excel（`excel/`，5 個檔案）
+
+- `autofill.ts`：自動填入（填充控點）的數列判斷。內部用：`extendSeries`
+- `clipboard.ts`：試算表剪貼簿格式（TSV）。內部用：`parseTSV`、`toTSV`
+- `sheetOps.ts`：工作表的結構性操作（插入 / 刪除列欄）。內部用：`applyStructuralChange`、`rewriteFormulas`、`adjustOtherSheetFormulas`、`renameSheetFormulas`、`removeSheetFormulas`
+- `values.ts`：儲存格值的型別判斷與顯示規則（Excel 的「通用」格式）。內部用：`NUMERIC_RE`、`asNumber`、`ERROR_VALUES`、`isErrorValue`、`isBooleanValue`、`generalAlign`、`impliedFormat`、`formatValue`、`sortCompare`
+- `xlsxExport.ts`：把編輯器的工作表轉成 SheetJS 的 WorkSheet（純函式，不碰 DOM）。內部用：`toExcelFormula`、`toCellObject`、`sheetToWorksheet`、`buildWorkbook`
+
+## 檢視器（`viewer/shared/`，3 個檔案）
+
+- `layerToggles.ts`：檢視器（Gerber、PCB）的圖層開關：使用者按過的，資料更新重建圖層時留著。內部用：`createLayerToggles`
+- `viewerZoom.ts`：檢視器（Gerber、PCB）的縮放與平移。內部用：`useViewerZoom`
+- `viewportFit.ts`：把幾何座標等比置中塞進畫布。內部用：`fitToViewport`

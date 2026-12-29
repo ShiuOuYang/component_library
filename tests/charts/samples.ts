@@ -1,5 +1,6 @@
 import type { Component } from 'vue'
 import * as lib from '@/components/library'
+import XxxChart from '../../skill/component-library-skill/assets/Chart.template.vue'
 
 /**
  * 每個圖表一份最小但完整的資料，給跨圖表的測試共用（Esc、外框高度…）。
@@ -229,8 +230,22 @@ const SAMPLES: Record<string, Record<string, unknown>> = {
   YieldFunnel: { steps: [{ label: '投入', count: 1000 }, { label: 'SMT', count: 960 }, { label: '測試', count: 930 }] },
 }
 
-export const CHART_SAMPLES: ChartSample[] = Object.entries(SAMPLES).map(([name, props]) => ({
-  name,
-  component: (lib as unknown as Record<string, Component>)[name],
-  props,
-}))
+/** AI 開發新圖表時照抄的模板：跟正式圖表跑同樣的測試，模板才不會落後 */
+export const TEMPLATE_CHART: ChartSample = {
+  name: 'XxxChart',
+  component: XxxChart,
+  props: { data: [{ label: '錫橋', value: 132 }, { label: '空焊', value: 98 }, { label: '偏移', value: 76 }] },
+}
+
+export const CHART_SAMPLES: ChartSample[] = [
+  ...Object.entries(SAMPLES).map(([name, props]) => ({
+    name,
+    component: (lib as unknown as Record<string, Component>)[name],
+    props,
+  })),
+  TEMPLATE_CHART,
+]
+
+/** 圖表的原始碼（相對於專案根目錄） */
+export const chartFile = (name: string): string =>
+  name === TEMPLATE_CHART.name ? 'skill/component-library-skill/assets/Chart.template.vue' : `src/components/library/charts/${name}.vue`

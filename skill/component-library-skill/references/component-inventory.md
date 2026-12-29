@@ -1,278 +1,436 @@
-# 組件清單（src/components/library/）
+# 元件清單
 
-> 此清單由實際原始碼萃取，**以此為準，不要相信舊 README**（舊 README 提到的 `Jx*`、`GantChart`、
-> `BoxPlotChart`、`UniversalStackedChart` 等從未存在於 repo）。
-> 統一引入方式：`import { ChptButton, ChptTable } from '@/components/library'`
-> `@/components/common` 只是 @deprecated 相容 facade（re-export library），新程式不要用。
+<!-- 由 npm run inventory 產生，不要手動修改 -->
 
-## 目錄
-- [存放位置與入口](#存放位置與入口)
-- [相容別名 / 已收斂元件對照](#相容別名--已收斂元件對照)
-- [基礎表單原子元件（TS）](#基礎表單原子元件ts)
-- [資料呈現](#資料呈現)
-- [Modal / 浮層](#modal--浮層)
-- [顯示 / 反饋](#顯示--反饋)
-- [佈局 / 導覽 / 流程](#佈局--導覽--流程)
-- [過濾器](#過濾器)
-- [圖表（JS + D3）](#圖表js--d3)
-- [Excel / 匯出上傳](#excel--匯出上傳)
-- [主題 / 其他](#主題--其他)
-- [非 library 元件](#非-library-元件)
-- [文檔路由對照](#文檔路由對照)
+元件庫有 371 個元件，檔案在 `src/components/library/<群別>/<元件名>.vue`，從 `@/components/library` 引入。
 
----
+- 用關鍵字搜尋，不用整份讀完。
+- props、事件、插槽、方法：在 `src/views/docs` 搜尋 `of="元件名"`，是文件頁的 API 表（跟元件自動對過），同一頁也有範例。
+- 不是元件的（composable、計算函式）在 `references/shared-inventory.md`。
 
-## 存放位置與入口
+## 通用 UI 與製造現場（`ui/`，281 個）
 
-```
-@/components/library
-  ui/       通用 UI（Chpt*：表單/資料/反饋/浮層/導覽/主題工具）  → ui/index.js
-  charts/   D3 圖表（雙軸/柏拉圖/熱力/分面）                    → charts/index.js
-  viewer/   領域檢視器（Gerber / PCB）                          → viewer/index.js
-  excel/    Excel 編輯/匯出/匯入                                → excel/index.js
-  shared/   types/ui.types.ts、useToast.ts
-  index.js  正式公開 API（new code 一律由此 import）
-```
+- `ChptActiveFilters`：已套用的篩選
+- `ChptAffix`：捲動時固定
+- `ChptAirLeakCost`：壓縮空氣洩漏成本
+- `ChptAlert`：提示條 / 警告元件
+- `ChptAnchor`：頁內目錄（錨點導覽）
+- `ChptAppShell`：應用程式版面骨架
+- `ChptAsnReceive`：進料收貨
+- `ChptAsyncState`：非同步區塊的四種狀態
+- `ChptAuditTrail`：變更紀錄 —— MES 參數、配方、主檔的稽核軌跡
+- `ChptAuthorize`：主管授權（第二人確認）
+- `ChptAutocomplete`：自動完成輸入框
+- `ChptAvatar`：大頭貼 / 頭像元件
+- `ChptAvatarGroup`：頭像群組
+- `ChptBackTop`：回到頂端
+- `ChptBadge`：徽章 / 角標元件
+- `ChptBadgeLogin`：刷卡登入
+- `ChptBarcode`：一維條碼（Code 128 / Code 39）
+- `ChptBatchWeighing`：配料秤重
+- `ChptBreadcrumb`：麵包屑導覽元件
+- `ChptBreakRelief`：輪休頂班
+- `ChptBulkActionBar`：批次操作列
+- `ChptButton`：通用按鈕元件
+- `ChptCalendar`：月曆
+- `ChptCameraScanner`：用相機掃 QR Code / 條碼
+- `ChptCan`：依權限決定要不要渲染
+- `ChptCard`：卡片容器元件
+- `ChptCarousel`：輪播
+- `ChptCarrierBind`：載具綁定
+- `ChptCartonPack`：裝箱
+- `ChptCascader`：級聯選擇
+- `ChptCheckCard`：選擇卡片
+- `ChptCheckbox`：多選核取方塊元件
+- `ChptChemExposure`：化學品暴露評估
+- `ChptChemStorage`：化學品相容存放
+- `ChptCodeBlock`：程式碼展示區塊
+- `ChptColdStress`：寒冷作業
+- `ChptCollapse`：摺疊面板元件
+- `ChptColorPicker`：顏色選擇
+- `ChptColumnSettings`：表格欄位設定
+- `ChptCommandPalette`：指令面板（Ctrl / ⌘ + K）
+- `ChptCommentThread`：留言串 —— 異常處理紀錄、審查意見、工單討論
+- `ChptConfigProvider`：一個區塊內的元件統一尺寸與內建文字
+- `ChptConfinedSpace`：局限空間進出管制
+- `ChptConfirmHost`：useConfirm() 的顯示端
+- `ChptConsumableIssue`：耗材領用
+- `ChptContainerLedger`：周轉箱收發
+- `ChptContextMenu`：右鍵選單
+- `ChptCopyButton`：複製到剪貼簿
+- `ChptCountdown`：倒數計時
+- `ChptCountingScale`：點數秤
+- `ChptCronInput`：排程設定 —— 不用手寫 cron 也能設排程
+- `ChptCylinderStore`：氣瓶管理
+- `ChptDarkModeToggle`：深色模式切換元件
+- `ChptDashboardGrid`：可拖曳排列的儀表板格線
+- `ChptDataTooltip`：受控的資料型提示框
+- `ChptDatePicker`：日期選擇元件
+- `ChptDescriptions`：描述清單
+- `ChptDiffViewer`：參數比對
+- `ChptDimWeight`：材積重量測
+- `ChptDivider`：分隔線元件
+- `ChptDockQueue`：月台排隊
+- `ChptDrawer`：抽屜 / 側滑面板
+- `ChptDropOverlay`：拖放檔案覆蓋層
+- `ChptDropdown`：動作選單（下拉選單按鈕）
+- `ChptDualVerify`：雙人覆核
+- `ChptDurationInput`：時長輸入
+- `ChptEditableText`：行內文字編輯
+- `ChptEllipsis`：文字過長時截斷
+- `ChptEmpty`：空狀態元件
+- `ChptEnvMonitor`：溫溼度監控
+- `ChptErrorBoundary`：錯誤邊界
+- `ChptErrorProofCheck`：防呆驗證
+- `ChptEsdCheck`：靜電點檢
+- `ChptExportMenu`：匯出選單
+- `ChptExtinguisherCheck`：滅火器檢查
+- `ChptEyewashCheck`：緊急洗眼器／沖淋設備每週檢查
+- `ChptFallClearance`：墜落淨空距離
+- `ChptFifoCheck`：先進先出檢查
+- `ChptFileList`：附件清單
+- `ChptFilter`：過濾選擇元件
+- `ChptFilterBar`：多欄位過濾橫列
+- `ChptFilterDp`：濾網壓差
+- `ChptFireWatch`：動火後火警監視
+- `ChptFirstAidKit`：急救箱藥品效期
+- `ChptFirstArticle`：首件放行
+- `ChptFishbone`：魚骨圖（特性要因圖）
+- `ChptFiveSAudit`：5S 稽核
+- `ChptFixedTable`：固定欄位資料表格元件
+- `ChptFloatButton`：懸浮按鈕（快捷動作）
+- `ChptFloorLife`：暴露時間管理
+- `ChptForkliftCapacity`：堆高機負載換算
+- `ChptForkliftCheck`：堆高機班前點檢
+- `ChptForm`：表單
+- `ChptFormFooter`：表單底部操作列
+- `ChptFormItem`：表單欄位
+- `ChptFormList`：動態增減的表單列
+- `ChptFullscreenToggle`：全螢幕切換按鈕
+- `ChptGasBumpTest`：氣體偵測器功能測試
+- `ChptGowningCheck`：無塵室著裝
+- `ChptGroundResistance`：接地電阻量測
+- `ChptHeaderLogoutButton`：登出按鈕
+- `ChptHearingShift`：聽力閾值偏移
+- `ChptHeatStress`：熱危害作息
+- `ChptHelpRequest`：呼叫支援（工站端）
+- `ChptHighlight`：關鍵字標示
+- `ChptHoldButton`：長按確認按鈕
+- `ChptHoodVelocity`：局部排氣控制風速
+- `ChptIcon`：通用圖示元件
+- `ChptIdleTimeout`：閒置自動登出提醒
+- `ChptIlluminanceSurvey`：照度量測
+- `ChptImage`：圖片
+- `ChptImageCompare`：影像比對
+- `ChptImageCropper`：圖片裁切 —— 大頭照、缺陷照片、銘牌照片上傳前先裁好
+- `ChptImageViewer`：全螢幕圖片檢視
+- `ChptInput`：通用輸入框元件
+- `ChptInputNumber`：數字輸入框
+- `ChptInputTag`：輸入多個值成為標籤（序號、Email、關鍵字）
+- `ChptInspectionDue`：巡檢時機
+- `ChptInsulationTest`：絕緣電阻量測
+- `ChptJobCenter`：背景作業中心
+- `ChptJsonViewer`：JSON 檢視器 —— 看 API 回應、設定檔、記錄內容
+- `ChptKaizenIdea`：改善提案
+- `ChptKanban`：看板
+- `ChptKanbanReplenish`：看板補料
+- `ChptKbd`：鍵盤按鍵 / 快捷鍵
+- `ChptKeyValueEditor`：鍵值編輯器
+- `ChptKioskMode`：現場平板模式
+- `ChptKitCheck`：配件齊套確認
+- `ChptLabelReprint`：補印管控
+- `ChptLabelSheet`：標籤排版列印
+- `ChptLabelVerify`：標籤比對
+- `ChptLadderSetup`：梯子架設角度
+- `ChptLeakTest`：壓降洩漏測試
+- `ChptLiftingIndex`：NIOSH 抬舉指數
+- `ChptLineClearance`：清線確認
+- `ChptList`：通知、待辦、最近活動這類「一筆一行」的清單
+- `ChptLoading`：區塊載入遮罩
+- `ChptLockout`：上鎖掛牌（LOTO）
+- `ChptLogViewer`：設備日誌檢視器
+- `ChptLoneWorker`：單獨作業定時回報
+- `ChptLotHold`：批次凍結
+- `ChptLotMerge`：併批
+- `ChptLotSplit`：拆批數量
+- `ChptMarquee`：公告跑馬燈
+- `ChptMaskedInput`：格式化輸入
+- `ChptMasterDetail`：清單＋明細
+- `ChptMaterialReturn`：退料
+- `ChptMentionInput`：提及輸入 —— 留言、交接紀錄、異常回報裡 @人員、#工單 / #設備
+- `ChptMenu`：導覽選單
+- `ChptMeterReading`：抄表
+- `ChptModal`：通用模態框 / 多視窗
+- `ChptModalDock`：視窗口袋列
+- `ChptMoldLife`：模具壽命
+- `ChptMtbfTracker`：設備故障間隔
+- `ChptMusterRoll`：緊急疏散點名
+- `ChptNearMiss`：虛驚事件回報
+- `ChptNetworkStatus`：連線狀態橫幅
+- `ChptNgLock`：連續不良鎖機
+- `ChptNoiseDose`：噪音暴露劑量
+- `ChptNotificationBell`：通知中心
+- `ChptNotificationHost`：useNotification() 的顯示端
+- `ChptNumberRange`：數值區間輸入
+- `ChptNumpad`：螢幕數字鍵盤
+- `ChptOrderProgress`：工單進度
+- `ChptOrgChart`：組織圖
+- `ChptPageHeader`：頁首
+- `ChptPageSwitcher`：側邊頁面切換器
+- `ChptPagination`：分頁元件
+- `ChptPalletBuild`：棧板堆疊
+- `ChptPartReplace`：維修換件
+- `ChptPasswordStrength`：密碼強度
+- `ChptPatrolRoute`：巡邏打點
+- `ChptPeriodPicker`：期間切換
+- `ChptPhotoCapture`：拍照存證
+- `ChptPinInput`：驗證碼 / PIN 輸入
+- `ChptPivotTable`：樞紐分析表
+- `ChptPopconfirm`：彈出式確認元件
+- `ChptPopover`：氣泡卡片
+- `ChptPpeIssue`：防護具發放
+- `ChptPressureVessel`：壓力容器定期檢查
+- `ChptPrintArea`：列印區塊
+- `ChptProcessTimers`：製程計時（多槽位）
+- `ChptProgramCheck`：程式版本確認
+- `ChptProgress`：進度條元件
+- `ChptPutaway`：上架 / 揀貨確認
+- `ChptQRCode`：產生 QR Code（工單、序號標籤、登入連結）
+- `ChptQualificationGate`：上崗資格檢查
+- `ChptQueryBuilder`：條件建構器 —— 讓使用者自己組查詢條件：AND / OR 群組可巢狀，欄位依型別給運算子與輸入
+- `ChptRadiationDose`：輻射劑量累積
+- `ChptRadio`：單選群組元件
+- `ChptRate`：評分
+- `ChptReasonPicker`：原因代碼選擇
+- `ChptReelSplice`：接料確認
+- `ChptRefreshControl`：自動更新控制
+- `ChptRelativeTime`：相對時間
+- `ChptRespiratorFit`：呼吸防護具密合度測試
+- `ChptResult`：結果頁
+- `ChptReworkLimit`：重工次數管控
+- `ChptRichTextEditor`：富文字編輯器（Tiptap）
+- `ChptRiggingCheck`：吊掛計算
+- `ChptRmaReceive`：客退品收貨
+- `ChptRouteInterlock`：過站檢查
+- `ChptSafetyCross`：安全十字
+- `ChptSafetyDistance`：光柵安全距離
+- `ChptSafetyObservation`：安全行為觀察
+- `ChptSampleRetain`：留樣登記
+- `ChptSaveStatus`：自動儲存狀態
+- `ChptSavedViews`：已存檢視
+- `ChptScanInput`：條碼掃描輸入
+- `ChptScanSequence`：防錯掃描序列
+- `ChptScheduler`：週 / 日行事曆 —— 設備預約、會議室、保養排程
+- `ChptSchemaForm`：依設定檔產生表單
+- `ChptScrapLog`：報廢登錄
+- `ChptSearchInput`：搜尋框
+- `ChptSegmented`：分段控制器
+- `ChptSelect`：下拉選單
+- `ChptSerialCollector`：序號收集
+- `ChptSevenSegment`：七段顯示器
+- `ChptShiftClock`：班別時鐘
+- `ChptShipmentCheck`：出貨點交
+- `ChptShortcutHelp`：快捷鍵說明
+- `ChptSignInSheet`：訓練／會議簽到
+- `ChptSignaturePad`：簽名板
+- `ChptSkeleton`：骨架屏 / 載入佔位元件
+- `ChptSlider`：滑桿
+- `ChptSmedAnalysis`：快速換模分析
+- `ChptSortableList`：拖曳排序清單 —— 製程步驟順序、點檢項目、選單設定
+- `ChptSoundToggle`：提示音開關
+- `ChptSpace`：一排（或一欄）元件之間留固定間距
+- `ChptSpecGauge`：規格量表
+- `ChptSpillResponse`：化學品洩漏應變
+- `ChptSpinner`：載入指示器
+- `ChptSplitButton`：分割按鈕
+- `ChptSplitter`：可拖曳調整的分割面板
+- `ChptStackStrength`：紙箱堆疊強度
+- `ChptStatistic`：統計數值（KPI）
+- `ChptStepForm`：分步表單
+- `ChptSteps`：步驟條元件
+- `ChptStockCount`：盤點
+- `ChptStopwatch`：碼表／工時量測
+- `ChptSwimlane`：泳道流程圖 —— 跨部門 / 角色的作業流程（SOP、異常處理、簽核流程）
+- `ChptSwitch`：開關切換元件
+- `ChptSyncQueue`：離線佇列狀態
+- `ChptTabNavigation`：頁籤導航
+- `ChptTable`：資料表格：排序、篩選、分頁、勾選、展開列、樹狀、合計、欄位設定、編輯儲存格、虛擬捲動、伺服器端模式
+- `ChptTabs`：選項卡元件
+- `ChptTag`：標籤 / 膠囊元件
+- `ChptTagList`：標籤清單（放不下時收成「+N」）
+- `ChptTaktTimer`：節拍計時
+- `ChptTallyCounter`：計數器
+- `ChptTextDiff`：文字比對
+- `ChptTextarea`：通用文字區域元件
+- `ChptThermography`：紅外線熱影像巡檢
+- `ChptTimePicker`：時間選擇
+- `ChptTimeRangePicker`：時間區間
+- `ChptTimeScrubber`：時間軸回放
+- `ChptTimeStudy`：工時量測
+- `ChptTimeline`：時間軸
+- `ChptToast`：全域輕提示容器
+- `ChptToolCheckout`：工具借還
+- `ChptToolbar`：響應式工具列
+- `ChptTooltip`：通用提示框
+- `ChptTorqueSequence`：鎖附順序與扭力
+- `ChptTour`：新功能導覽（一步一步指出畫面上的元素）
+- `ChptTowerLight`：三色燈號（塔燈 / 安東燈）
+- `ChptTrailerSeal`：貨櫃封條核對
+- `ChptTransfer`：穿梭框
+- `ChptTrayMap`：穴位盤
+- `ChptTree`：樹狀清單
+- `ChptTreeSelect`：樹狀下拉選擇
+- `ChptUnitInput`：數值＋單位
+- `ChptUpload`：檔案上傳
+- `ChptVerdict`：判定大字
+- `ChptVibrationExposure`：手臂振動暴露
+- `ChptVirtualList`：虛擬捲動清單
+- `ChptVisitorLog`：訪客登記
+- `ChptWasteLog`：廢棄物登錄
+- `ChptWatermark`：浮水印
+- `ChptWeighStation`：秤重站
+- `ChptWindStop`：強風停工管制
+- `ChptWorkPermit`：作業許可
 
-新增組件 → 放對應資料夾、在**該資料夾 index.js** 匯出；需要對外公開再補到 `library/index.js`。
+## 圖表（`charts/`，84 個）
 
-## 相容別名 / 已收斂元件對照
+- `AbcXyzChart`：ABC / XYZ 庫存分析
+- `AttributeAgreementChart`：屬性一致性分析（目視檢查、良 / 不良判定的量測系統分析）
+- `BeeswarmChart`：蜂群圖
+- `BlandAltmanChart`：Bland–Altman 一致性分析圖
+- `BoxPlotChart`：箱型圖（可加小提琴圖）
+- `BulletChart`：子彈圖（實際值 vs 目標 vs 區間）
+- `BumpChart`：排名變化圖
+- `CalendarHeatmap`：日曆熱圖（每天一格，顏色深淺代表數值）
+- `CandlestickChart`：高低圖
+- `CapabilityHistogram`：直方圖 + 製程能力（Cp、Cpk、Pp、Ppk）
+- `CapabilitySummaryChart`：多特性製程能力總覽
+- `ChordDiagram`：和弦圖
+- `ChptChartFrame`：圖表外框
+- `ChptKpiCard`：KPI 卡片
+- `CirclePackChart`：圓堆積圖
+- `ContourPlot`：回應曲面等高線圖
+- `ControlChart`：SPC 管制圖
+- `CorrelationMatrix`：相關矩陣
+- `CumulativeFlowChart`：累積流量圖（CFD）
+- `CyclePlotChart`：週期子序列圖
+- `DendrogramChart`：樹狀分群圖（階層分群）
+- `DivergingBarChart`：發散長條圖（李克特量表）
+- `DoeEffectsChart`：實驗設計（2^k 因子實驗）效果圖
+- `DotPlotChart`：點圖（Cleveland dot plot）
+- `DualAxisComboChart`：雙軸組合圖
+- `DumbbellChart`：啞鈴圖 / 斜率圖
+- `EcdfChart`：經驗累積分布圖（ECDF）
+- `EnterpriseHeatmap`：熱力圖
+- `EnterprisePareto`：柏拉圖
+- `EventDropChart`：事件時間軸
+- `EwmaCusumChart`：小偏移管制圖
+- `FacetedChart`：垂直分面圖：同一段時間的多個指標上下對照（產量、良率、停機時間），共用 X 軸
+- `FanChart`：分位數帶狀圖
+- `ForestPlotChart`：信賴區間圖
+- `GageRRChart`：量測系統分析圖（Gage R&R，交叉設計、ANOVA 法）
+- `GanttChart`：甘特圖
+- `GaugeChart`：儀表（單一數值對照目標或區間）
+- `GridFacetChart`：網格分面圖：兩個維度交叉比較（廠區 × 產線、機台 × 班別），每一格一張小圖，表頭在上方與左側
+- `HexbinChart`：六角密度圖
+- `HistogramChart`：直方圖
+- `HorizonChart`：地平線圖（大量時間序列）
+- `HorizontalBarChart`：水平長條圖（排行榜）
+- `IcicleChart`：冰柱圖（可點擊往下鑽的階層分解）
+- `LineBalanceChart`：線平衡圖（山積圖 / Yamazumi）
+- `MarginalScatterChart`：邊際分布散佈圖
+- `MarimekkoChart`：馬賽克圖
+- `MetricTreeChart`：指標樹（KPI 拆解）
+- `MultiVariChart`：多變異圖
+- `NetworkGraph`：關係圖（力導向網路圖）
+- `OeeChart`：OEE（設備綜合效率）損失瀑布
+- `ParallelCoordinatesChart`：平行座標圖
+- `ParetoChart`：柏拉圖（簡易版，附統計資訊）；新程式建議用 EnterprisePareto
+- `PieChart`：圓餅圖／環圈圖（佔比）
+- `PolarAreaChart`：玫瑰圖（極座標面積圖）
+- `ProbabilityPlot`：機率圖（常態 / 對數常態 / Weibull）
+- `PunchCardChart`：打卡圖（類別 × 類別的氣泡矩陣）
+- `RadarChart`：雷達圖
+- `RadialBarChart`：環形長條圖（達成率圈）
+- `RadialHeatmapChart`：環狀熱度圖
+- `ReliabilityGrowthChart`：可靠度成長圖（Crow-AMSAA）
+- `ReliabilityQuadrantChart`：設備可靠度象限圖
+- `RidgelineChart`：山脊圖（多組分佈）
+- `SankeyChart`：流向圖（桑基圖）
+- `ScatterChart`：散佈圖與迴歸
+- `ScatterMatrixChart`：散佈圖矩陣
+- `SlopeChart`：斜率圖
+- `SpaghettiDiagram`：動線圖（人員 / 物料在廠區內的移動路線）
+- `SparklineChart`：迷你趨勢線（放在 KPI 數字旁邊）
+- `StackedAreaChart`：堆疊面積圖
+- `StackedBarChart`：堆疊長條圖（直立）
+- `StateTimeline`：機台狀態時間軸
+- `StatusScatterMap`：依狀態著色的座標散佈圖（探針點／量測點分佈）
+- `SunburstChart`：旭日圖
+- `SurvivalChart`：存活曲線（Kaplan–Meier）
+- `TernaryChart`：三元圖
+- `TimeSeriesChart`：時間序列圖（折線 / 面積 / 堆疊）
+- `TornadoChart`：龍捲風圖（單因子敏感度分析）
+- `TreemapChart`：矩形樹圖
+- `UpSetChart`：集合交集圖
+- `VariwideChart`：寬度可變長條圖
+- `WaferMap`：晶圓圖／面板圖
+- `WaffleChart`：格子圖
+- `WaterfallChart`：瀑布圖
+- `YieldFunnel`：良率漏斗（各站剩下多少）
 
-**A. 3~6 行 re-export alias（改樣式/邏輯請改右邊 Chpt* 本尊）**：
+## Excel（`excel/`，4 個）
 
-| 別名檔（放同資料夾） | 實體 |
-|---|---|
-| `CommonTable.vue`（ui） | `ChptTable.vue` |
-| `Pagination.vue` / `PaginationControls.vue`（ui） | `ChptPagination.vue` |
-| `CodeBlock.vue`（ui） | `ChptCodeBlock.vue` |
-| `TabNavigation.vue`（ui） | `ChptTabNavigation.vue` |
-| `PageSwitcher.vue`（ui） | `ChptPageSwitcher.vue` |
-| `ModalDock.vue`（ui） | `ChptModalDock.vue` |
-| `HeaderLogoutButton.vue`（ui） | `ChptHeaderLogoutButton.vue` |
-| `SimpleDarkModeToggle.vue`（ui） | `ChptDarkModeToggle.vue` |
-| `ExcelEditor.vue` / `ExcelExporter.vue` / `ExcelUploader.vue`（excel） | `ChptExcelEditor.vue` / `ChptExcelExporter.vue` / `ChptExcelUploader.vue` |
+- `ChptExcelEditor`：仿原生 Excel 試算表元件
+- `ChptExcelExporter`：匯出 Excel
+- `ChptExcelUploader`：匯入 Excel
+- `ChptImportWizard`：匯入精靈（CSV / Excel → 對應欄位 → 檢查 → 匯入）
 
-**B. 舊獨立實作（功能已被 Chpt* 收斂，新程式改用 Chpt*；檔案保留過渡）**：
+## 檢視器（`viewer/`，2 個）
 
-| 舊元件 | 改用 |
-|---|---|
-| `DraggableModal.vue`（ui） | `ChptModal`（`mode="dialog"/"window"` 一體涵蓋）＋`ChptModalDock` |
-| `FilterBar.vue`（ui） | `ChptFilterBar` |
-| `FilterSelect.vue` / `FilterDropdown.vue` / `TagFilterDropdown.vue`（ui） | `ChptFilter`（`type="select/dropdown/tag"`） |
-| `ParetoChart.vue`（charts，含統計區塊） | `EnterprisePareto`（新專案優先） |
-| `CommonTooltip.vue`（ui，受控式） | 新增優先 `ChptTooltip`；**圖表 tooltip 仍用受控式 CommonTooltip**，勿改 |
+- `GerberViewer`：PCB Gerber（RS-274X）、鑽孔檔的檢視器：圖層開關、縮放、平移
+- `PcbLayout`：PCB 佈局檢視器：吃整理好的資料（板框、走線、焊盤、零件），圖層開關、點選看內容、縮放、平移
 
-> 2026-09-06 已刪除這些舊版的**文檔路由**（`common-table`、`draggable-modal`、
-> `filter-select`、`filter-dropdown`、`filter-bar`、`tag-filter-dropdown`），內容由
-> `DataFilterDocs`（ChptTable/ChptFixedTable/ChptPagination/ChptFilter/ChptFilterBar）與
-> `OverlayDocs`（ChptModal/ChptDrawer/ChptPopconfirm/ChptModalDock）覆蓋。
+## 範例（`src/examples/`，39 個）
 
----
+流程太專門，沒有放進元件庫，也不能從 `@/components/library` 引入；整個檔案複製到自己的專案改。
 
-## 基礎表單原子元件（TS）
-
-| 組件 | Props | Emits | Slots |
-|---|---|---|---|
-| `ChptIcon` | fill, weight, grade, size, color（`text-{color}` 後綴，預設 `content-tertiary`；`current` = 跟隨文字色）, hoverColor, opacity；`class` 直接落到根節點 | – | default（圖示名，Material Symbols） |
-| `ChptButton` | label, icon, iconPosition, iconColor, color, size(`3xs~lg`), rounded, type, isOutline, disabled, loading, hasBadge, badgeText, badgeBgColor, badgeTextColor, textColor, class | click | default |
-| `ChptInput` | modelValue, type, label, placeholder, size, disabled, readonly, clearable, fullWidth, prefixIcon, maxlength, errorText | update:modelValue, blur, focus, clear | – |
-| `ChptTextarea` | modelValue, label, placeholder, size, rows, disabled, readonly, fullWidth, maxlength, showCount, autosize, errorText | update:modelValue, blur, focus | – |
-| `ChptSelect` | modelValue, options, label, placeholder, size, disabled, fullWidth, valueKey, labelKey, disabledKey, numberValue, errorText | update:modelValue | – |
-| `ChptRadio` | modelValue, items, name, size, color, errors, isLabelShow, labelSize, labelColor, direction | update:modelValue | – |
-| `ChptCheckbox` | modelValue, items, size, bgColor, borderColor, errors, isLabelShow, labelSize, labelColor, direction | update:modelValue, click | – |
-| `ChptSwitch` | modelValue, label, size, color, disabled | update:modelValue, change | – |
-| `ChptDatePicker` | modelValue, label, placeholder, range, enableTimePicker, format, minDate, maxDate, size, disabled, clearable, autoApply, fullWidth, errorText | update:modelValue, clear | – |
-| `ChptInputNumber` | modelValue(`number\|null`), min, max, step, precision, label, placeholder, unit, size(`xs~xl`), controls, disabled, readonly, fullWidth, errorText | update:modelValue, change(value, old), focus, blur | ref: `focus()`, `blur()` |
-| `ChptSlider` | modelValue, min, max, step, label, showValue, formatter, marks(`SliderMark[]\|Record<number,string>`), disabled, fullWidth | update:modelValue（拖曳中）, change（放開） | – |
-| `ChptForm` | model, rules(`Record<path, FormRule\|FormRule[]>`), labelPosition(`top/left`), labelWidth, gap, disabled | submit(model), invalid(errors) | ref: validate(fields?), validateField, resetFields, clearValidate, submit；失敗時聚焦第一個錯誤欄位 |
-| `ChptFormItem` | prop（可 a.b.c）, label, required, rules, hint, labelWidth, showMessage | – | default（`{ error, invalid }`）、`label`；裡面的 ChptInput/Select/Textarea/InputNumber/Autocomplete/Cascader/ColorPicker/Rate 自動接上 id（Rate 以 aria-labelledby）、aria-invalid、aria-describedby；ChptDatePicker 驗證失敗時也會變紅框 |
-| `ChptUpload` | modelValue(`UploadFile[]`), accept, multiple, maxSize, maxCount, request(`(file,{onProgress,signal})=>Promise`), autoUpload, drag, label, buttonText, hint, disabled, fullWidth | update:modelValue, add, remove, reject(file, reason), success, error | ref: submit(), open(), addFiles() |
-| `ChptSegmented` | modelValue, options(`{label,value,icon?,disabled?}\|string`), size(`xs~lg`), block, disabled, ariaLabel | update:modelValue, change | – |
-| `ChptAutocomplete` | modelValue(`string`), options(`string\|{value,label?,description?,disabled?}`), fetchSuggestions(`(q)=>Suggestion[]\|Promise`), filter, debounce, openOnFocus, autoHighlight, maxItems, label, placeholder, prefixIcon, size, clearable, disabled, fullWidth, errorText, emptyText, loadingText | update:modelValue, select(item), focus, blur | `option`（`{ item, query }`）；WAI-ARIA combobox；值可自由輸入（只能選清單時用 ChptSelect） |
-| `ChptCascader` | modelValue(`(string\|number)[]\|null` 路徑), options(`{value,label,children?,disabled?,leaf?}`), separator, showAllLevels, changeOnSelect, expandTrigger(`click/hover`), load(`(node,path)=>Promise<Option[]>`), label, placeholder, clearable, disabled, size, fullWidth, errorText | update:modelValue, change(path, nodes) | `option`（`{ node, level }`）；ref: open, close, getCheckedNodes |
-| `ChptTransfer` | modelValue(右側 keys), data(`{key,label,description?,disabled?}`), titles, buttonTexts, filterable, filterPlaceholder, filterMethod, targetOrder(`original/push`), listHeight, emptyText, disabled, ariaLabel | update:modelValue, change(keys, 'left'\|'right', movedKeys) | `item`（`{ item, side }`）, `footer`；ref: clearChecked, clearQuery |
-| `ChptColorPicker` | modelValue(`#rrggbb\|null`), presets, label, showText, clearable, disabled, size, fullWidth, errorText | update:modelValue, change | 面板：原生取色器 + 色碼輸入（#abc 會正規化）+ 預設色 |
-| `ChptRate` | modelValue(0 = 未評分), count, icon, texts, showText, allowClear, readonly（role=img）, disabled, size(`sm/md/lg`), color(`warning/danger/accent`), ariaLabel | update:modelValue, change | WAI-ARIA radiogroup；在 FormItem 裡以標籤命名 |
-| `ChptTimePicker` | modelValue(`'HH:mm'\|'HH:mm:ss'\|null`), showSeconds, minuteStep, secondStep, min, max, label, placeholder, clearable, disabled, size, fullWidth, errorText | update:modelValue, change | 可打字（930 → 09:30，打錯還原）；面板時/分/秒各一個 listbox；ref: open, close, focus |
-| `ChptTreeSelect` | data(`TreeNode[]`), modelValue(`Key\|Key[]\|null`), multiple, displayStrategy(`parent/child/all`), maxTagCount, showPath, separator, filterable, filterPlaceholder, defaultExpandAll, panelHeight, label, placeholder, clearable, disabled, fullWidth, errorText | update:modelValue, change | 內部是 ChptTree；觸發鈕名稱 = 標籤 + 值；ref: open, close |
-
-`ChptDatePicker` 底層是 `@vuepic/vue-datepicker`。
-
-## 資料呈現
-
-| 組件 | Props（重點） | Emits | Slots / Ref |
-|---|---|---|---|
-| `ChptTable` | data, columns（`{ key, title, sortable, sortType, width, minWidth, resizable }`）, searchPlaceholder, noDataText, defaultPageSize, customFilter, defaultSort, paginationPosition(`top`/`bottom`/`both`), **rowKey**（預設 `'id'`）, **selectable**（`true`/`'single'`）, **selectedKeys**（v-model）, **isRowSelectable**, **expandedKeys**（v-model）, **isRowExpandable**, **remote** + **total**（伺服器端分頁排序搜尋）, **loading**/loadingText, **resizable**, **rowClass**, 以及整組外觀 props（containerBgColor, headerBgGradient, evenRowBgColor, hoverRowBgColor, fontSize…） | search, sort, update:page, update:pageSize, **change**（`{ page, pageSize, sortColumns, query, reason }`）, **update:selectedKeys**, **selection-change**（keys, rows；含其他頁的列）, **update:expandedKeys**, **row-click**（有監聽時列可聚焦、Enter 觸發）, **column-resize** | slots: `left-controls`, `right-controls`, `bottom-left-controls`, `bottom-right-controls`, `table-row`（整列自訂；此時勾選／展開／row-click 要自己處理）、`cell`（`{ item, column, value }`）, **`expand`**（`{ item, index }`，提供時多一個展開欄）, **`selection-actions`**（`{ keys, rows, clear }`）, `footer`, `modals`；ref: `refresh()`, `resetPage()`, `resetSort()`, `enableColumnSort()`, `clearSelection()`, `selectedRows` |
-| `ChptFixedTable` | columns, data, isFixed, fixedColumns, isFilter, filterColumns, isKeep, viewportOffset, showSearch, searchText, headerFontSize, cellFontSize, divideColor/Opacity/Direction/Size, isPagination, defaultPageSize | update:fixedColumns, update:filterColumns, update:searchText | slot: `td-{dataIndex}`（`{ row, value }`）、`header` |
-| `ChptPagination` | variant(`full`/`compact`), currentPage, itemsPerPage, totalItems, pageSizeOptions, showSummary, showPageSize, bgColor | change, update:currentPage, update:itemsPerPage | – |
-| `ChptCodeBlock` | code, language, trimIndent, tip, tipType, tipTitle | – | slot: `tip` |
-| `ChptTabNavigation` | tabs, fontSize | – | – |
-| `ChptPageSwitcher` | title, pages, footerHint | – | – |
-
-`Column` 型別：`{ key?, title, sortable?, sortType?: 'string'|'number'|'date', style? }`；`ChptFixedTable` 欄位另含 `dataIndex/width/defaultFixed`。
-
-## Modal / 浮層
-
-| 組件 | Props（重點） | Emits | Ref 方法 |
-|---|---|---|---|
-| `ChptModal` | modelValue, mode(`dialog`/`window`), title, id, width, height, size(sm~xl), fullWidth, closable, maskClosable, backdropOpacity, bodyHeight, draggable, resizable, minimizable, maximizable, x, y, minWidth, minHeight, defaultMaximized, headerBgColor, headerTextColor, borderClass | update:modelValue, open, close, minimize, maximize, restore | modalId, open, close, minimize, maximize, restore |
-| `ChptDrawer` | modelValue, title, placement(`left/right/top/bottom`), size, closable, maskClosable, backdropOpacity | update:modelValue, close | slot: `footer` |
-| `ChptPopconfirm` | message, confirmText, cancelText, color | confirm, cancel | slot: `message` |
-| `ChptModalDock` | zIndex | – | 最小化視窗停靠列，配 `useModalManager` |
-| `ChptTooltip` | content, placement(top/bottom/left/right), theme(dark/light/info/warning/error), showArrow, maxWidth, disabled | show, hide | slot: default（觸發元素）、`content`；aria-describedby 掛到觸發元素內可聚焦的元素、提示可滑鼠停留、Esc 任何時候可關、z-tooltip |
-| `ChptDropdown` | items(`{key?,label,icon?,disabled?,danger?,divided?,shortcut?}`), label, icon, placement(`bottom-start/bottom-end/top-start/top-end`), size, disabled | select(item), open, close | slot: `trigger`（`{ open, toggle, attrs }`，attrs 需 v-bind）；ref: open, close |
-| `ChptPopover` | open（v-model:open）, trigger(`click/hover/focus/manual`), placement(`top*/bottom*/left/right`), title, content, width, ariaLabel, padded, openDelay, closeDelay, disabled | update:open | slot: default（觸發元素，`{ open, toggle, attrs }`；aria 會自動補上）、`title`、`content`（`{ close }`）；ref: open, close, toggle |
-| `useConfirm()` + `ChptConfirmHost` | `confirm({ title, message?, type?(info/success/warning/danger), confirmText?, cancelText?, requireText?, focus? })` → `Promise<boolean>`；`alert(...)` → `Promise<true>` | – | Host 在 App 放一次；role=alertdialog、排隊顯示、danger 預設焦點在取消、requireText 需照打才能確定 |
-
-`ChptModal` 同時提供 dialog（置中確認/表單）與 window（多視窗：拖曳/縮放/最大化/最小化）兩種模式；多視窗需搭配 `ChptModalDock`。
-
-## 顯示 / 反饋
-
-| 組件 | Props | Emits |
-|---|---|---|
-| `ChptAlert` | show, type(`success`/`info`/`warning`/`danger`), title, message, showIcon, closable, fullWidth | close |
-| `ChptTag` | label, color(含 dark/light), isOutline, size, icon, closable | close |
-| `ChptBadge` | count, isDot, max, showZero, status, position, offset, color | – |
-| `ChptAvatar` | src, alt, name, size(xs–xl), shape(circle/square), variant, showStatus, statusColor | – | 圖片載入失敗退回縮寫；文字頭像 role=img + 姓名；中文姓名取名（後兩字），xs/sm 取姓 |
-| `ChptSpinner` | loading, size, text, color, fullWidth, center | – |
-| `ChptSkeleton` | loading, rows, rowWidth, rowHeight, color（底色 class，預設 bg-surface-tertiary）, fullWidth | – | role=status「載入中」 |
-| `ChptEmpty` | icon, title, description, iconSize, iconColor, fullWidth | slot: `action` |
-| `ChptProgress` | modelValue, status, strokeWidth, trackColor, showLabel | update:modelValue |
-| `ChptToast` | 無 props | 需全域掛載一次，配 `useToast()` |
-| `ChptResult` | status(`success/error/warning/info/403/404/500`), title, subTitle, compact | slots: `extra`、default（補充內容）、`icon`、`title`、`subTitle` |
-
-| `ChptNotificationHost` + `useNotification()` | Host: placement(`top-right/top-left/bottom-right/bottom-left`), max, ariaLabel；`notify.open/success/info/warning/error({ title, message?, duration?, actions?: {label,onClick,keepOpen?}[], closable?, onClose? })` → `{ id, close }` | 有標題 / 說明 / 動作的角落通知；滑鼠停留或聚焦時暫停倒數；有 actions 時預設不自動關閉；warning / error 為 role=alert |
-
-`useToast()` → `success / info / warning / error`；型別 `'success'|'info'|'warning'|'danger'`。
-
-## 佈局 / 導覽 / 流程
-
-| 組件 | Props | Emits | Slots |
-|---|---|---|---|
-| `ChptCard` | title, icon, padding(none/sm/md/lg), fullWidth, hoverable | click | `header`, `extra`, `footer`, default |
-| `ChptDivider` | direction(`horizontal`/`vertical`), text, color（預設 `stroke-light`） | – | default（中間內容）；純線時 role=separator |
-| `ChptTabs` | tabs, modelValue, centered | update:modelValue, change | `panel-<index>`、default |
-| `ChptSteps` | steps(`{title,status:pending/process/done}`), showLabel | – | – |
-| `ChptBreadcrumb` | items(`{label,to?}`), separator | select | `item-<index>` |
-| `ChptCollapse` | items(`{title,content?}`), modelValue(`number[]`), multiple | update:modelValue | `content-<index>` |
-| `ChptMenu` | items(`{key,label?,icon?,to?,href?,target?,children?,disabled?,badge?,type?:'group'\|'divider'}`), modelValue（不綁時依路由比對 to）, openKeys（v-model:openKeys）, mode(`vertical/horizontal`), collapsed, accordion, indent, width, ariaLabel | update:modelValue, update:openKeys, select(item) | disclosure navigation（非 role=menu）；aria-current=page；ref: open(key), close(key), closeAll |
-| `ChptAnchor` | items(`{href:'#id',title,children?}`), container（預設自動偵測捲動容器）, offset, title, ariaLabel, updateHash | change(href), click(href) | scroll spy；aria-current=location；點擊後焦點移到區塊；ref: refresh |
-| `ChptBackTop` | target（預設自動偵測）, visibilityHeight, right, bottom, label | click | slot: default；回頂端後焦點移到最上面的標題 |
-
-## 版面與實用
-
-| 組件 | Props | Emits | Slots / Ref |
-|---|---|---|---|
-| `ChptSplitter` | modelValue（第一個面板 %）, direction(`horizontal/vertical`), min, max, step, disabled, ariaLabel | update:modelValue, resize-end | `start`, `end`；WAI-ARIA window splitter（方向鍵、Home/End、Enter 收合） |
-| `ChptVirtualList` | items, itemHeight（固定）, height, overscan, keyField, threshold, loading, emptyText, ariaLabel | reach-bottom, scroll | default（`{ item, index }`）、`loading`、`empty`；ref: scrollToIndex(i, align) |
-| `ChptAffix` | offsetTop, affixedClass, zIndex | change(affixed) | default（`{ affixed }`）；CSS sticky |
-| `ChptCarousel` | items, ariaLabel（必填）, modelValue, autoplay, interval, loop, arrows, indicators, height | update:modelValue, change(index, prev) | default（`{ item, index, active }`）；ref: next, prev, goTo |
-| `ChptCopyButton` | text, label, subject, tooltip, copiedText, resetAfter, disabled | copy(text), error | ref: copy() |
-| `ChptEllipsis` | text, lines, expandable, tooltip, expandText, collapseText, block | toggle(expanded) | default |
-| `ChptCountdown` | value（目標時間）, title, format(`HH:mm:ss`/`D 天 HH:mm:ss`/`mm:ss`…), warningThreshold, finishedText, size, interval | finish, change(remaining) | default（`{ parts, remaining, text }`）；role=timer |
-| `ChptWatermark` | content(`string\|string[]`), rotate, fontSize, color, gap, zIndex | – | default（被覆蓋的內容） |
-| `ChptSpace` | direction(`horizontal/vertical`), size(`xs/sm/md/lg`/number/[水平,垂直]), align, justify, wrap, block | – | default、`split`（項目之間的分隔；v-if 關掉的不算） |
-| `ChptList` | items, itemKey, header, footer, bordered, split, size, loading, hasMore, infinite, loadMoreText, emptyText, grid | load-more | default（`{ item, index }`）、`actions`、`header`、`footer`、`empty`；預設版面讀 avatar/title/description/extra |
-| `ChptQRCode` | value, size, level(`L/M/Q/H`), color, bgColor, margin, icon, iconRatio, bordered, status(`active/expired/loading`), expiredText, title | refresh | SVG；中文以 UTF-8 編碼；有 icon 自動用 H；ref: `toDataURL()`、`download()` |
-| `ChptInputTag` | modelValue(string[]), label, placeholder, max, separators, allowDuplicates, validate, addOnBlur, disabled, readonly, size, fullWidth, errorText | update:modelValue, add, remove, reject(value, reason) | Enter / 逗號加入、貼上自動拆分、Backspace 兩段式刪除、IME 選字不送出 |
-| `ChptTour` | open(v-model), current(v-model), steps(`{ target?, title, description?, placement? }[]`), mask, closeOnMaskClick, finishText, gap | change, close(reason), finish | 對話框：焦點鎖定、Esc、← →、關閉後焦點歸還；找不到目標置中；slot `content` |
-| `ChptConfigProvider` + `useConfig()` | size(`sm/md/lg`), locale(`Partial<ChptLocale>`；內建 `zhTW`、`enUS`) | – | 尺寸：Button / Input / Select / InputNumber / Textarea / InputTag；文字：Table / Pagination / Empty / Spinner / Skeleton / List；巢狀合併、元件自己的 prop 優先 |
-
-## 資料展示
-
-| 組件 | Props | Emits | Slots |
-|---|---|---|---|
-| `ChptStatistic` | title, value, precision, groupSeparator, prefix, suffix, delta, deltaSuffix, deltaPrecision, higherIsBetter（不良率等請設 false）, description, valueClass, size, loading | – | `title`, `prefix`, `suffix`, `footer` |
-| `ChptDescriptions` | items(`{key?,label,value?,span?}`), title, column, bordered, layout(`horizontal/vertical`), labelWidth, size, emptyText | – | `title`, `extra`, `value`（`{ item, index }`） |
-| `ChptTree` | data(`{key,label,children?,disabled?,icon?}`), modelValue, selectable, checkable, checked, expanded, defaultExpandAll, filterText, indent, size, ariaLabel, emptyText | update:modelValue, update:checked, update:expanded, select, check, expand | `label`, `extra`（`{ node, level }`）；ref: expandAll, collapseAll, getCheckedNodes, getHalfCheckedKeys |
-| `ChptImage` | src, alt（必填；裝飾圖傳 ''）, width, height, fit, lazy, rounded, preview, previewSrcList | load, error, preview(index) | `error`；載入中骨架、失敗顯示圖示與 alt |
-| `ChptImageViewer` | open（v-model:open）, images(`(string\|{src,alt})[]`), index（v-model:index）, loop, thumbnails, minScale, maxScale | update:open, update:index, close | 模態看圖：←→ 切換、+/−/滾輪縮放、0 重設、R 旋轉、拖曳平移；ref: zoomIn, zoomOut, reset, rotate, next, prev |
-| `ChptCalendar` | modelValue(`'YYYY-MM-DD'\|Date\|null`), month（v-model:month `'YYYY-MM'`）, firstDayOfWeek, disabledDate, compact, showToday, valueType(`string/date`) | update:modelValue, update:month, select(date, dateString) | `date-cell`（`{ date, dateString, day, isToday, isSelected, inMonth }`）, `header`；ref: goTo(date)；WAI-ARIA grid |
-| `ChptTimeline` | items(`{title?,content?,time?,datetime?,color?,hollow?,icon?,pending?,current?}`), reverse | – | `dot`, `content`（`{ item, index }`） |
-
-## 過濾器
-
-| 組件 | Props | Emits | 備註 |
-|---|---|---|---|
-| `ChptFilter` | type(`select`/`dropdown`/`tag`), modelValue, label, options, placeholder, allValue, showAllOption, disabled, size, fullWidth, valueKey, labelKey, selectClass, labelClass | update:modelValue | 統一入口，`type` 決定形態 |
-| `ChptFilterBar` | filters(`{key,label,options,allLabel?,allCount?}`), modelValue(`Record`), showCount, count, countLabel | update:modelValue | 水平多篩選列 |
-
-## 圖表（JS + D3）
-
-詳細用法見 `chart-patterns.md`。
-
-| 組件 | 關鍵 Props | Emits | Slot / Ref |
-|---|---|---|---|
-| `DualAxisComboChart` | layers(必填), width, height, autoResize, debounceDelay, margin, xScaleType(`band`/`linear`/`time`), xDomain, xAxisLabel, xAxisFormat, xAxisLabelRotate, yLeft*/yRight*, title, showGrid, animationDuration, enableBrush, brushMode, triggerLines, showResetButton | layer-click, layer-hover, tooltip-show, tooltip-hide, selection-change, zoom-reset, chart-ready, chart-resize, axis-drag | slot `tooltip`（`tooltipData`, `tooltipVisible`）；layer.type：`bar` / `stacked-bar` / `line` / `area` / `scatter`，yAxis 省略＝左軸；Y 刻度數依高度自動調整 |
-| `EnterpriseHeatmap` | data, xField, yField, valueField, colorScheme, colorRange, valueDomain, reverseColorScale, cellPadding/BorderRadius/BorderWidth/BorderColor, xAxisAngle, autoResize, enableBrush, colorLegendPosition | cell-click, cell-hover, tooltip-show/hide, selection-change, zoom-reset, chart-ready, chart-resize | slot `tooltip` |
-| `EnterprisePareto` | data, categoryField, valueField, autoSort, sortOrder, barColor, barHoverColor, barPadding, showValuesOnBars, yAxisLeft*/yAxisRight*, xAxisAngle（共 44 props） | bar-click, bar-hover, tooltip-show/hide, chart-ready, chart-resize | slot `tooltip`；ref `render()`, `forceRerender()` |
-| `FacetedChart` | facets, title, width, totalHeight, autoResize, margin, facetSpacing, xScaleType, xDomain, xAxisFormat, enableBrush, brushMode, syncBrush, enableAxisDragging, lastFacetExtraHeight, **crosshair**（同步十字線，預設 true）, **sharedLegend**, **facetLabelPosition**(`left/top`；左側長標題最多兩行)；margin 預設 `{ top: 40, right: 80, bottom: 40, left: 80 }`，外框下緣只補 X 軸區不夠的部分 | selection-change, zoom-reset, chart-resize, axis-drag | 垂直堆疊多面板，共用 X 軸；slot `tooltip`（`{ tooltipData, tooltipVisible, facet }`） |
-| `GridFacetChart` | data, xFacetVar, yFacetVar, xFacetLabel, yFacetLabel（空字串時表頭只顯示值）, title, headerHeight, headerWidth, xScaleType, **scales**(`free/fixed/free_x/free_y`), **sharedLegend**, enableBrush, syncMode, enableAxisDrag | selection-change, zoom-reset, chart-resize, axis-drag | 2D 行×列分面；scales='fixed' 讓各格可互相比較 |
-
-圖表的軸線 / 格線 / 文字 / tooltip 一律走 `charts/chartTheme.ts`（主題 CSS 變數，D3 用 `.style()` 設定），深色模式自動跟著變；資料系列色由呼叫端決定。
-
-檢視器與白板不屬 charts：
-
-| 組件 | 關鍵 Props | Emits | Ref |
-|---|---|---|---|
-| `GerberViewer`（viewer/） | src, gerberText, fillColor, layers, backgroundColor, showInfo, showControls, showLayerPanel, autoResize, padding, maxZoom, minZoom, showMovePath | loaded, error, zoom-change | zoomIn/zoomOut/resetView/reload/toggleLayer |
-| `PcbLayout`（viewer/） | data, backgroundColor, colorMap, showInfo, showControls, showLayerPanel, autoResize, padding, maxZoom, minZoom, defaultTraceWidth, defaultPadSize, showRefDes | loaded, error, element-click, element-hover, zoom-change | zoomIn/zoomOut/resetView/toggleLayer/forceRender |
-
-## Excel / 匯出上傳
-
-| 組件 | Props | Emits | Ref 方法 |
-|---|---|---|---|
-| `ChptExcelEditor` | modelValue, showToolbar, showSheetTabs, rowCount, colCount, editable, enableFormula, defaultFilename, defaultSheetName | update:modelValue, cell-change, selection-change, sheet-add, sheet-remove, export-start/complete/error | exportExcel, getData, getCell(r,c), undo, redo, addSheet, removeSheet, switchSheet, clear；日期函式（TODAY/DATE/EDATE/EOMONTH/DATEDIF/NETWORKDAYS/WORKDAY…，Excel 序號）；跨表參照在插入刪除 / 改名 / 刪表時自動改寫 |
-| `ChptExcelExporter` | data, rawData, columns, defaultFilename, defaultSheetName, showOptions, size, variant, buttonLabel, buttonClass, cellStyles | export-start, export-complete, export-error | exportExcel, showExportOptions |
-| `ChptExcelUploader` | label, loadingText, inputId, size, variant, customClass, showFileName | upload-start, upload-success, upload-error, data-loaded, error | – |
-
-底層：`xlsx` + `xlsx-js-style`。
-
-## 主題 / 其他
-
-| 組件 | Props | Emits | Ref |
-|---|---|---|---|
-| `ChptDarkModeToggle` | variant(`fancy`/`simple`), initialDarkMode, showControls, syncBodyByDefault, darkMode | toggle, update:darkMode | toggle, isDarkMode |
-| `ChptHeaderLogoutButton` | size(sm/md), variant(soft-red/solid-red/outline-gray/ghost/primary), label, customClass | – | – |
-
-## 非 library 元件
-
-`src/components/SchematicViewer.vue`、`src/components/GlobalNotifications.vue`、
-`src/components/whiteboard/*`（WhiteboardCanvas / WhiteboardToolbar / WhiteboardPageRail）。
-
----
-
-## 文檔路由對照（2026-09-06 現況）
-
-| 路由 | 檔案 | 側欄群組（anchors 子項） |
-|---|---|---|
-| `/docs` | `views/docs/Home.vue` | – |
-| `/docs/components/form-atoms` | `views/docs/components/FormAtoms.vue` | UI 組件（chpt-input/select/radio/switch/datepicker/inputnumber/slider/segmented） |
-| `/docs/components/data-filter` | `views/docs/components/DataFilterDocs.vue` | UI 組件（chpt-table/fixedtable/pagination/filter/filterbar） |
-| `/docs/components/form` | `views/docs/components/FormDocs.vue` | UI 組件（form/upload） |
-| `/docs/components/data-display` | `views/docs/components/DataDisplayDocs.vue` | UI 組件（statistic/descriptions/timeline/tree） |
-| `/docs/components/feedback` | `views/docs/components/FeedbackDocs.vue` | UI 組件（alert/tag/badge/toast/progress/spinner/empty/skeleton/result） |
-| `/docs/components/interactive` | `views/docs/components/InteractiveDocs.vue` | UI 組件（tabs/toast/button/progress/alert） |
-| `/docs/components/overlay` | `views/docs/components/OverlayDocs.vue` | UI 組件（modal/drawer/popconfirm/dropdown/modaldock） |
-| `/docs/components/tooltip` | `views/docs/TooltipDoc.vue` | UI 組件（theme/placement/content） |
-| `/docs/components/layout-nav` | `views/docs/components/LayoutNavDocs.vue` | UI 組件（card/collapse/breadcrumb/steps/divider） |
-| `/docs/components/theme-tools` | `views/docs/components/ThemeToolsDocs.vue` | UI 組件（darkmodetoggle/headerlogout） |
-| `/docs/components/utilities` | `views/docs/components/UtilityDocs.vue` | UI 組件（splitter/virtuallist/affix/carousel/small-utils） |
-| `/docs/components/facet-charts` | `views/docs/components/FacetChartDocs.vue` | 圖表（faceted-chart/grid-facet-chart） |
-| `/docs/components/dual-axis-chart` | `views/docs/DualAxisChartDoc.vue` | 圖表（basic/examples） |
-| `/docs/components/pareto` | `views/docs/ParetoDoc.vue` | 圖表（無子項） |
-| `/docs/components/heatmap` | `views/docs/HeatmapDoc.vue` | 圖表（無子項） |
-| `/docs/components/gerber-viewer` | `views/docs/GerberViewerDoc.vue` | 檢視器 |
-| `/docs/components/pcb-layout` | `views/docs/PcbLayoutDoc.vue` | 檢視器 |
-| `/docs/components/schematic-viewer` | `src/components/SchematicViewer.vue` | 檢視器 |
-| `/docs/components/excel-editor` | `views/docs/components/ExcelEditorDocs.vue` | Excel |
-| `/docs/components/whiteboard` | `views/docs/WhiteboardDoc.vue` | 進階範例 |
-| `/docs/guide/getting-started`、`best-practices` | `ComponentPlaceholder.vue` | 開發指南 |
-| `/docs/components/pie-chart` `/gauge` `/gantt` `/legend` | `ComponentPlaceholder.vue` | **尚未實作（未在側欄）** |
-
-> 已移除（2026-09-06）：`common-table`、`draggable-modal`、`filter-select`、`filter-dropdown`、
-> `filter-bar`、`tag-filter-dropdown`——內容由 data-filter／overlay 覆蓋；對應 .vue 檔案若未刪，
-> 屬未被引用的殘留，可 `git rm`。
-
-`DocLayout.vue` 側欄規則：有 `anchors` 的 item 會顯示成「可展開→點子項捲動到頁面 `<section :id>`」；
-無 `anchors` 的 item 為普通跳頁。新頁面要加子項跳轉＝「navSections 加 anchors + 頁面放對應 section id」。
+- `CapacityLoadChart`：產能負荷圖
+- `Chpt8DReport`：8D 報告 —— 客訴與品質異常的問題解決流程
+- `ChptAlarmCenter`：警報中心
+- `ChptAndonBoard`：安東看板
+- `ChptApprovalFlow`：簽核流程
+- `ChptAqlSampling`：抽樣檢驗 —— ANSI/ASQ Z1.4（ISO 2859-1）單次抽樣、正常檢驗
+- `ChptBomTree`：BOM 結構 —— 多階 BOM 的樹狀表格
+- `ChptCalibrationBoard`：量具校驗
+- `ChptChecklist`：點檢表
+- `ChptControlPlan`：控制計畫表
+- `ChptDefectAnnotator`：缺陷標註
+- `ChptDowntimeLogger`：停機原因登錄 —— 現場觸控螢幕記錄停機
+- `ChptEcnCutIn`：工程變更切換點
+- `ChptEquipmentWall`：機台狀態牆
+- `ChptFeederMap`：上料防錯 —— 掃站位 → 掃料盤，跟 BOM 比對料號，錯料時紅色警示 + 警報音，必須確認才能繼續
+- `ChptFloorPlan`：廠區配置圖
+- `ChptFmeaTable`：FMEA 分析表 —— 製程 / 設計失效模式與效應分析
+- `ChptHeijunkaBox`：平準化箱
+- `ChptHourlyBoard`：逐時產出看板 —— 產線的 hour-by-hour board
+- `ChptLabelDesigner`：標籤設計器
+- `ChptLotTrace`：批號追溯圖
+- `ChptMeasurementSheet`：量測記錄表 —— 首件檢驗、巡檢的量測輸入
+- `ChptMrpGrid`：物料需求計畫表（單一料號）
+- `ChptNcrDisposition`：不合格品處置（MRB）
+- `ChptPickList`：揀料清單 —— 依工單從儲位揀料，掃碼核對料號與數量
+- `ChptPmSchedule`：保養計畫 —— 設備預防保養的到期追蹤與完成登錄
+- `ChptRecipeEditor`：配方參數編輯 —— 設備配方（recipe）的參數修改與送出
+- `ChptRouteCard`：製程途程卡 —— 一張工單依序經過的工序、各站報工與良率
+- `ChptSerialRange`：序號區間管理
+- `ChptShiftHandover`：交接班紀錄 —— 交班人寫下交接事項與說明，接班人簽收
+- `ChptShiftRoster`：排班表
+- `ChptSkillMatrix`：技能矩陣 —— 作業員 × 工站 / 技能，0–4 級（ILUO）圓餅圖示
+- `ChptStorageMap`：儲位圖 —— 區 → 料架 → 層 → 格
+- `ChptSupplierScorecard`：供應商評鑑
+- `ChptToolLife`：刀具 / 模具壽命
+- `ChptValueStreamMap`：價值流圖 —— 精實生產分析一條產品族從供應商到客戶的物流與時間
+- `ChptWorkInstruction`：作業指導書（SOP）
+- `EnergyLoadChart`：用電負載（需量）圖
+- `SmedChart`：換線時間分析（SMED）
