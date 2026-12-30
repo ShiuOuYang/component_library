@@ -36,6 +36,12 @@ if (typeof URL.revokeObjectURL !== 'function') {
   URL.revokeObjectURL = () => {}
 }
 
+// Element.scrollBy：jsdom 沒有（window 的有）。拖曳時停在邊緣附近、超過一格畫面的時間就會自己捲，
+// 跑得慢的機器才碰得到，沒有這個就會變成未處理的例外
+if (typeof Element.prototype.scrollBy !== 'function') {
+  Element.prototype.scrollBy = () => {}
+}
+
 // :focus-visible：jsdom 用猜的，同一個動作有時算、有時不算。照瀏覽器的規則：
 // 最後一個動作是按下滑鼠或手指時不算，其他（Tab、方向鍵、程式移過去）都算
 let pressed = false

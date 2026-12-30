@@ -1,12 +1,12 @@
 import { computed, reactive, shallowReactive, shallowRef, toRaw } from 'vue'
-import { cellRef, colIndex, colName } from '../formula/cellRef'
+import { cellRef, colIndex, colName, type CellRange } from '../formula/cellRef'
 import { createResults, evaluateCell, type FormulaSheet } from '../formula/formulaEngine'
 import { shiftFormula, type StructuralChange } from '../formula/refRewrite'
 import { adjustOtherSheetFormulas, applyStructuralChange, countAfter, removeSheetFormulas, renameSheetFormulas, type MergeRange } from '../sheetOps'
 import { formatValue, impliedFormat, type CellAlign } from '../values'
 import { pickWidest, WIDEST, type TextMeter, type WideText } from '../../shared/useTextMeter'
 import { COL_WIDTH } from './grid'
-import type { CellRange, Found, TextFinder } from './find'
+import type { Found, TextFinder } from './find'
 
 /**
  * Excel 編輯器的工作表：每一格的內容、公式的值、復原。

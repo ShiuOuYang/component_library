@@ -41,6 +41,43 @@ describe('mapRefs：只認參照，不誤傷其他東西', () => {
     const f = 'sum( a1 : b2 ) + "x"'
     expect(mapRefs(f, () => null)).toBe(f)
   })
+
+  it('整欄沒有列，整列沒有欄；字串裡的不算', () => {
+    expect(collect('SUM(A:$C)+SUM($2:3)')).toEqual(['1,null:3,null', 'null,2:null,3'])
+    expect(collect('"1:3"&"A:A"')).toEqual([])
+  })
+
+  it('說得出在第幾個字、幾個字長，不含工作表名稱', () => {
+    const f = "=B2+'一 月'!$C$3:D4*Data!A:A"
+    const parts: string[] = []
+    mapRefs(f, (_, at, length) => {
+      parts.push(f.slice(at, at + length))
+      return null
+    })
+    expect(parts).toEqual(['B2', '$C$3:D4', 'A:A'])
+  })
+})
+
+describe('整欄、整列', () => {
+  const insertCol = { axis: 'col', at: 2, count: 1 } as const
+  const deleteCol = { axis: 'col', at: 2, count: -1 } as const
+
+  it('複製、填滿：往右換下一欄、往下換下一列，固定的不動', () => {
+    expect(shiftFormula('=SUM(A:B)', 5, 1)).toBe('=SUM(B:C)')
+    expect(shiftFormula('=SUM(1:2)', 1, 5)).toBe('=SUM(2:3)')
+    expect(shiftFormula('=SUM($A:$B,$1:$2)', 3, 3)).toBe('=SUM($A:$B,$1:$2)')
+    expect(shiftFormula('=SUM(A:A)', 0, -1)).toBe('=SUM(#REF!)')
+  })
+
+  it('插入、刪除欄跟著動，插入、刪除列不影響', () => {
+    expect(adjustFormulaForChange('=SUM(B:C)', insertCol)).toBe('=SUM(C:D)')
+    expect(adjustFormulaForChange('=SUM(A:C)', insertCol)).toBe('=SUM(A:D)')
+    expect(adjustFormulaForChange('=SUM(A:C)', deleteCol)).toBe('=SUM(A:B)')
+    expect(adjustFormulaForChange('=SUM(B:B)', deleteCol)).toBe('=SUM(#REF!)')
+    expect(adjustFormulaForChange('=SUM(B:C)', { axis: 'row', at: 1, count: 2 })).toBe('=SUM(B:C)')
+    expect(adjustFormulaForChange('=SUM(2:3)', { axis: 'row', at: 1, count: 2 })).toBe('=SUM(4:5)')
+    expect(adjustFormulaForChange('=SUM(2:3)', insertCol)).toBe('=SUM(2:3)')
+  })
 })
 
 describe('shiftFormula：複製貼上 / 填充', () => {
@@ -66,6 +103,9 @@ describe('shiftFormula：複製貼上 / 填充', () => {
   it('移出工作表邊界變成 #REF!', () => {
     expect(shiftFormula('A1', -1, 0)).toBe('#REF!')
     expect(shiftFormula('A1+B2', 0, -1)).toBe('#REF!+A2')
+    // 最後一列、最後一欄
+    expect(shiftFormula('A1048575+A1048576', 1, 0)).toBe('A1048576+#REF!')
+    expect(shiftFormula('XFC1+XFD1+SUM(XFD:XFD)', 0, 1)).toBe('XFD1+#REF!+SUM(#REF!)')
   })
 
   it('位移量為 0 時原樣回傳', () => {

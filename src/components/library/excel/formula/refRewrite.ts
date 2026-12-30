@@ -25,20 +25,24 @@
  *     —— 原本只改寫本表，別張表的彙總公式默默指到錯的格子
  *   - 工作表改名：所有 =舊名!A1 改成 =新名!A1（原本改名後全部變成找不到工作表）
  *   - 刪除工作表：指向它的參照變成 #REF!
+ *
+ * 整欄 A:C、整列 1:3 也是參照。
+ * ⚠️ 原本只認得有欄也有列的：=SUM(A:A) 往右填滿還是加 A 欄、在前面插入一欄就加到別的欄；
+ *    =SUM(一月!A:A) 在工作表改名之後變成 #REF!
  */
 import { colName } from './cellRef'
 
-/** 參照的一個端點 */
+/** 參照的一個端點。整欄（A:C）沒有列、整列（1:3）沒有欄，是 null */
 export interface RefPoint {
-  r: number
-  c: number
+  r: number | null
+  c: number | null
   /** 欄是否為絕對（$A） */
   cAbs: boolean
   /** 列是否為絕對（A$1） */
   rAbs: boolean
 }
 
-/** 一個參照：單格或範圍 */
+/** 一個參照：單格或範圍（整欄、整列一定是範圍） */
 export interface ParsedRef {
   start: RefPoint
   end?: RefPoint
@@ -51,8 +55,9 @@ export interface ParsedRef {
 /**
  * 回傳字串 = 取代成該字串（只取代參照本身，工作表前綴另外處理）；回傳 null = 維持原樣。
  * 回傳 '#REF!' 時連同工作表前綴一起換掉（Sheet2!#REF! 不是合法的公式）。
+ * at 是參照本身（不含工作表前綴）在公式的第幾個字，length 是幾個字。
  */
-type RefMapper = (ref: ParsedRef) => string | null
+type RefMapper = (ref: ParsedRef, at: number, length: number) => string | null
 
 /** 工作表前綴改名：回傳新名稱（不含引號）；null = 不改 */
 type SheetMapper = (sheet: string) => string | null
@@ -61,17 +66,29 @@ type SheetMapper = (sheet: string) => string | null
 const MAX_COL = 16384
 const MAX_ROW = 1048576
 
-const REF_AT = /(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?::(\$?)([A-Za-z]{1,3})(\$?)(\d+))?/y
-
 function colIndex(letters: string): number {
   let n = 0
   for (const ch of letters.toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64)
   return n
 }
 
+/** 欄、列沒有寫的是空字串 */
 function point(cAbs: string, col: string, rAbs: string, row: string): RefPoint {
-  return { c: colIndex(col), r: parseInt(row, 10), cAbs: cAbs === '$', rAbs: rAbs === '$' }
+  return { c: col ? colIndex(col) : null, r: row ? parseInt(row, 10) : null, cAbs: cAbs === '$', rAbs: rAbs === '$' }
 }
+
+/** 參照的三種寫法，和怎麼拆成兩端 */
+const FORMS: [RegExp, (m: RegExpExecArray) => Pick<ParsedRef, 'start' | 'end'>][] = [
+  // A1、A1:B3
+  [
+    /(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?::(\$?)([A-Za-z]{1,3})(\$?)(\d+))?/y,
+    (m) => ({ start: point(m[1], m[2], m[3], m[4]), end: m[6] ? point(m[5], m[6], m[7], m[8]) : undefined }),
+  ],
+  // A:C
+  [/(\$?)([A-Za-z]{1,3}):(\$?)([A-Za-z]{1,3})/y, (m) => ({ start: point(m[1], m[2], '', ''), end: point(m[3], m[4], '', '') })],
+  // 1:3
+  [/(\$?)(\d+):(\$?)(\d+)/y, (m) => ({ start: point('', '', m[1], m[2]), end: point('', '', m[3], m[4]) })],
+]
 
 /** 無引號的工作表前綴（與 parser 的 UNQUOTED_SHEET 相同） */
 const UNQUOTED_SHEET_AT = /([A-Za-z_\u00C0-\uFFFF][A-Za-z0-9_.\u00C0-\uFFFF]*)!/y
@@ -96,9 +113,9 @@ const IDENT_BEFORE = /[A-Za-z0-9_.$]/
 const IDENT_AFTER = /[A-Za-z0-9_(]/
 
 /** 把一個端點寫回文字；座標超出範圍時回傳 null */
-export function formatPoint(p: RefPoint): string | null {
-  if (p.r < 1 || p.c < 1 || p.r > MAX_ROW || p.c > MAX_COL) return null
-  return `${p.cAbs ? '$' : ''}${colName(p.c)}${p.rAbs ? '$' : ''}${p.r}`
+export function formatPoint({ r, c, rAbs, cAbs }: RefPoint): string | null {
+  if ((r !== null && (r < 1 || r > MAX_ROW)) || (c !== null && (c < 1 || c > MAX_COL))) return null
+  return (c === null ? '' : `${cAbs ? '$' : ''}${colName(c)}`) + (r === null ? '' : `${rAbs ? '$' : ''}${r}`)
 }
 
 /** 把一個參照寫回文字；任一端點無效時回傳 '#REF!' */
@@ -109,6 +126,16 @@ export function formatRef(ref: ParsedRef): string {
   const b = formatPoint(ref.end)
   if (b === null) return '#REF!'
   return `${a}:${b}`
+}
+
+/** 從 i 讀一個參照，不含工作表前綴；讀不到回傳 null */
+function readRef(formula: string, i: number): (Pick<ParsedRef, 'start' | 'end'> & { length: number }) | null {
+  for (const [form, ends] of FORMS) {
+    form.lastIndex = i
+    const m = form.exec(formula)
+    if (m && !IDENT_AFTER.test(formula[i + m[0].length] ?? '')) return { ...ends(m), length: m[0].length }
+  }
+  return null
 }
 
 /** 從 i 讀一個工作表前綴（'My Sheet'! 或 Sheet2!）；讀不到回傳 null */
@@ -161,46 +188,18 @@ export function mapRefs(formula: string, mapper: RefMapper, sheetMapper?: SheetM
     if (!IDENT_BEFORE.test(prev)) {
       // 先看是不是「工作表前綴 + 參照」：Sheet2!A1、'My Sheet'!A1:B3
       const prefix = readSheetPrefix(formula, i)
-      if (prefix) {
-        const at = i + prefix.length
-        REF_AT.lastIndex = at
-        const m = REF_AT.exec(formula)
-        if (m && !IDENT_AFTER.test(formula[at + m[0].length] ?? '')) {
-          const ref: ParsedRef = {
-            start: point(m[1], m[2], m[3], m[4]),
-            end: m[6] ? point(m[5], m[6], m[7], m[8]) : undefined,
-            external: true,
-            sheet: prefix.name,
-          }
-          const replaced = mapper(ref)
-          if (replaced === '#REF!') {
-            out += '#REF!'
-          } else {
-            const renamed = sheetMapper?.(prefix.name) ?? null
-            out += renamed === null ? formula.slice(i, at) : `${quoteSheetName(renamed)}!`
-            out += replaced ?? m[0]
-          }
-          i = at + m[0].length
-          continue
+      const at = i + (prefix?.length ?? 0)
+      const found = readRef(formula, at)
+      if (found) {
+        const { start, end, length } = found
+        const replaced = mapper({ start, end, external: !!prefix, sheet: prefix?.name ?? null }, at, length)
+        if (prefix && replaced !== '#REF!') {
+          const renamed = sheetMapper?.(prefix.name) ?? null
+          out += renamed === null ? formula.slice(i, at) : `${quoteSheetName(renamed)}!`
         }
-      }
-
-      REF_AT.lastIndex = i
-      const m = REF_AT.exec(formula)
-      if (m) {
-        const next = formula[i + m[0].length] ?? ''
-        if (!IDENT_AFTER.test(next)) {
-          const ref: ParsedRef = {
-            start: point(m[1], m[2], m[3], m[4]),
-            end: m[6] ? point(m[5], m[6], m[7], m[8]) : undefined,
-            external: false,
-            sheet: null,
-          }
-          const replaced = mapper(ref)
-          out += replaced ?? m[0]
-          i += m[0].length
-          continue
-        }
+        out += replaced ?? formula.slice(at, at + length)
+        i = at + length
+        continue
       }
     }
 
@@ -218,8 +217,8 @@ export function shiftFormula(formula: string, dr: number, dc: number): string {
   if (dr === 0 && dc === 0) return formula
   const move = (p: RefPoint): RefPoint => ({
     ...p,
-    r: p.rAbs ? p.r : p.r + dr,
-    c: p.cAbs ? p.c : p.c + dc,
+    r: p.rAbs || p.r === null ? p.r : p.r + dr,
+    c: p.cAbs || p.c === null ? p.c : p.c + dc,
   })
   return mapRefs(formula, (ref) =>
     formatRef({ ...ref, start: move(ref.start), end: ref.end && move(ref.end) })
@@ -280,17 +279,21 @@ export function adjustFormulaForChange(formula: string, change: StructuralChange
   return mapRefs(formula, (ref) => {
     // 別張工作表的參照不受那張表的插入刪除影響
     if (!affected(ref)) return null
+    const from = ref.start[key]
+    const to = ref.end ? ref.end[key] : from
+    // 整欄不受插入、刪除列的影響
+    if (from === null || to === null) return null
 
     if (!ref.end) {
-      const moved = adjustIndex(ref.start[key], change)
+      const moved = adjustIndex(from, change)
       if (moved === null) return '#REF!'
-      if (moved === ref.start[key]) return null
+      if (moved === from) return null
       return formatRef({ ...ref, start: { ...ref.start, [key]: moved } })
     }
 
     // 範圍：先把兩端排成小到大
-    const lo = Math.min(ref.start[key], ref.end[key])
-    const hi = Math.max(ref.start[key], ref.end[key])
+    const lo = Math.min(from, to)
+    const hi = Math.max(from, to)
     let newLo: number
     let newHi: number
 
@@ -308,7 +311,7 @@ export function adjustFormulaForChange(formula: string, change: StructuralChange
     }
 
     if (newLo === lo && newHi === hi) return null
-    const startIsLo = ref.start[key] <= ref.end[key]
+    const startIsLo = from <= to
     return formatRef({
       ...ref,
       start: { ...ref.start, [key]: startIsLo ? newLo : newHi },

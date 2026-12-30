@@ -39,6 +39,14 @@ export interface CellPos {
   c: number
 }
 
+/** 一塊範圍：第 rs～re 列、第 cs～ce 欄 */
+export interface CellRange {
+  rs: number
+  re: number
+  cs: number
+  ce: number
+}
+
 /** "A1" 是否為合法的儲存格參照 */
 export function isCellRef(ref: string): boolean {
   return /^[A-Za-z]+\d+$/.test(ref.trim())

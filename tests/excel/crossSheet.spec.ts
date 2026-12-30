@@ -80,6 +80,11 @@ describe('工作表改名 / 刪除', () => {
     expect(renameSheetInFormula('Sheet1!A1+SHEET1!B2+Other!C3', 'Sheet1', 'Data')).toBe('Data!A1+Data!B2+Other!C3')
   })
 
+  it('整欄、整列前面的也換', () => {
+    expect(renameSheetInFormula('=SUM(Data!A:B,data!3:3)', 'Data', '一月')).toBe('=SUM(一月!A:B,一月!3:3)')
+    expect(removeSheetFromFormula('=SUM(Data!A:B)+SUM(B:B)', 'Data')).toBe('=SUM(#REF!)+SUM(B:B)')
+  })
+
   it('新名稱需要引號時自動加上', () => {
     expect(renameSheetInFormula('Sheet1!A1', 'Sheet1', 'Q1 Data')).toBe("'Q1 Data'!A1")
     expect(renameSheetInFormula('Sheet1!A1', 'Sheet1', "O'Brien")).toBe("'O''Brien'!A1")

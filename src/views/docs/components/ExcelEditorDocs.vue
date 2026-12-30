@@ -85,6 +85,12 @@
             </p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">🎯 點格子帶入位址</p>
+            <p class="text-xs text-content-secondary">
+              打到 <code>=</code>、<code>(</code>、<code>,</code>、<code>+</code> 這些後面，點一格就放進公式，再點別格是換掉。拖過去是範圍，按著 <code>Shift</code> 點是連過去，按著 <code>Ctrl</code> 點是再加一個；點標題是整欄、整列，也可以點別張工作表的。鍵盤是方向鍵，按 <code>F2</code> 換成移動游標；<code>F4</code> 切換 <code>$</code>。公式用到的格子用不同的顏色框出來，點一下公式列就看得到。少打的右括號會補上，全形的括號、逗號換成半形。
+            </p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">🎨 格式化工具列</p>
             <p class="text-xs text-content-secondary">粗體／斜體／底線、對齊、插入／刪除列欄、合併儲存格、排序。</p>
           </div>
@@ -132,7 +138,7 @@
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">🔗 跨工作表參照</p>
             <p class="text-xs text-content-secondary">
-              <code>=SUM(Sheet1!B2:B10)</code>、<code>='Q1 Data'!A1</code>。在 Sheet1 插入 / 刪除列欄時，別張表指向它的參照會跟著移動（復原也一起還原）；
+              <code>=SUM(Sheet1!B2:B10)</code>、<code>='Q1 Data'!A1</code>，整欄、整列是 <code>Sheet1!B:B</code>、<code>Sheet1!2:2</code>。在 Sheet1 插入 / 刪除列欄時，別張表指向它的參照會跟著移動（復原也一起還原）；
               工作表改名時所有公式跟著改名，刪除工作表則指向它的參照變成 <code>#REF!</code>。
             </p>
           </div>

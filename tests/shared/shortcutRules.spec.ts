@@ -50,6 +50,7 @@ const OWN: Record<string, string> = {
   'ChptExcelEditor navigate': 'Ctrl + 方向鍵跳到資料邊緣',
   'ChptExcelEditor onFindKey': 'Ctrl + F／H 尋找與取代；找的時候 Ctrl + G 下一個',
   'ChptExcelEditor resizeByKey': 'Alt + Shift + 方向鍵調欄寬、列高，Alt + Shift + 0 恢復',
+  'ChptExcelEditor walk': 'Ctrl + 方向鍵、Home、End 走到哪一格',
   'ChptImageCropper onBoxKey': 'Alt + 方向鍵改大小',
   'ChptLabelDesigner onKey': 'Ctrl + Z／Y／A／D，Alt + 方向鍵微調',
   'useKioskMode onKeydown': '就是要擋掉瀏覽器的縮放、重新整理、上一頁',
