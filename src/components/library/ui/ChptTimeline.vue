@@ -1,64 +1,28 @@
 <template>
-  <ol class="relative">
-    <li
-      v-for="(item, index) in ordered"
-      :key="keys[index]"
-      class="relative flex gap-3"
-      :class="index === ordered.length - 1 ? '' : 'pb-5'"
-      :aria-current="item.current ? 'step' : undefined"
-    >
-      <!-- 連接線：最後一個節點不畫；通往「進行中」節點的那一段畫虛線 -->
-      <span
-        v-if="index < ordered.length - 1"
-        class="absolute top-2.5 -bottom-2.5 w-px"
-        :class="ordered[index + 1]?.pending ? 'border-l border-dashed border-stroke-default' : 'bg-stroke-default'"
-        :style="{ left: `${dotSize / 2 - 0.5}px` }"
-        aria-hidden="true"
-      ></span>
-
-      <!-- 節點 -->
-      <!-- 節點容器固定一行文字高（h-5 = text-sm 的行高），圓點才會對齊標題，而不是對齊整個項目的垂直中央 -->
-      <span class="relative z-[1] flex h-5 flex-shrink-0 items-center justify-center" :style="{ width: `${dotSize}px` }" aria-hidden="true">
-        <slot name="dot" :item="item" :index="index">
-          <span
-            v-if="item.icon"
-            class="inline-flex items-center justify-center rounded-full bg-surface-primary"
-            :class="textColor(item)"
-          >
-            <ChptIcon :size="dotSize" :fill="1" :weight="400" color="current">{{ item.icon }}</ChptIcon>
-          </span>
-          <span
-            v-else-if="item.pending"
-            class="inline-block h-3 w-3 rounded-full border-2 border-stroke-medium border-t-transparent animate-spin"
-          ></span>
-          <span
-            v-else
-            class="inline-block h-3 w-3 rounded-full"
-            :class="item.hollow ? ['border-2 bg-surface-primary', borderColor(item)] : dotColor(item)"
-          ></span>
-        </slot>
-      </span>
-
-      <!-- 內容 -->
-      <div class="min-w-0 flex-1">
-        <div class="flex min-h-5 flex-wrap items-baseline gap-x-2">
-          <span v-if="item.title" class="text-sm font-medium" :class="item.pending ? 'text-content-tertiary' : 'text-content-primary'">
-            {{ item.title }}
-          </span>
-          <time v-if="item.time" class="text-xs tabular-nums text-content-tertiary" :datetime="item.datetime">{{ item.time }}</time>
-        </div>
-        <div v-if="item.content || $slots.content" class="mt-0.5 text-sm text-content-secondary">
-          <slot name="content" :item="item" :index="index">{{ item.content }}</slot>
-        </div>
-      </div>
-    </li>
+  <ol ref="list" class="relative">
+    <template v-for="{ key, gap, row: entry, index } in shown.items" :key="key">
+      <li v-if="gap" v-bind="gap"></li>
+      <TimelineRow
+        v-else
+        :item="entry.item"
+        :index="index"
+        :last="index === entries.length - 1"
+        :dashed="!!entries[index + 1]?.item.pending"
+        :from="rowSlots()"
+        :data-window-row="shown.long ? index : undefined"
+        :aria-setsize="shown.long ? entries.length : undefined"
+        :aria-posinset="shown.long ? index + 1 : undefined"
+      />
+    </template>
   </ol>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import ChptIcon from './ChptIcon.vue'
+import { computed, useTemplateRef } from 'vue'
+import TimelineRow from './timeline/TimelineRow.vue'
 import { useRowKeys } from '../shared/useRowKeys'
+import { useRowSlots } from '../shared/useRowSlots'
+import { useRowWindow } from '../shared/useRowWindow'
 
 /**
  * ChptTimeline（CHPT 主題） - 時間軸
@@ -68,6 +32,7 @@ import { useRowKeys } from '../shared/useRowKeys'
  * Timeline 是「已經發生的事」（可以一直往下長）。
  *
  * 語意上是有序清單 <ol>；時間用 <time>，可帶機器可讀的 datetime。
+ * 上百筆時捲到附近才畫，不用另外設定。
  */
 
 type TimelineColor = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'
@@ -102,38 +67,25 @@ const props = withDefaults(defineProps<ChptTimelineProps>(), {
   reverse: false,
 })
 
-const dotSize = 16
+const slots = defineSlots<{
+  /** 節點 */
+  dot?: (scope: { item: TimelineItem; index: number }) => unknown
+  /** 內容 */
+  content?: (scope: { item: TimelineItem; index: number }) => unknown
+}>()
 
 const ordered = computed(() => (props.reverse ? [...props.items].reverse() : props.items))
 const keys = useRowKeys(() => ordered.value, (item) => item.key)
+const entries = computed(() => ordered.value.map((item, i) => ({ item, key: keys.value[i] })))
 
-/** 完整 class 名稱的對照表（Tailwind 只認得完整字串，不能動態拼接） */
-const DOT: Record<TimelineColor, string> = {
-  primary: 'bg-accent-solid',
-  success: 'bg-success-solid',
-  warning: 'bg-warning-solid',
-  danger: 'bg-danger-solid',
-  info: 'bg-info-solid',
-  neutral: 'bg-surface-muted',
-}
-const BORDER: Record<TimelineColor, string> = {
-  primary: 'border-accent',
-  success: 'border-success',
-  warning: 'border-warning',
-  danger: 'border-danger',
-  info: 'border-info',
-  neutral: 'border-stroke-medium',
-}
-const TEXT: Record<TimelineColor, string> = {
-  primary: 'text-accent',
-  success: 'text-success',
-  warning: 'text-warning',
-  danger: 'text-danger',
-  info: 'text-info',
-  neutral: 'text-content-tertiary',
-}
-
-const dotColor = (item: TimelineItem) => DOT[item.color ?? 'primary'] ?? DOT.primary
-const borderColor = (item: TimelineItem) => BORDER[item.color ?? 'primary'] ?? BORDER.primary
-const textColor = (item: TimelineItem) => TEXT[item.color ?? 'primary'] ?? TEXT.primary
+const rowSlots = useRowSlots()
+const list = useTemplateRef<HTMLElement>('list')
+// ✅ 上百筆時捲到附近才畫。用插槽放自己的內容的，畫過的就留著：裡面可能有打到一半的字、展開的說明
+const shown = useRowWindow({
+  rows: () => entries.value,
+  keyOf: (entry) => entry.key,
+  box: () => list.value,
+  estimate: ({ item }) => (item.content || slots.content ? 62 : 40),
+  stay: () => !!(slots.content || slots.dot),
+})
 </script>

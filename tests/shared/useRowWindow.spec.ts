@@ -29,6 +29,12 @@ const cards = ref(false)
 const hidden = ref<string>()
 /** 第幾列到第幾列要一起畫 */
 const blocks = ref<[number, number][]>([])
+/** 畫過的就留著 */
+const stays = ref(false)
+/** 瀏覽器的搜尋要找得到每一列 */
+const finds = ref(false)
+/** 現在的排法可以只畫一部分 */
+const fits = ref(true)
 let renders = 0
 
 const List = defineComponent({
@@ -42,6 +48,9 @@ const List = defineComponent({
       estimate: (row) => (row.tall ? 60 : 32),
       keep: () => keep.value,
       together: (index) => blocks.value.find(([first, last]) => first <= index && index <= last) ?? [index, index],
+      stay: () => stays.value,
+      find: finds.value,
+      when: () => fits.value,
     })
     return () => ++renders && [
       h('input'),
@@ -90,6 +99,9 @@ beforeEach(() => {
   hidden.value = undefined
   other.value = undefined
   blocks.value = []
+  stays.value = false
+  finds.value = false
+  fits.value = true
 })
 afterEach(() => {
   wrapper?.unmount()
@@ -119,6 +131,77 @@ describe('全部畫出來的時候', () => {
     await show(500, {}, drawAll)
     expect(drawn()).toHaveLength(500)
     expect(wrapper.find('[data-window-gap]').exists()).toBe(false)
+  })
+})
+
+describe('排法不能只畫一部分時（when）', () => {
+  it('全部畫；改成可以的排法之後才只畫一部分，再改回來又全部畫', async () => {
+    fits.value = false
+    const at = await show(400)
+    expect(drawn()).toHaveLength(400)
+    expect(wrapper.find('[data-window-row], [data-window-gap]').exists()).toBe(false)
+    fits.value = true
+    await settled()
+    expect(drawn().length).toBeLessThan(60)
+    expect(at.blank(list())).toBe(0)
+    fits.value = false
+    await settled()
+    expect(drawn()).toHaveLength(400)
+  })
+})
+
+describe('畫過的就留著（stay）', () => {
+  beforeEach(() => (stays.value = true))
+
+  it('捲走的還在（同一個元素），沒捲到的不畫', async () => {
+    const at = await show(1000)
+    const first = button(1)
+    const before = drawn()
+    await at.to(16_000)
+    expect(button(1)).toBe(first)
+    expect(drawn()).toEqual(expect.arrayContaining(before))
+    expect(drawn()).toContain(501)
+    expect(drawn()).not.toContain(300)
+    expect(drawn().length).toBeLessThan(120)
+    expect(at.blank(list())).toBe(0)
+    expect(at.total(list())).toBe(32_000)
+  })
+
+  it('前面多了幾筆、重新排序：留著的是同一筆，不是同一個位置', async () => {
+    const at = await show(1000)
+    await at.to(16_000)
+    const before = drawn()
+    rows.value = [...range(5000, 200), ...rows.value].reverse()
+    await settled()
+    expect(drawn()).toEqual(expect.arrayContaining(before))
+  })
+
+  it('篩掉的不留：清掉篩選之後照看得到的畫', async () => {
+    const at = await show(1000)
+    rows.value = range(700, 5)
+    await settled()
+    rows.value = range(1, 1000)
+    await settled()
+    expect(drawn()).toEqual(expect.arrayContaining([1, 700, 704]))
+    expect(drawn()).not.toContain(600)
+    expect(at.blank(list())).toBe(0)
+  })
+
+  it('全部捲過一遍之後跟短的清單一樣：沒有空白，捲動時不再量', async () => {
+    const at = await show(150)
+    for (let y = 0; y <= 4800; y += 300) await at.to(y)
+    expect(drawn()).toHaveLength(150)
+    expect(wrapper.find('[data-window-gap]').exists()).toBe(false)
+    const ask = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockClear()
+    renders = 0
+    await at.to(1000)
+    expect(ask).not.toHaveBeenCalled()
+    expect(renders).toBe(0)
+    // 又多了很多筆：新的照樣捲到才畫
+    rows.value = range(1, 1000)
+    await settled()
+    expect(drawn().length).toBeLessThan(260)
+    expect(at.blank(list())).toBe(0)
   })
 })
 
@@ -653,11 +736,16 @@ describe('要用到全部的時候', () => {
     expect(drawn().length).toBeLessThan(60)
   })
 
-  it('自己有搜尋的選單（listbox）不用', async () => {
+  it('自己有搜尋的選單（listbox）不用；不是選單的（find）要', async () => {
     role.value = 'listbox'
     await show(400)
     await press('f', { ctrlKey: true })
     expect(drawn().length).toBeLessThan(60)
+    wrapper.unmount()
+    finds.value = true
+    await show(400)
+    await press('f', { ctrlKey: true })
+    expect(drawn()).toHaveLength(400)
   })
 
   it('列印：瀏覽器還在通知的時候就要全部畫好，印完再收', async () => {

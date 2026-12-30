@@ -10,7 +10,11 @@ import { textWidth } from './textClip'
  *
  * ```ts
  * const meter = useTextMeter(() => list.value)
- * const widest = computed(() => meter.value && pickWidest(rows.value, meter.value))
+ * const widest = computed(() => {
+ *   const best = meter.value && pickWidest(meter.value)
+ *   rows.value.forEach((row) => best?.see(row.name))
+ *   return best?.texts() ?? []
+ * })
  * ```
  *
  * - 還沒掛上時是 `null`；沒有 canvas 的環境（jsdom）用 `textWidth` 估
@@ -21,8 +25,16 @@ import { textWidth } from './textClip'
 /** 這段文字多寬（px） */
 export type TextMeter = (text: string, bold?: boolean) => number
 
+/** 一段文字；粗體的比較寬 */
+export interface WideText {
+  text: string
+  bold: boolean
+}
+
 /** 粗體大約寬多少（沒有 canvas 時） */
 const BOLD = 1.07
+/** 留最寬的幾段：算出來的跟畫出來的差一點點，最寬的那一段不一定排第一 */
+export const WIDEST = 3
 
 interface Pen {
   /** 量過的字元多寬 */
@@ -49,6 +61,40 @@ function meterWith(normal: Pen, bold: Pen): TextMeter {
     }
     return width
   }
+}
+
+/**
+ * 從很多段文字裡挑出最寬的幾段（由寬到窄）。
+ *
+ * 欄寬自動分配的表格，把它們放在欄名下面撐著（看不見、沒有高度），捲動時欄寬才不會跟著畫出來的列變
+ */
+export function pickWidest(meter: TextMeter): { see: (text: string, bold?: boolean) => void; texts: () => WideText[] } {
+  const best: (WideText & { width: number })[] = []
+  return {
+    see(text, bold = false) {
+      const width = meter(text, bold)
+      if (best.length === WIDEST && width <= best[WIDEST - 1].width) return
+      const at = best.findIndex((one) => width > one.width)
+      best.splice(at < 0 ? best.length : at, 0, { text, bold, width })
+      best.length = Math.min(best.length, WIDEST)
+    },
+    texts: () => best.map(({ text, bold }) => ({ text, bold })),
+  }
+}
+
+/**
+ * 最寬的是第幾個；都沒有寬度時是 -1。
+ *
+ * 外框的寬度跟著內容走的（彈出的面板、左右捲動的清單），這一個要一直畫著，捲動時才不會忽寬忽窄
+ */
+export function widestAt<T>(list: readonly T[], widthOf: (item: T) => number): number {
+  let at = -1
+  let most = 0
+  list.forEach((item, i) => {
+    const width = widthOf(item)
+    if (width > most) [at, most] = [i, width]
+  })
+  return at
 }
 
 /** `el` 的字型、字級就是要量的文字的 */

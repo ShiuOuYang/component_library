@@ -81,7 +81,6 @@ const FIXED: Record<string, string> = {
   ChptHeijunkaBox: '第幾個時段',
   ChptHoodVelocity: '第幾個量測點',
   ChptIlluminanceSurvey: '第幾個量測點',
-  ChptMasterDetail: '沒有給 key 的列才用順序',
   ChptNoiseDose: '第幾段，使用者自己填的',
   ChptPivotTable: '第幾個數值欄',
   ChptRichTextEditor: '工具列的分隔線',

@@ -409,12 +409,14 @@ const shown = useRowWindow({
 })
 ```
 
-- 每一列是 `box` 的直接子元素。一排好幾張的卡片（`grid`）也可以，一張佔一格；一排幾張照算出來的樣式，變寬變窄會跟著變。範本 `ui/ChptEnvMonitor.vue`。寬度不一、自己換行的（`flex-wrap` 的標籤）不行：算不出一排幾個，改用 `v-memo` 或限制個數。
-- 欄寬自動分配的 `<table>`：把每一欄最寬的字放在欄標題裡撐著（看不見、`aria-hidden`），不然一捲動欄寬就跟著畫出來的列變。最寬的用 `useTextMeter()` 照實際的字型從全部的資料裡挑，範本 `excel/editor/sheets.ts` 的 `widest`。
+- 每一列是 `box` 的直接子元素。一排好幾張的卡片（`grid`）也可以，一張佔一格；一排幾張照算出來的樣式，變寬變窄會跟著變。範本 `ui/ChptEnvMonitor.vue`。寬度不一、自己換行的（`flex-wrap` 的標籤）不行：算不出一排幾個，改用 `v-memo` 或限制個數。同一個元件有時直排、有時自己換行的，用 `when` 說現在行不行，範本 `ui/ChptCheckbox.vue`。
+- 每一列的內容由外面的插槽決定：裡面可能有打到一半的字、展開的明細，捲走就拿掉會不見。加 `stay`，捲到附近才畫、畫過的就留著；畫過的會越來越多，所以一列要是一個元件，插槽用 `useRowSlots()` 交給它，沒變的列才不會跟著重畫。範本 `ui/ChptTimeline.vue` 與 `ui/timeline/TimelineRow.vue`。
+- 不換行、左右捲的清單，和寬度照內容的選單：最寬的那一列要一直畫著，不然捲動時忽寬忽窄。`widestAt()` 挑出是第幾列，放進 `keep`，範本 `ui/ChptJsonViewer.vue`。
+- 欄寬自動分配的 `<table>`：把每一欄最寬的字放在欄標題裡撐著（看不見、`aria-hidden`），不然一捲動欄寬就跟著畫出來的列變。最寬的用 `useTextMeter()` 照實際的字型、`pickWidest()` 從全部的資料裡挑，範本 `ui/ChptFixedTable.vue` 的 `widest`。
 - 跨列合併的儲存格：`together` 說哪幾列要一起畫，不然只畫到一半時右邊的格子會位移。
 - 「全部」要從資料算，不要從畫面上找：`querySelectorAll()` 只找得到畫出來的。
 - 誰在捲、每列多高、篩選、上面多了幾筆、變寬變窄、`Ctrl + F`、列印，`useRowWindow()` 都處理好了。
-- 測試的環境（jsdom）量不到高度，一律全部畫出來；要測只畫一部分的樣子，用 `tests/shared/fakeList.ts`。新的清單、選單加在 `tests/ui/longLists.spec.ts`，現場的清單與卡片加在 `tests/ui/longCards.spec.ts`。
+- 測試的環境（jsdom）量不到高度，一律全部畫出來；要測只畫一部分的樣子，用 `tests/shared/fakeList.ts`。新的清單、選單加在 `tests/ui/longLists.spec.ts`，現場的清單與卡片加在 `tests/ui/longCards.spec.ts`，有插槽的加在 `tests/ui/longSlots.spec.ts`。
 - 算統計、名單的函式：用 `tests/shared/countReads.ts` 數它讀了幾次，資料兩倍時次數也只能兩倍。
 
 由 `tests/shared/longListRules.spec.ts` 檢查寫法。圖表的見 `.agents/skills/component-library/references/chart-patterns.md`「大量資料」。

@@ -970,6 +970,10 @@
         <ApiTable of="ChptJsonViewer" title="Props" :rows="jvProps" />
         <ApiTable of="ChptJsonViewer" title="Events" :rows="jvEvents" />
         <ApiTable of="ChptJsonViewer" title="方法（ref）" :rows="jvMethods" />
+        <p class="text-sm text-content-secondary mt-4">
+          <strong>注意：</strong>用鍵盤時，<kbd>↑</kbd> <kbd>↓</kbd> 移動、<kbd>→</kbd> 展開、<kbd>←</kbd> 收合或回到上一層、<kbd>Home</kbd> <kbd>End</kbd> 到第一項與最後一項、<kbd>Enter</kbd> 跟點一下一樣、<kbd>C</kbd> 複製值。
+          搜尋與 <code>reveal</code> 找到的藏在「還有 N 項」裡時，會自己列到那一項。全部展開上萬項也可以，只畫看得到的附近那幾十列。
+        </p>
       </DocLazy>
     </section>
 

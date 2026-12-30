@@ -4,7 +4,7 @@
     單一根節點（註解要放在裡面，放外面也算一個根節點）：原本群組、上限提示、錯誤訊息是三個並列的根節點，
     使用端加的 class / style / data-* 沒有地方掛，會被丟掉並印出警告（例如 <ChptCheckbox class="mt-2"> 沒有效果）
   -->
-  <div class="flex gap-4" :class="directionClass" role="group" :aria-label="props.ariaLabel || undefined" :aria-describedby="describedBy">
+  <div ref="groupEl" class="flex gap-4" :class="directionClass" role="group" :aria-label="props.ariaLabel || undefined" :aria-describedby="describedBy">
     <!-- 全選：部分勾選時是半選（indeterminate） -->
     <label v-if="props.checkAll && props.items.length" class="flex items-center gap-2 cursor-pointer font-medium" :class="[props.labelSize, props.labelColor]" data-check-all>
       <span class="relative flex shrink-0 items-center justify-center rounded border-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stroke-focus has-[:focus-visible]:ring-offset-1" :class="boxClass(allState !== 'none')" :style="boxStyle">
@@ -26,47 +26,50 @@
       <span v-if="props.isLabelShow" class="select-none">{{ props.checkAllLabel ?? t.checkAll }}</span>
     </label>
 
-    <label
-      v-for="item in props.items"
-      :key="String(item.value)"
-      class="flex items-center gap-2"
-      :class="[getLabelClasses(item), isLocked(item) ? 'cursor-not-allowed' : 'cursor-pointer']"
-    >
-      <div
-        class="relative flex shrink-0 items-center justify-center rounded border-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stroke-focus has-[:focus-visible]:ring-offset-1"
-        :class="[boxClass(isChecked(item)), isLocked(item) ? 'opacity-50' : '']"
-        :style="boxStyle"
+    <template v-for="{ key, gap, row: item, index } in shown.items" :key="key">
+      <div v-if="gap" v-bind="gap"></div>
+      <label
+        v-else
+        class="flex items-center gap-2"
+        :class="[getLabelClasses(item), isLocked(item) ? 'cursor-not-allowed' : 'cursor-pointer']"
+        :data-window-row="shown.long ? index : undefined"
       >
-        <input
-          type="checkbox"
-          :value="item.value"
-          :checked="isChecked(item)"
-          v-controlled
-          v-disabled="isLocked(item)"
-          :aria-invalid="props.errors?.length ? 'true' : undefined"
-          @change="toggle(item)"
-          class="absolute opacity-0 w-0 h-0"
-          :aria-label="item.label"
-        />
-        <!-- 打勾 SVG -->
-        <svg
-          v-if="isChecked(item)"
-          class="w-3 h-3 fill-current pointer-events-none"
-          :class="checkClass"
-          viewBox="0 0 12 10"
-          aria-hidden="true"
+        <div
+          class="relative flex shrink-0 items-center justify-center rounded border-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stroke-focus has-[:focus-visible]:ring-offset-1"
+          :class="[boxClass(isChecked(item)), isLocked(item) ? 'opacity-50' : '']"
+          :style="boxStyle"
         >
-          <path d="M4.5 7.5L1.5 4.5L0.5 5.5L4.5 9.5L11.5 2.5L10.5 1.5L4.5 7.5Z"/>
-        </svg>
-      </div>
+          <input
+            type="checkbox"
+            :value="item.value"
+            :checked="isChecked(item)"
+            v-controlled
+            v-disabled="isLocked(item)"
+            :aria-invalid="props.errors?.length ? 'true' : undefined"
+            @change="toggle(item)"
+            class="absolute opacity-0 w-0 h-0"
+            :aria-label="item.label"
+          />
+          <!-- 打勾 SVG -->
+          <svg
+            v-if="isChecked(item)"
+            class="w-3 h-3 fill-current pointer-events-none"
+            :class="checkClass"
+            viewBox="0 0 12 10"
+            aria-hidden="true"
+          >
+            <path d="M4.5 7.5L1.5 4.5L0.5 5.5L4.5 9.5L11.5 2.5L10.5 1.5L4.5 7.5Z"/>
+          </svg>
+        </div>
 
-      <span
-        v-if="props.isLabelShow"
-        :class="['select-none', { 'text-content-tertiary': isLocked(item) }]"
-      >
-        {{ item.label }}
-      </span>
-    </label>
+        <span
+          v-if="props.isLabelShow"
+          :class="['select-none', { 'text-content-tertiary': isLocked(item) }]"
+        >
+          {{ item.label }}
+        </span>
+      </label>
+    </template>
   </div>
 
   <!-- 上限提示：關聯到群組，出現時禮貌報讀（勾到上限的那一刻，其餘選項為什麼突然不能勾） -->
@@ -79,13 +82,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, useId, useTemplateRef } from 'vue'
 import ChptIcon from './ChptIcon.vue'
 import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import type { Direction } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useOwnValue } from '../shared/useOwnValue'
+import { useRowWindow, WINDOW_OVER } from '../shared/useRowWindow'
+import { useTextMeter, widestAt } from '../shared/useTextMeter'
 import { vControlled } from '../shared/controlled'
 
 /**
@@ -97,6 +102,7 @@ import { vControlled } from '../shared/controlled'
  * - checkAll：最前面加一個「全選」，部分勾選時顯示半選（aria-checked="mixed"）；只會動到沒有停用的選項
  * - min / max：勾到上限時其餘選項停用；剩下限數量時已勾的選項不能再取消
  * - 顏色預設跟著主題（accent）；勾選狀態在深色模式也看得清楚
+ * - 直排（direction 不是 'row'）上百個時，捲到附近才畫，不用另外設定
  */
 
 export interface ChptCheckboxItem {
@@ -193,8 +199,9 @@ function toggle(item: ChptCheckboxItem): void {
  * 而底下的原生 input 其實是勾著的 —— 畫面與實際值不一致。停用只該變淡、不該改變勾選狀態。
  * （輸入框本身 opacity-0，焦點框改畫在外框上：has-[:focus-visible]）
  */
-const isChecked = (item: ChptCheckboxItem): boolean =>
-  model.value.includes(item.value)
+const isChecked = (item: ChptCheckboxItem): boolean => ticked.value.has(item.value)
+/** ✅ 勾了兩千個時，不用每一個都從頭找一次 */
+const ticked = computed(() => new Set(model.value))
 
 const count = computed(() => model.value.length)
 /** 停用、或受 min / max 限制而不能切換 */
@@ -232,14 +239,15 @@ const allState = computed<'none' | 'some' | 'all'>(() => {
   return n === togglable.value.length ? 'all' : 'some'
 })
 function toggleAll() {
-  const keep = model.value.filter((v) => !togglable.value.some((i) => i.value === v))
+  const values = new Set(togglable.value.map((i) => i.value))
+  const keep = model.value.filter((v) => !values.has(v))
   if (allState.value === 'all') {
     // 全部取消（但保留 min 個）
     const next = props.min > 0 ? [...keep, ...togglable.value.filter(isChecked).slice(0, Math.max(0, props.min - keep.length)).map((i) => i.value)] : keep
     model.value = next
     emit('change', next, null)
   } else {
-    let add = togglable.value.map((i) => i.value)
+    let add = [...values]
     if (props.max > 0) add = add.slice(0, Math.max(0, props.max - keep.length))
     const next = [...keep, ...add]
     model.value = next
@@ -261,8 +269,26 @@ function getLabelClasses(item: ChptCheckboxItem): Record<string, boolean | strin
   }
 }
 
+// ---- 選項很多時 ----
+const groupEl = useTemplateRef<HTMLElement>('groupEl')
+const isColumn = computed(() => props.direction !== 'row')
+const meter = useTextMeter(() => groupEl.value)
+/** 最寬的是第幾個：它一直畫著，放在彈出的面板裡時，面板才不會跟著捲動忽寬忽窄 */
+const widest = computed(() => {
+  const measure = meter.value
+  if (!measure || !isColumn.value || props.items.length <= WINDOW_OVER) return -1
+  return widestAt(props.items, (item) => measure(String(item.label)))
+})
+// ✅ 直排上百個時（例如用某一欄的每一個值當選項）只畫看得到的附近；橫排會換行，一律全部畫
+const shown = useRowWindow({
+  rows: () => props.items,
+  keyOf: (item) => String(item.value),
+  box: () => groupEl.value,
+  estimate: () => 36,
+  keep: () => [widest.value],
+  when: () => isColumn.value,
+})
+
 /** 方向 class */
-const directionClass = computed(() =>
-  props.direction === 'row' ? 'flex-row flex-wrap items-center' : 'flex-col'
-)
+const directionClass = computed(() => (isColumn.value ? 'flex-col' : 'flex-row flex-wrap items-center'))
 </script>

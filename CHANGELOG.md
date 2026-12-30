@@ -1260,6 +1260,14 @@
 
 ### 變更
 
+- **看資料的表格、清單有上百筆時不再卡住**，不用另外設定；100 筆以下跟原本一樣：
+  - `ChptFixedTable`（不分頁時）、`ChptJsonViewer`、`ChptMasterDetail`、`ChptTimeline`、`ChptCommentThread`、直排的 `ChptCheckbox` 超過 100 筆時，只畫看得到的附近。以前每一筆都畫，篩選、固定一欄、收合一項都要全部再比一遍。
+  - 例如 `ChptFixedTable` 兩千列、9 欄，第一次顯示 0.84 秒 → 0.04 秒，清掉搜尋字 0.43 秒 → 0.02 秒，固定一欄 0.62 秒 → 0.01 秒，篩選裡有兩千個選項時按全選 0.65 秒 → 0.04 秒；
+    `ChptJsonViewer` 一千筆全部展開 0.81 秒 → 0.05 秒，收合其中一筆 0.55 秒 → 0.04 秒（4 核心的電腦、Chromium）。
+  - 用插槽放的內容捲到附近才畫，畫過的就留著：輸入框裡打到一半的字、展開的明細，捲走再回來還在。
+  - `ChptFixedTable` 的欄寬、`ChptJsonViewer` 左右捲得到多遠，照全部的資料算，不會一捲動就忽寬忽窄。
+  - 畫面外的不在 DOM 裡，要注意的事見下面〈清單、選單、樹很長時不再卡住〉。
+- **`ChptJsonViewer` 按 Home、End 到第一項、最後一項**。
 - **現場作業的清單與卡片有上百筆時不再卡住**，不用另外設定；100 筆以下跟原本一樣：
   - `ChptStockCount`、`ChptSerialCollector`、`ChptMusterRoll`、`ChptEnvMonitor`、`ChptFloorLife`、`ChptMoldLife`、`ChptExtinguisherCheck`、`ChptEsdCheck`、`ChptToolCheckout`、`ChptSignInSheet`（已簽到的）、`ChptFileList` 超過 100 筆時，只畫看得到的附近。
     以前每一筆都畫，打一個字、按一個按鈕都要全部再比一遍，有倒數時間的放著不動也每秒比一遍。
@@ -1845,6 +1853,12 @@
 
 ### 修正
 
+- **`ChptFixedTable` 固定的欄位不會重複、不會不見**：
+  - 外面用 `v-model:fixed-columns` 拿掉一欄，那一欄回到原本的位置；多給一欄，那一欄移到最前面。以前拿掉的整欄不見，多給的變成兩欄。
+  - 一開始就給了 `fixed-columns` 的照給的，以前被欄位的 `defaultFixed` 蓋掉。
+  - 兩個表格共用同一份 `columns` 時，固定一個不會動到另一個，以前直接改了傳進來的欄位。
+- **`ChptJsonViewer` 搜尋找到的一定看得到**：藏在「還有 N 項」裡時，自己列到那一項；`reveal()` 也一樣。以前寫著「1 / 1」，畫面上卻沒有。
+- **`ChptJsonViewer` 比對時，被刪掉的物件、陣列寫得出有幾項**，以前一律寫 0。
 - **`ChptExcelEditor` 的資料不會少、不會寫錯格**：
   - **資料比 `row-count`（預設 25）、`col-count`（預設 26）多**：全部都在，下面多留一列空的可以接著打。以前後面的看不到，改一格之後 `v-model` 送出來的也只剩 25 筆；貼上時超出去的被切掉；最後一列有資料時在上面插入一列，最後那一筆就不見了；選一整欄、排序、Ctrl + End 都只到第 25 列。
   - **公式列跟著選到的那一格**：以前換到別格，公式列還是上一格的內容，點進去再離開就把它寫進現在這一格。
@@ -2253,6 +2267,7 @@
 
 ### 文件與工具
 
+- **`ChptFixedTable` 的插槽寫進說明頁**：`td-{dataIndex}` 自己畫某一欄、`header` 換掉搜尋框那一排。本來就有，以前沒有列出來。
 - **資料很多時的寫法也有檢查了**：元件庫、範例與 AI 用的模板裡，排序、數字、時間要用 `shared/intl.ts`，很長的清單用 `useRowWindow()` 並標好每一列，由 `tests/shared/longListRules.spec.ts` 檢查。
   原因與寫法在 `docs/DESIGN_SYSTEM.md`「資料很多時」，AI 開發元件的說明（`.agents/skills/component-library/SKILL.md`）也加上了。
 - **AI 工具打開專案就讀得到規則**：新增 `AGENTS.md`（先找現成的、做頁面的寫法、大檔案怎麼讀、不能動的地方），步驟與模板從 `skill/component-library-skill/` 搬到 `.agents/skills/component-library/`。ZooCode 兩個都會自動讀，Claude Code 會讀 `AGENTS.md`。`skill/` 留下只能貼檔案的工具用的副本。

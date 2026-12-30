@@ -43,55 +43,60 @@
       :aria-label="props.title || t.jsonViewer.title"
       @keydown="onKeydown"
     >
-      <li
-        v-for="(r, i) in viewRows"
-        :key="rowKey(r)"
-        :data-row="i"
-        :role="r.more ? 'none' : 'treeitem'"
-        :aria-level="r.more ? undefined : r.depth + 1"
-        :aria-expanded="r.more || r.removed || !isContainer(r) ? undefined : r.expanded"
-        :aria-selected="r.key === currentHit || undefined"
-        :tabindex="r.more ? undefined : i === tabStop ? 0 : -1"
-        class="group flex min-w-max items-start gap-1 pr-3 focus-visible:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
-        :class="rowClass(r)"
-        :style="{ paddingLeft: `${8 + r.depth * 16}px` }"
-        @click="onRowClick(r, i)"
-        @focus="activeIndex = i"
-      >
-        <template v-if="r.more">
-          <button
-            type="button"
-            class="rounded px-1 text-xs text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
-            @click.stop="showMore(r.more.parentKey)"
-          >{{ t.jsonViewer.more(r.more.remaining) }}</button>
-        </template>
-        <template v-else>
-          <span class="inline-flex w-4 shrink-0 justify-center text-content-tertiary" aria-hidden="true">
-            <span v-if="isContainer(r) && !r.removed" class="material-symbols-outlined text-base leading-6">{{ r.expanded ? 'expand_more' : 'chevron_right' }}</span>
-          </span>
-          <span v-if="r.name !== null" class="shrink-0" :style="{ color: typeof r.name === 'number' ? role('content-tertiary') : role('content-primary') }">{{ typeof r.name === 'number' ? r.name : JSON.stringify(r.name) }}</span>
-          <span v-if="r.name !== null" class="shrink-0 text-content-tertiary">:</span>
-          <!-- 值 -->
-          <span v-if="isContainer(r)" class="text-content-tertiary">
-            {{ r.type === 'array' ? '[' : '{' }}<template v-if="!r.expanded || r.removed"><span class="px-1 text-xs">{{ t.jsonViewer.items(r.size, r.type === 'array') }}</span>{{ r.type === 'array' ? ']' : '}' }}</template>
-          </span>
-          <span v-else class="whitespace-pre-wrap break-all" :style="{ color: typeColor(r.type) }">
-            {{ expandedStrings.has(r.key) ? JSON.stringify(r.value) : previewValue(r.value, props.maxStringLength).text }}
+      <template v-for="{ key, gap, row: r, index: i } in shown.items" :key="key">
+        <li v-if="gap" v-bind="gap"></li>
+        <li
+          v-else
+          :data-row="i"
+          :data-window-row="shown.long ? i : undefined"
+          :role="r.more ? 'none' : 'treeitem'"
+          :aria-level="r.more ? undefined : r.depth + 1"
+          :aria-setsize="shown.long && !r.more ? places[i].group.size : undefined"
+          :aria-posinset="shown.long && !r.more ? places[i].at : undefined"
+          :aria-expanded="r.more || r.removed || !isContainer(r) ? undefined : r.expanded"
+          :aria-selected="r.key === currentHit || undefined"
+          :tabindex="r.more ? undefined : i === tabStop ? 0 : -1"
+          class="group flex min-w-max items-start gap-1 pr-3 focus-visible:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
+          :class="rowClass(r)"
+          :style="{ paddingLeft: `${8 + r.depth * 16}px` }"
+          @click="onRowClick(r, i)"
+          @focus="activeIndex = i"
+        >
+          <template v-if="r.more">
             <button
-              v-if="!expandedStrings.has(r.key) && previewValue(r.value, props.maxStringLength).truncated"
               type="button"
-              class="ml-1 rounded px-1 font-sans text-xs text-accent hover:underline touch-target"
-              @click.stop="expandString(r.key)"
-            >{{ t.jsonViewer.showFull }}</button>
-          </span>
-          <span v-if="changeOf(r)" class="ml-2 shrink-0 rounded px-1.5 font-sans text-[11px] font-medium" :class="changeClass(changeOf(r)!)">{{ t.jsonViewer.changes[changeOf(r)!] }}</span>
-          <!-- 複製：滑過、選到這一列才出現（手指點一下就是選到）。focus-within：按這兩顆時焦點會移過來，不能因此不見 -->
-          <span v-if="props.copyable && !r.removed" class="ml-2 hidden shrink-0 gap-1 font-sans group-focus-within:inline-flex group-hover:inline-flex pointer-coarse:gap-2">
-            <button type="button" tabindex="-1" class="rounded px-1 text-xs text-content-secondary hover:bg-surface-tertiary touch-target" @click.stop="copy(valueText(r.value), 'value')">{{ t.jsonViewer.copyValue }}</button>
-            <button type="button" tabindex="-1" class="rounded px-1 text-xs text-content-secondary hover:bg-surface-tertiary touch-target" @click.stop="copy(pathString(r.path, props.rootName), 'path')">{{ t.jsonViewer.copyPath }}</button>
-          </span>
-        </template>
-      </li>
+              class="rounded px-1 text-xs text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target"
+              @click.stop="showMore(r.more.parentKey)"
+            >{{ t.jsonViewer.more(r.more.remaining) }}</button>
+          </template>
+          <template v-else>
+            <span class="inline-flex w-4 shrink-0 justify-center text-content-tertiary" aria-hidden="true">
+              <span v-if="isContainer(r) && !r.removed" class="material-symbols-outlined text-base leading-6">{{ r.expanded ? 'expand_more' : 'chevron_right' }}</span>
+            </span>
+            <span v-if="r.name !== null" class="shrink-0" :style="{ color: typeof r.name === 'number' ? role('content-tertiary') : role('content-primary') }">{{ typeof r.name === 'number' ? r.name : JSON.stringify(r.name) }}</span>
+            <span v-if="r.name !== null" class="shrink-0 text-content-tertiary">:</span>
+            <!-- 值 -->
+            <span v-if="isContainer(r)" class="text-content-tertiary">
+              {{ r.type === 'array' ? '[' : '{' }}<template v-if="!r.expanded || r.removed"><span class="px-1 text-xs">{{ t.jsonViewer.items(r.size, r.type === 'array') }}</span>{{ r.type === 'array' ? ']' : '}' }}</template>
+            </span>
+            <span v-else class="whitespace-pre-wrap break-all" :style="{ color: typeColor(r.type) }">
+              {{ textOf(r) }}
+              <button
+                v-if="!expandedStrings.has(r.key) && previewValue(r.value, props.maxStringLength).truncated"
+                type="button"
+                class="ml-1 rounded px-1 font-sans text-xs text-accent hover:underline touch-target"
+                @click.stop="expandString(r.key)"
+              >{{ t.jsonViewer.showFull }}</button>
+            </span>
+            <span v-if="changeOf(r)" class="ml-2 shrink-0 rounded px-1.5 font-sans text-[11px] font-medium" :class="changeClass(changeOf(r)!)">{{ t.jsonViewer.changes[changeOf(r)!] }}</span>
+            <!-- 複製：滑過、選到這一列才出現（手指點一下就是選到）。focus-within：按這兩顆時焦點會移過來，不能因此不見 -->
+            <span v-if="props.copyable && !r.removed" class="ml-2 hidden shrink-0 gap-1 font-sans group-focus-within:inline-flex group-hover:inline-flex pointer-coarse:gap-2">
+              <button type="button" tabindex="-1" class="rounded px-1 text-xs text-content-secondary hover:bg-surface-tertiary touch-target" @click.stop="copy(valueText(r.value), 'value')">{{ t.jsonViewer.copyValue }}</button>
+              <button type="button" tabindex="-1" class="rounded px-1 text-xs text-content-secondary hover:bg-surface-tertiary touch-target" @click.stop="copy(pathString(r.path, props.rootName), 'path')">{{ t.jsonViewer.copyPath }}</button>
+            </span>
+          </template>
+        </li>
+      </template>
     </ul>
     <p class="text-xs text-content-tertiary">{{ t.jsonViewer.hint }}</p>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
@@ -114,18 +119,24 @@ import {
   containerKeys,
   diffJson,
   flattenJson,
+  neededBy,
   pathKey,
   pathString,
+  placesOf,
   previewValue,
   searchJson,
+  withRemoved,
   type JsonChange,
   type JsonPath,
   type JsonRow,
   type JsonType,
+  type ShownRow,
 } from '../shared/jsonViewer'
 import { useActiveItem } from '../shared/useActiveItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useOpenKeys } from '../shared/useOpenKeys'
+import { useRowWindow, WINDOW_OVER } from '../shared/useRowWindow'
+import { useTextMeter, widestAt } from '../shared/useTextMeter'
 
 export interface ChptJsonViewerProps {
   /** 要顯示的資料（任何可 JSON 化的值） */
@@ -184,46 +195,35 @@ const {
   expandAll,
   collapseAll,
 } = useOpenKeys({ initial: () => containerKeys(props.data, props.expandDepth - 1), all: () => containerKeys(props.data) })
-const shown = ref(new Map<string, number>())
+/** 每個容器列到第幾個；沒按過「還有 N 項」的沒有 */
+const limits = ref(new Map<string, number>())
 function showMore(parentKey: string): void {
-  const next = new Map(shown.value)
+  const next = new Map(limits.value)
   next.set(parentKey, (next.get(parentKey) ?? props.pageSize) + props.pageSize)
-  shown.value = next
+  limits.value = next
+}
+/** 🔧 藏在「還有 N 項」裡面的也列出來：原本搜尋寫著找到了，畫面上卻沒有 */
+function showUpTo(path: JsonPath): void {
+  const page = Math.max(1, props.pageSize)
+  const more = neededBy(props.data, path).filter(([key, count]) => count > (limits.value.get(key) ?? props.pageSize))
+  if (more.length) limits.value = new Map([...limits.value, ...more.map(([key, count]) => [key, Math.ceil(count / page) * page] as const)])
 }
 const expandedStrings = ref(new Set<string>())
 const expandString = (key: string) => (expandedStrings.value = new Set([...expandedStrings.value, key]))
+const textOf = (r: ShownRow) => (expandedStrings.value.has(r.key) ? JSON.stringify(r.value) : previewValue(r.value, props.maxStringLength).text)
 
 // ---- 差異 ----
 const diff = computed(() => (props.compare === undefined ? null : diffJson(props.compare, props.data)))
-type ViewRow = JsonRow & { removed?: boolean }
-const changeOf = (r: ViewRow): JsonChange | null => (r.removed ? 'removed' : diff.value?.changes.get(r.key) ?? null)
+const changeOf = (r: ShownRow): JsonChange | null => (r.removed ? 'removed' : diff.value?.changes.get(r.key) ?? null)
 const changeClass = (c: JsonChange) =>
   c === 'added' ? 'bg-success-subtle text-success-on-subtle' : c === 'removed' ? 'bg-danger-subtle text-danger-on-subtle' : 'bg-warning-subtle text-warning-on-subtle'
 
 // ---- 列 ----
-const rows = computed(() => flattenJson(props.data, expanded.value, { pageSize: props.pageSize, shown: shown.value }))
-const viewRows = computed<ViewRow[]>(() => {
-  const list: ViewRow[] = rows.value
-  if (!diff.value?.removed.length) return list
-  // 刪除的項目放在它的容器最後（容器展開時）
-  const out: ViewRow[] = [...list]
-  for (const d of diff.value.removed) {
-    if (!expanded.value.has(d.parentKey)) continue
-    let at = -1
-    out.forEach((r, i) => {
-      if (r.key === d.parentKey || isUnder(r.path, d.parentKey)) at = i
-    })
-    if (at < 0) continue
-    out.splice(at + 1, 0, { path: d.path, key: pathKey(d.path), name: d.name, depth: d.path.length, type: typeOf(d.value), value: d.value, size: 0, expanded: false, removed: true })
-  }
-  return out
-})
-const isUnder = (path: JsonPath, key: string) => {
-  const p = JSON.parse(key) as JsonPath
-  return path.length > p.length && p.every((x, i) => path[i] === x)
-}
-const typeOf = (v: unknown): JsonType => (v === null ? 'null' : Array.isArray(v) ? 'array' : (typeof v as JsonType))
-function rowClass(r: ViewRow): string[] {
+const rows = computed(() => flattenJson(props.data, expanded.value, { pageSize: props.pageSize, shown: limits.value }))
+const viewRows = computed<ShownRow[]>(() => (diff.value?.removed.length ? withRemoved(rows.value, diff.value.removed) : rows.value))
+/** 每一列在它那一層是第幾個 */
+const places = computed(() => placesOf(viewRows.value))
+function rowClass(r: ShownRow): string[] {
   const c = changeOf(r)
   const cls = [r.key === currentHit.value ? 'bg-accent-subtle' : hitKeys.value.has(r.key) ? 'bg-warning-subtle' : '']
   if (r.removed) cls.push('line-through opacity-70')
@@ -254,12 +254,14 @@ watch(hits, (now, before) => {
   hitIndex.value = now.length ? 1 : 0
   if (now.length) reveal(now[0])
 })
+/** 要捲過去的那一列：先畫出來才捲得到 */
+const target = ref<string | null>(null)
+const targetAt = computed(() => (target.value === null ? -1 : viewRows.value.findIndex((r) => r.key === target.value)))
 function reveal(path: JsonPath): void {
   setOpen(ancestorPathKeys(path), true)
-  void nextTick(() => {
-    const i = viewRows.value.findIndex((r) => r.key === pathKey(path))
-    listRef.value?.querySelector<HTMLElement>(`[data-row="${i}"]`)?.scrollIntoView?.({ block: 'nearest' })
-  })
+  showUpTo(path)
+  target.value = pathKey(path)
+  void nextTick(() => rowEl(targetAt.value)?.scrollIntoView?.({ block: 'nearest' }))
 }
 function step(dir: 1 | -1): void {
   const n = hits.value.length
@@ -271,12 +273,13 @@ function step(dir: 1 | -1): void {
 // ---- 互動 ----
 const listRef = ref<HTMLUListElement | null>(null)
 const announcement = ref('')
-const rowKey = (r: ViewRow) => r.key + (r.removed ? '#removed' : '')
+const rowKey = (r: ShownRow) => r.key + (r.removed ? '#removed' : '')
+const rowEl = (i: number) => listRef.value?.querySelector<HTMLElement>(`[data-row="${i}"]`)
 /** 停著的那一列：資料更新時跟著它走 */
 const active = useActiveItem(() => viewRows.value, { keyOf: rowKey, back: { box: () => listRef.value, focus: focusRow } })
 const activeIndex = active.index
 const tabStop = computed(() => Math.max(0, activeIndex.value))
-function onRowClick(r: ViewRow, i: number): void {
+function onRowClick(r: ShownRow, i: number): void {
   if (r.more || r.removed) return
   activeIndex.value = i
   if (isContainer(r)) toggle(r.key)
@@ -284,7 +287,7 @@ function onRowClick(r: ViewRow, i: number): void {
 }
 function focusRow(i: number): void {
   activeIndex.value = i
-  void nextTick(() => listRef.value?.querySelector<HTMLElement>(`[data-row="${i}"]`)?.focus())
+  void nextTick(() => rowEl(i)?.focus())
 }
 /** 從第 i 列往下、往上一列；「還有 N 筆」停不住，跳過去 */
 function move(i: number, dir: 1 | -1): void {
@@ -302,7 +305,11 @@ function onKeydown(e: KeyboardEvent): void {
     const dir = e.key === 'ArrowDown' ? 1 : -1
     return move(at >= 0 ? at : active.from(dir), dir)
   }
-  const r = viewRows.value[at] as ViewRow | undefined
+  if (e.key === 'Home' || e.key === 'End') {
+    e.preventDefault()
+    return e.key === 'Home' ? focusRow(0) : move(viewRows.value.length, -1)
+  }
+  const r = viewRows.value[at] as ShownRow | undefined
   if (!r) return
   switch (e.key) {
     case 'ArrowRight':
@@ -322,6 +329,27 @@ function onKeydown(e: KeyboardEvent): void {
       if (props.copyable && !r.removed) copy(valueText(r.value), 'value')
   }
 }
+
+// ---- 列很多時 ----
+const meter = useTextMeter(() => listRef.value)
+/** 每一列都不換行，左右捲得到多遠看最寬的那一列：它一直畫著，捲動時才不會忽遠忽近 */
+const widest = computed(() => {
+  const measure = meter.value
+  if (!measure || viewRows.value.length <= WINDOW_OVER) return -1
+  return widestAt(viewRows.value, (r) => {
+    const name = r.name === null ? '' : `${typeof r.name === 'number' ? r.name : JSON.stringify(r.name)}:`
+    const text = isContainer(r) ? t.value.jsonViewer.items(r.size, r.type === 'array') : textOf(r)
+    return r.depth * 16 + (changeOf(r) ? 48 : 0) + measure(name) + measure(text)
+  })
+})
+// ✅ 展開上千列時只畫看得到的附近那幾十列
+const shown = useRowWindow({
+  rows: () => viewRows.value,
+  keyOf: rowKey,
+  box: () => listRef.value,
+  estimate: () => 24,
+  keep: () => [tabStop.value, targetAt.value, widest.value],
+})
 
 // ---- 複製 ----
 const valueText = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v, null, 2) ?? String(v))

@@ -117,6 +117,18 @@ describe('ChptFixedTable：資料與欄位晚到', () => {
     expect(options()).toEqual(['Hold'])
   })
 
+  it('篩選勾了又取消：全部的列都回來', async () => {
+    mountIt()
+    await press(button('filter', '狀態').element, 1)
+    const hold = panel()!.querySelectorAll<HTMLInputElement>('label input')[1]
+    hold.click()
+    await nextTick()
+    expect(rows()).toEqual(['L2 E02 Hold'])
+    hold.click()
+    await nextTick()
+    expect(rows()).toHaveLength(3)
+  })
+
   it('🔧 欄位晚到或換掉：表格跟著變，使用者固定的留著', async () => {
     mountIt({ columns: [], fixedColumns: [] })
     expect(heads()).toEqual([])
@@ -129,5 +141,63 @@ describe('ChptFixedTable：資料與欄位晚到', () => {
     await w!.setProps({ columns: [...COLUMNS().map((c) => ({ ...c, title: `${c.title}*` })), { title: '備註', dataIndex: 'note', width: 80 }] } as never)
     await nextTick()
     expect(heads()).toEqual(['批號*', '狀態*', '機台*', '備註'])
+  })
+})
+
+describe('ChptFixedTable：固定哪幾欄由外面決定', () => {
+  /** 每一欄：名稱、是不是固定的、離左邊多遠 */
+  const pins = () => w!.findAll('th').map((h) => [h.find('span[title]').text(), h.find('[data-pin]').attributes('aria-label')!.startsWith('取消'), (h.element as HTMLElement).style.left])
+
+  it('🔧 外面少給一欄：變回沒固定的，不會整欄不見', async () => {
+    mountIt({ fixedColumns: ['lot', 'tool'] })
+    await nextTick()
+    expect(pins()).toEqual([['批號', true, '0px'], ['機台', true, '82px'], ['狀態', false, '0px']])
+    await w!.setProps({ fixedColumns: ['tool'] } as never)
+    expect(pins()).toEqual([['機台', true, '0px'], ['批號', false, '0px'], ['狀態', false, '0px']])
+    expect(rows()[0]).toBe('E01 L1 Run')
+    await w!.setProps({ fixedColumns: [] } as never)
+    expect(heads()).toEqual(['批號', '機台', '狀態'])
+  })
+
+  it('🔧 外面多給一欄：排到前面，不會重複', async () => {
+    mountIt()
+    await w!.setProps({ fixedColumns: ['lot', 'state'] } as never)
+    expect(pins()).toEqual([['批號', true, '0px'], ['狀態', true, '82px'], ['機台', false, '0px']])
+    expect(rows()[1]).toBe('L2 Hold E02')
+  })
+
+  it('🔧 一開始給的照給的，不看 defaultFixed，也不會被改掉', async () => {
+    mountIt({ fixedColumns: ['state'] })
+    await nextTick()
+    expect(pins()).toEqual([['狀態', true, '0px'], ['批號', false, '0px'], ['機台', false, '0px']])
+    expect(w!.props('fixedColumns')).toEqual(['state'])
+  })
+
+  it('外面沒有收下：按了固定，還是外面給的那幾欄', async () => {
+    mountIt({ 'onUpdate:fixedColumns': () => {} })
+    await button('pin', '狀態').trigger('click')
+    await nextTick()
+    await nextTick()
+    expect(w!.emitted('update:fixedColumns')!.at(-1)).toEqual([['lot', 'state']])
+    expect(pins()).toEqual([['批號', true, '0px'], ['機台', false, '0px'], ['狀態', false, '0px']])
+  })
+
+  it('外面指定了固定哪幾欄：之後才來的欄位不看它的 defaultFixed', async () => {
+    mountIt({ fixedColumns: ['tool'] })
+    await w!.setProps({ columns: [...COLUMNS(), { title: '備註', dataIndex: 'note', width: 80, defaultFixed: true }] } as never)
+    await nextTick()
+    expect(heads()).toEqual(['機台', '批號', '狀態', '備註'])
+    expect(w!.emitted('update:fixedColumns')).toBeUndefined()
+  })
+
+  it('🔧 不改傳進來的欄位：兩個表格共用同一份，各固定各的', async () => {
+    const columns = COLUMNS()
+    mountIt({ columns })
+    const other = mount(ChptFixedTable as never, { props: { columns, data: DATA } as never })
+    await button('pin', '狀態').trigger('click')
+    await button('pin', '批號').trigger('click')
+    expect(columns).toEqual(COLUMNS())
+    expect(other.findAll('th span[title]').map((s) => s.text())).toEqual(['批號', '機台', '狀態'])
+    other.unmount()
   })
 })
