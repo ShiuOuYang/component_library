@@ -3,10 +3,11 @@ import { cellRef, colIndex, colName, type CellRange } from '../formula/cellRef'
 import { createResults, evaluateCell, type FormulaSheet } from '../formula/formulaEngine'
 import { shiftFormula, type StructuralChange } from '../formula/refRewrite'
 import { adjustOtherSheetFormulas, applyStructuralChange, countAfter, removeSheetFormulas, renameSheetFormulas, type MergeRange } from '../sheetOps'
-import { formatValue, impliedFormat, type CellAlign } from '../values'
+import { asNumber, formatValue, impliedFormat, isErrorValue, type CellAlign } from '../values'
 import { pickWidest, WIDEST, type TextMeter, type WideText } from '../../shared/useTextMeter'
 import { COL_WIDTH } from './grid'
 import type { Found, TextFinder } from './find'
+import type { Summary } from './summary'
 
 /**
  * Excel 編輯器的工作表：每一格的內容、公式的值、復原。
@@ -406,6 +407,43 @@ export function useSheets(first: string, formulas: () => boolean) {
     return out
   }
 
+  // ===== 加總、平均 =====
+
+  /** 加總的時候看到的：數字（打的 5 是，公式算出來的文字 "5" 不是）、'error'（錯誤值、寫錯的公式），其他的是 null */
+  function addendIn(cell: CellData | undefined, value: string | number): number | 'error' | null {
+    const said = typeof value === 'string' && formulas() && String(cell?.raw).startsWith('=')
+    if (isErrorValue(value) || (said && value === cell?.raw)) return 'error'
+    return said ? null : asNumber(value)
+  }
+  const addendOf = (sheet: SheetData, r: number, c: number) => addendIn(sheet.cells[cellRef(r, c)], valueOf(sheet, r, c))
+
+  /** 選到的那幾格加起來多少、平均多少。跟 =SUM(範圍) 看的一樣 */
+  function summarize(sheet: SheetData, { rs, re, cs, ce }: CellRange): Summary {
+    version()
+    // ✅ 拖曳時每多選一格就重算：不經過 Vue，沒有內容的格子只查一次有沒有
+    const cells = rawCells(sheet)
+    const formats = new Set<string>()
+    let [count, numbers, errors, sum] = [0, 0, 0, 0]
+    let [min, max] = [Infinity, -Infinity]
+    for (let r = rs; r <= Math.min(re, sheet.rows); r++) {
+      for (let c = cs; c <= Math.min(ce, sheet.cols); c++) {
+        const cell = cells[cellRef(r, c)]
+        if (!isFilled(cell?.raw)) continue
+        const n = addendIn(cell, valueIn(sheet, cell, r, c))
+        count++
+        if (n === 'error') errors++
+        if (typeof n !== 'number') continue
+        numbers++
+        sum += n
+        min = Math.min(min, n)
+        max = Math.max(max, n)
+        formats.add(cell.style?.numFmt || impliedFormat(cell.raw) || '')
+      }
+    }
+    const [numFmt = ''] = formats.size === 1 ? formats : []
+    return { count, numbers, errors, sum, min, max, numFmt }
+  }
+
   // ===== v-model =====
 
   /** 換成新的資料，以前的不能復原。傳回認不得的鍵 */
@@ -456,6 +494,8 @@ export function useSheets(first: string, formulas: () => boolean) {
     widest,
     wideTitles,
     search,
+    addendOf,
+    summarize,
     /** 最近做的那一步 */
     last: computed(() => done.value[done.value.length - 1]),
     canUndo: computed(() => done.value.length > 0),

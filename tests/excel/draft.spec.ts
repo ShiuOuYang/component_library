@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cycleAbsolute, isFormula, refsIn, takesRef, tidyFormula } from '@/components/library/excel/formula/draft'
+import { cycleAbsolute, isFormula, refOf, refsIn, takesRef, tidyFormula } from '@/components/library/excel/formula/draft'
 
 /** 打到一半的公式：哪裡放得下位址、用到哪些格子、F4、收下時補正 */
 
@@ -57,6 +57,22 @@ describe('用到哪些格子', () => {
     expect(used('=ＳＵＭ（Ａ１：Ｂ２，')).toEqual(['0 1,1:2,2'])
     expect(used('=LOG10(5)&"A1"')).toEqual([])
     expect([used('A1+B1'), used('')]).toEqual([[], []])
+  })
+})
+
+describe('整段文字是一個位址', () => {
+  const ref = (text: string) => {
+    const { sheet, range } = refOf(text) ?? {}
+    return range ? `${sheet === null ? '' : `${sheet}!`}${range.cs},${range.rs}:${range.ce},${range.re}` : null
+  }
+
+  it('一格、一塊、整欄、整列、別張工作表；大小寫、錢號、前後空白、全形都可以', () => {
+    expect(['B200', 'b200', ' $B$200 ', 'Ｂ２００', 'A1:C20', 'C20：A1', 'B:B', '5:2'].map(ref)).toEqual(['2,200:2,200', '2,200:2,200', '2,200:2,200', '2,200:2,200', '1,1:3,20', '1,1:3,20', '2,1:2,Infinity', '1,2:Infinity,5'])
+    expect(["Data!A1", "'Q1 Data'!A1:B2", '一月！C3'].map(ref)).toEqual(['Data!1,1:1,1', 'Q1 Data!1,1:2,2', '一月!3,3:3,3'])
+  })
+
+  it('前後還有別的字、不只一個、不是位址的都不算', () => {
+    expect(['', ' ', '甲', 'B', '12', '0', 'A0', '=A1', 'A1+B1', 'A1,B2', 'A1 B2', 'A1:', 'SUM(A1)', '"A1"', 'Data!', '!A1', 'LOT-A1'].map(ref)).toEqual(Array(17).fill(null))
   })
 })
 

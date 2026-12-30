@@ -13,7 +13,7 @@
       v-for="{ c, colspan, rowspan, text, look, style, fixed } in cells"
       :key="c"
       class="grid-cell"
-      :class="[c === active ? 'cell-active' : c >= from && c <= to ? 'cell-selected' : '', found.has(c) && 'cell-found', frames.has(c) && 'cell-ref', fixed]"
+      :class="[c === editing ? 'cell-editing' : c === active ? 'cell-active' : c >= from && c <= to ? 'cell-selected' : '', found.has(c) && 'cell-found', frames.has(c) && 'cell-ref', fixed]"
       :style="frames.has(c) ? { ...style, '--frame': frames.get(c)! } : style"
       :data-rc="`${r},${c}`"
       :colspan="colspan"
@@ -219,6 +219,22 @@ const frames = computed(() => {
 .cell-input {
   @apply absolute inset-0 w-full h-full px-1.5 text-content-primary border-2 border-success bg-surface-primary outline-none;
 }
+/* 蓋在旁邊的格子和格線上面，框才是完整的 */
+.cell-editor {
+  z-index: 11;
+  width: calc(100% + 1px);
+  height: calc(100% + 1px);
+}
+/* 打的比格子長就往右長，看得到整條公式；最多到表格右邊（--room），再過去的話一打字整張表就跟著捲。不支援的瀏覽器在格子裡捲 */
+@supports (field-sizing: content) {
+  .cell-editor {
+    field-sizing: content;
+    right: auto;
+    width: auto;
+    min-width: calc(100% + 1px);
+    max-width: max(100% + 1px, var(--room, 0px));
+  }
+}
 /* 還沒開始打：看不見、點不到。大小跟打字時一樣，輸入法的選字視窗才會在這一格旁邊 */
 .cell-ready {
   @apply opacity-0 pointer-events-none;
@@ -292,6 +308,14 @@ const frames = computed(() => {
 }
 .sticky-row {
   scroll-margin-top: 0;
+}
+/* 右邊也是凍結的，畫在後面：蓋得住它，但還在凍結的欄、標題下面 */
+.cell-editing.sticky-col,
+.cell-editing.sticky-row {
+  z-index: 13 !important;
+}
+.cell-editing.sticky-col.sticky-row {
+  z-index: 27 !important;
 }
 
 .row-resize-handle {

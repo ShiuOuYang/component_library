@@ -64,7 +64,7 @@ const TIME_FORMULA = /^=\s*(TIME|TIMEVALUE)\s*\(/i
  * 整條公式是不是「一個函式呼叫」：=DATE(2026,1,1) 是，=DATE(2026,1,1)-A1 不是
  * （後者是相差天數，不該顯示成日期）。字串裡的括號不算。
  */
-function isSingleCall(raw: string): boolean {
+export function isSingleCall(raw: string): boolean {
   const open = raw.indexOf('(')
   if (open < 0) return false
   let depth = 0

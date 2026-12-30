@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount, type VueWrapper } from '@vue/test-utils'
-import ChptExcelEditor from '@/components/library/excel/ChptExcelEditor.vue'
+import { api, bar, cell, clear, click, drag, framed, head, heard, inBar, key, layOut, mouse, now, redrawn, release, selected, show, start, tab, tabName, text, typed, w } from '../shared/excelEditor'
 import { commit, commitOnLeave, compose, type } from '../shared/ime'
 import { fakeList } from '../shared/fakeList'
 import { finger, HOLD, holdTimers } from '../shared/finger'
@@ -8,111 +7,8 @@ import { settle } from '../shared/pressKey'
 
 /** 打公式時點格子、拖範圍、按方向鍵，位址帶進公式；公式用到的格子框出來；收下時補正 */
 
-let w: VueWrapper
-/** 這段時間重畫了哪幾列 */
-let redrawn: number[] = []
-const watchRows = {
-  updated(this: { $options: { __name?: string }; $props: { r: number } }) {
-    if (this.$options.__name === 'ExcelRow') redrawn.push(this.$props.r)
-  },
-}
-/** jsdom 沒有版面：(x, y) = (欄, 列) × 100，標題在第 0 欄、第 0 列 */
-beforeEach(() => {
-  document.elementFromPoint = (x, y) => {
-    const cell = w.find(`[data-rc="${Math.round(y / 100)},${Math.round(x / 100)}"]`)
-    return cell.exists() ? cell.element : null
-  }
-})
-afterEach(() => {
-  w.unmount()
-  document.body.innerHTML = ''
-  vi.useRealTimers()
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
-  Reflect.deleteProperty(document, 'elementFromPoint')
-})
-
-/** A 欄 1、2、3、4，B 欄 10、20、30、40 */
-const ROWS = [1, 2, 3, 4].map((n) => ({ A: n, B: n * 10 }))
-async function show(props: Record<string, unknown> = {}) {
-  w = mount(ChptExcelEditor, { props: { modelValue: ROWS, rowCount: 8, colCount: 6, ...props }, attachTo: document.body, global: { mixins: [watchRows] } })
-  await settle()
-}
-const cell = (r: number, c: number) => w.get(`[data-rc="${r},${c}"]`)
-const head = (axis: 'row' | 'col', index: number) => w.get(`[data-head="${axis},${index}"]`)
-const text = (r: number, c: number) => (cell(r, c).find('.cell-display').exists() ? cell(r, c).get('.cell-display').text() : '')
-const bar = () => w.get<HTMLInputElement>('.formula-input')
-const tab = (index: number) => w.findAll('.sheet-tab')[index]
-const tabName = () => w.get('.sheet-tab.active').text().replace('×', '')
-const selected = () => (w.emitted('selection-change')?.at(-1)?.[0] as { range: string }).range
-const api = () => w.vm as unknown as { addSheet: () => void; undo: () => void; switchSheet: (index: number) => void }
-
-const now = () => document.activeElement as HTMLInputElement
-/** 在哪裡打、打了什麼，| 是游標、[ ] 是選起來的；沒有在打的是空的 */
-const typed = () => {
-  const el = now()
-  const place = el === bar().element ? '公式列' : el.matches('.cell-editor') ? el.closest<HTMLElement>('[data-rc]')!.dataset.rc : ''
-  if (!place) return ''
-  const [start, end] = [el.selectionStart ?? 0, el.selectionEnd ?? 0]
-  const shown = start === end ? `${el.value.slice(0, start)}|${el.value.slice(start)}` : `${el.value.slice(0, start)}[${el.value.slice(start, end)}]${el.value.slice(end)}`
-  return `${place} ${shown}`
-}
-/** 框起來的格子 */
-const framed = () => w.findAll<HTMLElement>('.cell-ref').map((el) => el.element.dataset.rc).join(' ')
-
-async function key(...names: string[]) {
-  for (const name of names) {
-    const keys = name.split('+')
-    const init = { ctrlKey: keys.includes('Ctrl'), shiftKey: keys.includes('Shift'), altKey: keys.includes('Alt') }
-    now().dispatchEvent(new KeyboardEvent('keydown', { key: keys.at(-1), bubbles: true, cancelable: true, ...init }))
-    await settle()
-  }
-}
-const mouse = (kind: string, el: Element, init: MouseEventInit = {}) => {
-  const event = new MouseEvent(kind, { bubbles: true, cancelable: true, ...init })
-  el.dispatchEvent(event)
-  return event
-}
-/** 按下滑鼠：沒有擋下來的，瀏覽器會把焦點移到按到的地方（按到不能聚焦的就離開輸入框） */
-async function press(el: Element, init: MouseEventInit = {}) {
-  el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse' }))
-  if (!mouse('mousedown', el, init).defaultPrevented) {
-    const target = el.closest<HTMLElement>('input, button, [tabindex]')
-    if (target) target.focus()
-    else now().blur()
-  }
-  await settle()
-}
-async function release() {
-  mouse('mouseup', document.body)
-  await settle()
-}
-async function click(el: Element, init: MouseEventInit = {}) {
-  await press(el, init)
-  await release()
-  mouse('click', el, init)
-  await settle()
-}
-async function drag(from: Element, ...to: [r: number, c: number][]) {
-  await press(from)
-  for (const [r, c] of to) {
-    mouse('mousemove', document.body, { clientX: c * 100, clientY: r * 100 })
-    await settle()
-  }
-}
-/** 選一格開始打 */
-async function start(r: number, c: number, formula: string) {
-  await click(cell(r, c).element)
-  await key(formula[0])
-  if (formula.length > 1) await type(now(), formula.slice(1))
-}
-/** 在公式列從頭打 */
-async function inBar(r: number, c: number, formula: string) {
-  await click(cell(r, c).element)
-  await click(bar().element)
-  bar().element.value = ''
-  await type(bar().element, formula)
-}
+beforeEach(layOut)
+afterEach(clear)
 
 describe('用滑鼠點格子', () => {
   it('位址帶進公式；再點別格是換掉，打了別的字再點是下一個；收下時補上右括號', async () => {
@@ -429,7 +325,6 @@ describe('用滑鼠點格子', () => {
 
 describe('用鍵盤選格子', () => {
   /** 螢幕閱讀器聽到的最後一句 */
-  const heard = () => document.querySelector('[data-chpt-announcer="polite"]')?.textContent
 
   it('從正在打的那一格開始走；打了別的字，下一個也從那一格開始', async () => {
     await show()
@@ -765,7 +660,7 @@ describe('上千列', () => {
     // 範圍多一列，只有正在打的那一列和尾巴兩列要重畫
     await start(3, 3, '=SUM(')
     await drag(cell(1, 1).element, [9, 1])
-    redrawn = []
+    redrawn.length = 0
     mouse('mousemove', document.body, { clientX: 100, clientY: 1000 })
     await settle()
     await release()
@@ -873,17 +768,18 @@ describe('收下時補正', () => {
 })
 
 describe('打到一半去按 fx', () => {
-  const fx = () => w.findAll('[data-fx]')
+  const fx = () => w.get('[data-fx][aria-expanded]')
+  const panel = () => w.find('div[data-fx]')
   const pickFx = async (name: string) => {
-    await click(fx()[0].element)
-    await click(fx()[1].findAll('button').find((b) => b.text().startsWith(name))!.element)
+    await click(fx().element)
+    await click(panel().findAll('button').find((b) => b.text().startsWith(name))!.element)
   }
 
   it('函式接在後面，接著點格子', async () => {
     await show()
     await start(6, 4, '=1+')
     await pickFx('SUM')
-    expect([typed(), fx()]).toEqual(['6,4 =1+SUM(|', [expect.anything()]])
+    expect([typed(), panel().exists()]).toEqual(['6,4 =1+SUM(|', false])
     await drag(cell(1, 1).element, [4, 1])
     await release()
     await key('Enter')
@@ -896,9 +792,9 @@ describe('打到一半去按 fx', () => {
   it('關掉面板也不會收下；沒有在打的照舊從頭打', async () => {
     await show()
     await start(6, 4, '=1+')
-    await click(fx()[0].element)
-    await click(fx()[1].get('button').element)
-    expect([typed(), fx()]).toEqual(['6,4 =1+|', [expect.anything()]])
+    await click(fx().element)
+    await click(panel().get('button').element)
+    expect([typed(), panel().exists()]).toEqual(['6,4 =1+|', false])
     await key('Escape')
     await click(cell(5, 5).element)
     await pickFx('SUM')

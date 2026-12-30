@@ -8,6 +8,7 @@ export { default as ChptImportWizard } from './ChptImportWizard.vue'
 export type { ImportContext, ImportSummary } from './ChptImportWizard.vue'
 
 // ===== 型別 =====
+export type { ExcelSummary } from './editor/summary'
 export type {
   ExporterColumn as ExcelExporterColumn,
   ExporterCellStyle as ExcelExporterCellStyle,

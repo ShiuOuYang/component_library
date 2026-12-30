@@ -29,7 +29,7 @@ const waiting = () => wrapper.get('.cell-active > .cell-ready').element
 const bar = () => wrapper.find('[data-excel-find]')
 const field = (name: string) => bar().find<HTMLInputElement>(`input[aria-label="${name}"]`)
 const button = (name: string) => bar().findAll('button').find((b) => b.text() === name || b.attributes('aria-label')?.startsWith(name))!
-const active = () => wrapper.find<HTMLInputElement>('input[readonly]').element.value
+const active = () => wrapper.find<HTMLInputElement>('[data-name-box]').element.value
 const cell = (r: number, c: number) => wrapper.find(`[data-rc="${r},${c}"]`)
 const text = (r: number, c: number) => (cell(r, c).find('.cell-display').exists() ? cell(r, c).find('.cell-display').text() : '')
 const marked = () => wrapper.findAll('.cell-found').map((el) => el.attributes('data-rc'))
@@ -111,10 +111,11 @@ describe('ChptExcelEditor 尋找', () => {
     expect(active()).toBe('A3')
   })
 
-  it('焦點已經在尋找列時再按 Ctrl + F 是瀏覽器的搜尋；沒打開時 F3、Ctrl + G 也留給瀏覽器', async () => {
+  it('焦點已經在尋找列時再按 Ctrl + F 是瀏覽器的搜尋；沒打開時 F3、⌘G 也留給瀏覽器', async () => {
     await show()
     expect(await press(grid().element, 'F3')).toBe(false)
-    expect(await press(grid().element, 'g', ctrl)).toBe(false)
+    expect(await press(grid().element, 'g', { metaKey: true })).toBe(false)
+    expect(await press(grid().element, 'g', { ctrlKey: true, shiftKey: true })).toBe(false)
     expect(await press(grid().element, 'f', { ctrlKey: true, altKey: true })).toBe(false)
     await find('SMT')
     expect(await press(field('尋找').element, 'f', ctrl)).toBe(false)

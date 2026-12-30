@@ -5,6 +5,7 @@ import {
   isCellRef,
   isRangeRef,
   parseRef,
+  rangeRef,
   resolveRange,
 } from '@/components/library/excel/formula/cellRef'
 
@@ -34,6 +35,14 @@ describe('cellRef', () => {
   it('組出 A1 形式的鍵', () => {
     expect(cellRef(1, 1)).toBe('A1')
     expect(cellRef(10, 27)).toBe('AA10')
+  })
+})
+
+describe('rangeRef', () => {
+  it('一塊範圍；只有一格的不寫兩次', () => {
+    expect(rangeRef({ rs: 1, re: 3, cs: 1, ce: 2 })).toBe('A1:B3')
+    expect(rangeRef({ rs: 2, re: 2, cs: 1, ce: 27 })).toBe('A2:AA2')
+    expect(rangeRef({ rs: 2, re: 2, cs: 3, ce: 3 })).toBe('C2')
   })
 })
 

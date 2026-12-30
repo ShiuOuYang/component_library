@@ -47,6 +47,12 @@ export interface CellRange {
   ce: number
 }
 
+/** 一塊範圍 → "A1:B3"；只有一格的是 "A1" */
+export function rangeRef({ rs, re, cs, ce }: CellRange): string {
+  const first = cellRef(rs, cs)
+  return rs === re && cs === ce ? first : `${first}:${cellRef(re, ce)}`
+}
+
 /** "A1" 是否為合法的儲存格參照 */
 export function isCellRef(ref: string): boolean {
   return /^[A-Za-z]+\d+$/.test(ref.trim())

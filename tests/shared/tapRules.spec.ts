@@ -20,6 +20,7 @@ const OWN: Record<string, string> = {
   ChptJobCenter: '在 ChptPopover 裡，由它登記',
   ChptNotificationBell: '在 ChptPopover 裡，由它登記',
   FindBar: '在 ChptExcelEditor 裡，由它登記',
+  SummaryBar: '在 ChptExcelEditor 裡，由它登記',
 }
 
 describe('連點兩下不會按到剛換上來的東西', () => {
