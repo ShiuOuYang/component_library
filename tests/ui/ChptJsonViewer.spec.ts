@@ -178,3 +178,30 @@ describe('ChptJsonViewer', () => {
     expect(mountIt({ data: 'just text' }).items()[0].text()).toContain('"just text"')
   })
 })
+
+describe('ChptJsonViewer：藏在「還有 N 項」裡面的', () => {
+  const long = { list: Array.from({ length: 25 }, (_, i) => ({ id: i, note: i === 17 ? '翹曲' : '正常' })) }
+
+  it('End 到看得到的最後一項，不是「還有 N 項」；Home 回到第一項', async () => {
+    const { items } = mountIt({ data: [1, 2, 3, 4], pageSize: 2 })
+    expect(items().at(-1)!.text()).toContain('1:2')
+    ;(items()[0].element as HTMLElement).focus()
+    await items()[0].trigger('keydown', { key: 'End' })
+    await nextTick()
+    expect(document.activeElement).toBe(items().at(-1)!.element)
+    await items().at(-1)!.trigger('keydown', { key: 'Home' })
+    await nextTick()
+    expect(document.activeElement).toBe(items()[0].element)
+  })
+
+  it('🔧 搜尋找到的一定列得出來', async () => {
+    const { w, items } = mountIt({ data: long, pageSize: 5 })
+    await w.find('input').setValue('翹曲')
+    await nextTick()
+    expect(w.find('form').text()).toContain('1 / 1')
+    expect(w.find('[aria-selected="true"]').text()).toContain('"翹曲"')
+    // 一次多列幾項照 pageSize：第 18 個在第四段
+    expect(items().filter((li) => li.attributes('aria-level') === '3')).toHaveLength(20)
+    expect(w.text()).toContain('還有 5 項')
+  })
+})

@@ -22,22 +22,24 @@
         class="min-h-0 flex-1 overflow-y-auto overscroll-contain focus:outline-none"
         @keydown="onListKeydown"
       >
-        <li
-          v-for="(item, i) in props.items"
-          :key="keyAt(i)"
-          role="option"
-          :aria-selected="keyAt(i) === model"
-          :tabindex="i === tabStop ? 0 : -1"
-          class="relative cursor-pointer border-b border-stroke-light px-4 py-3 text-sm outline-none hover:bg-surface-secondary focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
-          :class="keyAt(i) === model ? 'bg-accent-subtle text-accent-on-subtle hover:bg-accent-subtle-hover' : 'text-content-primary'"
-          :data-key="keyAt(i)"
-          data-master-detail-item
-          @click="choose(i)"
-          @focus="activeIndex = i"
-        >
-          <span v-if="keyAt(i) === model" class="absolute inset-y-0 left-0 w-1 bg-accent-solid" aria-hidden="true" />
-          <slot name="item" :item="item" :index="i" :selected="keyAt(i) === model">{{ String(item) }}</slot>
-        </li>
+        <template v-for="{ key, gap, row: item, index: i } in shown.items" :key="key">
+          <li v-if="gap" v-bind="gap"></li>
+          <MasterRow
+            v-else
+            :item="item"
+            :index="i"
+            :selected="key === model"
+            :from="rowSlots()"
+            :tabindex="i === tabStop ? 0 : -1"
+            :data-key="key"
+            :data-master-detail-item="i"
+            :data-window-row="shown.long ? i : undefined"
+            :aria-setsize="shown.long ? props.items.length : undefined"
+            :aria-posinset="shown.long ? i + 1 : undefined"
+            @choose="choose(i)"
+            @stop="activeIndex = i"
+          />
+        </template>
       </ul>
       <div v-else class="flex flex-1 items-center justify-center p-6 text-center text-sm text-content-secondary" data-master-detail-list-empty>
         <slot name="list-empty">{{ props.listEmptyText ?? t.listEmpty }}</slot>
@@ -90,11 +92,15 @@
  * - 清單是 listbox：↑↓ Home End 移動，左右並排時選取跟著焦點走（右邊立刻顯示），Enter / 空白鍵選取
  * - 兩頁模式選取後焦點移到明細；「返回清單」或 Esc 回到清單，焦點回到剛才那一筆
  * - 外層要給高度（例如 h-[32rem] 或 flex-1），清單與明細各自捲動
+ * - 上百筆時捲到附近才畫，不用另外設定
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import MasterRow from './masterDetail/MasterRow.vue'
 import { useLocale } from '../shared/config'
 import { useActiveItem } from '../shared/useActiveItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRowSlots } from '../shared/useRowSlots'
+import { useRowWindow } from '../shared/useRowWindow'
 import { isImeKey, isInnerKey, isShortcut } from '../shared/typing'
 import { useOwnValue } from '../shared/useOwnValue'
 
@@ -223,8 +229,19 @@ watch(model, () => {
   if (selectedIndex.value >= 0) activeIndex.value = selectedIndex.value
 })
 
+const rowSlots = useRowSlots()
+// ✅ 上百筆時捲到附近才畫；停著的不管捲到哪裡都在。用插槽放自己的內容的，畫過的就留著
+const shown = useRowWindow({
+  rows: () => props.items,
+  keyOf,
+  box: () => listEl.value,
+  estimate: () => 45,
+  keep: () => [tabStop.value],
+  stay: () => !!rowSlots().slots.item,
+  find: true,
+})
 function optionEl(i: number): HTMLElement | null {
-  return listEl.value?.querySelectorAll<HTMLElement>('[data-master-detail-item]')[i] ?? null
+  return listEl.value?.querySelector<HTMLElement>(`:scope > [data-master-detail-item="${i}"]`) ?? null
 }
 
 function select(i: number, fromUser = true): void {
@@ -250,8 +267,11 @@ function moveTo(i: number): void {
   if (!n) return
   const next = Math.min(n - 1, Math.max(0, i))
   activeIndex.value = next
-  optionEl(next)?.focus()
-  optionEl(next)?.scrollIntoView?.({ block: 'nearest' })
+  // 很遠的這時候才畫出來：等這一輪更新完
+  void nextTick(() => {
+    optionEl(next)?.focus()
+    optionEl(next)?.scrollIntoView?.({ block: 'nearest' })
+  })
   // 並排時選取跟著焦點走：右邊立刻顯示
   if (split.value) select(next)
 }

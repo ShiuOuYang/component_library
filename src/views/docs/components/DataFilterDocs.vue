@@ -315,11 +315,13 @@
 
         <ApiTable of="ChptFixedTable" title="Props" :rows="fixedTableProps" />
         <ApiTable of="ChptFixedTable" title="Events" :rows="fixedTableEvents" />
+        <ApiTable of="ChptFixedTable" title="Slots" :rows="fixedTableSlots" />
 
         <p class="text-sm text-content-secondary mt-4">
           <strong>注意：</strong>欄位以 <code>{ title, dataIndex, width }</code> 定義，設
-          <code>defaultFixed</code> 可預設固定；已固定欄位可用 <code>v-model:fixed-columns</code> 外部同步。
+          <code>defaultFixed</code> 可預設固定；已固定欄位可用 <code>v-model:fixed-columns</code> 外部同步，一開始就給了值時照給的，不看 <code>defaultFixed</code>。
           固定的圖示滑鼠移到欄名上才出現，用鍵盤移到時也會；用手指時一直看得到，要讓它一直顯示就在欄位上設 <code>showUnfixedIcon: true</code>。
+          上千列不分頁也可以：只畫看得到的附近那幾十列，欄寬照全部的資料算，捲動時不會變。
         </p>
       </DocLazy>
     </section>
@@ -1164,7 +1166,7 @@ const fixedTableProps = [
   { name: 'isFilter', type: 'boolean', def: 'true', desc: '啟用欄位篩選' },
   { name: 'filterColumns', type: 'string[]', def: '[]', desc: '已套用篩選欄位（v-model:filter-columns）' },
   { name: 'isFixed', type: 'boolean', def: 'true', desc: '固定表頭（垂直捲動）' },
-  { name: 'fixedColumns', type: 'string[]', def: '[]', desc: '已固定欄位（v-model:fixed-columns）' },
+  { name: 'fixedColumns', type: 'string[]', def: '[]', desc: '已固定欄位（v-model:fixed-columns），照這個順序排在最前面。沒給時照欄位的 defaultFixed' },
   { name: 'showSearch', type: 'boolean', def: 'true', desc: '顯示全文搜尋框' },
   { name: 'searchText', type: 'string', def: "''", desc: '外部搜尋文字（v-model:search-text）' },
   { name: 'viewportOffset', type: 'number|string', def: '0', desc: '視口偏移（配合固定 header）' },
@@ -1177,6 +1179,10 @@ const fixedTableEvents = [
   { name: 'update:fixedColumns', params: '(value: string[])', desc: '固定欄位變更' },
   { name: 'update:searchText', params: '(value: string)', desc: '搜尋文字變更' },
   { name: 'update:filterColumns', params: '(value: string[])', desc: '篩選欄位變更' },
+]
+const fixedTableSlots = [
+  { name: 'td-{dataIndex}', params: '{ column, row, rowIndex }', desc: '自己畫某一欄的內容，例如 td-status；其他欄照常。可以放輸入框、按鈕，捲走再回來時還在' },
+  { name: 'header', params: '—', desc: '換掉表格上面的搜尋框那一排' },
 ]
 
 const paginationProps = [

@@ -15,15 +15,15 @@
 
     <div class="relative rounded shadow-sm overflow-hidden">
       <div v-scroll-region="t.table.label" v-uncover-focus :style="tableContainerStyle" class="focus:outline-none" @scroll="handleScroll">
-        <table>
+        <table :aria-rowcount="shown.long ? displayData.length + 1 : undefined">
           <thead class="bg-surface-secondary shadow-sm">
-            <tr>
+            <tr :aria-rowindex="shown.long ? 1 : undefined">
               <th
                 class="py-[2px] px-[1px] bg-surface-primary border-b border-stroke-light"
-                v-for="column of innerColumns"
+                v-for="{ column, left } of shownColumns"
                 :key="column.dataIndex"
                 :class="headerStickyClass(column)"
-                :style="headerStyle(column)"
+                :style="{ width: `${column.width}px`, left: `${left}px` }"
               >
                 <div
                   class="group relative flex items-center justify-center p-1 rounded transition-all duration-200 pointer-coarse:flex-col pointer-coarse:gap-1"
@@ -68,34 +68,25 @@
                     </button>
                   </div>
                 </div>
+                <span v-for="({ text }, i) in widest.get(column.dataIndex)" :key="i" class="invisible -mx-px block h-0 overflow-hidden whitespace-nowrap font-normal" :class="cellFontSizeClass" aria-hidden="true">{{ text }}</span>
               </th>
             </tr>
           </thead>
 
-          <tbody class="sticky top-4" :class="divideClasses">
-            <tr v-for="(row, rowIndex) in displayData" :key="rowKeys[rowIndex]" class="hover:bg-surface-secondary">
-              <td
-                v-for="column in innerColumns"
-                :key="column.dataIndex"
-                class="p-0"
-                :class="[column.defaultFixed ? 'sticky left-0 bg-surface-primary z-10' : '', cellFontSizeClass]"
-                :style="{
-                  width: `${column.width}px`,
-                  left: `${getAccumulatedWidthByDataIndex(column)}px`,
-                }"
-              >
-                <slot
-                  :name="`td-${column.dataIndex}`"
-                  :column="column"
-                  :row="row"
-                  :row-index="rowIndex"
-                >
-                  <div class="text-center text-content-primary whitespace-nowrap leading-tight py-0.5">
-                    {{ column.format ? column.format(row[column.dataIndex]) : row[column.dataIndex] }}
-                  </div>
-                </slot>
-              </td>
-            </tr>
+          <tbody ref="body" class="sticky top-4" :class="divideClasses">
+            <template v-for="{ key, gap, row: entry, index } in shown.items" :key="key">
+              <tr v-if="gap" v-bind="gap"></tr>
+              <FixedRow
+                v-else
+                :row="entry.row"
+                :index="index"
+                :columns="shownColumns"
+                :cell-class="cellFontSizeClass"
+                :from="rowSlots()"
+                :data-window-row="shown.long ? index : undefined"
+                :aria-rowindex="shown.long ? index + 2 : undefined"
+              />
+            </template>
           </tbody>
         </table>
       </div>
@@ -176,8 +167,13 @@ import { vScrollRegion } from '../shared/scrollRegion'
 import ChptDataTooltip from './ChptDataTooltip.vue'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useGiveBack } from '../shared/useOwnValue'
 import { useRowKeys } from '../shared/useRowKeys'
+import { useRowSlots } from '../shared/useRowSlots'
+import { useRowWindow } from '../shared/useRowWindow'
+import { pickWidest, useTextMeter, type WideText } from '../shared/useTextMeter'
 import { vUncoverFocus } from '../shared/uncoverFocus'
+import { cellText, FixedRow, type ShownColumn } from './fixedTable/fixedRow'
 
 /**
  * ChptFixedTable（CHPT 主題）- 固定欄位資料表格元件
@@ -187,6 +183,7 @@ import { vUncoverFocus } from '../shared/uncoverFocus'
  * - 內建欄位篩選（Filter）與全文搜尋
  * - 支援分頁
  * - 每個欄位可由外部透過 slot（td-<dataIndex>）自訂內容
+ * - 上百列時只畫看得到的附近，不用另外設定
  */
 
 /** 欄位定義 */
@@ -194,6 +191,7 @@ export interface ChptFixedTableColumn {
   title: string
   dataIndex: string
   width: number
+  /** 一開始就固定；外面有給 v-model:fixed-columns 的照外面的 */
   defaultFixed?: boolean
   format?: (value: unknown) => string
   /** 固定／取消固定的圖示一直顯示。沒給時滑鼠移上去、鍵盤移到才出現；用手指時一直看得到 */
@@ -272,6 +270,12 @@ const emit = defineEmits<{
   (e: 'update:searchText', value: string): void
   (e: 'update:filterColumns', value: string[]): void
 }>()
+const slots = defineSlots<{
+  /** 搜尋框那一排 */
+  header?: () => unknown
+  /** 某一欄的內容 */
+  [name: `td-${string}`]: ((scope: { column: ChptFixedTableColumn; row: ChptFixedTableRow; rowIndex: number }) => unknown) | undefined
+}>()
 useKeepFocus()
 
 /** 欄名旁的小按鈕：滑鼠時貼在角落，用手指時跟著排版、每邊 24px */
@@ -286,17 +290,68 @@ const cellFontSizeClass = computed(() =>
   props.cellFontSize.startsWith('text-') ? props.cellFontSize : `text-${props.cellFontSize}`
 )
 
-// ===== 欄位管理 =====
-const innerColumns = ref<ChptFixedTableColumn[]>(props.columns)
+// ===== 固定的欄位 =====
+/** 外面沒有指定的，照欄位的 defaultFixed */
+const byDefault = !props.fixedColumns.length
+const defaultsIn = (columns: readonly ChptFixedTableColumn[]) => columns.filter((c) => c.defaultFixed).map((c) => c.dataIndex)
+/**
+ * 固定著的，照固定的順序。暫時沒有的欄位也留著，回來時還是固定的。
+ *
+ * 🔧 記在自己這裡：原本直接改傳進來的欄位，兩個表格共用同一份欄位時，一個固定了，另一個也跟著變
+ */
+const pinned = ref<string[]>(byDefault ? defaultsIn(props.columns) : [...props.fixedColumns])
 
-// 欄位於原始 columns 中的位置（用於取消固定時的還原）
-const orderOf = computed(() => new Map(props.columns.map((column, index) => [column.dataIndex, index])))
-
-// ===== fixedColumns 雙向綁定 =====
-const fixedColumns = computed({
-  get: () => props.fixedColumns,
-  set: (value: string[]) => emit('update:fixedColumns', value),
+/** 固定的排最前面，其他照原本的順序 */
+const shownColumns = computed<ShownColumn[]>(() => {
+  const known = new Map(props.columns.map((column) => [column.dataIndex, column]))
+  const front = new Set(pinned.value.filter((id) => known.has(id)))
+  let left = 0
+  return [...[...front].map((id) => known.get(id)!), ...props.columns.filter((c) => !front.has(c.dataIndex))].map((column) => {
+    const defaultFixed = front.has(column.dataIndex)
+    const at = defaultFixed ? left : 0
+    // 欄名的左右各多 1px
+    if (defaultFixed) left += (column.width ?? 0) + 2
+    return { column: { ...column, defaultFixed }, left: at }
+  })
 })
+
+const isSame = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id, i) => id === b[i])
+/** 跟外面的一樣；本來就一樣的不動，畫過的列才不用重畫 */
+function follow(): void {
+  if (!isSame(pinned.value, props.fixedColumns)) pinned.value = [...props.fixedColumns]
+}
+const giveBack = useGiveBack(follow, 'fixedColumns')
+function setPinned(ids: string[]): void {
+  pinned.value = ids
+  emit('update:fixedColumns', [...ids])
+}
+function fixedColumn({ dataIndex }: ChptFixedTableColumn): void {
+  setPinned([...pinned.value, dataIndex])
+  giveBack()
+}
+function unFixedColumn({ dataIndex }: ChptFixedTableColumn): void {
+  setPinned(pinned.value.filter((id) => id !== dataIndex))
+  giveBack()
+}
+
+// 🔧 外面改了就照外面的：原本多一欄會重複，少一欄整欄不見
+watch(
+  () => [...props.fixedColumns],
+  (now, before) => {
+    if (!isSame(now, before)) follow()
+  }
+)
+
+// 🔧 欄位晚到（跟資料一起載入）或換掉：原本一直停在掛載時的那幾欄。新來的照它的 defaultFixed
+const seenColumns = new Set(props.columns.map((c) => c.dataIndex))
+watch(
+  () => props.columns,
+  (columns) => {
+    const added = defaultsIn(columns).filter((id) => !seenColumns.has(id) && !pinned.value.includes(id))
+    columns.forEach((c) => seenColumns.add(c.dataIndex))
+    if (byDefault && added.length) setPinned([...pinned.value, ...added])
+  }
+)
 
 // ===== 搜尋 =====
 const internalSearchText = ref(props.searchText)
@@ -317,20 +372,15 @@ watch(
 
 // ===== 資料處理（篩選 + 搜尋） =====
 const filterState = ref(new Map<string, Array<string | number | boolean>>())
+/** ✅ 用 Set：按「全選」勾了兩千個值時，不用每一列都從頭找一次 */
+const wanted = computed(() => [...filterState.value].map(([key, values]) => ({ key, values: new Set(values) })))
 
 const finishedData = computed<ChptFixedTableRow[]>(() => {
   let result: ChptFixedTableRow[] = [...props.data]
 
   // 1. 欄位篩選
-  if (props.isFilter && filterState.value.size > 0) {
-    result = result.filter((item) => {
-      for (const [columnKey, selectedValues] of filterState.value.entries()) {
-        if (selectedValues.length > 0 && !selectedValues.includes(normalizeCellValue(item[columnKey]))) {
-          return false
-        }
-      }
-      return true
-    })
+  if (props.isFilter && wanted.value.length) {
+    result = result.filter((item) => wanted.value.every(({ key, values }) => values.has(normalizeCellValue(item[key]))))
   }
 
   // 2. 全文搜尋
@@ -360,6 +410,34 @@ const displayData = computed<ChptFixedTableRow[]>(() => {
 })
 const rowKeys = useRowKeys(() => displayData.value)
 
+// ===== 列很多時 =====
+const body = useTemplateRef<HTMLElement>('body')
+const entries = computed(() => displayData.value.map((row, i) => ({ row, key: rowKeys.value[i] })))
+
+const rowSlots = useRowSlots()
+const isOwn = (column: ChptFixedTableColumn) => !!slots[`td-${column.dataIndex}`]
+// ✅ 上百列時只畫看得到的附近。用插槽放自己的內容的，捲到附近才畫、畫過的就留著：裡面可能有打到一半的字
+const shown = useRowWindow({
+  rows: () => entries.value,
+  keyOf: (entry) => entry.key,
+  box: () => body.value,
+  estimate: () => 20,
+  stay: () => props.columns.some(isOwn),
+})
+
+const meter = useTextMeter(() => body.value)
+/** 每一欄最寬的幾段文字，放在欄名下面（看不見）：欄寬會被內容撐開，沒畫出來的也要算進去，不然一捲動就忽寬忽窄 */
+const widest = computed(() => {
+  const measure = meter.value
+  if (!measure || !shown.long) return new Map<string, WideText[]>()
+  const texts = (column: ChptFixedTableColumn) => {
+    const best = pickWidest(measure)
+    for (const row of displayData.value) best.see(cellText(column, row))
+    return best.texts()
+  }
+  return new Map(props.columns.filter((c) => !isOwn(c)).map((c) => [c.dataIndex, texts(c)]))
+})
+
 // ===== 分隔線樣式 =====
 const divideClasses = computed(() => {
   const classes: string[] = []
@@ -371,103 +449,6 @@ const divideClasses = computed(() => {
   if (divideSize && divideSize !== '1') classes.push(`divide-${divideSize}`)
   return classes
 })
-
-// ===== 欄位固定邏輯 =====
-function fixedColumn(clickedColumn: ChptFixedTableColumn): void {
-  const currentFixed = innerColumns.value.filter((c) => c.defaultFixed)
-  const target = innerColumns.value.find((c) => c.dataIndex === clickedColumn.dataIndex)
-  if (!target) return
-  target.defaultFixed = true
-
-  innerColumns.value = [
-    ...currentFixed,
-    target,
-    ...innerColumns.value.filter(
-      (c) => !c.defaultFixed && c.dataIndex !== clickedColumn.dataIndex
-    ),
-  ]
-  fixedColumns.value = getFixedColumnIds()
-}
-
-function unFixedColumn(currentColumn: ChptFixedTableColumn): void {
-  const target = innerColumns.value.find((c) => c.dataIndex === currentColumn.dataIndex)
-  if (target) target.defaultFixed = false
-
-  const place = (c: ChptFixedTableColumn) => orderOf.value.get(c.dataIndex) ?? innerColumns.value.length
-  const unfixed = innerColumns.value.filter((c) => !c.defaultFixed).sort((a, b) => place(a) - place(b))
-
-  innerColumns.value = [...innerColumns.value.filter((c) => c.defaultFixed), ...unfixed]
-  fixedColumns.value = getFixedColumnIds()
-}
-
-function getFixedColumnIds(): string[] {
-  return innerColumns.value
-    .filter((c) => c.defaultFixed)
-    .map((c) => c.dataIndex)
-}
-
-// 🔧 欄位晚到（跟資料一起載入）或換掉：原本一直停在掛載時的那幾欄。固定著的留在原位
-watch(
-  () => props.columns,
-  (columns) => {
-    const before = new Map(innerColumns.value.map((c) => [c.dataIndex, c.defaultFixed]))
-    const fixedNow = getFixedColumnIds()
-    innerColumns.value = [...columns]
-    for (const column of innerColumns.value) if (before.has(column.dataIndex)) column.defaultFixed = before.get(column.dataIndex)
-    const rank = (c: ChptFixedTableColumn) => (fixedNow.includes(c.dataIndex) ? fixedNow.indexOf(c.dataIndex) : fixedNow.length)
-    innerColumns.value = [...innerColumns.value.filter((c) => c.defaultFixed).sort((a, b) => rank(a) - rank(b)), ...innerColumns.value.filter((c) => !c.defaultFixed)]
-    if (getFixedColumnIds().join() !== fixedNow.join()) fixedColumns.value = getFixedColumnIds()
-  }
-)
-
-// 監聽外部 fixedColumns 變化以重排欄位
-watch(
-  () => fixedColumns.value,
-  (newValue) => {
-    const newFixed = newValue
-      .map((dataIndex) => innerColumns.value.find((c) => c.dataIndex === dataIndex))
-      .filter((c): c is ChptFixedTableColumn => Boolean(c))
-
-    const newIds = newValue
-    const others = innerColumns.value.filter(
-      (c) => !newIds.includes(c.dataIndex) && !c.defaultFixed
-    )
-    const newlyFixed = innerColumns.value.filter(
-      (c) => newIds.includes(c.dataIndex) && !c.defaultFixed
-    )
-    innerColumns.value = [...newFixed, ...newlyFixed, ...others]
-  }
-)
-
-// ===== 累積寬度（固定欄位） =====
-const accumlatedMap = ref(new Map<string, number>())
-
-watch(
-  innerColumns,
-  (newVal) => {
-    newVal.forEach((column) => {
-      accumlatedMap.value.set(column.dataIndex, getAccumulatedWidth(column))
-    })
-  },
-  { immediate: true, deep: true }
-)
-
-function getAccumulatedWidth(column: ChptFixedTableColumn): number {
-  const currentIndex = innerColumns.value.findIndex(
-    (c) => c.dataIndex === column.dataIndex
-  )
-  if (column.defaultFixed) {
-    return innerColumns.value
-      .slice(0, currentIndex)
-      .filter((c) => c.defaultFixed)
-      .reduce((acc, c) => acc + (c.width ?? 0) + 2, 0)
-  }
-  return 0
-}
-
-function getAccumulatedWidthByDataIndex(column: ChptFixedTableColumn): number {
-  return accumlatedMap.value.get(column.dataIndex) ?? 0
-}
 
 // ===== 捲動方向 =====
 type ScrollDirection = '' | 'horizontal' | 'vertical'
@@ -501,14 +482,6 @@ function headerStickyClass(column: ChptFixedTableColumn): string[] {
     return [column.defaultFixed ? 'sticky top-0 left-0 bg-surface-primary z-20' : 'sticky top-0 bg-surface-primary z-10']
   }
   return []
-}
-
-/** header 樣式 */
-function headerStyle(column: ChptFixedTableColumn): CSSProperties {
-  return {
-    width: `${column.width}px`,
-    left: `${getAccumulatedWidthByDataIndex(column)}px`,
-  }
 }
 
 // ===== 篩選 Tooltip =====
@@ -545,14 +518,16 @@ function normalizeCellValue(value: unknown): string | number | boolean {
   return String(value)
 }
 
-/** 這一欄現在有的值，依搜尋文字過濾。🔧 原本只記掛載時的資料：資料晚到的話，選單一直是空的 */
-const uniqueColumnValueArray = computed<ColumnFilterOption[]>(() => {
+/** 這一欄現在有的值。🔧 原本只記掛載時的資料：資料晚到的話，選單一直是空的 */
+const columnValues = computed<ColumnFilterOption[]>(() => {
   const column = tooltipInfo.value.column
   if (!column) return []
+  return [...new Set(props.data.map((item) => normalizeCellValue(item[column.dataIndex])))].map((value) => ({ value, label: String(value) }))
+})
+/** 依搜尋文字過濾 */
+const uniqueColumnValueArray = computed(() => {
   const word = filterSearchText.value.toLowerCase()
-  return [...new Set(props.data.map((item) => normalizeCellValue(item[column.dataIndex])))]
-    .map((value) => ({ value, label: String(value) }))
-    .filter((option) => option.label.toLowerCase().includes(word))
+  return word ? columnValues.value.filter((option) => option.label.toLowerCase().includes(word)) : columnValues.value
 })
 
 watch(filterColumnValueArray, (newValue) => {
@@ -625,8 +600,9 @@ function hasActiveFilter(columnKey: string): boolean {
   return Boolean(values && values.length > 0)
 }
 
+// 外面沒有指定的，告訴它一開始固定了哪幾欄
 onMounted(() => {
-  fixedColumns.value = getFixedColumnIds()
+  if (byDefault) emit('update:fixedColumns', [...pinned.value])
 })
 </script>
 

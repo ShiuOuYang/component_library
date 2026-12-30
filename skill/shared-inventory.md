@@ -6,9 +6,9 @@
 
 - 元件庫裡面用相對路徑引用；頁面從 `@/components/library` 引入。
 - 標「內部用」的沒有對外匯出，只有元件庫裡面可以用。
-- 子資料夾（`charts/composables/dualAxis/`、`charts/composables/faceChart/`、`excel/editor/`、`excel/formula/`、`ui/muster/`、`viewer/gerber/`、`viewer/pcb/`）是單一元件拆開的一部分，不在這裡。
+- 子資料夾（`charts/composables/dualAxis/`、`charts/composables/faceChart/`、`excel/editor/`、`excel/formula/`、`ui/fixedTable/`、`ui/masterDetail/`、`ui/muster/`、`ui/timeline/`、`viewer/gerber/`、`viewer/pcb/`）是單一元件拆開的一部分，不在這裡。
 
-## 通用（`shared/`，242 個檔案）
+## 通用（`shared/`，243 個檔案）
 
 - `airLeak.ts`：壓縮空氣洩漏成本：以等效孔徑與管路壓力估算洩漏的自由空氣量，再換算空壓機耗電與每年成本。`AIR_LEAK_DEFAULTS`、`airLeakFlow`、`airLeakCost`、`airLeakOf`、`airLeakTotals`、`checkAirLeak`、`nextAirLeakTag`
 - `aql.ts`：AQL 抽樣檢驗（ANSI/ASQ Z1.4 / ISO 2859-1，單次抽樣、正常檢驗）。`AQL_LEVELS`、`AQL_VALUES`、`aqlVerdict`；內部用：`CODE_LETTERS`、`codeLetter`、`sampleSizeOf`、`normalPlan`、`switchingAdvice`
@@ -81,7 +81,7 @@
 - `inspectionDue.ts`：巡檢時機（ChptInspectionDue）：「每做 N 件或每隔 T 分鐘，先到者」要抽檢一次。`inspectionStatus`、`markInspected`
 - `insulation.ts`：絕緣電阻量測（IEEE 43）：讀值修正到 40°C、計算極化指數 PI（10 分／1 分）與介質吸收比 DAR（1 分／30 秒），並與繞組型式對應的最低絕緣電阻比較。`WINDING_TYPES`、`insulationTempFactor`、`insulationMinIr`、`insulationTestVoltage`、`insulationEvaluate`、`checkInsulationReadings`、`latestInsulationRecords`、`nextInsulationId`
 - `intl.ts`：排序與數字、時間的寫法：同樣的規則只準備一次。內部用：`compareNatural`、`compareLoose`、`compareIgnoreCase`、`localeNumber`、`localeDate`、`FULL_TIME`
-- `jsonViewer.ts`：JSON 檢視器（ChptJsonViewer）：攤平成列、路徑字串、搜尋、全部展開、差異比對。`jsonType`、`searchJson`、`diffJson`；內部用：`childrenOf`、`pathString`、`pathKey`、`flattenJson`、`containerKeys`、`ancestorPathKeys`、`previewValue`
+- `jsonViewer.ts`：JSON 檢視器（ChptJsonViewer）：攤平成列、路徑字串、搜尋、全部展開、差異比對。`jsonType`、`searchJson`、`diffJson`；內部用：`childrenOf`、`pathString`、`pathKey`、`flattenJson`、`withRemoved`、`placesOf`、`neededBy`、`containerKeys`、`ancestorPathKeys`、`previewValue`
 - `kaizenIdea.ts`：改善提案：提案檢查、評分與獎勵等級、狀態流轉、合計。`KAIZEN_BENEFITS`、`DEFAULT_KAIZEN_TIERS`、`checkKaizenDraft`、`kaizenScore`、`kaizenTier`、`canKaizenMove`、`kaizenSummary`、`nextKaizenId`
 - `kanban.ts`：看板（ChptKanban）的資料計算：卡片是一個扁平陣列，每張卡片有一個欄位記錄它在哪一欄，同一欄裡的順序就是陣列裡的先後順序。`groupCards`、`moveCard`、`indexInColumn`、`dropIndex`
 - `kanbanReplenish.ts`：看板補料（ChptKanbanReplenish）：線邊料箱空了，掃箱上的看板卡發出補料需求；倉庫送到時再掃一次（或按送達）結案。`replenishState`、`summarizeReplenish`；內部用：`findCard`、`openRequest`、`openRequests`
@@ -226,6 +226,7 @@
 - `usePrint.ts`：只印畫面上的某一塊。`usePrint`；內部用：`pageNumberContent`、`pageCss`
 - `useRowAnchor.ts`：虛擬捲動的清單：上面多了幾筆、少了幾筆，看到的還是同樣那幾筆。內部用：`useRowAnchor`
 - `useRowKeys.ts`：沒有編號的列也有穩定的 key。內部用：`useRowKeys`、`matchRows`
+- `useRowSlots.ts`：把外面給的插槽交給每一列自己的元件去畫。內部用：`useRowSlots`、`RowSlot`
 - `useRowWindow.ts`：清單很長時，只畫看得到的附近那幾十列。內部用：`WINDOW_OVER`、`useRowWindow`
 - `useSavedViews.ts`：把 ChptSavedViews 的檢視存在瀏覽器（localStorage）。`useSavedViews`
 - `useScanListener.ts`：全頁接收掃描槍輸入。`normalizeScan`、`useScanListener`；內部用：`isListeningForScans`
@@ -235,7 +236,7 @@
 - `useSpeech.ts`：語音播報（Web Speech API 的 speechSynthesis）。`pickVoice`、`useSpeech`
 - `useSteadyPlace.ts`：點選之後上面冒出東西，手指底下的內容不移位。內部用：`holdPlace`、`useSteadyPlace`
 - `useStorage.ts`：存在瀏覽器（localStorage / sessionStorage）的響應式狀態。`useStorage`；內部用：`inferSerializer`
-- `useTextMeter.ts`：照實際的字型算文字多寬。內部用：`useTextMeter`
+- `useTextMeter.ts`：照實際的字型算文字多寬。內部用：`WIDEST`、`pickWidest`、`widestAt`、`useTextMeter`
 - `useTitleBadge.ts`：分頁標題與網站圖示上的未讀數。`badgeLabel`、`drawFaviconBadge`、`useTitleBadge`
 - `useToast.ts`：全域輕提示 composable。`useToast`
 - `useUnsavedChanges.ts`：未儲存變更的離開提醒。`useUnsavedChanges`；內部用：`snapshot`、`isSame`

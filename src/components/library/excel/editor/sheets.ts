@@ -4,7 +4,7 @@ import { createResults, evaluateCell, type FormulaSheet } from '../formula/formu
 import { shiftFormula, type StructuralChange } from '../formula/refRewrite'
 import { adjustOtherSheetFormulas, applyStructuralChange, countAfter, removeSheetFormulas, renameSheetFormulas, type MergeRange } from '../sheetOps'
 import { formatValue, impliedFormat, type CellAlign } from '../values'
-import type { TextMeter } from '../../shared/useTextMeter'
+import { pickWidest, WIDEST, type TextMeter, type WideText } from '../../shared/useTextMeter'
 import { COL_WIDTH } from './grid'
 
 /**
@@ -55,12 +55,6 @@ export interface SheetData {
   cols: number
 }
 
-/** 一欄裡很寬的一格 */
-export interface WideText {
-  text: string
-  bold: boolean
-}
-
 type Layout = Omit<SheetData, 'name' | 'cells'>
 
 /** 一張工作表改之前的樣子 */
@@ -78,8 +72,6 @@ type Step = Before[]
 
 /** 最多復原幾步 */
 const STEPS = 100
-/** 每一欄留最寬的幾格：量的跟真的會差一點點，最寬的不一定排第一 */
-const WIDEST = 3
 /** 格子裡的字左右留白加格線多寬（px） */
 const CELL_GAP = 13
 
@@ -345,23 +337,16 @@ export function useSheets(first: string, formulas: () => boolean) {
     // ✅ 這裡會走過每一格：不經過 Vue，不然每一格都要記一筆「誰用到它」
     const { rows, merges } = toRaw(sheet)
     const cells = rawCells(sheet)
-    /** 由寬到窄 */
-    const best: (WideText & { width: number })[] = []
+    const best = pickWidest(meter)
     let fixed = true
     for (let r = 1; r <= rows; r++) {
       const cell = cells[cellRef(r, c)]
       if (!isFilled(cell?.raw) || merges[cellRef(r, c)]?.cols > 1) continue
       // 公式的結果跟著別格變：不能記著
       if (typeof cell.raw === 'string' && cell.raw.startsWith('=')) fixed = false
-      const text = String(textIn(sheet, cell, r, c))
-      const bold = !!cell.style?.bold
-      const width = meter(text, bold)
-      if (best.length === WIDEST && width <= best[WIDEST - 1].width) continue
-      const at = best.findIndex((one) => width > one.width)
-      best.splice(at < 0 ? best.length : at, 0, { text, bold, width })
-      best.length = Math.min(best.length, WIDEST)
+      best.see(String(textIn(sheet, cell, r, c)), !!cell.style?.bold)
     }
-    return { texts: best.map(({ text, bold }) => ({ text, bold })), fixed }
+    return { texts: best.texts(), fixed }
   }
 
   /** 每一欄最寬的幾格 */

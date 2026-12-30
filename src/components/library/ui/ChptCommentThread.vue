@@ -19,58 +19,63 @@
 
     <p v-if="!visible.length" class="rounded-md border border-dashed border-stroke-default px-3 py-6 text-center text-content-tertiary">{{ props.emptyText ?? t.comments.empty }}</p>
 
-    <ol class="flex flex-col gap-3" :aria-label="t.comments.listLabel">
-      <li
-        v-for="cm in visible"
-        :key="cm.id"
-        class="rounded-lg border bg-surface-primary"
-        :class="cm.resolved ? 'border-stroke-light' : 'border-stroke-default'"
-        :data-comment="cm.id"
-      >
-        <!-- 已解決：收起來 -->
-        <div v-if="cm.resolved && !expanded.has(cm.id)" class="flex flex-wrap items-center gap-2 px-3 py-2 text-content-secondary">
-          <span class="material-symbols-outlined text-base text-success" aria-hidden="true">check_circle</span>
-          <span class="min-w-0 flex-1 truncate">{{ t.comments.resolvedSummary(cm.author.name, cm.resolvedBy?.name ?? '', 1 + (cm.replies?.length ?? 0)) }}</span>
-          <button type="button" :class="linkBtn" @click="toggleExpand(cm.id)">{{ t.comments.show }}</button>
-        </div>
-        <template v-else>
-          <div class="px-3 py-2">
-            <article :aria-label="articleLabel(cm)">
-              <CommentRow :c="cm" :top="true" />
-            </article>
-            <div v-if="cm.resolved" class="mt-1 flex flex-wrap items-center gap-2 text-xs text-success-on-subtle">
-              <span class="inline-flex items-center gap-1 rounded-full bg-success-subtle px-2 py-0.5">
-                <span class="material-symbols-outlined text-sm" aria-hidden="true">check_circle</span>{{ t.comments.resolvedBy(cm.resolvedBy?.name ?? '') }}
-              </span>
-              <button type="button" :class="linkBtn" @click="toggleExpand(cm.id)">{{ t.comments.hide }}</button>
-            </div>
+    <ol ref="listEl" class="flex flex-col gap-3" :aria-label="t.comments.listLabel">
+      <template v-for="{ key, gap, row: cm, index } in shown.items" :key="key">
+        <li v-if="gap" v-bind="gap"></li>
+        <li
+          v-else
+          class="rounded-lg border bg-surface-primary"
+          :class="cm.resolved ? 'border-stroke-light' : 'border-stroke-default'"
+          :data-comment="cm.id"
+          :data-window-row="shown.long ? index : undefined"
+          :aria-setsize="shown.long ? visible.length : undefined"
+          :aria-posinset="shown.long ? index + 1 : undefined"
+        >
+          <!-- 已解決：收起來 -->
+          <div v-if="isClosed(cm)" class="flex flex-wrap items-center gap-2 px-3 py-2 text-content-secondary">
+            <span class="material-symbols-outlined text-base text-success" aria-hidden="true">check_circle</span>
+            <span class="min-w-0 flex-1 truncate">{{ t.comments.resolvedSummary(cm.author.name, cm.resolvedBy?.name ?? '', 1 + (cm.replies?.length ?? 0)) }}</span>
+            <button type="button" :class="linkBtn" @click="toggleExpand(cm.id)">{{ t.comments.show }}</button>
           </div>
-          <!-- 回覆 -->
-          <ol v-if="cm.replies?.length" class="ml-6 flex flex-col gap-2 border-l-2 border-stroke-light py-1 pl-3 pr-3" :aria-label="t.comments.repliesLabel(cm.author.name)">
-            <li v-for="r in cm.replies" :key="r.id" :data-comment="r.id">
-              <article :aria-label="articleLabel(r)">
-                <CommentRow :c="r" :top="false" :parent="cm" />
+          <template v-else>
+            <div class="px-3 py-2">
+              <article :aria-label="articleLabel(cm)">
+                <CommentRow :c="cm" :top="true" />
               </article>
-            </li>
-          </ol>
-          <div v-if="replyTo === cm.id" class="ml-6 border-l-2 border-stroke-light pb-3 pl-3 pr-3 pt-1" data-reply-box>
-            <ChptMentionInput
-              ref="replyInputEl"
-              v-model="replyDraft"
-              :triggers="props.triggers"
-              :rows="2"
-              :max-length="props.maxLength"
-              :placeholder="t.comments.replyPlaceholder(cm.author.name)"
-              :label="t.comments.replyPlaceholder(cm.author.name)"
-              @submit="postReply(cm)"
-            />
-            <div class="mt-1 flex justify-end gap-2">
-              <button type="button" :class="ghostBtn" @click="replyTo = null">{{ t.comments.cancel }}</button>
-              <button type="button" :class="primaryBtn" v-disabled="!canSend(replyDraft)" @click="postReply(cm)">{{ t.comments.reply }}</button>
+              <div v-if="cm.resolved" class="mt-1 flex flex-wrap items-center gap-2 text-xs text-success-on-subtle">
+                <span class="inline-flex items-center gap-1 rounded-full bg-success-subtle px-2 py-0.5">
+                  <span class="material-symbols-outlined text-sm" aria-hidden="true">check_circle</span>{{ t.comments.resolvedBy(cm.resolvedBy?.name ?? '') }}
+                </span>
+                <button type="button" :class="linkBtn" @click="toggleExpand(cm.id)">{{ t.comments.hide }}</button>
+              </div>
             </div>
-          </div>
-        </template>
-      </li>
+            <!-- 回覆 -->
+            <ol v-if="cm.replies?.length" class="ml-6 flex flex-col gap-2 border-l-2 border-stroke-light py-1 pl-3 pr-3" :aria-label="t.comments.repliesLabel(cm.author.name)">
+              <li v-for="r in cm.replies" :key="r.id" :data-comment="r.id">
+                <article :aria-label="articleLabel(r)">
+                  <CommentRow :c="r" :top="false" :parent="cm" />
+                </article>
+              </li>
+            </ol>
+            <div v-if="replyTo === cm.id" class="ml-6 border-l-2 border-stroke-light pb-3 pl-3 pr-3 pt-1" data-reply-box>
+              <ChptMentionInput
+                ref="replyInputEl"
+                v-model="replyDraft"
+                :triggers="props.triggers"
+                :rows="2"
+                :max-length="props.maxLength"
+                :placeholder="t.comments.replyPlaceholder(cm.author.name)"
+                :label="t.comments.replyPlaceholder(cm.author.name)"
+                @submit="postReply(cm)"
+              />
+              <div class="mt-1 flex justify-end gap-2">
+                <button type="button" :class="ghostBtn" @click="replyTo = null">{{ t.comments.cancel }}</button>
+                <button type="button" :class="primaryBtn" v-disabled="!canSend(replyDraft)" @click="postReply(cm)">{{ t.comments.reply }}</button>
+              </div>
+            </div>
+          </template>
+        </li>
+      </template>
     </ol>
 
     <!-- 新留言 -->
@@ -106,7 +111,7 @@
  * 留言與回覆（兩層）、@ 提及（用 ChptMentionInput）、編輯、刪除（兩步確認；有回覆的留下「已刪除」佔位）、
  * 標記已解決（收起整串）/ 重新開啟、全部 / 未解決篩選、相對時間（每分鐘更新）、附件標籤。
  */
-import { computed, defineComponent, h, nextTick, onBeforeUnmount, ref, withDirectives, type PropType } from 'vue'
+import { computed, defineComponent, h, nextTick, onBeforeUnmount, ref, useTemplateRef, withDirectives, type PropType } from 'vue'
 import ChptMentionInput, { type MentionTrigger } from './ChptMentionInput.vue'
 import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
@@ -127,6 +132,7 @@ import {
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { SOLID_SELECTED } from '../shared/toggleClasses'
 import { useOwnValue } from '../shared/useOwnValue'
+import { useRowWindow } from '../shared/useRowWindow'
 
 export interface ChptCommentThreadProps {
   /** 留言（v-model） */
@@ -304,6 +310,20 @@ function setResolved(c: CommentItem, resolved: boolean): void {
   }
   announcement.value = resolved ? t.value.comments.markedResolved : t.value.comments.reopened
 }
+
+// ---- 留言很多時 ----
+const listEl = useTemplateRef<HTMLElement>('listEl')
+/** 在最上層的第幾則；回覆算它回的那一則 */
+const placeOf = (id: string | null) => (id === null ? -1 : visible.value.findIndex((c) => c.id === id || c.replies?.some((r) => r.id === id)))
+const isClosed = (c: CommentItem) => !!c.resolved && !expanded.value.has(c.id)
+// ✅ 上百則時只畫看得到的附近；正在回覆、編輯、確認刪除的不管捲到哪裡都在
+const shown = useRowWindow({
+  rows: () => visible.value,
+  keyOf: (c) => c.id,
+  box: () => listEl.value,
+  estimate: (c) => (isClosed(c) ? 42 : 84 + (c.replies?.length ?? 0) * 74),
+  keep: () => [replyTo.value, editingId.value, confirmId.value].map(placeOf),
+})
 
 // ---- 呈現 ----
 const initial = (name: string) => [...name.trim()][0]?.toUpperCase() ?? '?'

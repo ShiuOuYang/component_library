@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { computed, nextTick, ref } from 'vue'
-import { useTextMeter, type TextMeter } from '@/components/library/shared/useTextMeter'
+import { pickWidest, useTextMeter, widestAt, type TextMeter } from '@/components/library/shared/useTextMeter'
 import { textWidth } from '@/components/library/shared/textClip'
 
 /** 照實際的字型算文字多寬 */
@@ -86,5 +86,27 @@ describe('量實際的字型', () => {
     widths = { '0': 1, '1': 1 }
     fonts.dispatchEvent(new Event('loadingdone'))
     expect(meter.value).toBe(last)
+  })
+})
+
+describe('挑最寬的', () => {
+  /** 一個字 10px，粗體多 5px */
+  const measure: TextMeter = (text, bold) => text.length * 10 + (bold ? 5 : 0)
+
+  it('pickWidest：留最寬的三段，由寬到窄；一樣寬的留先看到的', () => {
+    const best = pickWidest(measure)
+    expect(best.texts()).toEqual([])
+    best.see('aa')
+    expect(best.texts()).toEqual([{ text: 'aa', bold: false }])
+    for (const text of ['b', 'cccc', 'ddd', 'eee', 'f']) best.see(text)
+    expect(best.texts().map(({ text }) => text)).toEqual(['cccc', 'ddd', 'eee'])
+    best.see('gggg', true)
+    expect(best.texts()).toEqual([{ text: 'gggg', bold: true }, { text: 'cccc', bold: false }, { text: 'ddd', bold: false }])
+  })
+
+  it('widestAt：最寬的是第幾個，一樣寬的取前面的；沒有的是 -1', () => {
+    expect(widestAt(['a', 'ccc', 'bb', 'ddd'], (text) => measure(text))).toBe(1)
+    expect(widestAt(['', ''], (text) => measure(text))).toBe(-1)
+    expect(widestAt([], () => 1)).toBe(-1)
   })
 })

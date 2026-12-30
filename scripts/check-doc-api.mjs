@@ -112,6 +112,8 @@ function componentApi(name) {
   for (const m of source.matchAll(/\$?\bslots\.([A-Za-z_]\w*)|\$?\bslots\[['"]([\w-]+)['"]\]/g)) {
     slots.add(m[1] ?? m[2])
   }
+  // 名稱照欄位、序號組出來的（slots[`td-${key}`]）
+  if (/\bslots\[`[^`]*\$\{/.test(source)) dynamicSlots = true
 
   const expose = []
   const ast = compiled.scriptSetupAst ?? []

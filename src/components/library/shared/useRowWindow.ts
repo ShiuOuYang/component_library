@@ -44,8 +44,17 @@ export interface RowWindowOptions<T> {
   estimate: (row: T) => number
   /** 不管捲到哪裡都要畫出來的是第幾列：`aria-activedescendant` 指到的、按 Tab 要停的 */
   keep?: () => readonly number[]
+  /** 現在的排法不能只畫一部分時給 false，全部畫：排不下自己換行的（`flex-wrap`），一排放得下幾個每排都不一樣 */
+  when?: () => boolean
   /** 第 index 列要跟第幾列到第幾列一起畫（跨列合併的儲存格），頭尾都算。各組不能重疊；一排好幾個的不能用 */
   together?: (index: number) => readonly [first: number, last: number]
+  /**
+   * 畫過的就留著，不拿掉：列裡面放什麼是外面決定的（插槽），打到一半的字、展開的、載好的照片才不會捲走再回來就不見。
+   * 全部捲過一遍之後就跟全部畫出來一樣多，每一列要是自己的元件，才不會越捲越慢
+   */
+  stay?: () => boolean
+  /** 瀏覽器的搜尋（Ctrl+F）要找得到每一列。`role="listbox"` 的當作選單，自己有搜尋、不用；不是選單的給 true */
+  find?: boolean
 }
 
 /** 沒畫出來的那一段：一個一樣高的空白 */
@@ -252,12 +261,12 @@ const gapOf = (height: number): WindowGap => ({
   style: { height: `${Math.max(0, height)}px`, 'flex-shrink': '0', 'grid-column': '1 / -1', 'overflow-anchor': 'none' },
 })
 
-export function useRowWindow<T>({ rows, keyOf, box, estimate, keep, together = (index) => [index, index] }: RowWindowOptions<T>): ShallowUnwrapRef<RowWindow<T>> {
+export function useRowWindow<T>({ rows, keyOf, box, estimate, keep, when = () => true, together = (index) => [index, index], stay, find }: RowWindowOptions<T>): ShallowUnwrapRef<RowWindow<T>> {
   const config = useConfig()
   const instance = getCurrentInstance()
   /** 要用到全部的時候 */
   const full = ref(false)
-  const long = computed(() => rows().length > WINDOW_OVER && !config.value.renderAll && canMeasure())
+  const long = computed(() => rows().length > WINDOW_OVER && when() && !config.value.renderAll && canMeasure())
   const on = computed(() => long.value && !full.value)
 
   // 下面算的都是「第幾排」。一排一個的，第幾排就是第幾列
@@ -371,6 +380,8 @@ export function useRowWindow<T>({ rows, keyOf, box, estimate, keep, together = (
 
   /** 畫在畫面上的是哪一份；資料剛換、還沒重畫時跟 `rows()` 不同，量了也不準 */
   let drawn: readonly T[] = []
+  /** 上一次畫了哪幾列；`stay` 的要留著 */
+  let made: ReadonlySet<PropertyKey> = new Set()
   /** 最上面看得到的是第幾排；清單的開頭還沒捲走時是 -1 */
   let first = -1
   /** 整份都捲過去了 */
@@ -407,6 +418,11 @@ export function useRowWindow<T>({ rows, keyOf, box, estimate, keep, together = (
   function check(byScroll = false): void {
     const el = box()
     if (!on.value || !el || drawn !== rows()) return
+    if (stay?.() && !gaps.length) {
+      // ✅ 都畫過、都留著：跟短的清單一樣，不用再看要畫哪一段
+      first = -1
+      return
+    }
     const at = look(el)
     if (at) aim(el, at, byScroll)
   }
@@ -495,6 +511,11 @@ export function useRowWindow<T>({ rows, keyOf, box, estimate, keep, together = (
       next = Math.max(next, to)
     }
     const alone = new Set((keep?.() ?? []).map(lineOf))
+    if (stay?.()) {
+      list.forEach((row, i) => {
+        if (made.has(keyOf(row))) alone.add(lineOf(i))
+      })
+    }
     const at = held.value === undefined ? -1 : lineOf(list.findIndex((row) => keyOf(row) === held.value))
     if (at >= 0) for (let i = at - linesIn(NEAR); i <= at + linesIn(NEAR); i++) alone.add(i)
     /** 第 line 排、跟它一起畫的 */
@@ -592,7 +613,7 @@ export function useRowWindow<T>({ rows, keyOf, box, estimate, keep, together = (
       check(byScroll)
     },
     drawAll(now) {
-      if (!on.value || box()?.getAttribute('role') === 'listbox') return
+      if (!on.value || (!find && box()?.getAttribute('role') === 'listbox')) return
       remember()
       full.value = true
       if (now) instance?.update()
@@ -643,6 +664,7 @@ export function useRowWindow<T>({ rows, keyOf, box, estimate, keep, together = (
   function after(): void {
     if (!mounted) return
     drawn = rows()
+    if (stay?.()) made = new Set(items.value.flatMap(({ key, gap }) => (gap ? [] : [key])))
     const el = (long.value && box()) || null
     attach(el)
     if (mark) putBack(mark)

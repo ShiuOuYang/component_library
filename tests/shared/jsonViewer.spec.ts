@@ -6,10 +6,13 @@ import {
   diffJson,
   flattenJson,
   jsonType,
+  neededBy,
   pathKey,
   pathString,
+  placesOf,
   previewValue,
   searchJson,
+  withRemoved,
 } from '@/components/library/shared/jsonViewer'
 
 const data = { a: 1, list: [10, { x: 'hello' }], 'b-c': null, flag: true }
@@ -90,5 +93,38 @@ describe('jsonViewer', () => {
     expect(previewValue(undefined, 3).text).toBe('undefined')
     expect(previewValue(() => 1, 3).text).toContain('=>')
     expect(previewValue(null, 3).text).toBe('null')
+  })
+
+  describe('要列出來的列', () => {
+    const before = { a: { x: 1, gone: [1, 2, 3] }, b: [1, { y: 1 }, 'z'], shut: { deep: 1 }, last: { k: 1, m: 2 } }
+    const after = { a: { x: 1 }, b: [1], shut: {}, end: 1 }
+    const listed = (expanded: string[], options = {}) => withRemoved(flattenJson(after, new Set(expanded), options), diffJson(before, after).removed)
+    const show = (rows: ReturnType<typeof listed>) => rows.map((r) => `${'　'.repeat(r.depth)}${r.more ? `還有 ${r.more.remaining}` : r.name ?? '根'}${r.removed ? `（刪 ${r.size}）` : ''}`)
+
+    it('withRemoved：刪掉的接在它那一層的最後，寫得出裡面有幾項', () => {
+      expect(show(listed(containerKeys(after)))).toEqual(['根', '　a', '　　x', '　　gone（刪 3）', '　b', '　　0', '　　1（刪 1）', '　　2（刪 0）', '　shut', '　　deep（刪 0）', '　end', '　last（刪 2）'])
+    })
+
+    it('withRemoved：容器收著的不列；分段顯示的接在「還有 N 項」後面', () => {
+      expect(show(listed(['[]']))).toEqual(['根', '　a', '　b', '　shut', '　end', '　last（刪 2）'])
+      expect(show(listed([]))).toEqual(['根'])
+      expect(show(listed(['[]'], { pageSize: 2 }))).toEqual(['根', '　a', '　b', '　還有 2', '　last（刪 2）'])
+    })
+
+    it('placesOf：在它那一層的第幾個、那一層總共幾個（還沒列出來的也算，刪掉的加上去）', () => {
+      const places = (rows: ReturnType<typeof listed>) => placesOf(rows).map(({ at, group }) => `${at}/${group.size}`)
+      expect(places(listed(['[]', '["b"]']))).toEqual(['1/1', '1/5', '2/5', '1/3', '2/3', '3/3', '3/5', '4/5', '5/5'])
+      const rows = flattenJson(Array.from({ length: 9 }, (_, i) => i), new Set(['[]']), { pageSize: 2 })
+      expect(places(rows).slice(0, 3)).toEqual(['1/1', '1/9', '2/9'])
+      // 刪掉的排在還沒列出來的後面
+      expect(places(listed(['[]'], { pageSize: 2 })).at(-1)).toBe('5/5')
+    })
+
+    it('neededBy：每一層容器要列到第幾個才看得到', () => {
+      expect(neededBy({ a: 1, list: [0, 0, { x: 1, y: 2 }] }, ['list', 2, 'y'])).toEqual([['[]', 2], ['["list"]', 3], ['["list",2]', 2]])
+      expect(neededBy({ a: 1 }, [])).toEqual([])
+      // 沒有的路徑（外面給錯）不會出錯
+      expect(neededBy({ a: null }, ['a', 'b', 0])).toEqual([['[]', 1], ['["a"]', 0], ['["a","b"]', 0]])
+    })
   })
 })
