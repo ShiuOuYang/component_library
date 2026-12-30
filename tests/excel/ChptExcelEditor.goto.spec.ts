@@ -101,8 +101,12 @@ describe('名稱框', () => {
     await click(cell(2, 2).element)
     await click(box().element)
     await type(box().element, '9')
-    await key('Escape')
+    expect(await key('Escape')).toBe(true)
     expect([shown(), selected(), isReady()]).toEqual(['B2', 'B2', true])
+    // 沒打東西的往外傳：在對話框裡，是要關掉對話框
+    await click(box().element)
+    expect(await key('Escape')).toBe(false)
+    expect(isReady()).toBe(true)
     await go('ZZ1')
     expect(shown()).toBe('![ZZ1]')
     await click(cell(3, 1).element)

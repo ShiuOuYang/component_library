@@ -74,15 +74,17 @@ function onBlur() {
 
 function onKeydown(e: KeyboardEvent) {
   if (isImeKey(e)) return
-  if (e.key === 'Escape') emit('cancel')
-  else if (e.key === 'Enter') {
-    if (!props.go(text.value)) {
-      wrong.value = true
-      box.value?.select()
-      announce(t.value.noCell(text.value))
-    }
-  } else return
-  e.preventDefault()
+  if (e.key === 'Escape') {
+    // 沒打東西的往外傳：在對話框裡，是要關掉對話框
+    if (typed.value !== null) e.preventDefault()
+    emit('cancel')
+  } else if (e.key === 'Enter') {
+    e.preventDefault()
+    if (props.go(text.value)) return
+    wrong.value = true
+    box.value?.select()
+    announce(t.value.noCell(text.value))
+  }
 }
 
 defineExpose({ focus: () => box.value?.focus() })
