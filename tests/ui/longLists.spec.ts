@@ -2,51 +2,16 @@
  * 上千筆的樹、選單、清單只畫看得到的附近（shared/useRowWindow）：
  * 捲動、鍵盤、勾選、報讀器聽到的總數，都要跟每一列都畫出來時一樣。
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mount, type VueWrapper } from '@vue/test-utils'
-import { h, nextTick, ref, type Component } from 'vue'
+import { describe, expect, it } from 'vitest'
 import ChptCommandPalette from '@/components/library/ui/ChptCommandPalette.vue'
-import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
 import ChptFilter from '@/components/library/ui/ChptFilter.vue'
 import ChptNotificationBell from '@/components/library/ui/ChptNotificationBell.vue'
 import ChptSelect from '@/components/library/ui/ChptSelect.vue'
 import ChptTransfer from '@/components/library/ui/ChptTransfer.vue'
 import ChptTree from '@/components/library/ui/ChptTree.vue'
 import ChptTreeSelect from '@/components/library/ui/ChptTreeSelect.vue'
-import { fakeList } from '../shared/fakeList'
+import { click, drawsOnlyNearby, find, press, range, show, text, type Case } from './longList'
 
-const range = <T,>(n: number, make: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => make(i))
-const find = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!
-/** 看得到的文字；圖示的名稱（`chevron_right`）不算 */
-const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim().replace(/^[a-z_]+|[a-z_]+$/g, '')
-const settled = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-}
-async function press(key: string, times = 1) {
-  for (let i = 0; i < times; i++) {
-    ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
-    await settled()
-  }
-}
-const click = async (el: HTMLElement) => {
-  el.dispatchEvent(new Event('pointerdown', { bubbles: true }))
-  el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
-  el.focus({ preventScroll: true })
-  el.click()
-  await settled()
-}
-
-interface Case {
-  name: string
-  component: Component
-  props: (n: number) => Record<string, unknown>
-  /** 清單、一列 */
-  box: string
-  row: string
-  open?: () => HTMLElement
-  /** 每一列都告訴報讀器總共幾項 */
-  counts?: boolean
-}
 const options = (n: number) => range(n, (i) => ({ label: `P-${i}`, value: i }))
 const tree = (n: number) => [{ key: 'root', label: '廠區', children: range(n - 1, (i) => ({ key: `n${i}`, label: `站${i}` })) }]
 const CASES: Case[] = [
@@ -61,67 +26,7 @@ const CASES: Case[] = [
 ]
 const byName = (name: string) => CASES.find((c) => c.name === name)!
 
-let wrapper: VueWrapper
-async function show(c: Case, n: number, props: Record<string, unknown> = {}, renderAll?: boolean) {
-  const layout = fakeList()
-  const all = ref<Record<string, unknown>>({ ...c.props(n), ...props })
-  const inner = () =>
-    h(c.component as never, {
-      ...all.value,
-      'onUpdate:modelValue': (modelValue: unknown) => (all.value = { ...all.value, modelValue }),
-      'onUpdate:checked': (checked: unknown) => (all.value = { ...all.value, checked }),
-    })
-  wrapper = mount({ render: () => (renderAll === undefined ? inner() : h(ChptConfigProvider, { renderAll }, inner)) }, { attachTo: document.body })
-  await settled()
-  if (c.open) await click(c.open())
-  await layout.resized()
-  await settled()
-  const box = () => find(c.box)
-  expect(box().closest('.hidden, [style*="display: none"]'), '清單有打開').toBeNull()
-  return { layout, all, box, rows: () => [...box().querySelectorAll<HTMLElement>(c.row)], to: async (y: number) => (layout.scroll(box(), y), await settled()) }
-}
-afterEach(() => {
-  wrapper?.unmount()
-  document.head.querySelectorAll('style').forEach((style) => style.remove())
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
-})
-
-describe.each(CASES)('$name', (c) => {
-  it('一千筆只畫幾十列；捲動軸一樣長，捲到哪裡都不會露出空白', async () => {
-    const { layout, box, rows, to } = await show(c, 1000)
-    expect(rows().length).toBeGreaterThan(5)
-    expect(rows().length).toBeLessThan(80)
-    expect(layout.total(box())).toBe(32_000)
-    for (const y of [300, 5000, 31_700, 0]) {
-      await to(y)
-      expect(layout.blank(box()), `捲到 ${y}`).toBe(0)
-      expect(rows().length, `捲到 ${y}`).toBeLessThan(80)
-    }
-  })
-
-  it('100 筆以內照樣全部畫，不多加屬性', async () => {
-    const { box, rows } = await show(c, 100)
-    expect(rows()).toHaveLength(100)
-    expect(box().querySelector('[data-window-row], [data-window-gap]')).toBeNull()
-    if (c.counts) expect(box().querySelector('[aria-setsize]')).toBeNull()
-  })
-
-  it('外面寫了 render-all：每一列都畫', async () => {
-    const { rows } = await show(c, 300, {}, true)
-    expect(rows()).toHaveLength(300)
-  })
-
-  it.runIf(c.counts)('報讀器知道總共幾項、現在第幾項', async () => {
-    const { box, rows, to } = await show(c, 1000)
-    await to(16_000)
-    for (const row of rows()) {
-      expect(row.getAttribute('aria-setsize')).toBe('1000')
-      expect(Number(row.getAttribute('aria-posinset'))).toBe(Number(row.dataset.windowRow) + 1)
-    }
-    expect([...box().querySelectorAll('[data-window-gap]')].every((gap) => gap.getAttribute('aria-hidden') === 'true')).toBe(true)
-  })
-})
+drawsOnlyNearby(CASES)
 
 describe('ChptTree', () => {
   const focus = () => text(document.activeElement)
@@ -198,7 +103,7 @@ describe('ChptSelect', () => {
 
   it('多選上千個標籤：文字對得上，同樣的值用第一個', async () => {
     await show(byName('ChptSelect'), 0, { options: [...options(500), { label: '重複的', value: 7 }], modelValue: [7, 499, 12_345], multiple: true })
-    const tags = text(wrapper.element)
+    const tags = text(document.body)
     expect(tags).toContain('P-7')
     expect(tags).toContain('P-499')
     expect(tags).toContain('12345')

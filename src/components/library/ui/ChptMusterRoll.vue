@@ -46,29 +46,16 @@
             <div v-if="candidates.length" class="flex flex-col gap-1" data-ev-candidates>
               <span class="text-xs text-content-secondary">{{ t.pick }}</span>
               <div class="flex flex-wrap gap-1.5">
-                <ChptButton v-for="p in candidates" :key="p.id" size="sm" color="secondary" :data-ev-candidate="p.id" @click="mark(p.id)">{{ p.name }}（{{ p.id }}）</ChptButton>
+                <ChptButton v-for="p in candidates.slice(0, PICK_MAX)" :key="p.id" size="sm" color="secondary" :data-ev-candidate="p.id" @click="mark(p.id)">{{ p.name }}（{{ p.id }}）</ChptButton>
               </div>
+              <span v-if="candidates.length > PICK_MAX" class="text-xs text-content-secondary" data-ev-more>{{ t.pickMore(candidates.length - PICK_MAX) }}</span>
             </div>
           </form>
 
           <div class="flex flex-col gap-1">
             <span class="text-sm font-medium text-content-secondary">{{ t.missingList }}</span>
             <p v-if="!groups.length" class="rounded-lg border border-stroke-light bg-surface-primary px-3 py-2 text-sm text-success-on-subtle" data-ev-none-missing>{{ t.noneMissing }}</p>
-            <div v-for="g in groups" :key="g.area" class="rounded-lg border border-stroke-light bg-surface-primary" :data-ev-area="g.area">
-              <div class="flex items-center justify-between border-b border-stroke-light px-3 py-1.5 text-xs font-medium text-content-secondary">
-                <span>{{ g.area || t.noArea }}</span>
-                <span class="tabular-nums">{{ g.people.length }}</span>
-              </div>
-              <ul class="flex flex-col">
-                <li v-for="p in g.people" :key="p.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-stroke-light px-3 py-2 text-sm last:border-b-0" :data-ev-missing="p.id">
-                  <span class="min-w-[6rem] flex-1 break-words text-content-primary">{{ p.name }} <span class="text-xs text-content-secondary">{{ p.id }}</span></span>
-                  <template v-if="!disabled">
-                    <ChptButton size="xs" color="success" :data-ev-safe="p.id" @click="mark(p.id)">{{ t.markSafe }}</ChptButton>
-                    <ChptButton size="xs" color="secondary" :data-ev-away="p.id" @click="mark(p.id, 'away')">{{ t.markAway }}</ChptButton>
-                  </template>
-                </li>
-              </ul>
-            </div>
+            <MusterArea v-for="g in groups" :key="g.area" :area="g.area" :people="g.people" :disabled="disabled" @mark="mark" />
           </div>
         </div>
 
@@ -123,6 +110,7 @@ import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
 import ChptSelect from './ChptSelect.vue'
 import ChptSwitch from './ChptSwitch.vue'
+import MusterArea from './muster/MusterArea.vue'
 import { useLocale } from '../shared/config'
 import { announce as speak } from '../shared/useAnnouncer'
 import {
@@ -197,7 +185,14 @@ const active = computed(() => {
   return last && last.endedAt === undefined ? last : null
 })
 const summary = computed(() => (active.value ? musterSummary(active.value) : musterSummary({ id: '', startedAt: 0, roster: [], marks: {} })))
-const groups = computed(() => (active.value ? missingByArea(active.value) : []))
+/** ✅ 沒有人到的區域沿用原本那一份：確認一個人時，其他區域不用重畫 */
+const groups = computed<ReturnType<typeof missingByArea>>((before) => {
+  const was = new Map(before?.map((g) => [g.area, g]))
+  return (active.value ? missingByArea(active.value) : []).map((g) => {
+    const old = was.get(g.area)
+    return old?.people.length === g.people.length && old.people.every((p, i) => p === g.people[i]) ? old : g
+  })
+})
 const recentMarks = computed(() => {
   const d = active.value
   if (!d) return []
@@ -219,6 +214,8 @@ watch(
   { immediate: true },
 )
 const candidates = shallowRef<MusterPerson[]>([])
+/** 只打一個姓可能符合好幾百人：全部列出來的話，下面的名單會被推出畫面 */
+const PICK_MAX = 30
 
 const now = ref(Date.now())
 let timer: ReturnType<typeof setInterval> | null = null
@@ -333,7 +330,8 @@ function mark(q: string, status: MusterMark['status'] = 'safe'): MusterMark | nu
   const found = findMusterPerson(d.roster, q)
   if (!found.length) return reject('notFound')
   if (found.length > 1) {
-    candidates.value = found
+    // 還沒到的排前面
+    candidates.value = [...found.filter((p) => !d.marks[p.id]), ...found.filter((p) => d.marks[p.id])]
     show(t.value.ambiguous(found.length), 'warn')
     emit('reject', 'ambiguous')
     return null

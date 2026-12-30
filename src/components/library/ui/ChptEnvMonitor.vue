@@ -18,72 +18,77 @@
       >{{ t.muteAll }}</ChptButton>
     </div>
 
-    <ul class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3" data-env-list>
-      <li
-        v-for="v in views"
-        :key="v.sensor.id"
-        class="relative flex flex-col gap-1.5 rounded-lg border-2 bg-surface-primary p-3"
-        :class="cardClass(v)"
-        :data-sensor="v.sensor.id"
-        :data-level="v.level"
-      >
-        <span
-          v-if="v.alarming && !v.acknowledged"
-          class="pointer-events-none absolute -inset-0.5 rounded-lg ring-4 motion-safe:animate-pulse"
-          :class="v.level === 'stale' ? 'ring-warning/40' : 'ring-danger/40'"
-          aria-hidden="true"
-        />
-        <div class="flex items-start gap-2">
-          <div class="min-w-0 flex-1">
-            <div class="truncate text-sm font-bold text-content-primary">{{ v.sensor.label }}</div>
-            <div v-if="v.sensor.group" class="truncate text-xs text-content-tertiary">{{ v.sensor.group }}</div>
-          </div>
-          <span class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium" :class="chipClass(v.level)" data-env-level>
-            <ChptIcon :size="14" color="current">{{ levelIcon(v.level) }}</ChptIcon>{{ t.level[v.level] }}
-          </span>
-        </div>
-
-        <div class="flex items-baseline gap-1">
-          <span
-            class="font-mono text-3xl font-bold tabular-nums"
-            :class="valueClass(v.level)"
-            :aria-label="valueLabel(v)"
-            data-env-value
-          >{{ formatEnvValue(v.sensor.value, v.sensor.decimals ?? 1) }}</span>
-          <span v-if="v.sensor.unit" class="text-sm text-content-secondary">{{ v.sensor.unit }}</span>
-          <span v-if="v.deviation !== 0 && v.level !== 'stale'" class="ml-auto text-xs font-medium text-danger" data-env-deviation>{{ deviationText(v) }}</span>
-        </div>
-
-        <svg
-          v-if="showTrend && v.trend.points"
-          class="h-10 w-full"
-          :viewBox="`0 0 ${TREND_W} ${TREND_H}`"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          data-env-trend
+    <ul ref="listEl" class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3" data-env-list>
+      <template v-for="{ key, gap, row: v, index } in shown.items" :key="key">
+        <li v-if="gap" v-bind="gap"></li>
+        <li
+          v-else
+          class="relative flex flex-col gap-1.5 rounded-lg border-2 bg-surface-primary p-3"
+          :class="cardClass(v)"
+          :data-sensor="v.sensor.id"
+          :data-level="v.level"
+          :data-window-row="shown.long ? index : undefined"
+          :aria-setsize="shown.long ? views.length : undefined"
+          :aria-posinset="shown.long ? index + 1 : undefined"
         >
-          <rect v-if="v.trend.band" class="text-success" fill="currentColor" fill-opacity="0.1" x="0" :y="v.trend.band.y" :width="TREND_W" :height="v.trend.band.height" />
-          <line v-if="v.trend.band && v.sensor.max !== undefined" class="text-danger" stroke="currentColor" stroke-opacity="0.5" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" x1="0" :x2="TREND_W" :y1="v.trend.band.y" :y2="v.trend.band.y" />
-          <line v-if="v.trend.band && v.sensor.min !== undefined" class="text-danger" stroke="currentColor" stroke-opacity="0.5" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" x1="0" :x2="TREND_W" :y1="v.trend.band.y + v.trend.band.height" :y2="v.trend.band.y + v.trend.band.height" />
-          <polyline :class="v.level === 'stale' ? 'text-content-tertiary' : 'text-accent'" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" :points="v.trend.points" />
-        </svg>
+          <span
+            v-if="v.alarming && !v.acknowledged"
+            class="pointer-events-none absolute -inset-0.5 rounded-lg ring-4 motion-safe:animate-pulse"
+            :class="v.level === 'stale' ? 'ring-warning/40' : 'ring-danger/40'"
+            aria-hidden="true"
+          />
+          <div class="flex items-start gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-sm font-bold text-content-primary">{{ v.sensor.label }}</div>
+              <div v-if="v.sensor.group" class="truncate text-xs text-content-tertiary">{{ v.sensor.group }}</div>
+            </div>
+            <span class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium" :class="chipClass(v.level)" data-env-level>
+              <ChptIcon :size="14" color="current">{{ levelIcon(v.level) }}</ChptIcon>{{ t.level[v.level] }}
+            </span>
+          </div>
 
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-content-tertiary">
-          <span v-if="rangeText(v.sensor)" data-env-range>{{ rangeText(v.sensor) }}</span>
-          <span v-if="v.age !== null" class="ml-auto tabular-nums" :class="v.level === 'stale' ? 'font-medium text-warning' : ''" data-env-age>{{ t.updated(t.ago(Math.floor(v.age / 1000))) }}</span>
-        </div>
+          <div class="flex items-baseline gap-1">
+            <span
+              class="font-mono text-3xl font-bold tabular-nums"
+              :class="valueClass(v.level)"
+              :aria-label="valueLabel(v)"
+              data-env-value
+            >{{ formatEnvValue(v.sensor.value, v.sensor.decimals ?? 1) }}</span>
+            <span v-if="v.sensor.unit" class="text-sm text-content-secondary">{{ v.sensor.unit }}</span>
+            <span v-if="v.deviation !== 0 && v.level !== 'stale'" class="ml-auto text-xs font-medium text-danger" data-env-deviation>{{ deviationText(v) }}</span>
+          </div>
 
-        <ChptButton
-          v-if="v.alarming && !v.acknowledged"
-          size="sm"
-          is-outline
-          color="danger"
-          icon="notifications_off"
-          :aria-label="t.muteOne(v.sensor.label)"
-          data-env-ack
-          @click="acknowledge(v.sensor.id)"
-        >{{ t.mute }}</ChptButton>
-      </li>
+          <svg
+            v-if="showTrend && v.trend.points"
+            class="h-10 w-full"
+            :viewBox="`0 0 ${TREND_W} ${TREND_H}`"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            data-env-trend
+          >
+            <rect v-if="v.trend.band" class="text-success" fill="currentColor" fill-opacity="0.1" x="0" :y="v.trend.band.y" :width="TREND_W" :height="v.trend.band.height" />
+            <line v-if="v.trend.band && v.sensor.max !== undefined" class="text-danger" stroke="currentColor" stroke-opacity="0.5" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" x1="0" :x2="TREND_W" :y1="v.trend.band.y" :y2="v.trend.band.y" />
+            <line v-if="v.trend.band && v.sensor.min !== undefined" class="text-danger" stroke="currentColor" stroke-opacity="0.5" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" x1="0" :x2="TREND_W" :y1="v.trend.band.y + v.trend.band.height" :y2="v.trend.band.y + v.trend.band.height" />
+            <polyline :class="v.level === 'stale' ? 'text-content-tertiary' : 'text-accent'" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" :points="v.trend.points" />
+          </svg>
+
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-content-tertiary">
+            <span v-if="rangeText(v.sensor)" data-env-range>{{ rangeText(v.sensor) }}</span>
+            <span v-if="v.age !== null" class="ml-auto tabular-nums" :class="v.level === 'stale' ? 'font-medium text-warning' : ''" data-env-age>{{ t.updated(t.ago(Math.floor(v.age / 1000))) }}</span>
+          </div>
+
+          <ChptButton
+            v-if="v.alarming && !v.acknowledged"
+            size="sm"
+            is-outline
+            color="danger"
+            icon="notifications_off"
+            :aria-label="t.muteOne(v.sensor.label)"
+            data-env-ack
+            @click="acknowledge(v.sensor.id)"
+          >{{ t.mute }}</ChptButton>
+        </li>
+      </template>
     </ul>
   </div>
 </template>
@@ -95,7 +100,7 @@
  * 無塵室、倉庫、冰箱、乾燥箱等多個感測點：大字讀值、上下限、預警範圍、最近走勢。
  * 超限或太久沒更新（斷線）會警報並重複提醒，直到有人按靜音；回到範圍內自動解除。
  */
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
@@ -113,6 +118,7 @@ import {
   type EnvTrendGeometry,
 } from '../shared/envMonitor'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRowWindow } from '../shared/useRowWindow'
 
 const props = withDefaults(
   defineProps<{
@@ -196,6 +202,8 @@ const views = computed<SensorView[]>(() => {
   if (props.sortBySeverity) out.sort((a, b) => ENV_LEVEL_RANK[a.level] - ENV_LEVEL_RANK[b.level])
   return out
 })
+const listEl = useTemplateRef<HTMLElement>('listEl')
+const shown = useRowWindow({ rows: () => views.value, keyOf: (v) => v.sensor.id, box: () => listEl.value, estimate: () => 170 })
 const summary = computed(() => {
   const c: Record<EnvLevel, number> = { ok: 0, warn: 0, alarm: 0, stale: 0, nodata: 0 }
   for (const v of views.value) c[v.level]++

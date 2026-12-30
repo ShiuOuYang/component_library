@@ -6,115 +6,120 @@
       <span :class="counts.expired ? 'font-medium text-danger' : 'text-content-secondary'">{{ t.expiredCount(counts.expired) }}</span>
     </div>
 
-    <ul v-if="cards.length" class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-3" :aria-label="t.listLabel(cards.length)">
-      <li
-        v-for="card in cards"
-        :key="card.item.id"
-        class="flex flex-col gap-2 rounded-lg border bg-surface-primary p-3"
-        :class="borderClass[card.state.status]"
-        :data-floor-life-item="card.item.id"
-        :data-status="card.state.status"
-        :data-open="card.state.open"
-      >
-        <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-baseline gap-x-2">
-              <span class="truncate font-mono text-sm font-semibold text-content-primary">{{ card.item.id }}</span>
-              <span v-if="card.item.msl" class="rounded bg-surface-tertiary px-1.5 text-xs text-content-secondary">MSL {{ card.item.msl }}</span>
-            </div>
-            <div v-if="card.item.label || card.item.location" class="truncate text-xs text-content-secondary">
-              {{ [card.item.label, card.item.location].filter(Boolean).join(' \u00b7 ') }}
-            </div>
-          </div>
-          <span
-            class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
-            :class="card.state.open ? 'bg-warning/15 text-warning' : 'bg-info/15 text-info'"
-            data-floor-life-state
-          >
-            <ChptIcon :size="14" color="current">{{ card.state.open ? 'lock_open' : 'inventory_2' }}</ChptIcon>
-            {{ card.state.open ? t.open : t.stored }}
-          </span>
-        </div>
-
-        <div class="flex items-baseline gap-2" :class="textClass[card.state.status]">
-          <ChptIcon v-if="card.state.status !== 'ok'" :size="18" color="current" class="self-center">{{ card.state.status === 'expired' ? 'error' : 'schedule' }}</ChptIcon>
-          <span class="text-xl font-bold tabular-nums" data-floor-life-remaining>{{ remainingText(card.state) }}</span>
-        </div>
-
-        <div
-          v-if="Number.isFinite(card.item.limitHours)"
-          class="h-1.5 overflow-hidden rounded-full bg-surface-tertiary"
-          role="progressbar"
-          :aria-valuenow="Math.round(Math.min(card.state.ratio, 1) * 100)"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          :aria-label="t.usedLabel(card.item.id)"
+    <ul v-if="cards.length" ref="listEl" class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-3" :aria-label="t.listLabel(cards.length)">
+      <template v-for="{ key, gap, row: card, index } in shown.items" :key="key">
+        <li v-if="gap" v-bind="gap"></li>
+        <li
+          v-else
+          class="flex flex-col gap-2 rounded-lg border bg-surface-primary p-3"
+          :class="borderClass[card.state.status]"
+          :data-floor-life-item="card.item.id"
+          :data-status="card.state.status"
+          :data-open="card.state.open"
+          :data-window-row="shown.long ? index : undefined"
+          :aria-setsize="shown.long ? cards.length : undefined"
+          :aria-posinset="shown.long ? index + 1 : undefined"
         >
-          <div class="h-full rounded-full transition-[width]" :class="barClass[card.state.status]" :style="{ width: `${Math.min(card.state.ratio, 1) * 100}%` }" />
-        </div>
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-baseline gap-x-2">
+                <span class="truncate font-mono text-sm font-semibold text-content-primary">{{ card.item.id }}</span>
+                <span v-if="card.item.msl" class="rounded bg-surface-tertiary px-1.5 text-xs text-content-secondary">MSL {{ card.item.msl }}</span>
+              </div>
+              <div v-if="card.item.label || card.item.location" class="truncate text-xs text-content-secondary">
+                {{ [card.item.label, card.item.location].filter(Boolean).join(' \u00b7 ') }}
+              </div>
+            </div>
+            <span
+              class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
+              :class="card.state.open ? 'bg-warning/15 text-warning' : 'bg-info/15 text-info'"
+              data-floor-life-state
+            >
+              <ChptIcon :size="14" color="current">{{ card.state.open ? 'lock_open' : 'inventory_2' }}</ChptIcon>
+              {{ card.state.open ? t.open : t.stored }}
+            </span>
+          </div>
 
-        <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs text-content-secondary">
-          <dt>{{ t.exposed }}</dt>
-          <dd class="tabular-nums" data-floor-life-exposed>
-            {{ dur(card.state.exposedMs) }}<template v-if="Number.isFinite(card.item.limitHours)"> / {{ dur(card.item.limitHours * 3_600_000) }}</template>
-          </dd>
-          <template v-if="card.state.expiresAt !== null && card.state.status !== 'expired'">
-            <dt>{{ t.expiresAt }}</dt>
-            <dd class="tabular-nums" data-floor-life-expires>{{ dateText(card.state.expiresAt) }}</dd>
-          </template>
-        </dl>
+          <div class="flex items-baseline gap-2" :class="textClass[card.state.status]">
+            <ChptIcon v-if="card.state.status !== 'ok'" :size="18" color="current" class="self-center">{{ card.state.status === 'expired' ? 'error' : 'schedule' }}</ChptIcon>
+            <span class="text-xl font-bold tabular-nums" data-floor-life-remaining>{{ remainingText(card.state) }}</span>
+          </div>
 
-        <div v-if="!disabled" class="mt-auto flex flex-wrap gap-2 pt-1">
-          <ChptButton
-            v-if="card.state.open"
-            size="sm"
-            icon="inventory_2"
-            data-floor-life-store
-            @click="act(card.item.id, 'store')"
+          <div
+            v-if="Number.isFinite(card.item.limitHours)"
+            class="h-1.5 overflow-hidden rounded-full bg-surface-tertiary"
+            role="progressbar"
+            :aria-valuenow="Math.round(Math.min(card.state.ratio, 1) * 100)"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            :aria-label="t.usedLabel(card.item.id)"
           >
-            {{ t.store }}
-          </ChptButton>
-          <ChptButton
-            v-else
-            size="sm"
-            :color="card.state.status === 'expired' ? 'secondary' : 'primary'"
-            icon="lock_open"
-            :disabled="card.state.status === 'expired' && blockExpired"
-            data-floor-life-open
-            @click="act(card.item.id, 'open')"
-          >
-            {{ t.openAction }}
-          </ChptButton>
-          <ChptButton
-            v-if="resettable"
-            size="sm"
-            is-outline
-            :color="pendingReset === card.item.id ? 'danger' : 'secondary'"
-            icon="local_fire_department"
-            data-floor-life-reset
-            @click="requestReset(card.item.id)"
-          >
-            {{ pendingReset === card.item.id ? t.resetConfirm : t.reset }}
-          </ChptButton>
-          <ChptButton
-            v-if="removable"
-            size="sm"
-            is-outline
-            color="secondary"
-            icon="delete"
-            :aria-label="t.remove(card.item.id)"
-            data-floor-life-remove
-            @click="remove(card.item.id)"
-          />
-        </div>
-      </li>
+            <div class="h-full rounded-full transition-[width]" :class="barClass[card.state.status]" :style="{ width: `${Math.min(card.state.ratio, 1) * 100}%` }" />
+          </div>
+
+          <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs text-content-secondary">
+            <dt>{{ t.exposed }}</dt>
+            <dd class="tabular-nums" data-floor-life-exposed>
+              {{ dur(card.state.exposedMs) }}<template v-if="Number.isFinite(card.item.limitHours)"> / {{ dur(card.item.limitHours * 3_600_000) }}</template>
+            </dd>
+            <template v-if="card.state.expiresAt !== null && card.state.status !== 'expired'">
+              <dt>{{ t.expiresAt }}</dt>
+              <dd class="tabular-nums" data-floor-life-expires>{{ dateText(card.state.expiresAt) }}</dd>
+            </template>
+          </dl>
+
+          <div v-if="!disabled" class="mt-auto flex flex-wrap gap-2 pt-1">
+            <ChptButton
+              v-if="card.state.open"
+              size="sm"
+              icon="inventory_2"
+              data-floor-life-store
+              @click="act(card.item.id, 'store')"
+            >
+              {{ t.store }}
+            </ChptButton>
+            <ChptButton
+              v-else
+              size="sm"
+              :color="card.state.status === 'expired' ? 'secondary' : 'primary'"
+              icon="lock_open"
+              :disabled="card.state.status === 'expired' && blockExpired"
+              data-floor-life-open
+              @click="act(card.item.id, 'open')"
+            >
+              {{ t.openAction }}
+            </ChptButton>
+            <ChptButton
+              v-if="resettable"
+              size="sm"
+              is-outline
+              :color="pendingReset === card.item.id ? 'danger' : 'secondary'"
+              icon="local_fire_department"
+              data-floor-life-reset
+              @click="requestReset(card.item.id)"
+            >
+              {{ pendingReset === card.item.id ? t.resetConfirm : t.reset }}
+            </ChptButton>
+            <ChptButton
+              v-if="removable"
+              size="sm"
+              is-outline
+              color="secondary"
+              icon="delete"
+              :aria-label="t.remove(card.item.id)"
+              data-floor-life-remove
+              @click="remove(card.item.id)"
+            />
+          </div>
+        </li>
+      </template>
     </ul>
     <p v-else class="rounded-lg border border-dashed border-stroke-default p-4 text-center text-sm text-content-secondary">{{ t.empty }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
@@ -132,6 +137,7 @@ import {
 } from '../shared/floorLife'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useOwnValue } from '../shared/useOwnValue'
+import { useRowWindow } from '../shared/useRowWindow'
 
 /**
  * ChptFloorLife（CHPT 主題） - 暴露時間管理
@@ -216,6 +222,8 @@ const cards = computed(() => {
       a.index - b.index,
   )
 })
+const listEl = useTemplateRef<HTMLElement>('listEl')
+const shown = useRowWindow({ rows: () => cards.value, keyOf: (card) => card.item.id, box: () => listEl.value, estimate: () => 200 })
 const counts = computed(() => {
   const c = { open: 0, warning: 0, expired: 0 }
   for (const card of cards.value) {

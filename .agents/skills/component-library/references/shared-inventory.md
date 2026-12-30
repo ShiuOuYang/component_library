@@ -6,7 +6,7 @@
 
 - 元件庫裡面用相對路徑引用；頁面從 `@/components/library` 引入。
 - 標「內部用」的沒有對外匯出，只有元件庫裡面可以用。
-- 子資料夾（`charts/composables/dualAxis/`、`charts/composables/faceChart/`、`excel/editor/`、`excel/formula/`、`viewer/gerber/`、`viewer/pcb/`）是單一元件拆開的一部分，不在這裡。
+- 子資料夾（`charts/composables/dualAxis/`、`charts/composables/faceChart/`、`excel/editor/`、`excel/formula/`、`ui/muster/`、`viewer/gerber/`、`viewer/pcb/`）是單一元件拆開的一部分，不在這裡。
 
 ## 通用（`shared/`，242 個檔案）
 
@@ -180,7 +180,7 @@
 - `timeScrubber.ts`：時間軸回放（ChptTimeScrubber）的時間計算。`adjacentEvent`；內部用：`toMs`、`clampTime`、`advance`、`niceStep`、`snap`
 - `timeStudy.ts`：工時量測（ChptTimeStudy 使用，也可在報表或後端用同樣的算法）。`elementStats`、`suggestOutliers`、`cyclesNeeded`、`completedCycles`、`standardTime`；內部用：`stats`
 - `toggleClasses.ts`：切換按鈕的共用樣式（Tailwind class 字串）。內部用：`SOLID_SELECTED`、`SEGMENT_BUTTON`
-- `toolCheckout.ts`：工具借還（ChptToolCheckout）：工具室或線邊工具櫃，刷人員卡、掃工具條碼借出；還的時候掃工具歸還。`findTool`、`summarizeTools`；內部用：`activeLoan`、`loansOf`、`loanState`、`outstandingLoans`
+- `toolCheckout.ts`：工具借還（ChptToolCheckout）：工具室或線邊工具櫃，刷人員卡、掃工具條碼借出；還的時候掃工具歸還。`findTool`、`summarizeTools`；內部用：`toolNames`、`activeLoan`、`loansOf`、`loanState`、`outstandingLoans`
 - `topLayer.ts`：瀏覽器的「最上層」（top layer）。`vTopLayer`；內部用：`canRaise`、`isRaised`、`raise`、`lower`、`leave`、`renew`
 - `torqueSequence.ts`：鎖附順序與扭力（ChptTorqueSequence）：一個工件上好幾顆螺絲，要照規定順序鎖、每顆扭力（與角度）在規格內。`pointSpec`、`checkTorque`、`torqueProgress`、`gridLayout`
 - `touchDrag.ts`：用手指拖東西：直接滑是捲動頁面，按住一下才是拿起來拖；拖到邊緣會自己捲。內部用：`isTouch`、`useTouchHold`、`useLongPress`、`canScroll`、`useEdgeScroll`

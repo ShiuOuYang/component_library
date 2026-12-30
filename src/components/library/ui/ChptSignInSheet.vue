@@ -35,7 +35,8 @@
 
     <section v-if="status.absent.length" class="rounded-lg border border-stroke-light bg-surface-primary" :aria-label="t.absent" data-signin-absent>
       <h4 class="border-b border-stroke-light px-3 py-2 text-sm font-semibold text-content-primary">{{ t.absent }}（{{ status.absent.length }}）</h4>
-      <ul class="flex flex-wrap gap-2 p-3">
+      <!-- ✅ 名單沒變就不重畫：輸入工號時，每打一個字都把上千個人比一遍會卡 -->
+      <ul v-memo="[status.absent, disabled, allowManualSign, t]" class="flex flex-wrap gap-2 p-3">
         <li v-for="a in status.absent" :key="a.id">
           <button
             type="button"
@@ -54,24 +55,35 @@
 
     <section v-if="list.length" class="rounded-lg border border-stroke-light bg-surface-primary" :aria-label="t.present" data-signin-present>
       <h4 class="border-b border-stroke-light px-3 py-2 text-sm font-semibold text-content-primary">{{ t.present }}（{{ list.length }}）</h4>
-      <ul class="max-h-72 divide-y divide-stroke-light overflow-y-auto text-sm">
-        <li v-for="r in reversed" :key="r.id" class="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-1.5" :data-signin-record="r.id" :data-late="r.late || undefined">
-          <span class="font-mono text-xs tabular-nums text-content-tertiary">{{ clock(r.at) }}</span>
-          <span class="min-w-[4rem] flex-1 break-words text-content-primary">{{ r.name }}</span>
-          <span v-if="r.late" class="rounded-full bg-warning-subtle px-2 py-0.5 text-xs font-medium text-warning-on-subtle">{{ t.late }}</span>
-          <span v-if="r.walkIn" class="rounded-full bg-surface-tertiary px-2 py-0.5 text-xs text-content-secondary">{{ t.walkIn }}</span>
-          <span v-if="r.manual" class="text-xs text-content-tertiary">{{ t.manualMark }}</span>
-          <button
-            v-if="!disabled"
-            type="button"
-            class="flex size-7 shrink-0 items-center justify-center rounded text-content-tertiary hover:bg-surface-tertiary hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
-            :aria-label="t.removeLabel(r.name)"
-            :data-signin-remove="r.id"
-            @click="remove(r.id)"
+      <ul ref="listEl" class="max-h-72 divide-y divide-stroke-light overflow-y-auto text-sm">
+        <template v-for="{ key, gap, row: r, index } in shown.items" :key="key">
+          <li v-if="gap" v-bind="gap"></li>
+          <li
+            v-else
+            class="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-1.5"
+            :data-signin-record="r.id"
+            :data-late="r.late || undefined"
+            :data-window-row="shown.long ? index : undefined"
+            :aria-setsize="shown.long ? reversed.length : undefined"
+            :aria-posinset="shown.long ? index + 1 : undefined"
           >
-            <ChptIcon :size="18" color="current">close</ChptIcon>
-          </button>
-        </li>
+            <span class="font-mono text-xs tabular-nums text-content-tertiary">{{ clock(r.at) }}</span>
+            <span class="min-w-[4rem] flex-1 break-words text-content-primary">{{ r.name }}</span>
+            <span v-if="r.late" class="rounded-full bg-warning-subtle px-2 py-0.5 text-xs font-medium text-warning-on-subtle">{{ t.late }}</span>
+            <span v-if="r.walkIn" class="rounded-full bg-surface-tertiary px-2 py-0.5 text-xs text-content-secondary">{{ t.walkIn }}</span>
+            <span v-if="r.manual" class="text-xs text-content-tertiary">{{ t.manualMark }}</span>
+            <button
+              v-if="!disabled"
+              type="button"
+              class="flex size-7 shrink-0 items-center justify-center rounded text-content-tertiary hover:bg-surface-tertiary hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+              :aria-label="t.removeLabel(r.name)"
+              :data-signin-remove="r.id"
+              @click="remove(r.id)"
+            >
+              <ChptIcon :size="18" color="current">close</ChptIcon>
+            </button>
+          </li>
+        </template>
       </ul>
     </section>
   </div>
@@ -84,7 +96,7 @@
  * 依應到名單刷卡（或輸入工號）簽到；超過開始時間加寬限分鐘才到的標為遲到，
  * 不在名單上的人列為名單外。未到的人可以由主持人點名代簽，出席率即時更新。
  */
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
@@ -95,6 +107,7 @@ import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import { checkSignIn, findAttendee, isLate, signInStatus, type Attendee, type SignInRecord, type SignInRejectKind } from '../shared/signInSheet'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRowWindow } from '../shared/useRowWindow'
 
 const props = withDefaults(
   defineProps<{
@@ -159,6 +172,8 @@ function commit(next: SignInRecord[]): void {
 
 const status = computed(() => signInStatus(props.roster, list.value))
 const reversed = computed(() => [...list.value].reverse())
+const listEl = useTemplateRef<HTMLElement>('listEl')
+const shown = useRowWindow({ rows: () => reversed.value, keyOf: (r) => r.id, box: () => listEl.value, estimate: () => 41 })
 const pad = (n: number) => String(n).padStart(2, '0')
 const clock = (at: number) => {
   const d = new Date(at)
