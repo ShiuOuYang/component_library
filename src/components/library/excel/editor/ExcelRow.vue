@@ -30,7 +30,7 @@
           v-model="typed"
           enterkeyhint="enter"
           :readonly="!grid.editable()"
-          class="text-sm"
+          class="cell-input text-sm"
           :class="c === editing ? 'cell-editor' : 'cell-ready'"
           :data-standby="c === editing ? undefined : ''"
           :aria-label="grid.nameOf(r, c, text)"
@@ -187,12 +187,12 @@ const cells = computed<Cell[]>(() => {
   /* 欄調得比內容窄：看得出來後面還有，數字才不會看成少幾位的 */
   text-overflow: ellipsis;
 }
-.cell-editor {
+.cell-input {
   @apply absolute inset-0 w-full h-full px-1.5 text-content-primary border-2 border-success bg-surface-primary outline-none;
 }
-/* 還沒開始打：看不見、點不到，大小跟編輯框一樣，輸入法的選字視窗才會在這一格旁邊 */
+/* 還沒開始打：看不見、點不到。大小跟打字時一樣，輸入法的選字視窗才會在這一格旁邊 */
 .cell-ready {
-  @apply absolute inset-0 w-full h-full px-1.5 border-2 opacity-0 pointer-events-none;
+  @apply opacity-0 pointer-events-none;
 }
 .cell-selected {
   @apply bg-success-subtle-hover/40;
