@@ -31,7 +31,7 @@ import { copyOf, firstKept } from './sameRow'
  * - 報讀器要知道總共幾項：`shown.long` 時每一列加 `aria-setsize`、`aria-posinset`
  *
  * 每一列要是 `box` 的直接子元素、一列一個（不能是一排好幾個的格狀排列）。
- * 欄寬自動分配的表格不要用：欄寬會跟著畫出來的列變。
+ * 欄寬自動分配的表格，每一欄最寬的字要一直在標題裡撐著（見 ChptExcelEditor 的 `widest`），不然欄寬會跟著畫出來的列變。
  * @internal
  */
 export interface RowWindowOptions<T> {
@@ -44,6 +44,8 @@ export interface RowWindowOptions<T> {
   estimate: (row: T) => number
   /** 不管捲到哪裡都要畫出來的是第幾列：`aria-activedescendant` 指到的、按 Tab 要停的 */
   keep?: () => readonly number[]
+  /** 第 index 列要跟第幾列到第幾列一起畫（跨列合併的儲存格），頭尾都算；各組不能重疊 */
+  together?: (index: number) => readonly [first: number, last: number]
 }
 
 /** 沒畫出來的那一段：一個一樣高的空白 */
@@ -196,7 +198,7 @@ const gapOf = (height: number): WindowGap => ({
   style: { height: `${Math.max(0, height)}px`, 'flex-shrink': '0', 'overflow-anchor': 'none' },
 })
 
-export function useRowWindow<T>({ rows, keyOf, box, estimate, keep }: RowWindowOptions<T>): ShallowUnwrapRef<RowWindow<T>> {
+export function useRowWindow<T>({ rows, keyOf, box, estimate, keep, together = (index) => [index, index] }: RowWindowOptions<T>): ShallowUnwrapRef<RowWindow<T>> {
   const config = useConfig()
   const instance = getCurrentInstance()
   /** 要用到全部的時候 */
@@ -379,10 +381,10 @@ export function useRowWindow<T>({ rows, keyOf, box, estimate, keep }: RowWindowO
     const alone = new Set(keep?.())
     const at = held.value === undefined ? -1 : list.findIndex((row) => keyOf(row) === held.value)
     if (at >= 0) for (let i = at - NEAR; i <= at + NEAR; i++) alone.add(i)
-    const spare = [...alone].filter((i) => i >= 0 && i < n).sort((a, b) => a - b)
-    for (const i of spare) if (i < start) put(i, i + 1)
-    put(Math.min(start, n), Math.min(end, n))
-    for (const i of spare) if (i >= end) put(i, i + 1)
+    const parts = [...alone].filter((i) => i >= 0 && i < n).map(together)
+    const last = Math.min(end, n) - 1
+    if (start <= last) parts.push([together(start)[0], together(last)[1]])
+    for (const [from, to] of parts.sort((a, b) => a[0] - b[0])) put(from, to + 1)
     skipTo(n)
     return out
   })

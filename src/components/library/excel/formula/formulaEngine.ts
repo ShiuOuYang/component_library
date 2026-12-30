@@ -6,7 +6,7 @@
  *
  * 純函式：吃工作表資料，不碰 DOM 也不碰 Vue，因此可以單獨測試。
  */
-import { cellRef } from './cellRef'
+import { cellRef, colIndex } from './cellRef'
 import { FormulaSyntaxError, parseFormula, type Node, type RefEnd } from './parser'
 import {
   BLANK,
@@ -16,6 +16,7 @@ import {
   err,
   isError,
   literalValue,
+  MAX_TEXT,
   toNumber,
   toScalar,
   toText,
@@ -33,48 +34,79 @@ export interface FormulaSheet {
 /** 公式結果：數字、文字；布林是 'TRUE' / 'FALSE'，錯誤是 '#DIV/0!' 這類字串 */
 export type FormulaValue = string | number
 
+/**
+ * 算過的結果。工作表的內容沒變時一直用同一份，每一格公式只算一次；任何一格改了就換一份新的。
+ */
+export interface FormulaResults {
+  /** 每一格公式的值，鍵是「工作表編號!A1」 */
+  values: Map<string, Scalar>
+  /** 公式寫錯的格子（語法、引數個數） */
+  broken: Set<string>
+  /** 每張工作表用到第幾列、第幾欄 */
+  extents: Map<FormulaSheet, { rows: number; cols: number }>
+}
+
+export function createResults(): FormulaResults {
+  return { values: new Map(), broken: new Set(), extents: new Map() }
+}
+
 export interface EvaluateOptions {
   /** 跨工作表參照（Sheet2!A1）時依名稱找工作表；找不到是 #REF! */
   resolveSheet?: (name: string) => FormulaSheet | undefined
+  /** 算過的結果；沒給就只在這一次求值裡共用 */
+  results?: FormulaResults
 }
 
-/**
- * 迴圈參照的深度上限。
- *
- * ⚠️ 原本沒有任何保護：A1 填 `=B1`、B1 填 `=A1` 就會互相遞迴到堆疊爆掉，
- *    整個瀏覽器分頁卡死。這裡在求值過程中記住「正在算哪些格」，遇到自己就中止。
- */
+/** 一格參照一格，一口氣最多往下走幾格；再深的先另外算好（見 settle），堆疊才不會用完 */
 const MAX_DEPTH = 256
+
+/** 一次求值的進度 */
+interface Run {
+  options: EvaluateOptions
+  results: FormulaResults
+  /** 正在算的公式格，由外到內 */
+  path: string[]
+  /** 正在算的公式格 → 在 path 的第幾個 */
+  at: Map<string, number>
+  /** 這一口氣從 path 的第幾個開始 */
+  base: number
+}
 
 interface Context {
   sheet: FormulaSheet
-  options: EvaluateOptions
-  /** 正在求值的儲存格（偵測循環），鍵是 "工作表id!A1" */
-  visiting: Set<string>
-  /** 本次求值已算過的公式格 */
-  cache: Map<string, Scalar>
-  depth: number
+  run: Run
+}
+
+/** 太深了：先把這一格算好再回來 */
+class TooDeep {
+  constructor(
+    readonly sheet: FormulaSheet,
+    readonly r: number,
+    readonly c: number
+  ) {}
 }
 
 // ---------------------------------------------------------------------------
-// 解析結果快取：編輯器每次重繪都會求值每一個公式格，同一條公式不必每次重新解析
+// 解析結果跟著儲存格走：任何一格改了，公式都要重算，但公式本身沒變就不用重新解析
 // ---------------------------------------------------------------------------
 
-const PARSE_CACHE_LIMIT = 2000
-const parseCache = new Map<string, Node | FormulaSyntaxError>()
+type Cell = { raw?: string | number }
+const parsed = new WeakMap<Cell, { raw: string; node: Node | FormulaSyntaxError }>()
 
-function parseCached(formula: string): Node | FormulaSyntaxError {
-  let node = parseCache.get(formula)
-  if (node === undefined) {
-    try {
-      node = parseFormula(formula)
-    } catch (e) {
-      if (!(e instanceof FormulaSyntaxError)) throw e
-      node = e
-    }
-    if (parseCache.size >= PARSE_CACHE_LIMIT) parseCache.delete(parseCache.keys().next().value!)
-    parseCache.set(formula, node)
+function parse(formula: string): Node | FormulaSyntaxError {
+  try {
+    return parseFormula(formula)
+  } catch (e) {
+    if (e instanceof FormulaSyntaxError) return e
+    throw e
   }
+}
+
+function formulaOf(cell: Cell, raw: string): Node | FormulaSyntaxError {
+  const known = parsed.get(cell)
+  if (known?.raw === raw) return known.node
+  const node = parse(raw.slice(1))
+  parsed.set(cell, { raw, node })
   return node
 }
 
@@ -93,57 +125,90 @@ function sheetId(sheet: FormulaSheet): number {
   return id
 }
 
-function cellValue(sheet: FormulaSheet, r: number, c: number, ctx: Context): Scalar {
+function cellValue(sheet: FormulaSheet, r: number, c: number, run: Run): Scalar {
   const ref = cellRef(r, c)
-  const raw = sheet.cells[ref]?.raw
+  const cell = sheet.cells[ref]
+  const raw = cell?.raw
   if (typeof raw !== 'string' || !raw.startsWith('=')) return literalValue(raw)
 
+  const { values, broken } = run.results
   const key = sheetId(sheet) + '!' + ref
-  const cached = ctx.cache.get(key)
-  if (cached !== undefined) return cached
-  // 循環參照：Excel 會警告並顯示 0
-  if (ctx.visiting.has(key) || ctx.depth >= MAX_DEPTH) return 0
+  const known = values.get(key)
+  if (known !== undefined) return known
 
-  const node = parseCached(raw.slice(1))
-  // 語法錯誤的公式格被參照時：Excel 不允許輸入這種公式，這裡當成 #NAME?
-  if (node instanceof FormulaSyntaxError) return err('#NAME?')
+  // 繞回自己：Excel 會警告並顯示 0。繞的這一圈每一格都是 0，從哪一格開始算都一樣
+  const from = run.at.get(key)
+  if (from !== undefined) {
+    for (let i = from; i < run.path.length; i++) values.set(run.path[i], 0)
+    return 0
+  }
+  if (run.path.length - run.base >= MAX_DEPTH) throw new TooDeep(sheet, r, c)
 
-  ctx.visiting.add(key)
+  run.at.set(key, run.path.length)
+  run.path.push(key)
+  let value: Scalar
+  const node = formulaOf(cell!, raw)
   try {
-    const value = toScalar(evaluate(node, { ...ctx, sheet, depth: ctx.depth + 1 }))
-    // 公式結果若是空白（=A1 而 A1 是空的）顯示 0
-    const result = value === BLANK ? 0 : value
-    ctx.cache.set(key, result)
-    return result
+    if (node instanceof FormulaSyntaxError) throw node
+    value = resultOf(node, { sheet, run })
   } catch (e) {
-    // 被參照的格子公式引數個數不對：只讓那一格失效，不要讓整條公式跟著失效
-    if (e instanceof FormulaSyntaxError) return err('#NAME?')
-    throw e
-  } finally {
-    ctx.visiting.delete(key)
+    // 寫錯的公式：只讓那一格失效（Excel 不允許輸入這種公式，這裡當成 #NAME?），不要讓參照它的公式跟著失效。
+    // 太深的不收回 path：外圈還沒算完，裡面的繞回來要認得出來
+    if (!(e instanceof FormulaSyntaxError)) throw e
+    broken.add(key)
+    value = err('#NAME?')
+  }
+  run.path.pop()
+  run.at.delete(key)
+  // 算的時候發現自己在圈子裡：已經定成 0 了
+  if (!values.has(key)) values.set(key, value)
+  return values.get(key)!
+}
+
+/**
+ * 累計（=C1+B2）這種一格接一格的公式可以長達幾千格，一路遞迴下去堆疊會用完。
+ * 太深時停下來，先把深處那一格算好（結果記著），再從頭算一次外面的。
+ *
+ * ⚠️ 原本超過 256 格就當成 0：300 列的累計從第 257 列開始算錯，而且看不出來。
+ */
+function settle<T>(run: Run, work: () => T): T {
+  const deeper: { cell: TooDeep; base: number }[] = []
+  for (;;) {
+    const top = deeper[deeper.length - 1]
+    run.base = top?.base ?? 0
+    // 上一次走到一半的路重走一次
+    for (const key of run.path.splice(run.base)) run.at.delete(key)
+    try {
+      if (!top) return work()
+      cellValue(top.cell.sheet, top.cell.r, top.cell.c, run)
+      deeper.pop()
+    } catch (e) {
+      if (!(e instanceof TooDeep)) throw e
+      deeper.push({ cell: e, base: run.path.length })
+    }
   }
 }
 
 /** 工作表實際使用到的最大列 / 欄（整欄 A:A、整列 1:1 只掃到這裡） */
-function usedExtent(sheet: FormulaSheet): { rows: number; cols: number } {
+function usedExtent(sheet: FormulaSheet, { extents }: FormulaResults): { rows: number; cols: number } {
+  const known = extents.get(sheet)
+  if (known) return known
   let rows = 0
   let cols = 0
   for (const key in sheet.cells) {
     const m = key.match(/^([A-Z]+)(\d+)$/)
     if (!m) continue
-    const r = Number(m[2])
-    let c = 0
-    for (const ch of m[1]) c = c * 26 + ch.charCodeAt(0) - 64
-    if (r > rows) rows = r
-    if (c > cols) cols = c
+    rows = Math.max(rows, Number(m[2]))
+    cols = Math.max(cols, colIndex(m[1]))
   }
+  extents.set(sheet, { rows, cols })
   return { rows, cols }
 }
 
 function refValue(node: Extract<Node, { type: 'ref' }>, ctx: Context): Value {
   let sheet = ctx.sheet
   if (node.sheet !== null) {
-    const found = ctx.options.resolveSheet?.(node.sheet)
+    const found = ctx.run.options.resolveSheet?.(node.sheet)
     if (!found) return err('#REF!')
     sheet = found
   }
@@ -153,7 +218,7 @@ function refValue(node: Extract<Node, { type: 'ref' }>, ctx: Context): Value {
   let c1 = node.start.c
   let c2 = end.c
   if (r1 === null || r2 === null || c1 === null || c2 === null) {
-    const extent = usedExtent(sheet)
+    const extent = usedExtent(sheet, ctx.run.results)
     if (r1 === null || r2 === null) {
       r1 = 1
       r2 = Math.max(1, extent.rows)
@@ -167,12 +232,12 @@ function refValue(node: Extract<Node, { type: 'ref' }>, ctx: Context): Value {
   const left = Math.min(c1, c2)
   const rows = Math.abs(r2 - r1) + 1
   const cols = Math.abs(c2 - c1) + 1
-  if (!node.end) return cellValue(sheet, top, left, ctx)
+  if (!node.end) return cellValue(sheet, top, left, ctx.run)
   const range: RangeValue = {
     kind: 'range',
     rows,
     cols,
-    at: (i, j) => cellValue(sheet, top + i, left + j, ctx),
+    at: (i, j) => cellValue(sheet, top + i, left + j, ctx.run),
   }
   return range
 }
@@ -294,9 +359,15 @@ function evaluate(node: Node, ctx: Context): Value {
   }
 }
 
+/** 一條公式的結果：空白（=A1 而 A1 是空的）是 0；一格放不下的文字是 #VALUE! */
+function resultOf(node: Node, ctx: Context): Scalar {
+  const value = toScalar(evaluate(node, ctx))
+  if (typeof value === 'string' && value.length > MAX_TEXT) return err('#VALUE!')
+  return value === BLANK ? 0 : value
+}
+
 /** 內部值 → 對外的顯示值 */
-function toFormulaValue(v: Value): FormulaValue {
-  const s = toScalar(v)
+function toFormulaValue(s: Scalar): FormulaValue {
   if (s === BLANK) return 0
   if (typeof s === 'number') return cleanNumber(s)
   if (typeof s === 'boolean') return s ? 'TRUE' : 'FALSE'
@@ -316,16 +387,34 @@ export function evaluateFormula(
   options: EvaluateOptions = {}
 ): FormulaValue | null {
   if (expr.trim() === '') return null
-  const node = parseCached(expr)
+  const node = parse(expr)
   if (node instanceof FormulaSyntaxError) return null
+  const run = start(options)
   try {
-    return toFormulaValue(
-      evaluate(node, { sheet, options, visiting: new Set(), cache: new Map(), depth: 0 })
-    )
+    return toFormulaValue(settle(run, () => resultOf(node, { sheet, run })))
   } catch (e) {
     if (e instanceof FormulaSyntaxError) return null
     throw e
   }
+}
+
+/**
+ * 工作表裡某一格公式的值。
+ * 公式寫錯（語法、引數個數）時回傳 null，跟 evaluateFormula 一樣。
+ */
+export function evaluateCell(
+  sheet: FormulaSheet,
+  r: number,
+  c: number,
+  options: EvaluateOptions = {}
+): FormulaValue | null {
+  const run = start(options)
+  const value = settle(run, () => cellValue(sheet, r, c, run))
+  return run.results.broken.has(sheetId(sheet) + '!' + cellRef(r, c)) ? null : toFormulaValue(value)
+}
+
+function start(options: EvaluateOptions): Run {
+  return { options, results: options.results ?? createResults(), path: [], at: new Map(), base: 0 }
 }
 
 /** 引擎支援的函式名稱（給自動完成與測試用） */

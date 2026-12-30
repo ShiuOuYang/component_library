@@ -34,6 +34,7 @@ import {
   err,
   isError,
   isRange,
+  MAX_TEXT,
   rangeItems,
   rangeOf,
   toBoolean,
@@ -965,8 +966,10 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
       const n = num(ctx, args[1])
       const e = firstError(s, n)
       if (e) return e
-      if ((n as number) < 0) return err('#VALUE!')
-      return (s as string).repeat(Math.trunc(n as number))
+      const times = Math.trunc(n as number)
+      // ⚠️ 原本沒有上限：=REPT("8",123456789) 會把分頁的記憶體用完
+      if (times < 0 || (s as string).length * times > MAX_TEXT) return err('#VALUE!')
+      return (s as string).repeat(times)
     },
   },
   CONCATENATE: {

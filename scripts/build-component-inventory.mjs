@@ -143,7 +143,7 @@ const sharedInventory = `# 共用函式清單
 
 - 元件庫裡面用相對路徑引用；頁面從 \`@/components/library\` 引入。
 - 標「內部用」的沒有對外匯出，只有元件庫裡面可以用。
-- 子資料夾（\`charts/composables/dualAxis/\`、\`charts/composables/faceChart/\`、\`excel/formula/\`、\`viewer/gerber/\`、\`viewer/pcb/\`）是單一元件拆開的一部分，不在這裡。
+- 子資料夾（\`charts/composables/dualAxis/\`、\`charts/composables/faceChart/\`、\`excel/editor/\`、\`excel/formula/\`、\`viewer/gerber/\`、\`viewer/pcb/\`）是單一元件拆開的一部分，不在這裡。
 
 ${folders.join('\n\n')}
 `

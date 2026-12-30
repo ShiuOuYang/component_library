@@ -5,8 +5,12 @@
  * 也才測得到（原本整包埋在 ChptExcelEditor.vue 裡）。
  */
 
+const NAMES: string[] = []
+
 /** 欄索引（1-based）→ 欄名："A"、"Z"、"AA" */
 export function colName(c: number): string {
+  // ✅ 每讀一格都要組一次「A1」：上萬格的公式會叫上百萬次，算過的記著
+  if (NAMES[c] !== undefined) return NAMES[c]
   let n = c
   let s = ''
   while (n > 0) {
@@ -14,7 +18,14 @@ export function colName(c: number): string {
     s = String.fromCharCode(65 + mod) + s
     n = Math.floor((n - 1) / 26)
   }
-  return s
+  return (NAMES[c] = s)
+}
+
+/** 欄名 → 欄索引（1-based），不分大小寫："AA" → 27 */
+export function colIndex(name: string): number {
+  let col = 0
+  for (const ch of name.toUpperCase()) col = col * 26 + (ch.charCodeAt(0) - 64)
+  return col
 }
 
 /** (列, 欄) → "A1" */
@@ -43,9 +54,7 @@ export function parseRef(ref: string): CellPos {
   const m = ref.trim().match(/^([A-Za-z]+)(\d+)$/)
   if (!m) return { r: 1, c: 1 }
 
-  let col = 0
-  for (const ch of m[1].toUpperCase()) col = col * 26 + (ch.charCodeAt(0) - 64)
-  return { r: parseInt(m[2], 10), c: col }
+  return { r: parseInt(m[2], 10), c: colIndex(m[1]) }
 }
 
 /** "A1:B3" 是否為合法的範圍 */

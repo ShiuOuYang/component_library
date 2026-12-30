@@ -21,12 +21,21 @@ const shows = ref(true)
 /** 外面會捲的卡片、清單自己的角色 */
 const card = ref(true)
 const role = ref<string>()
+/** 第幾列到第幾列要一起畫 */
+const blocks = ref<[number, number][]>([])
 let renders = 0
 
 const List = defineComponent({
   setup() {
     const box = ref<HTMLElement | null>(null)
-    const shown = useRowWindow({ rows: () => rows.value, keyOf: (row) => row.id, box: () => box.value, estimate: (row) => (row.tall ? 60 : 32), keep: () => keep.value })
+    const shown = useRowWindow({
+      rows: () => rows.value,
+      keyOf: (row) => row.id,
+      box: () => box.value,
+      estimate: (row) => (row.tall ? 60 : 32),
+      keep: () => keep.value,
+      together: (index) => blocks.value.find(([first, last]) => first <= index && index <= last) ?? [index, index],
+    })
     return () => ++renders && [
       h('input'),
       h('div', { class: card.value ? 'overflow-auto' : '' }, [
@@ -66,6 +75,7 @@ beforeEach(() => {
   shows.value = true
   card.value = true
   role.value = undefined
+  blocks.value = []
 })
 afterEach(() => {
   wrapper?.unmount()
@@ -249,6 +259,24 @@ describe('一定要畫出來的', () => {
     document.getSelection()!.removeAllRanges()
     await at.to(16_000)
     expect(drawn()).not.toContain(3)
+  })
+})
+
+describe('要一起畫的（跨列合併的儲存格）', () => {
+  it('有一列要畫，那幾列就都畫', async () => {
+    blocks.value = [[20, 39], [900, 920]]
+    keep.value = [910]
+    const at = await show(1000)
+    const has = (from: number, to: number) => range(from, to - from + 1).every(({ id }) => drawn().includes(id))
+    expect(has(901, 921)).toBe(true)
+    expect(drawn()).not.toContain(900)
+    // 捲到只看得到這一組的最後一列
+    await at.to(39 * 32)
+    expect(has(21, 40)).toBe(true)
+    expect(at.blank(list())).toBe(0)
+    await at.to(600 * 32)
+    expect(drawn()).not.toContain(21)
+    expect(at.total(list())).toBe(32_000)
   })
 })
 

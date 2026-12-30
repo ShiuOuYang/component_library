@@ -194,7 +194,7 @@ scripts/                    npm run check:* 的檢查
 
 | 情況 | 寫法 | 檢查 |
 |---|---|---|
-| 可能上百列的清單、選單、樹 | `useRowWindow()`：只畫看得到的附近。列標 `:data-window-row`，沒畫出來的那一段綁 `gap`；範本 `ui/ChptFilter.vue` | `longListRules.spec.ts` |
+| 可能上百列的清單、選單、樹 | `useRowWindow()`：只畫看得到的附近。列標 `:data-window-row`，沒畫出來的那一段綁 `gap`；範本 `ui/ChptFilter.vue`。欄寬自動分配的表格另外用 `useTextMeter()` 撐住欄寬，範本 `excel/ChptExcelEditor.vue` | `longListRules.spec.ts` |
 | 每一列都要做的排序、數字、時間 | `shared/intl.ts` 的 `compareNatural`、`localeNumber()`、`localeDate()`；不用帶選項的 `localeCompare`、`toLocaleString` | `longListRules.spec.ts` |
 | 每一列都要問有沒有勾、叫什麼 | 先做成 `Set`、`Map` 放在 `computed`，不用 `includes`、`find` | |
 | 「全部…」的按鈕 | 從資料算，不從畫面上找；算好一次換掉，再送事件 | |

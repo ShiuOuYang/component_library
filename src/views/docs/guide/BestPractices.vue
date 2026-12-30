@@ -328,7 +328,7 @@
     <section id="long-lists" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">清單、選單很長時</h2>
       <p class="text-sm text-content-secondary mb-4">
-        上千筆直接給就好，不用另外設定。<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTree</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTreeSelect</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptSelect</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptFilter</code>（dropdown、tag）、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptCommandPalette</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTransfer</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptNotificationBell</code> 超過 100 列時，只畫看得到的附近那幾十列，打開、打字、勾選都不用等。用起來跟每一列都畫出來時一樣：
+        上千筆直接給就好，不用另外設定。<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTree</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTreeSelect</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptSelect</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptFilter</code>（dropdown、tag）、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptCommandPalette</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTransfer</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptNotificationBell</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptExcelEditor</code> 超過 100 列時，只畫看得到的附近那幾十列，打開、打字、勾選都不用等。用起來跟每一列都畫出來時一樣：
       </p>
       <dl class="divide-y divide-stroke-light rounded-lg border border-stroke-light text-sm">
         <div v-for="r in longRules" :key="r.name" class="px-4 py-3 sm:flex sm:gap-4">
