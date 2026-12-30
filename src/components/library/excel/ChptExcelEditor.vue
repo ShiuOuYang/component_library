@@ -233,7 +233,8 @@
     <span class="focus-cover" aria-hidden="true"></span>
     <!-- 表格裡的 Tab 是移到旁邊那格：告訴使用者怎麼離開（WCAG 2.1.2） -->
     <p :id="leaveId" :class="leave ? 'excel-leave' : 'sr-only'" data-excel-leave>{{ leave === 'ready' ? i18n.excelEditor.leaveReady : i18n.excelEditor.leaveHint }}</p>
-    <p v-if="tip" class="excel-leave" data-excel-tip>{{ tip }}</p>
+    <!-- 按裡面的按鈕，焦點留在表格 -->
+    <p v-if="tip" class="excel-leave" data-excel-tip>{{ tip }}<button v-if="offer" type="button" class="excel-offer" @mousedown.prevent.stop @click="offer.run()">{{ offer.label }}</button></p>
     </ChptContextMenu>
 
     <!-- ===== 工作表頁籤、選到的加起來多少 =====
@@ -243,7 +244,7 @@
       v-if="showSheetTabs"
       class="flex min-w-0 flex-[1_1_12rem] items-center gap-1 px-2 py-1.5 overflow-x-auto"
       :items="[]"
-      :disabled="!contextMenu || !editable || renameSheetIndex !== null"
+      :disabled="!contextMenu || !editable || !!renaming"
       :label="activeSheet.name"
       :before-open="openSheetMenu"
       @select="runSheetMenu"
@@ -260,7 +261,7 @@
       >
         <input
           enterkeyhint="done"
-          v-if="renameSheetIndex === idx"
+          v-if="renaming === sheet"
           v-live
           v-model="renameSheetValue"
           ref="renameInput"
@@ -268,9 +269,9 @@
           :maxlength="SHEET_NAME_MOST"
           @mousedown.stop
           @click.stop
-          @keydown.enter.prevent="!isImeKey($event) && confirmRenameSheet(idx)"
+          @keydown.enter.prevent="!isImeKey($event) && confirmRenameSheet()"
           @keydown.esc.prevent="!isImeKey($event) && cancelRenameSheet()"
-          @blur="confirmRenameSheet(idx)"
+          @blur="confirmRenameSheet"
         />
         <!-- 名稱是按鈕：鍵盤可以切換（Enter）與重新命名（F2）；原本整個頁籤是 div，鍵盤到不了 -->
         <button
@@ -282,7 +283,8 @@
           @click.stop="pickSheet(idx)"
           @keydown.f2.prevent="startRenameSheet(idx)"
         >{{ sheet.name }}</button>
-        <button type="button" v-if="editable && sheets.length > 1" class="sheet-close" @mousedown.stop @click.stop="removeSheet(idx)" :title="i18n.excelEditor.removeSheet" :aria-label="`${i18n.excelEditor.removeSheet} ${sheet.name}`">×</button>
+        <!-- 焦點放回表格：按下去這顆就不見了，接著按 Ctrl+Z 才收得到 -->
+        <button type="button" v-if="editable && sheets.length > 1" class="sheet-close" @mousedown.stop.prevent="focusGrid" @click.stop="dropSheet(idx)" :title="i18n.excelEditor.removeSheet" :aria-label="`${i18n.excelEditor.removeSheet} ${sheet.name}`">×</button>
       </div>
     </ChptContextMenu>
     <SummaryBar v-if="stats.length" class="ml-auto" :stats="stats" />
@@ -300,7 +302,7 @@ import { quoteSheetName, sameSheet } from './formula/refRewrite'
 import { parseTSV, toTSV } from './clipboard'
 import { buildWorkbook } from './xlsxExport'
 import { extendSeries } from './autofill'
-import { impliedFormat, isSingleCall, sortCompare, type CellAlign } from './values'
+import { impliedFormat, isSingleCall, type CellAlign } from './values'
 import { isDateFormat } from './formula/dates'
 import type { MergeRange } from './sheetOps'
 import { movedBy, useSheets, withoutStyle, withRaw, type CellData, type CellStyle, type SheetData } from './editor/sheets'
@@ -312,6 +314,7 @@ import { LIST_FUNCTIONS, SUMMARY, statsOf, type ExcelSummary, type Stat } from '
 import { nearby, totalsIn, type Look } from './editor/totals'
 import { freezeTo, gridMenu, keysText, sheetMenu, type GridAction, type GridState, type SheetAction } from './editor/menus'
 import { copyName, givenName, nextName } from './editor/sheetNames'
+import { sortArea, sortedRows, type SortDirection } from './editor/sorting'
 import ExcelRow from './editor/ExcelRow.vue'
 import FindBar from './editor/FindBar.vue'
 import NameBox from './editor/NameBox.vue'
@@ -599,7 +602,8 @@ const containerRef = ref<HTMLDivElement | null>(null)
 const gridRef = ref<HTMLDivElement | null>(null)
 const { ready, ring, focus, flush, onFocus, onFocusout, onPress, onKey, vCellInput } = useReady(() => gridRef.value)
 const formulaInputRef = ref<HTMLInputElement | null>(null)
-const renameSheetIndex = ref<number | null>(null)
+/** 正在改名的那一張。記的是工作表不是第幾張：復原、刪掉別張之後編號會變 */
+const renaming = shallowRef<SheetData | null>(null)
 const renameSheetValue = ref('')
 /** 正在改名稱的那一個（在 v-for 裡，所以是陣列；同時只會有一個） */
 const renameInput = ref<HTMLInputElement[]>([])
@@ -1717,20 +1721,27 @@ function commitToSelection() {
 }
 
 // ===== 復原 / 重做 =====
-/** 帶你回到改到的那張表（Excel 也是） */
-function travel(sheet: SheetData | undefined) {
+/** 復原、重做一步，帶你回到改到的那張表（Excel 也是） */
+function travel(move: () => SheetData | undefined) {
+  if (!props.editable) return
+  hush()
+  // 打到一半的先收下，復原的就是它
+  settle()
+  commitFormulaBar()
+  confirmRenameSheet()
+  const [current, was] = [activeSheet.value, [...sheets]]
+  const sheet = move()
   if (!sheet) return
-  if (sheet !== activeSheet.value) switchSheet(sheets.indexOf(sheet))
+  if (sheet !== current) {
+    views.set(toRaw(current), currentView())
+    showSheet(sheets.indexOf(sheet))
+  } else activeSheetIndex.value = sheets.indexOf(sheet) // 換過位置的
+  for (const { name } of was.filter((one) => !sheets.includes(one))) emit('sheet-remove', { name })
+  for (const { name } of sheets.filter((one) => !was.includes(one))) emit('sheet-add', { name })
   emitModelValue()
 }
-
-function undo() {
-  if (props.editable) travel(book.undo())
-}
-
-function redo() {
-  if (props.editable) travel(book.redo())
-}
+const undo = () => travel(book.undo)
+const redo = () => travel(book.redo)
 
 // ===== 格式化 =====
 /** 選取範圍裡的每一格 */
@@ -2310,8 +2321,9 @@ async function pasteSelection(only = false) {
     text = await readClipboard()
   } catch {
     if (text === undefined) {
+      tell(i18n.value.excelEditor.pasteByKey(keysText('mod+v')))
       pasteOnly = only
-      return tell(i18n.value.excelEditor.pasteByKey(keysText('mod+v')))
+      return
     }
   }
   paste(text ?? '', only)
@@ -2319,9 +2331,16 @@ async function pasteSelection(only = false) {
 
 /** 右下角的一句話；按了別的就收起來 */
 const tip = ref('')
-function tell(text: string) {
+/** 那句話旁邊的按鈕：剛做完那一步，接著可以做什麼 */
+const offered = shallowRef<{ label: string; run: () => void; step: unknown } | null>(null)
+/** 又做了別的（程式刪了一張工作表）、變成唯讀就沒有了 */
+const offer = computed(() => (props.editable && offered.value?.step === book.last.value ? offered.value : null))
+function tell(text: string, label = '', run = () => {}) {
   hush()
+  // 說的是別的事了：接著按 Ctrl + V 不是在回答上一句
+  pasteOnly = false
   tip.value = text
+  offered.value = label ? { label, run, step: book.last.value } : null
   announce(text)
 }
 function hush() {
@@ -2460,31 +2479,46 @@ function toggleMerge() {
 }
 
 // ===== 排序 =====
+/** 剛排好的那一次，標題是猜的：猜錯了換過來再排。右鍵選單裡也有，用鍵盤的人按得到 */
+let headFix: (NonNullable<typeof offered.value> & { where: string }) | null = null
+const whereNow = () => `${activeSheetIndex.value}!${rangeRef(getSelectionRange())}`
+/** 又做了別的事、選了別的地方就不算了 */
+const headFixNow = () => (headFix?.step === book.last.value && headFix?.where === whereNow() ? headFix : null)
+
 /**
- * 依作用中儲存格所在的那一欄排序選取範圍內的列（Excel「從 A 到 Z 排序」）。
+ * 依作用中那一欄排序，整列一起動（Excel「從 A 到 Z 排序」）。排哪幾列見 editor/sorting.ts。
  *
- * ⚠️ 原本的三個問題：
- *   1. Number('') 是 0 —— 空白格被當成 0，排在正負數之間（見 values.ts）
- *   2. 排序鍵固定是選取範圍的第一欄；Excel 用的是作用中儲存格那一欄
- *   3. 整列搬家時公式原封不動：C2 的 =A2*B2 搬到第 5 列還是 =A2*B2，
- *      算的是別人那一列的資料。Excel 會把相對參照當成「複製到新位置」改寫。
+ * ⚠️ 整列搬家時公式要改寫：C2 的 =A2*B2 搬到第 5 列是 =A5*B5，原封不動的話算的是別人那一列。
+ *    Excel 也是把相對參照當成「複製到新位置」
+ *
+ * @param flip 標題猜錯了，換過來
  */
-function sortRange(direction: 'asc' | 'desc' = 'asc') {
+function sortRange(direction: SortDirection, picked = isSingleArea() ? null : getSelectionRange(), at = { r: activeR.value, c: activeC.value }, flip = false) {
   if (!props.editable) return
-  const { rs, re, cs, ce } = getSelectionRange()
-  if (re - rs < 1) return
-  // 範圍內有合併格時 Excel 拒絕排序（被蓋住的格子會被搬到合併範圍外）
-  if (Object.values(activeSheet.value.merges).some((m) => m.r <= re && m.r + m.rows - 1 >= rs && m.c <= ce && m.c + m.cols - 1 >= cs)) return
-  const keyC = activeC.value >= cs && activeC.value <= ce ? activeC.value : cs
+  const { sort } = i18n.value.excelEditor
+  const sheet = activeSheet.value
+  const look = book.lookOf(sheet)
+  const area = sortArea(look, picked, at, flip)
+  if ('stop' in area) return tell(area.stop === 'nothing' ? sort.nothing : area.stop === 'merged' ? sort.merged(rangeRef(area.at)) : sort[area.stop](area.at))
 
-  // 排序鍵只算一次（比較函式裡重算公式會是 O(n log n) 次求值）
-  const rows = mapSelection(getCell).map((cells, i) => ({ r: rs + i, key: getCellValue(rs + i, keyC), cells }))
-  rows.sort((a, b) => sortCompare(a.key, b.key, direction))
-  if (rows.every((row, i) => row.r === rs + i)) return // 已經是這個順序
+  const { rs, re, cs, ce, key, head, guessed, partial } = area
+  const order = sortedRows(look, area, direction)
+  const changed = order.some((from, i) => from !== rs + i)
+  if (changed) {
+    // 先全部拿出來：放的時候會蓋掉還沒搬的
+    const rows = order.map((from) => Array.from({ length: ce - cs + 1 }, (_, i) => getCell(from, cs + i)))
+    begin(sheet)
+    rows.forEach((cells, i) => cells.forEach((cell, j) => put(sheet, rs + i, cs + j, movedBy(cell, rs + i - order[i], 0))))
+    emitModelValue()
+  }
 
-  begin(activeSheet.value)
-  rows.forEach((row, i) => row.cells.forEach((cell, j) => put(activeSheet.value, rs + i, cs + j, movedBy(cell, rs + i - row.r, 0))))
-  emitModelValue()
+  const notes = [head ? sort.head(head) : '', partial ? sort.partial(colName(cs), colName(ce)) : ''].filter(Boolean)
+  const label = !guessed ? '' : head === guessed ? sort.withHead(guessed) : sort.asHead(guessed)
+  tell(sort[changed ? 'done' : 'same'](rs, re, colName(key), direction === 'desc', notes), label, () => {
+    if (changed) undo()
+    sortRange(direction, picked, at, !flip)
+  })
+  headFix = offered.value && { ...offered.value, where: whereNow() }
 }
 
 // ===== 尋找與取代 =====
@@ -2559,18 +2593,17 @@ function onFindKey(e: KeyboardEvent): boolean {
 // ===== 工作表操作 =====
 function addSheet() {
   const name = nextName(props.defaultSheetName, sheets.map((s) => s.name))
-  book.add(name)
-  switchSheet(sheets.length - 1)
+  settle()
+  switchSheet(sheets.indexOf(book.add(name, activeSheet.value)))
   emit('sheet-add', { name })
 }
 
 /** 複製現在這一張，放在它後面，接著看複製出來的 */
 function copySheet() {
   const name = copyName(activeSheet.value.name, sheets.map((s) => s.name))
-  const idx = activeSheetIndex.value + 1
-  book.duplicate(activeSheet.value, name)
-  views.set(toRaw(sheets[idx]), currentView())
-  switchSheet(idx)
+  const copy = book.duplicate(activeSheet.value, name)
+  views.set(toRaw(copy), currentView())
+  switchSheet(sheets.indexOf(copy))
   emit('sheet-add', { name })
 }
 
@@ -2613,6 +2646,7 @@ const currentView = (): View => ({
 
 /** 換一張來看。看過的回到離開時的地方，沒看過的從 A1 開始 */
 function showSheet(idx: number) {
+  hush()
   activeSheetIndex.value = idx
   const { active, range, left, top } = views.get(toRaw(activeSheet.value)) ?? HOME
   // 離開之後可能變小了：在別張表按復原
@@ -2627,7 +2661,7 @@ function startRenameSheet(idx: number) {
   // 打公式時點兩下工作表，也只是要看那一張
   if (!props.editable || point.ready()) return
   renameSheetValue.value = sheets[idx].name
-  renameSheetIndex.value = idx
+  renaming.value = sheets[idx]
   nextTick(() => {
     const input = renameInput.value[0]
     input?.focus()
@@ -2635,15 +2669,16 @@ function startRenameSheet(idx: number) {
   })
 }
 
-function confirmRenameSheet(idx: number) {
-  const target = sheets[idx]
+function confirmRenameSheet() {
+  const target = renaming.value
+  if (!target) return
+  renaming.value = null
   const others = sheets.flatMap((sheet) => (sheet === target ? [] : [sheet.name]))
-  if (target) book.rename(target, givenName(renameSheetValue.value, others) || target.name)
-  renameSheetIndex.value = null
+  book.rename(target, givenName(renameSheetValue.value, others) || target.name)
 }
 
 function cancelRenameSheet() {
-  renameSheetIndex.value = null
+  renaming.value = null
 }
 
 /** 畫面上實際的欄寬：沒調過的會被內容撐開 */
@@ -2757,13 +2792,23 @@ function removeSheet(idx: number) {
   const removed = sheets[idx]
   if (sheets.length <= 1 || !removed) return
   settle()
-  if (draft.value?.sheet === removed) dropDraft()
+  confirmRenameSheet()
+  if (draft.value?.sheet === removed) commitFormulaBar()
   const current = activeSheet.value
-  book.remove(removed)
+  const next = book.remove(removed)
   // 🔧 刪的是別張：繼續看原本這張。原本只看編號，刪掉前面的就跳到下一張
-  if (current === removed) showSheet(Math.min(idx, sheets.length - 1))
-  else activeSheetIndex.value = sheets.indexOf(current)
+  if (current === removed) {
+    views.set(toRaw(removed), currentView())
+    showSheet(sheets.indexOf(next))
+  } else activeSheetIndex.value = sheets.indexOf(current)
   emit('sheet-remove', { name: removed.name })
+}
+
+/** 使用者刪的：說一聲，按錯了可以馬上拿回來 */
+function dropSheet(idx: number) {
+  const { name } = sheets[idx]
+  removeSheet(idx)
+  tell(i18n.value.excelEditor.sheetRemoved(name), i18n.value.excelEditor.restore, undo)
 }
 
 /**
@@ -2808,6 +2853,9 @@ function onKeydown(e: KeyboardEvent) {
   if (e.defaultPrevented) e.stopPropagation()
 }
 
+/** 復原、重做的鍵 */
+const isTravel = (e: KeyboardEvent): boolean => ['mod+z', 'mod+shift+z', 'mod+y'].some((keys) => matchHotkey(e, keys))
+
 /** 改內容的鍵。Ctrl+A 是全選，Ctrl+C 是複製 */
 function isChange(e: KeyboardEvent, ctrl: boolean): boolean {
   return ctrl ? /^[^ac]$/i.test(e.key) : /^([^ ]|Delete|Backspace|F2)$/.test(e.key)
@@ -2823,8 +2871,8 @@ function handleKeydown(e: KeyboardEvent) {
   pasteOnly = (pasteOnly && !!tip.value) || isValuesKey(e)
   const target = e.target as HTMLElement | null
   // 焦點在按鈕 / 下拉選單（工作表頁籤、工具列）：Enter / 空白鍵 / F2 是按鈕自己的操作，
-  // 不能被當成「移動作用格」或「開始編輯」攔掉
-  if (target && (target.tagName === 'BUTTON' || target.tagName === 'SELECT')) return
+  // 不能被當成「移動作用格」或「開始編輯」攔掉。🔧 復原、重做可以：改了工作表的名稱、換了位置，焦點就在頁籤上
+  if (target && (target.tagName === 'BUTTON' || target.tagName === 'SELECT') && !isTravel(e)) return
   // 輸入法在用的：字打進看不見的輸入框，從那裡開始編輯（onTyping）
   if (isImeKey(e)) return
   onKey()
@@ -2963,6 +3011,7 @@ function gridState(): GridState {
     frozen: { rows: freezeRows, cols: freezeCols },
     merged: !!mergeContaining(activeR.value, activeC.value),
     sized: edgesHere().some(isSized),
+    headFix: headFixNow()?.label,
     editable: props.editable,
   }
 }
@@ -2990,6 +3039,9 @@ const GRID_ACTIONS: Record<GridAction, () => void> = {
   deleteColumns: deleteColumn,
   clear: clearSelection,
   clearFormats,
+  sortAsc: () => sortRange('asc'),
+  sortDesc: () => sortRange('desc'),
+  sortHead: () => headFixNow()?.run(),
   merge: toggleMerge,
   unmerge: toggleMerge,
   fit: () => fitSize(...edgesHere()),
@@ -3026,7 +3078,7 @@ const SHEET_ACTIONS: Record<SheetAction, () => void> = {
   duplicate: copySheet,
   left: () => moveSheet(-1),
   right: () => moveSheet(1),
-  remove: () => removeSheet(activeSheetIndex.value),
+  remove: () => dropSheet(activeSheetIndex.value),
 }
 const runSheetMenu = ({ key }: ContextMenuItem) => SHEET_ACTIONS[key as SheetAction]()
 
@@ -3064,9 +3116,11 @@ watch(
     // 父層用 ref 存的話，傳回來的是包過的同一份
     const rows = toRaw(val ?? [])
     if (rows === lastEmitted || sameRows(rows, toModelValue())) return
-    // 外部換了資料：結束編輯（別把打到一半的內容寫進新資料）、換內容、清掉復原紀錄
+    // 外部換了資料：結束編輯（別把打到一半的內容寫進新資料）、換內容、清掉復原紀錄，剛才說的也不算了
     stopEditing()
     dropDraft()
+    hush()
+    headFix = null
     const strange = book.load(activeSheet.value, rows, props.colCount)
     if (import.meta.env.DEV && strange.length) {
       console.warn(`[ChptExcelEditor] modelValue 的鍵是欄名（A、B、AA）；這些不是，沒有放進表格：${strange.join('、')}`)
@@ -3234,7 +3288,10 @@ defineExpose({
 }
 
 .excel-leave {
-  @apply absolute bottom-2 right-3 z-40 rounded border border-stroke-default bg-surface-primary px-2 py-1 text-xs text-content-primary shadow-md pointer-events-none;
+  @apply absolute bottom-2 right-3 z-40 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded border border-stroke-default bg-surface-primary px-2 py-1 text-xs text-content-primary shadow-md pointer-events-none;
+}
+.excel-offer {
+  @apply pointer-events-auto min-h-6 rounded border border-stroke-light px-1.5 font-medium text-content-primary transition-colors duration-150 hover:border-stroke-default hover:bg-surface-tertiary;
 }
 
 /* ===== 表格 =====

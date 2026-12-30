@@ -29,8 +29,22 @@ describe('復原、重做', () => {
   /** 每一張表現在的樣子，另外存一份 */
   const snapshot = (b: Book) => JSON.parse(JSON.stringify(b.sheets)) as SheetData[]
 
+  let named = 0
+  /** 隨便做一件事，都算一步 */
   function act(b: Book, pick: (max: number) => number) {
     const sheet = b.sheets[pick(b.sheets.length)]
+    if (pick(5) === 0) {
+      const count = b.sheets.length
+      const name = `工作表${++named}`
+      const whole = [
+        () => b.rename(sheet, name),
+        () => b.reorder(sheet, pick(count)),
+        () => (count < 6 ? b.add(name, sheet) : b.remove(sheet)),
+        () => (count < 6 ? b.duplicate(sheet, name) : b.remove(sheet)),
+        () => (count > 1 ? b.remove(sheet) : b.add(name, sheet)),
+      ][pick(5)]
+      return void whole()
+    }
     const at = (): [number, number] => [1 + pick(8), 1 + pick(5)]
     const cell = (): CellData | undefined =>
       [
@@ -61,14 +75,13 @@ describe('復原、重做', () => {
     }
   }
 
-  it.each([1, 2, 3, 4, 5])('隨便改九十步：一步一步復原、重做，每一步都跟當時一模一樣（%i）', (seed) => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])('隨便改九十步（工作表也會新增、改名、換位置、刪掉）：一步一步復原、重做，每一步都跟當時一模一樣（%i）', (seed) => {
     const pick = random(seed)
     const b = book()
-    b.add('Data')
-    b.add('備註')
     const seen = [snapshot(b)]
     for (let i = 0; i < 90; i++) {
-      act(b, pick)
+      if (i < 2) b.add(['Data', '備註'][i], b.sheets[0])
+      else act(b, pick)
       seen.push(snapshot(b))
     }
     let at = 90
@@ -88,7 +101,7 @@ describe('復原、重做', () => {
 
   it('傳回改到的是哪一張表；重新改了就不能再重做', () => {
     const b = book()
-    b.add('Sheet2')
+    b.add('Sheet2', b.sheets[0])
     const [first, second] = b.sheets
     write(b, first, [1, 1], 'a')
     write(b, second, [1, 1], 'b')
@@ -112,7 +125,7 @@ describe('復原、重做', () => {
 
   it('插入一列：別張表指向它的公式一起改、一起復原', () => {
     const b = book()
-    b.add('Report')
+    b.add('Report', b.sheets[0])
     const [data, report] = b.sheets
     write(b, data, [3, 1], 9)
     write(b, report, [1, 1], '=Sheet1!A3*2')
@@ -142,61 +155,103 @@ describe('復原、重做', () => {
   })
 })
 
-describe('改名、刪除工作表', () => {
+describe('整張工作表：都算一步，可以復原', () => {
   function linked() {
     const b = book()
-    b.add('Data')
-    const [report, data] = b.sheets
+    const data = b.add('Data', b.sheets[0])
+    const [report] = b.sheets
     write(b, data, [1, 1], 5)
     write(b, report, [1, 1], '=Data!A1+1')
     write(b, report, [1, 1], '=Data!A1+2')
     b.restructure(report, { axis: 'row', at: 1, count: 1 })
     return { b, report, data }
   }
+  const names = (b: Book) => b.sheets.map((sheet) => sheet.name)
 
-  it('改名：公式跟著改，復原回來的也是新的名稱', () => {
+  it('改名：公式跟著改；復原時名稱、公式一起回來', () => {
     const { b, report, data } = linked()
     b.rename(data, '原料')
-    expect(raws(report)).toEqual({ A2: '=原料!A1+2' })
+    expect([data.name, raws(report)]).toEqual(['原料', { A2: '=原料!A1+2' }])
+    expect(b.undo()).toBe(data)
+    expect([data.name, raws(report), b.valueOf(report, 2, 1)]).toEqual(['Data', { A2: '=Data!A1+2' }, 7])
+    // 名稱一樣的不算改：還可以重做
+    b.rename(data, 'Data')
+    expect(b.redo()).toBe(data)
+    expect([data.name, raws(report), b.valueOf(report, 2, 1)]).toEqual(['原料', { A2: '=原料!A1+2' }, 7])
+    // 改名之前的也復原得到
     b.undo()
-    expect(raws(report)).toEqual({ A1: '=原料!A1+2' })
-    expect(b.valueOf(report, 1, 1)).toBe(7)
     b.undo()
-    expect(raws(report)).toEqual({ A1: '=原料!A1+1' })
-    b.redo()
-    expect(raws(report)).toEqual({ A1: '=原料!A1+2' })
-    // 名稱一樣的不算改
-    b.rename(data, '原料')
-    expect(b.canRedo.value).toBe(true)
+    expect(raws(report)).toEqual({ A1: '=Data!A1+2' })
+    b.undo()
+    expect(raws(report)).toEqual({ A1: '=Data!A1+1' })
   })
 
-  it('刪除：指向它的是 #REF!，它的復原紀錄丟掉，別張的留著', () => {
+  it('改名：自己指向自己的公式也一起', () => {
+    const { b, data } = linked()
+    write(b, data, [2, 1], '=Data!A1*2')
+    b.rename(data, '原料')
+    expect(raws(data)).toEqual({ A1: 5, A2: '=原料!A1*2' })
+    b.undo()
+    expect(raws(data)).toEqual({ A1: 5, A2: '=Data!A1*2' })
+  })
+
+  it('刪除：指向它的是 #REF!，傳回旁邊那一張；復原是同一張放回原位，它之前做的也還能復原', () => {
     const { b, report, data } = linked()
+    const last = b.add('備註', report)
     write(b, data, [2, 1], 6)
-    b.remove(data)
-    expect(b.sheets).toHaveLength(1)
-    expect(raws(report)).toEqual({ A2: '=#REF!+2' })
-    expect(b.undo()).toBe(report)
-    expect(raws(report)).toEqual({ A1: '=#REF!+2' })
+    expect(b.remove(data)).toBe(last)
+    expect([names(b), raws(report)]).toEqual([['Sheet1', '備註'], { A2: '=#REF!+2' }])
+    expect(b.undo()).toBe(data)
+    expect([names(b), raws(data), raws(report), b.valueOf(report, 2, 1)]).toEqual([['Sheet1', 'Data', '備註'], { A1: 5, A2: 6 }, { A2: '=Data!A1+2' }, 7])
+    expect(b.redo()).toBe(last)
+    expect([names(b), raws(report)]).toEqual([['Sheet1', '備註'], { A2: '=#REF!+2' }])
     b.undo()
-    b.undo()
-    expect(raws(report)).toEqual({})
-    expect(b.undo()).toBeUndefined()
+    expect(b.undo()).toBe(data)
+    expect(raws(data)).toEqual({ A1: 5 })
+    // 最後一張刪掉的：旁邊是前一張
+    expect(b.remove(last)).toBe(data)
   })
 
-  it('複製：放在它後面，本來找不到的工作表就找得到了；換位置的還是同一張', () => {
+  it('新增：放在最後面；復原回到原本那張，重做又是同一張', () => {
+    const { b, data } = linked()
+    const added = b.add('備註', data)
+    expect(names(b)).toEqual(['Sheet1', 'Data', '備註'])
+    write(b, added, [1, 1], '寫了字')
+    b.undo()
+    expect(b.undo()).toBe(data)
+    expect(names(b)).toEqual(['Sheet1', 'Data'])
+    expect(b.redo()).toBe(added)
+    b.redo()
+    expect([names(b), raws(added)]).toEqual([['Sheet1', 'Data', '備註'], { A1: '寫了字' }])
+  })
+
+  it('複製：放在它後面，本來找不到的工作表就找得到了；改複製出來的，原本那張不動', () => {
     const { b, report, data } = linked()
     const shown = computed(() => b.valueOf(data, 1, 2))
     write(b, data, [1, 2], "='Sheet1 (2)'!A2")
     expect(shown.value).toBe('#REF!')
-    b.duplicate(report, 'Sheet1 (2)')
-    expect(b.sheets.map((sheet) => sheet.name)).toEqual(['Sheet1', 'Sheet1 (2)', 'Data'])
+    const copy = b.duplicate(report, 'Sheet1 (2)')
+    expect([names(b), shown.value]).toEqual([['Sheet1', 'Sheet1 (2)', 'Data'], 7])
+    write(b, copy, [2, 1], 3)
+    copy.colWidths = { 1: 200 }
+    expect([raws(report), report.colWidths, shown.value]).toEqual([{ A2: '=Data!A1+2' }, {}, 3])
+    b.undo()
+    expect(b.undo()).toBe(report)
+    expect([names(b), shown.value]).toEqual([['Sheet1', 'Data'], '#REF!'])
+    expect(b.redo()).toBe(copy)
     expect(shown.value).toBe(7)
+  })
+
+  it('換位置：還是同一張；復原回到原本的位置', () => {
+    const { b, data } = linked()
     b.reorder(data, 0)
-    expect(b.sheets.map((sheet) => sheet.name)).toEqual(['Data', 'Sheet1', 'Sheet1 (2)'])
+    expect(names(b)).toEqual(['Data', 'Sheet1'])
     write(b, data, [1, 1], 10)
-    expect(shown.value).toBe(12)
     expect(b.undo()).toBe(data)
+    expect(b.undo()).toBe(data)
+    expect(names(b)).toEqual(['Sheet1', 'Data'])
+    expect(b.redo()).toBe(data)
+    expect(names(b)).toEqual(['Data', 'Sheet1'])
   })
 
   it('新增、改名之後，本來找不到的工作表就找得到了', () => {
@@ -205,11 +260,13 @@ describe('改名、刪除工作表', () => {
     write(b, sheet, [1, 1], '=Stock!A1')
     const shown = computed(() => b.valueOf(sheet, 1, 1))
     expect(shown.value).toBe('#REF!')
-    b.add('Stock')
+    b.add('Stock', sheet)
     expect(shown.value).toBe(0)
     b.rename(b.sheets[1], 'Other')
     write(b, sheet, [1, 1], '=Stock!A1')
     expect(shown.value).toBe('#REF!')
+    b.rename(b.sheets[1], 'Stock')
+    expect(shown.value).toBe(0)
   })
 })
 
@@ -379,6 +436,26 @@ describe('尋找', () => {
     expect([found.value, times]).toEqual([0, 2])
     b.undo()
     expect(found.value).toBe(2)
+  })
+
+  it('排序要看的：內容、公式的值、粗體或有底色、合併、凍結；不算公式時，= 開頭的只是字', () => {
+    const b = book()
+    const [sheet] = b.sheets
+    b.load(sheet, [{ A: '品名', B: '數量' }, { A: 'a', B: 3 }, { A: 'b', B: '=B2*2' }], 8)
+    b.put(sheet, 1, 1, { raw: '品名', style: { bold: true } })
+    b.put(sheet, 1, 2, { raw: '數量', style: { bg: '#eee' } })
+    b.put(sheet, 4, 1, { style: { italic: true } })
+    Object.assign(sheet, { merges: { A2: { r: 2, c: 1, rows: 2, cols: 1 } }, freezeRows: 1 })
+    const look = b.lookOf(sheet)
+    expect(look).toMatchObject({ merges: [{ r: 2, c: 1, rows: 2, cols: 1 }], rows: 3, cols: 2, frozen: 1 })
+    expect([look.filled(1, 1), look.filled(4, 1), look.filled(0, 0)]).toEqual([true, false, false])
+    expect([look.value(2, 2), look.value(3, 2), look.value(4, 1)]).toEqual([3, 6, ''])
+    expect([look.formula(3, 2), look.formula(2, 2), look.formula(4, 1)]).toEqual(['=B2*2', '', ''])
+    expect([look.marked(1, 1), look.marked(1, 2), look.marked(2, 1), look.marked(4, 1)]).toEqual([true, true, false, false])
+
+    const plain = book(false)
+    plain.load(plain.sheets[0], [{ A: '=B2*2' }], 8)
+    expect([plain.lookOf(plain.sheets[0]).formula(1, 1), plain.lookOf(plain.sheets[0]).value(1, 1)]).toEqual(['', '=B2*2'])
   })
 
   it('last 是最近做的那一步：做了別的事、復原之後就不是同一個', () => {

@@ -999,7 +999,7 @@ describe('鍵盤：編輯', () => {
 // ---------------------------------------------------------------------------
 
 async function sortBy(wrapper: Wrapper, direction: 'asc' | 'desc') {
-  const title = direction === 'asc' ? '依選取範圍升冪排序' : '依選取範圍降冪排序'
+  const title = direction === 'asc' ? '由小到大排序' : '由大到小排序'
   await wrapper.find(`button[title="${title}"]`).trigger('click')
   await nextTick()
 }
@@ -1023,7 +1023,7 @@ describe('排序', () => {
 
   it('數字排在文字前面，文字不分大小寫', async () => {
     const wrapper = await mountEditor()
-    for (const [r, v] of [[1, 'banana'], [2, '10'], [3, 'Apple'], [4, '9']] as const) await typeInCell(wrapper, r, 1, v)
+    for (const [r, v] of [[1, '10'], [2, 'banana'], [3, 'Apple'], [4, '9']] as const) await typeInCell(wrapper, r, 1, v)
     await selectRange(wrapper, 1, 1, 4, 1)
     await sortBy(wrapper, 'asc')
     expect(columnText(wrapper, 1, 4)).toEqual(['9', '10', 'Apple', 'banana'])
@@ -1060,13 +1060,14 @@ describe('排序', () => {
 
   it('範圍內有合併格時不排序（Excel 會拒絕）', async () => {
     const wrapper = await mountEditor()
-    await typeInCell(wrapper, 1, 1, '2')
-    await typeInCell(wrapper, 3, 1, '1')
-    await selectRange(wrapper, 1, 2, 2, 3)
+    for (const [r, v] of [[1, '3'], [2, '2'], [3, '1']] as const) await typeInCell(wrapper, r, 1, v)
+    await typeInCell(wrapper, 2, 2, '同一批')
+    await selectRange(wrapper, 2, 2, 3, 3)
     await clickMerge(wrapper)
-    await selectRange(wrapper, 1, 1, 3, 3)
+    await selectRange(wrapper, 1, 1, 3, 1)
     await sortBy(wrapper, 'asc')
-    expect(columnText(wrapper, 1, 3)).toEqual(['2', '', '1'])
+    expect(columnText(wrapper, 1, 3)).toEqual(['3', '2', '1'])
+    expect(wrapper.get('[data-excel-tip]').text()).toBe('B2:C3 是合併的，取消合併才能排序')
     wrapper.unmount()
   })
 })

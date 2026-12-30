@@ -49,7 +49,13 @@ export const bar = () => w.get<HTMLInputElement>('.formula-input')
 export const tab = (index: number) => w.findAll('.sheet-tab')[index]
 export const tabName = () => w.get('.sheet-tab.active').text().replace('×', '')
 export const selected = () => (w.emitted('selection-change')?.at(-1)?.[0] as { range: string }).range
-export const api = () => w.vm as unknown as { addSheet: () => void; undo: () => void; switchSheet: (index: number) => void; goTo: (address: string) => boolean }
+export const api = () => w.vm as unknown as { addSheet: () => void; removeSheet: (index: number) => void; undo: () => void; redo: () => void; switchSheet: (index: number) => void; goTo: (address: string) => boolean }
+/** 表格右下角說的話，不含旁邊的按鈕；沒有的是空的 */
+export const tip = () => w.element.querySelector('[data-excel-tip]')?.firstChild?.textContent ?? ''
+/** 那句話旁邊的按鈕 */
+export const offer = () => w.find<HTMLButtonElement>('[data-excel-tip] button')
+/** 按工具列的按鈕 */
+export const tool = (name: string) => click(w.get(`[role="toolbar"] button[aria-label^="${name}"]`).element)
 /** 框起來的格子 */
 export const framed = () => w.findAll<HTMLElement>('.cell-ref').map((el) => el.element.dataset.rc).join(' ')
 /** 螢幕閱讀器唸了什麼；要先 `vi.advanceTimersByTime(100)` */
