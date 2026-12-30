@@ -378,6 +378,21 @@ describe('剪貼簿', () => {
     expect(text(7, 3)).toBe('2026')
   })
 
+  it('工具列的「複製」「貼上」也是公式、格式一起', async () => {
+    secure()
+    await sheet()
+    const tool = async (name: string) => {
+      await w.get(`[role="toolbar"] button[aria-label^="${name}"]`).trigger('click')
+      await settle()
+    }
+    await click(cell(1, 3).element)
+    await tool('粗體')
+    await tool('複製')
+    await click(cell(3, 3).element)
+    await tool('貼上')
+    expect([await formula(3, 3), text(3, 3), isBold(3, 3)]).toEqual(['=B3*2', '60', true])
+  })
+
   it('只貼上值：是複製當時的結果，後來改了、剪下的已經清掉都不影響', async () => {
     secure()
     await sheet()

@@ -36,7 +36,7 @@
             :aria-pressed="tool.on"
             :title="tool.label"
             @mousedown.prevent
-            @click="tool.run"
+            @click="tool.run()"
           >{{ tool.text }}</button>
           <span class="tb-sep"></span>
         </template>
