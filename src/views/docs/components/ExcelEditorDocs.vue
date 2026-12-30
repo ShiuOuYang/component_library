@@ -102,8 +102,16 @@
             </p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">✍️ 直接打中文</p>
+            <p class="text-xs text-content-secondary">選好格子就能打，注音、拼音的第一個鍵就開始選字，不用先點兩下或按 <code>F2</code>；取消選字的話，原本的內容還在。用手指時點一下是選取，點兩下才打字、跳出螢幕鍵盤。</p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">⌨️ 鍵盤捷徑</p>
-            <p class="text-xs text-content-secondary">方向鍵移動、Enter／Tab、<code>F2</code> 編輯、<code>Delete</code> 清除、<code>Ctrl+Z/Y/C/X/V/B/I/U</code>、<code>Ctrl+F/H</code>。公式列打完按 <code>Enter</code> 也是往下一格。工具列按 Tab 只停一次，用 ← → 選按鈕。在表格裡按 <code>Esc</code> 再按 Tab，焦點會離開表格到下一個東西。</p>
+            <p class="text-xs text-content-secondary">方向鍵移動、<code>Home</code> 到第一欄、<code>End</code> 到有資料的最後一欄、Enter／Tab、<code>F2</code> 編輯、<code>Delete</code> 清除、<code>Ctrl+Z/Y/C/X/V/B/I/U</code>、<code>Ctrl+F/H</code>。公式列打完按 <code>Enter</code> 也是往下一格。工具列按 Tab 只停一次，用 ← → 選按鈕。在表格裡按 <code>Esc</code> 再按 Tab，焦點會離開表格到下一個東西。</p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">🪟 放在頁面、對話框裡</p>
+            <p class="text-xs text-content-secondary">表格用到的鍵（打字、方向鍵、<code>Ctrl+Z</code>）不會觸發頁面的快捷鍵，<code>F9</code>、<code>Ctrl+S</code> 這些照舊。在對話框裡，第一下 <code>Esc</code> 是準備離開表格，按 Tab 就到下面的按鈕，再按一次才關對話框。走到哪一格，螢幕閱讀器就唸「B3，LOT-12」，唯讀的也會。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">🖱️ 範圍選取／拖曳多選</p>

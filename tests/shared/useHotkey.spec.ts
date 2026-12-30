@@ -70,6 +70,8 @@ describe('isEditableTarget', () => {
     Object.defineProperty(ce, 'isContentEditable', { value: true })
     expect(isEditableTarget(ce)).toBe(true)
     expect(isEditableTarget(el('<input type="checkbox">'))).toBe(false)
+    // 看不見、還沒開始打的（Excel 編輯器選好的那一格）
+    expect(isEditableTarget(el('<input data-standby>'))).toBe(false)
     expect(isEditableTarget(el('<button></button>'))).toBe(false)
     expect(isEditableTarget(window)).toBe(false)
     expect(isEditableTarget(null)).toBe(false)

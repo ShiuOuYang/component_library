@@ -24,6 +24,8 @@ async function show(props: Record<string, unknown> = {}) {
   await nextTick()
 }
 const grid = () => wrapper.find<HTMLElement>('.excel-grid')
+/** 作用中那一格裡看不見的輸入框，隨時可以打字 */
+const waiting = () => wrapper.get('.cell-active > .cell-ready').element
 const bar = () => wrapper.find('[data-excel-find]')
 const field = (name: string) => bar().find<HTMLInputElement>(`input[aria-label="${name}"]`)
 const button = (name: string) => bar().findAll('button').find((b) => b.text() === name || b.attributes('aria-label')?.startsWith(name))!
@@ -127,7 +129,7 @@ describe('ChptExcelEditor 尋找', () => {
     await show()
     await find('AOI')
     expect(await press(field('尋找').element, 'Escape')).toBe(true)
-    expect([bar().exists(), document.activeElement, active(), marked()]).toEqual([false, grid().element, 'B5', []])
+    expect([bar().exists(), document.activeElement, active(), marked()]).toEqual([false, waiting(), 'B5', []])
     // 從尋找列回來的不是「剛走進表格」：按 Tab 不用提示怎麼離開
     await press(grid().element, 'Tab')
     expect(wrapper.find('[data-excel-leave]').classes()).toEqual(['sr-only'])
@@ -144,7 +146,7 @@ describe('ChptExcelEditor 尋找', () => {
 
     await press(grid().element, 'f', ctrl)
     await button('關閉').trigger('click')
-    expect([bar().exists(), document.activeElement]).toEqual([false, grid().element])
+    expect([bar().exists(), document.activeElement]).toEqual([false, waiting()])
   })
 
   it('不分大小寫、全形半形；「Aa」要一模一樣；「整格」前後不能有別的字', async () => {

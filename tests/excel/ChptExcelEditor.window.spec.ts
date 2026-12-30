@@ -289,11 +289,12 @@ describe('欄寬不會跟著捲動變', () => {
     await press(2, 1)
     expect(cell(5, 6).element.childElementCount).toBe(0)
     expect(cell(5, 1).element.childElementCount).toBe(1)
-    // 作用中的、正在編輯的才有控點、編輯框
-    expect(cell(2, 1).findAll('*').map((one) => one.classes()[0])).toEqual(['cell-display', 'fill-handle'])
+    // 作用中的才有控點、輸入框，整張只有一個
+    expect(cell(2, 1).findAll('*').map((one) => one.classes().at(-1))).toEqual(['cell-ready', 'cell-display', 'fill-handle'])
     await press(5, 6)
+    expect(w.findAll('.excel-grid input')).toHaveLength(1)
     await key('F2')
-    expect(cell(5, 6).find('input').exists()).toBe(true)
+    expect(cell(5, 6).find('input.cell-editor').exists()).toBe(true)
     await key('Escape')
     await press(1, 1)
     expect(cell(5, 6).element.childElementCount).toBe(0)

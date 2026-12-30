@@ -4962,6 +4962,7 @@ export const enUS: ChptLocale = {
     removeSheet: 'Delete sheet',
     leaveHint: 'Press Esc, then Tab to leave the grid',
     leaveReady: 'Press Tab to leave the grid',
+    cell: (ref, text) => `${ref}, ${text || 'blank'}`,
     find: {
       title: 'Find and replace (Ctrl+F)',
       text: 'Find',

@@ -54,6 +54,8 @@ const NON_TEXT_INPUTS = new Set(['checkbox', 'radio', 'button', 'submit', 'reset
 export function isEditableTarget(el: EventTarget | null | undefined): boolean {
   if (!el || typeof (el as Element).tagName !== 'string') return false
   const node = el as HTMLElement
+  // 看不見、還沒開始打的（Excel 編輯器選好的那一格）：F9、Esc 還是頁面的
+  if (node.dataset?.standby !== undefined) return false
   if (node.isContentEditable) return true
   const tag = node.tagName
   if (tag === 'TEXTAREA' || tag === 'SELECT') return true

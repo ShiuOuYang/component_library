@@ -788,12 +788,18 @@ describe('鍵盤：移動', () => {
     wrapper.unmount()
   })
 
-  it('Home / Ctrl+Home / Ctrl+End', async () => {
+  it('Home / End / Ctrl+Home / Ctrl+End', async () => {
     const wrapper = await mountEditor()
     await typeInCell(wrapper, 5, 4, 'last')
     await select(wrapper, 3, 3)
     await press(wrapper, 'Home')
     expect(active(wrapper)).toBe('3,1')
+    // 這一列是空的也一樣：走到有資料的最後一欄
+    await press(wrapper, 'End')
+    expect(active(wrapper)).toBe('3,4')
+    await press(wrapper, 'Home')
+    await press(wrapper, 'End', { shift: true })
+    expect([active(wrapper), lastRange(wrapper)]).toEqual(['3,1', 'A3:D3'])
     await press(wrapper, 'End', { ctrl: true })
     expect(active(wrapper)).toBe('5,4')
     await press(wrapper, 'Home', { ctrl: true })

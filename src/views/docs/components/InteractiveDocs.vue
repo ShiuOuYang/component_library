@@ -2111,7 +2111,7 @@ const hotkeySyntaxRows = [
   { name: '符號', type: "'?' / '!' / '/'", def: '—', desc: '要按 Shift 才打得出的符號不必寫 shift' },
   { name: '非英文鍵盤', type: '—', def: '—', desc: '按鍵不是英文字母時（俄文鍵盤、Mac ⌥ 組合）改用實體按鍵位置比對' },
   { name: 'useHotkeyList()', type: 'ComputedRef<HotkeyEntry[]>', def: '—', desc: '{ id, hotkeys, description, group, enabled }' },
-  { name: 'isEditableTarget(el)', type: 'boolean', def: '—', desc: '是否為可輸入文字的元素（input / textarea / select / contenteditable）' },
+  { name: 'isEditableTarget(el)', type: 'boolean', def: '—', desc: '是否為可輸入文字的元素（input / textarea / select / contenteditable）。Excel 編輯器選好、還沒開始打的那一格不算' },
   { name: 'matchHotkey / formatHotkey / parseHotkey', type: '—', def: '—', desc: '比對鍵盤事件、轉成顯示用的按鍵、解析字串' },
 ]
 
