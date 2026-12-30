@@ -63,8 +63,10 @@ export function checkSignIn(roster: readonly Attendee[], records: readonly SignI
 
 /** 出席統計 */
 export function signInStatus(roster: readonly Attendee[], records: readonly SignInRecord[]): SignInStatus {
+  // ✅ 先各排好一份：每一筆都從頭找一次名單的話，兩千人要比幾百萬次
   const signed = new Set(records.map((r) => norm(r.id)))
-  const onRoster = records.filter((r) => findAttendee(roster, r.id))
+  const expected = new Set(roster.map((a) => norm(a.id)))
+  const onRoster = records.filter((r) => expected.has(norm(r.id)))
   const absent = roster.filter((a) => !signed.has(norm(a.id)))
   const present = roster.length - absent.length
   return {

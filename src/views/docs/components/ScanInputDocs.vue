@@ -1580,7 +1580,7 @@
         </p>
         <ul class="text-sm text-content-secondary mb-2 list-disc pl-5 space-y-1">
           <li>開始時把 <code>roster</code>（門禁或簽到的在場名單）鎖定到這次紀錄，之後名單變動不影響點名</li>
-          <li>以工號完全相符優先，否則比對姓名或工號片段；符合多人時列出候選按鈕，避免點錯人</li>
+          <li>以工號完全相符優先，否則比對姓名或工號片段；符合多人時列出候選按鈕（還沒到的在前面，最多 30 個），避免點錯人</li>
           <li>未到人員依區域分組、人多的區域在前；外出或請假可標記「不在場」，誤按可復原</li>
           <li>超過 <code>targetMinutes</code> 仍有人未到時轉為紅色並以 assertive 播報；結束後保留完成時間供演練檢討</li>
         </ul>

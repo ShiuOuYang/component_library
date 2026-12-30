@@ -44,46 +44,52 @@
     <!-- 清單 -->
     <ul
       v-if="visible.length"
+      ref="listEl"
       class="flex flex-col divide-y divide-stroke-light overflow-y-auto rounded-lg border border-stroke-light"
       :style="{ maxHeight }"
       :aria-label="t.listLabel(visible.length)"
       data-stock-count-list
     >
-      <li
-        v-for="row in visible"
-        :key="row.item.code"
-        class="grid items-center gap-x-3 gap-y-1.5 px-3 py-2 transition-colors"
-        :class="[gridClass, row.item.code === activeCode ? 'bg-primary/10' : '']"
-        :data-stock-count-row="row.item.code"
-        :data-status="row.variance.status"
-      >
-        <div class="col-span-2 min-w-0 sm:col-span-1">
-          <div class="flex min-w-0 items-baseline gap-2">
-            <span class="truncate font-mono text-sm font-medium text-content-primary">{{ row.item.code }}</span>
-            <span v-if="row.item.location" class="shrink-0 rounded bg-surface-tertiary px-1.5 text-xs text-content-secondary">{{ row.item.location }}</span>
+      <template v-for="{ key, gap, row, index } in shown.items" :key="key">
+        <li v-if="gap" v-bind="gap"></li>
+        <li
+          v-else
+          class="grid items-center gap-x-3 gap-y-1.5 px-3 py-2 transition-colors"
+          :class="[gridClass, row.item.code === activeCode ? 'bg-primary/10' : '']"
+          :data-stock-count-row="row.item.code"
+          :data-status="row.variance.status"
+          :data-window-row="shown.long ? index : undefined"
+          :aria-setsize="shown.long ? visible.length : undefined"
+          :aria-posinset="shown.long ? index + 1 : undefined"
+        >
+          <div class="col-span-2 min-w-0 sm:col-span-1">
+            <div class="flex min-w-0 items-baseline gap-2">
+              <span class="truncate font-mono text-sm font-medium text-content-primary">{{ row.item.code }}</span>
+              <span v-if="row.item.location" class="shrink-0 rounded bg-surface-tertiary px-1.5 text-xs text-content-secondary">{{ row.item.location }}</span>
+            </div>
+            <div v-if="row.item.name" class="truncate text-xs text-content-secondary">{{ row.item.name }}</div>
           </div>
-          <div v-if="row.item.name" class="truncate text-xs text-content-secondary">{{ row.item.name }}</div>
-        </div>
-        <div v-if="!blind" class="text-sm tabular-nums text-content-secondary sm:text-right" data-stock-count-system>
-          <span class="mr-1 sm:hidden">{{ t.system }}</span>{{ fmt(row.item.systemQty) }}
-        </div>
-        <ChptInputNumber
-          :class="blind ? '' : 'col-start-2 row-start-2 sm:col-start-auto sm:row-start-auto'"
-          size="sm"
-          full-width
-          :model-value="row.counted"
-          :min="0"
-          :precision="decimals || undefined"
-          :unit="row.item.unit"
-          :disabled="disabled"
-          :aria-label="t.countedLabel(row.item.code)"
-          data-stock-count-input
-          @update:model-value="(v) => setCount(row.item.code, v)"
-        />
-        <div v-if="!blind" class="col-span-2 text-xs sm:col-span-1 sm:text-right" :class="statusClass[row.variance.status]" data-stock-count-variance>
-          {{ varianceText(row.variance) }}
-        </div>
-      </li>
+          <div v-if="!blind" class="text-sm tabular-nums text-content-secondary sm:text-right" data-stock-count-system>
+            <span class="mr-1 sm:hidden">{{ t.system }}</span>{{ fmt(row.item.systemQty) }}
+          </div>
+          <ChptInputNumber
+            :class="blind ? '' : 'col-start-2 row-start-2 sm:col-start-auto sm:row-start-auto'"
+            size="sm"
+            full-width
+            :model-value="row.counted"
+            :min="0"
+            :precision="decimals || undefined"
+            :unit="row.item.unit"
+            :disabled="disabled"
+            :aria-label="t.countedLabel(row.item.code)"
+            data-stock-count-input
+            @update:model-value="(v) => setCount(row.item.code, v)"
+          />
+          <div v-if="!blind" class="col-span-2 text-xs sm:col-span-1 sm:text-right" :class="statusClass[row.variance.status]" data-stock-count-variance>
+            {{ varianceText(row.variance) }}
+          </div>
+        </li>
+      </template>
     </ul>
     <p v-else class="rounded-lg border border-dashed border-stroke-default p-4 text-center text-sm text-content-secondary" data-stock-count-empty>
       {{ items.length ? t.noMatch : t.empty }}
@@ -115,6 +121,7 @@ import {
 } from '../shared/stockCount'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useOwnValue } from '../shared/useOwnValue'
+import { useRowWindow } from '../shared/useRowWindow'
 
 /**
  * ChptStockCount（CHPT 主題） - 盤點
@@ -225,6 +232,16 @@ const visible = computed(() => {
   })
 })
 
+const listEl = useTemplateRef<HTMLElement>('listEl')
+const shown = useRowWindow({
+  rows: () => visible.value,
+  keyOf: (row) => row.item.code,
+  box: () => listEl.value,
+  estimate: (row) => (row.item.name ? 53 : 49),
+  // 掃到的那一項要捲得過去
+  keep: () => [visible.value.findIndex((row) => row.item.code === activeCode.value)],
+})
+
 const gridClass = computed(() =>
   props.blind ? 'grid-cols-[minmax(0,1fr)_9rem]' : 'grid-cols-[minmax(0,1fr)_9rem] sm:grid-cols-[minmax(0,1fr)_5.5rem_9rem_8rem]',
 )
@@ -264,8 +281,7 @@ function setCount(code: string, qty: number | null): void {
 
 async function reveal(code: string, focusInput: boolean): Promise<void> {
   activeCode.value = code
-  const shown = visible.value.some((r) => r.item.code === code)
-  if (!shown) {
+  if (!visible.value.some((r) => r.item.code === code)) {
     filter.value = 'all'
     query.value = ''
   }

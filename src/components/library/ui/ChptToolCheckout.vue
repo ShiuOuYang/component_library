@@ -80,21 +80,26 @@
 
     <section v-if="showList" class="rounded-lg border border-stroke-light bg-surface-primary" :aria-label="t.listTitle" data-tool-list>
       <h4 class="border-b border-stroke-light px-3 py-2 text-sm font-semibold text-content-primary">{{ t.listTitle }}</h4>
-      <ul v-if="outstanding.length" class="divide-y divide-stroke-light text-sm">
-        <li
-          v-for="l in outstanding"
-          :key="l.id"
-          class="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2"
-          :class="loanState(l, now) === 'overdue' ? 'bg-danger-subtle' : ''"
-          :data-tool-row="l.toolId"
-          :data-state="loanState(l, now)"
-        >
-          <span class="mr-auto min-w-0 break-words font-medium text-content-primary">{{ toolName(l.toolId) }}</span>
-          <span class="text-content-secondary">{{ l.borrowerName || l.borrower }}</span>
-          <span class="whitespace-nowrap font-mono text-xs" :class="loanState(l, now) === 'overdue' ? 'font-bold text-danger' : 'text-content-tertiary'">
-            {{ loanState(l, now) === 'overdue' ? t.overdueSince(dateTime(l.dueAt)) : t.due(dateTime(l.dueAt)) }}
-          </span>
-        </li>
+      <ul v-if="outstanding.length" ref="listEl" class="divide-y divide-stroke-light text-sm">
+        <template v-for="{ key, gap, row: l, index } in shown.items" :key="key">
+          <li v-if="gap" v-bind="gap"></li>
+          <li
+            v-else
+            class="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2"
+            :class="loanState(l, now) === 'overdue' ? 'bg-danger-subtle' : ''"
+            :data-tool-row="l.toolId"
+            :data-state="loanState(l, now)"
+            :data-window-row="shown.long ? index : undefined"
+            :aria-setsize="shown.long ? outstanding.length : undefined"
+            :aria-posinset="shown.long ? index + 1 : undefined"
+          >
+            <span class="mr-auto min-w-0 break-words font-medium text-content-primary">{{ toolName(l.toolId) }}</span>
+            <span class="text-content-secondary">{{ l.borrowerName || l.borrower }}</span>
+            <span class="whitespace-nowrap font-mono text-xs" :class="loanState(l, now) === 'overdue' ? 'font-bold text-danger' : 'text-content-tertiary'">
+              {{ loanState(l, now) === 'overdue' ? t.overdueSince(dateTime(l.dueAt)) : t.due(dateTime(l.dueAt)) }}
+            </span>
+          </li>
+        </template>
       </ul>
       <p v-else class="px-3 py-2 text-sm text-content-tertiary">{{ t.listEmpty }}</p>
     </section>
@@ -109,7 +114,7 @@
  * 還：直接掃借出中的工具 → 選歸還狀況（良好 / 損壞）。
  * 每件工具同時只能借給一個人；清單列出借出中與逾期的工具，逾期時送出 overdue。
  */
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
@@ -118,9 +123,10 @@ import { useBeep } from '../shared/useBeep'
 import { useScanListener } from '../shared/useScanListener'
 import { announce as speak } from '../shared/useAnnouncer'
 import type { Operator } from '../shared/useOperator'
-import { activeLoan, findTool, loanState, loansOf, outstandingLoans, summarizeTools, type ToolItem, type ToolLoan } from '../shared/toolCheckout'
+import { activeLoan, findTool, loanState, loansOf, outstandingLoans, summarizeTools, toolNames, type ToolItem, type ToolLoan } from '../shared/toolCheckout'
 import { useHeldItem } from '../shared/useHeldItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRowWindow } from '../shared/useRowWindow'
 
 const props = withDefaults(
   defineProps<{
@@ -197,6 +203,8 @@ const pendingTool = useHeldItem(() => props.tools, (t) => t.id)
 const pendingReturn = useHeldItem(() => list.value, (l) => l.id)
 
 const outstanding = computed(() => outstandingLoans(list.value, now.value))
+const listEl = useTemplateRef<HTMLElement>('listEl')
+const shown = useRowWindow({ rows: () => outstanding.value, keyOf: (l) => l.id, box: () => listEl.value, estimate: () => 37 })
 const summary = computed(() => summarizeTools(props.tools, list.value, now.value))
 const mine = computed(() => (borrower.value ? loansOf(list.value, borrower.value.id) : []))
 
@@ -206,9 +214,7 @@ const frameClass = computed(() => {
   return 'border-dashed border-stroke-default bg-surface-primary'
 })
 
-function toolName(id: string): string {
-  return findTool(props.tools, id)?.name ?? id
-}
+const toolName = computed(() => toolNames(props.tools))
 const pad = (n: number) => String(n).padStart(2, '0')
 function dateTime(at: number): string {
   const d = new Date(at)

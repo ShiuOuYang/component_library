@@ -9,96 +9,101 @@
       :aria-label="props.label || t.label"
       :class="props.layout === 'grid' ? 'grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3' : 'flex flex-col gap-1.5'"
     >
-      <li
-        v-for="(entry, i) in entries"
-        :key="entry.key"
-        class="min-w-0 rounded-lg border border-stroke-light bg-surface-primary"
-        :class="props.layout === 'grid' ? 'flex flex-col overflow-hidden' : 'flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2'"
-        data-file-item
-        :data-kind="entry.kind"
-      >
-        <!-- 縮圖 / 類型圖示 -->
-        <div
-          class="flex shrink-0 items-center justify-center overflow-hidden"
-          :class="[props.layout === 'grid' ? 'aspect-[4/3] w-full border-b border-stroke-light' : 'size-10 rounded-md', entry.thumb ? 'bg-surface-secondary' : KIND_TONE[entry.kind]]"
+      <template v-for="{ key, gap, row: entry, index: i } in shown.items" :key="key">
+        <li v-if="gap" v-bind="gap"></li>
+        <li
+          v-else
+          class="min-w-0 rounded-lg border border-stroke-light bg-surface-primary"
+          :class="props.layout === 'grid' ? 'flex flex-col overflow-hidden' : 'flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2'"
+          data-file-item
+          :data-kind="entry.kind"
+          :data-window-row="shown.long ? i : undefined"
+          :aria-setsize="shown.long ? entries.length : undefined"
+          :aria-posinset="shown.long ? i + 1 : undefined"
         >
-          <img v-if="entry.thumb" :src="entry.thumb" alt="" loading="lazy" decoding="async" class="size-full object-cover" data-file-thumb />
-          <ChptIcon v-else :size="props.layout === 'grid' ? 36 : 22" color="current" aria-hidden="true">{{ FILE_KIND_ICON[entry.kind] }}</ChptIcon>
-        </div>
+          <!-- 縮圖 / 類型圖示 -->
+          <div
+            class="flex shrink-0 items-center justify-center overflow-hidden"
+            :class="[props.layout === 'grid' ? 'aspect-[4/3] w-full border-b border-stroke-light' : 'size-10 rounded-md', entry.thumb ? 'bg-surface-secondary' : KIND_TONE[entry.kind]]"
+          >
+            <img v-if="entry.thumb" :src="entry.thumb" alt="" loading="lazy" decoding="async" class="size-full object-cover" data-file-thumb />
+            <ChptIcon v-else :size="props.layout === 'grid' ? 36 : 22" color="current" aria-hidden="true">{{ FILE_KIND_ICON[entry.kind] }}</ChptIcon>
+          </div>
 
-        <div class="min-w-0 flex-1" :class="props.layout === 'grid' ? 'px-3 pt-2' : ''">
-          <!-- 清單版檔名最多兩行（窄螢幕只放得下幾個字）；卡片版一行截斷 -->
-          <p class="text-sm font-medium text-content-primary" :class="props.layout === 'grid' ? 'truncate' : 'line-clamp-2 break-all'" :title="entry.item.name" data-file-name>{{ entry.item.name }}</p>
-          <p class="truncate text-xs text-content-secondary" data-file-meta>
-            <span>{{ t.kinds[entry.kind] }}</span>
-            <template v-if="entry.size"><span aria-hidden="true"> · </span><span class="tabular-nums">{{ entry.size }}</span></template>
-            <template v-if="props.layout === 'list' && entry.item.uploadedBy"><span aria-hidden="true"> · </span><span>{{ entry.item.uploadedBy }}</span></template>
-            <template v-if="props.layout === 'list' && entry.item.uploadedAt != null"><span aria-hidden="true"> · </span><ChptRelativeTime :value="entry.item.uploadedAt" /></template>
-          </p>
-        </div>
+          <div class="min-w-0 flex-1" :class="props.layout === 'grid' ? 'px-3 pt-2' : ''">
+            <!-- 清單版檔名最多兩行（窄螢幕只放得下幾個字）；卡片版一行截斷 -->
+            <p class="text-sm font-medium text-content-primary" :class="props.layout === 'grid' ? 'truncate' : 'line-clamp-2 break-all'" :title="entry.item.name" data-file-name>{{ entry.item.name }}</p>
+            <p class="truncate text-xs text-content-secondary" data-file-meta>
+              <span>{{ t.kinds[entry.kind] }}</span>
+              <template v-if="entry.size"><span aria-hidden="true"> · </span><span class="tabular-nums">{{ entry.size }}</span></template>
+              <template v-if="props.layout === 'list' && entry.item.uploadedBy"><span aria-hidden="true"> · </span><span>{{ entry.item.uploadedBy }}</span></template>
+              <template v-if="props.layout === 'list' && entry.item.uploadedAt != null"><span aria-hidden="true"> · </span><ChptRelativeTime :value="entry.item.uploadedAt" /></template>
+            </p>
+          </div>
 
-        <!-- 確認刪除（取代操作按鈕，不另外彈出） -->
-        <div
-          v-if="confirming === entry.key"
-          role="group"
-          :aria-labelledby="`${uid}-confirm-${i}`"
-          class="flex shrink-0 flex-wrap items-center justify-end gap-1.5"
-          :class="props.layout === 'grid' ? 'px-3 pb-2 pt-1' : 'w-full sm:w-auto'"
-          data-file-confirm
-          @keydown.esc.stop.prevent="cancelRemove(entry.key)"
-        >
-          <span :id="`${uid}-confirm-${i}`" class="text-xs text-danger">{{ t.confirmRemove(entry.item.name) }}</span>
-          <button type="button" :class="[BTN_TEXT, 'bg-danger-solid text-white hover:opacity-90']" data-file-confirm-yes @click="doRemove(entry, i)">{{ t.confirm }}</button>
-          <button type="button" :class="[BTN_TEXT, 'text-content-secondary hover:bg-surface-tertiary']" @click="cancelRemove(entry.key)">{{ t.cancel }}</button>
-        </div>
-        <div v-else class="flex shrink-0 items-center gap-0.5" :class="props.layout === 'grid' ? 'justify-end px-2 pb-2' : ''">
-          <slot name="actions" :item="entry.item" :index="i"></slot>
-          <button
-            v-if="props.previewable && entry.previewImage"
-            type="button"
-            :class="BTN_ICON"
-            :aria-label="t.preview(entry.item.name)"
-            data-file-preview
-            @click="openPreview(entry, i)"
+          <!-- 確認刪除（取代操作按鈕，不另外彈出） -->
+          <div
+            v-if="confirming === entry.key"
+            role="group"
+            :aria-labelledby="`${uid}-confirm-${i}`"
+            class="flex shrink-0 flex-wrap items-center justify-end gap-1.5"
+            :class="props.layout === 'grid' ? 'px-3 pb-2 pt-1' : 'w-full sm:w-auto'"
+            data-file-confirm
+            @keydown.esc.stop.prevent="cancelRemove(entry.key)"
           >
-            <ChptIcon :size="18" color="current" aria-hidden="true">visibility</ChptIcon>
-          </button>
-          <a
-            v-else-if="props.previewable && entry.previewLink"
-            :href="entry.previewLink"
-            target="_blank"
-            rel="noopener noreferrer"
-            :class="BTN_ICON"
-            :aria-label="t.preview(entry.item.name)"
-            data-file-preview
-            @click="emit('preview', entry.item, i)"
-          >
-            <ChptIcon :size="18" color="current" aria-hidden="true">visibility</ChptIcon>
-          </a>
-          <a
-            v-if="props.downloadable && entry.href"
-            :href="entry.href"
-            :download="entry.item.name"
-            :class="BTN_ICON"
-            :aria-label="t.download(entry.item.name)"
-            data-file-download
-            @click="emit('download', entry.item, i)"
-          >
-            <ChptIcon :size="18" color="current" aria-hidden="true">download</ChptIcon>
-          </a>
-          <button
-            v-if="props.removable"
-            :ref="(el) => setRemoveButton(entry.key, el)"
-            type="button"
-            :class="[BTN_ICON, 'hover:text-danger']"
-            :aria-label="t.remove(entry.item.name)"
-            data-file-remove
-            @click="askRemove(entry, i)"
-          >
-            <ChptIcon :size="18" color="current" aria-hidden="true">delete</ChptIcon>
-          </button>
-        </div>
-      </li>
+            <span :id="`${uid}-confirm-${i}`" class="text-xs text-danger">{{ t.confirmRemove(entry.item.name) }}</span>
+            <button type="button" :class="[BTN_TEXT, 'bg-danger-solid text-white hover:opacity-90']" data-file-confirm-yes @click="doRemove(entry, i)">{{ t.confirm }}</button>
+            <button type="button" :class="[BTN_TEXT, 'text-content-secondary hover:bg-surface-tertiary']" @click="cancelRemove(entry.key)">{{ t.cancel }}</button>
+          </div>
+          <div v-else class="flex shrink-0 items-center gap-0.5" :class="props.layout === 'grid' ? 'justify-end px-2 pb-2' : ''">
+            <slot name="actions" :item="entry.item" :index="i"></slot>
+            <button
+              v-if="props.previewable && entry.previewImage"
+              type="button"
+              :class="BTN_ICON"
+              :aria-label="t.preview(entry.item.name)"
+              data-file-preview
+              @click="openPreview(entry, i)"
+            >
+              <ChptIcon :size="18" color="current" aria-hidden="true">visibility</ChptIcon>
+            </button>
+            <a
+              v-else-if="props.previewable && entry.previewLink"
+              :href="entry.previewLink"
+              target="_blank"
+              rel="noopener noreferrer"
+              :class="BTN_ICON"
+              :aria-label="t.preview(entry.item.name)"
+              data-file-preview
+              @click="emit('preview', entry.item, i)"
+            >
+              <ChptIcon :size="18" color="current" aria-hidden="true">visibility</ChptIcon>
+            </a>
+            <a
+              v-if="props.downloadable && entry.href"
+              :href="entry.href"
+              :download="entry.item.name"
+              :class="BTN_ICON"
+              :aria-label="t.download(entry.item.name)"
+              data-file-download
+              @click="emit('download', entry.item, i)"
+            >
+              <ChptIcon :size="18" color="current" aria-hidden="true">download</ChptIcon>
+            </a>
+            <button
+              v-if="props.removable"
+              :ref="(el) => setRemoveButton(entry.key, el)"
+              type="button"
+              :class="[BTN_ICON, 'hover:text-danger']"
+              :aria-label="t.remove(entry.item.name)"
+              data-file-remove
+              @click="askRemove(entry, i)"
+            >
+              <ChptIcon :size="18" color="current" aria-hidden="true">delete</ChptIcon>
+            </button>
+          </div>
+        </li>
+      </template>
     </ul>
     <span class="sr-only" aria-live="polite" data-file-live>{{ announce }}</span>
 
@@ -127,6 +132,7 @@ import { FILE_KIND_ICON, fileKind, isSafeFileUrl, type FileKind } from '../share
 import type { TimeInput } from '../shared/relativeTime'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useRowKeys } from '../shared/useRowKeys'
+import { useRowWindow } from '../shared/useRowWindow'
 
 export interface FileListItem {
   /** 識別值（預設用 name） */
@@ -228,6 +234,15 @@ function setRemoveButton(key: number, el: unknown): void {
   else removeButtons.delete(key)
 }
 const listEl = ref<HTMLElement | null>(null)
+/** 剛刪掉的是第幾個：焦點要移到它旁邊的 */
+const removedAt = ref(-1)
+const shown = useRowWindow({
+  rows: () => entries.value,
+  keyOf: (entry) => entry.key,
+  box: () => listEl.value,
+  estimate: () => (props.layout === 'grid' ? 210 : 58),
+  keep: () => [entries.value.findIndex((entry) => entry.key === confirming.value), removedAt.value, removedAt.value - 1],
+})
 const announce = ref('')
 
 function askRemove(entry: Entry, index: number): void {
@@ -244,11 +259,13 @@ function cancelRemove(key: number): void {
 }
 function doRemove(entry: Entry, index: number): void {
   confirming.value = null
+  removedAt.value = index
   emit('remove', entry.item, index)
   const name = entry.item.name
   announce.value = ''
   void nextTick(() => {
     announce.value = t.value.removed(name)
+    removedAt.value = -1
     // 使用端移除了那一列，焦點會不見：移到接著的那個檔案，刪的是最後一個就往前一個
     const active = document.activeElement
     if (active && active !== document.body && active.isConnected) return

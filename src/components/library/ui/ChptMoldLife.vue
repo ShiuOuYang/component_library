@@ -39,45 +39,50 @@
       <ChptButton size="sm" is-outline type="submit" :disabled="!manualCode.trim()">{{ t.mount }}</ChptButton>
     </form>
 
-    <ul class="grid gap-2" :style="{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 14rem), 1fr))' }" :aria-label="t.molds" data-mold-list>
-      <li
-        v-for="row in rows"
-        :key="row.mold.id"
-        class="flex flex-col gap-2 rounded-lg border p-3"
-        :class="row.mold.id === current?.id ? 'border-accent bg-accent-subtle' : 'border-stroke-light bg-surface-primary'"
-        :data-mold="row.mold.id"
-        :data-state="row.status.state"
-      >
-        <div class="flex items-start gap-2">
-          <span class="min-w-0 flex-1">
-            <span class="block break-words font-medium text-content-primary">{{ row.mold.name }}</span>
-            <span class="block font-mono text-xs text-content-tertiary">{{ row.mold.id }}<template v-if="row.mold.cavities"> · {{ t.cavities(row.mold.cavities) }}</template></span>
-          </span>
-          <span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium" :class="STATE[row.status.state].badge">{{ stateText(row.status.state) }}</span>
-        </div>
-        <div v-if="row.status.pmRatio !== null" class="flex flex-col gap-0.5">
-          <span class="flex justify-between gap-2 text-xs text-content-secondary">
-            <span>{{ t.pm }}</span>
-            <span class="tabular-nums" :data-mold-pm="row.mold.id">{{ num(row.mold.sincePm) }} / {{ num(row.mold.pmInterval) }}</span>
-          </span>
-          <span class="h-1.5 overflow-hidden rounded-full bg-surface-tertiary">
-            <span class="block h-full rounded-full" :class="bar(row.status.pmRatio)" :style="{ width: `${Math.min(100, row.status.pmRatio * 100)}%` }" />
-          </span>
-        </div>
-        <div v-if="row.status.lifeRatio !== null" class="flex flex-col gap-0.5">
-          <span class="flex justify-between gap-2 text-xs text-content-secondary">
-            <span>{{ t.life }}</span>
-            <span class="tabular-nums" :data-mold-life="row.mold.id">{{ num(row.mold.shots) }} / {{ num(row.mold.life) }}</span>
-          </span>
-          <span class="h-1.5 overflow-hidden rounded-full bg-surface-tertiary">
-            <span class="block h-full rounded-full" :class="bar(row.status.lifeRatio)" :style="{ width: `${Math.min(100, row.status.lifeRatio * 100)}%` }" />
-          </span>
-        </div>
-        <div v-if="!disabled && row.mold.id !== current?.id" class="flex flex-wrap gap-2">
-          <ChptButton v-if="row.status.state !== 'pmDue' && row.status.state !== 'endOfLife'" size="sm" is-outline color="secondary" icon="input" :data-mold-mount="row.mold.id" @click="mount(row.mold.id)">{{ t.mount }}</ChptButton>
-          <ChptButton v-if="row.mold.pmInterval > 0 && row.mold.sincePm > 0 && row.status.state !== 'endOfLife'" size="sm" :is-outline="row.status.state !== 'pmDue'" :color="row.status.state === 'pmDue' ? 'primary' : 'secondary'" icon="build" :data-mold-pm-done="row.mold.id" @click="completePm(row.mold.id)">{{ t.pmDone }}</ChptButton>
-        </div>
-      </li>
+    <ul ref="listEl" class="grid gap-2" :style="{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 14rem), 1fr))' }" :aria-label="t.molds" data-mold-list>
+      <template v-for="{ key, gap, row, index } in shown.items" :key="key">
+        <li v-if="gap" v-bind="gap"></li>
+        <li
+          v-else
+          class="flex flex-col gap-2 rounded-lg border p-3"
+          :class="row.mold.id === current?.id ? 'border-accent bg-accent-subtle' : 'border-stroke-light bg-surface-primary'"
+          :data-mold="row.mold.id"
+          :data-state="row.status.state"
+          :data-window-row="shown.long ? index : undefined"
+          :aria-setsize="shown.long ? rows.length : undefined"
+          :aria-posinset="shown.long ? index + 1 : undefined"
+        >
+          <div class="flex items-start gap-2">
+            <span class="min-w-0 flex-1">
+              <span class="block break-words font-medium text-content-primary">{{ row.mold.name }}</span>
+              <span class="block font-mono text-xs text-content-tertiary">{{ row.mold.id }}<template v-if="row.mold.cavities"> · {{ t.cavities(row.mold.cavities) }}</template></span>
+            </span>
+            <span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium" :class="STATE[row.status.state].badge">{{ stateText(row.status.state) }}</span>
+          </div>
+          <div v-if="row.status.pmRatio !== null" class="flex flex-col gap-0.5">
+            <span class="flex justify-between gap-2 text-xs text-content-secondary">
+              <span>{{ t.pm }}</span>
+              <span class="tabular-nums" :data-mold-pm="row.mold.id">{{ num(row.mold.sincePm) }} / {{ num(row.mold.pmInterval) }}</span>
+            </span>
+            <span class="h-1.5 overflow-hidden rounded-full bg-surface-tertiary">
+              <span class="block h-full rounded-full" :class="bar(row.status.pmRatio)" :style="{ width: `${Math.min(100, row.status.pmRatio * 100)}%` }" />
+            </span>
+          </div>
+          <div v-if="row.status.lifeRatio !== null" class="flex flex-col gap-0.5">
+            <span class="flex justify-between gap-2 text-xs text-content-secondary">
+              <span>{{ t.life }}</span>
+              <span class="tabular-nums" :data-mold-life="row.mold.id">{{ num(row.mold.shots) }} / {{ num(row.mold.life) }}</span>
+            </span>
+            <span class="h-1.5 overflow-hidden rounded-full bg-surface-tertiary">
+              <span class="block h-full rounded-full" :class="bar(row.status.lifeRatio)" :style="{ width: `${Math.min(100, row.status.lifeRatio * 100)}%` }" />
+            </span>
+          </div>
+          <div v-if="!disabled && row.mold.id !== current?.id" class="flex flex-wrap gap-2">
+            <ChptButton v-if="row.status.state !== 'pmDue' && row.status.state !== 'endOfLife'" size="sm" is-outline color="secondary" icon="input" :data-mold-mount="row.mold.id" @click="mount(row.mold.id)">{{ t.mount }}</ChptButton>
+            <ChptButton v-if="row.mold.pmInterval > 0 && row.mold.sincePm > 0 && row.status.state !== 'endOfLife'" size="sm" :is-outline="row.status.state !== 'pmDue'" :color="row.status.state === 'pmDue' ? 'primary' : 'secondary'" icon="build" :data-mold-pm-done="row.mold.id" @click="completePm(row.mold.id)">{{ t.pmDone }}</ChptButton>
+          </div>
+        </li>
+      </template>
     </ul>
   </div>
 </template>
@@ -89,7 +94,7 @@
  * 掃模具上機後累計打數（按 +1 或輸入打數，也可由設備計數器呼叫 count）；
  * 到保養打數送出 pm-due，要完成保養才能再上機；到壽命上限送出 end-of-life 並停用。接近時提早提醒。
  */
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
@@ -109,6 +114,7 @@ import {
   type MoldState,
 } from '../shared/moldLife'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRowWindow } from '../shared/useRowWindow'
 
 const props = withDefaults(
   defineProps<{
@@ -180,6 +186,8 @@ function setMounted(id: string): void {
 
 const num = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 const rows = computed(() => list.value.map((mold) => ({ mold, status: moldStatus(mold, props.warn) })))
+const listEl = useTemplateRef<HTMLElement>('listEl')
+const shown = useRowWindow({ rows: () => rows.value, keyOf: (row) => row.mold.id, box: () => listEl.value, estimate: () => 180 })
 const current = computed(() => (mountedId.value ? findMold(list.value, mountedId.value) : null))
 const currentStatus = computed(() => (current.value ? moldStatus(current.value, props.warn) : null))
 const counts = computed(() => {

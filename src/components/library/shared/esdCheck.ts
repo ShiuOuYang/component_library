@@ -46,15 +46,19 @@ export function esdPass(results: Partial<Record<EsdTestKind, boolean>>, kinds: r
   return kinds.length > 0 && kinds.every((k) => results[k] === true)
 }
 
-function sameId(a: string, b: string): boolean {
-  return a.trim().toUpperCase() === b.trim().toUpperCase()
-}
+const norm = (id: string): string => id.trim().toUpperCase()
 
 export function esdStatus(records: readonly EsdRecord[], operator: string, now: number, rule: EsdRule = {}): EsdStatus {
+  const key = norm(operator)
+  let last: EsdRecord | null = null
+  for (const r of records) if (norm(r.operator) === key && (!last || r.at >= last.at)) last = r
+  return statusFrom(last, operator, now, rule)
+}
+
+/** 從最後一次的紀錄看現在的狀態 */
+function statusFrom(last: EsdRecord | null, operator: string, now: number, rule: EsdRule): EsdStatus {
   const validFor = Math.max(0, rule.validFor ?? 8 * 3600_000)
   const soonMs = Math.max(0, rule.soonMs ?? 30 * 60_000)
-  let last: EsdRecord | null = null
-  for (const r of records) if (sameId(r.operator, operator) && (!last || r.at >= last.at)) last = r
   const id = operator.trim()
   if (!last) return { operator: id, state: 'none', last: null, expiresAt: null, remainingMs: 0 }
   if (!last.pass) return { operator: id, state: 'failed', last, expiresAt: null, remainingMs: 0 }
@@ -71,7 +75,11 @@ export function esdAllowed(status: Pick<EsdStatus, 'state'>): boolean {
 
 /** 每個人最後一次的狀態（依最後測試時間，最新的在前） */
 export function esdRoster(records: readonly EsdRecord[], now: number, rule: EsdRule = {}): EsdStatus[] {
-  const ids = new Map<string, string>()
-  for (const r of records) ids.set(r.operator.trim().toUpperCase(), r.operator)
-  return [...ids.values()].map((id) => esdStatus(records, id, now, rule)).sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0))
+  // ✅ 全部看一次就分好每個人的：每個人都從頭找一次的話，一千人要比一百萬次
+  const people = new Map<string, { id: string; last: EsdRecord }>()
+  for (const r of records) {
+    const before = people.get(norm(r.operator))
+    people.set(norm(r.operator), { id: r.operator, last: before && before.last.at > r.at ? before.last : r })
+  }
+  return [...people.values()].map(({ id, last }) => statusFrom(last, id, now, rule)).sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0))
 }

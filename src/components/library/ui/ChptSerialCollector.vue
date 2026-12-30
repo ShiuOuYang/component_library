@@ -57,33 +57,38 @@
     <!-- 已收集 -->
     <div v-if="list.length" class="flex min-w-0 flex-col gap-2">
       <ol
+        ref="listEl"
         class="grid max-h-80 gap-1.5 overflow-y-auto"
         :style="{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${props.itemWidth}px), 1fr))` }"
         :aria-label="t.listLabel(list.length)"
         data-serial-list
       >
-        <li
-          v-for="row in rows"
-          :key="row.code"
-          :ref="(el) => setRowEl(row.code, el as HTMLElement | null)"
-          class="flex min-w-0 items-center gap-2 rounded-md border px-2 py-1.5 transition-colors"
-          :class="flash === row.code ? 'border-danger bg-danger-subtle text-danger-on-subtle' : row.index === list.length - 1 && state === 'ok' ? 'border-success-subtle-border bg-success-subtle text-success-on-subtle' : 'border-stroke-light bg-surface-secondary text-content-primary'"
-          :data-serial-item="row.code"
-        >
-          <span class="w-7 shrink-0 text-right text-xs tabular-nums text-content-tertiary">{{ row.index + 1 }}</span>
-          <span class="min-w-0 flex-1 break-all font-mono text-sm">{{ row.code }}</span>
-          <button
-            v-if="props.removable"
-            type="button"
-            class="inline-flex size-7 shrink-0 items-center justify-center rounded text-content-tertiary hover:bg-surface-tertiary hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-50 aria-disabled:opacity-50"
-            :aria-label="t.remove(row.code)"
-            v-disabled="props.disabled"
-            data-serial-remove
-            @click="remove(row.index)"
+        <template v-for="{ key, gap, row, index: at } in shown.items" :key="key">
+          <li v-if="gap" v-bind="gap"></li>
+          <li
+            v-else
+            class="flex min-w-0 items-center gap-2 rounded-md border px-2 py-1.5 transition-colors"
+            :class="flash === row.code ? 'border-danger bg-danger-subtle text-danger-on-subtle' : row.index === list.length - 1 && state === 'ok' ? 'border-success-subtle-border bg-success-subtle text-success-on-subtle' : 'border-stroke-light bg-surface-secondary text-content-primary'"
+            :data-serial-item="row.code"
+            :data-window-row="shown.long ? at : undefined"
+            :aria-setsize="shown.long ? rows.length : undefined"
+            :aria-posinset="shown.long ? at + 1 : undefined"
           >
-            <ChptIcon :size="18" color="current" aria-hidden="true">close</ChptIcon>
-          </button>
-        </li>
+            <span class="w-7 shrink-0 text-right text-xs tabular-nums text-content-tertiary">{{ row.index + 1 }}</span>
+            <span class="min-w-0 flex-1 break-all font-mono text-sm">{{ row.code }}</span>
+            <button
+              v-if="props.removable"
+              type="button"
+              class="inline-flex size-7 shrink-0 items-center justify-center rounded text-content-tertiary hover:bg-surface-tertiary hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-50 aria-disabled:opacity-50"
+              :aria-label="t.remove(row.code)"
+              v-disabled="props.disabled"
+              data-serial-remove
+              @click="remove(row.index)"
+            >
+              <ChptIcon :size="18" color="current" aria-hidden="true">close</ChptIcon>
+            </button>
+          </li>
+        </template>
       </ol>
 
       <div v-if="props.toolbar" class="flex flex-wrap items-center justify-end gap-2" data-serial-toolbar>
@@ -124,6 +129,7 @@ import { announce as speak } from '../shared/useAnnouncer'
 import { checkSerial, normalizeSerial, serialsToCsv, serialsToText, type SerialRejectReason } from '../shared/serials'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useOwnValue } from '../shared/useOwnValue'
+import { useRowWindow } from '../shared/useRowWindow'
 
 /**
  * ChptSerialCollector（CHPT 主題） - 序號收集
@@ -250,11 +256,15 @@ const bannerText = computed(() => {
   return t.value.prompt
 })
 
-const rowEls = new Map<string, HTMLElement>()
-function setRowEl(code: string, el: HTMLElement | null): void {
-  if (el) rowEls.set(code, el)
-  else rowEls.delete(code)
-}
+const listEl = useTemplateRef<HTMLElement>('listEl')
+const shown = useRowWindow({
+  rows: () => rows.value,
+  keyOf: (row) => row.code,
+  box: () => listEl.value,
+  estimate: () => 42,
+  // 重複的那一筆要捲得過去
+  keep: () => [rows.value.findIndex((row) => row.code === flash.value)],
+})
 
 function reasonText(reason: SerialRejectReason, code: string, message?: string): string {
   if (reason === 'invalid' && message) return message
@@ -316,7 +326,10 @@ function highlight(code: string): void {
   flash.value = code
   if (flashTimer) clearTimeout(flashTimer)
   flashTimer = setTimeout(() => (flash.value = null), 2000)
-  void nextTick(() => rowEls.get(code)?.scrollIntoView?.({ block: 'nearest' }))
+  void nextTick(() => {
+    const row = [...(listEl.value?.children ?? [])].find((el) => el.getAttribute('data-serial-item') === code)
+    row?.scrollIntoView?.({ block: 'nearest' })
+  })
 }
 
 /** 刪除一筆（依清單位置） */

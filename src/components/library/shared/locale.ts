@@ -3712,6 +3712,7 @@ export interface ChptLocale {
     confirm: string
     point: string
     pick: string
+    pickMore: (n: number) => string
     missingList: string
     noneMissing: string
     noArea: string
@@ -10949,6 +10950,7 @@ export const zhTW: ChptLocale = {
     confirm: '確認到達',
     point: '集合點',
     pick: '符合多人，請選擇：',
+    pickMore: (n) => `還有 ${n} 人沒有列出來，多打幾個字`,
     missingList: '未到人員（依區域）',
     noneMissing: '所有人都已確認',
     noArea: '未註明區域',

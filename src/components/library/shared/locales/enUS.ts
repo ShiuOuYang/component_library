@@ -3606,6 +3606,7 @@ export const enUS: ChptLocale = {
     confirm: 'Check in',
     point: 'Assembly point',
     pick: 'Several matches; pick one:',
+    pickMore: (n) => `${n} more not shown; type more to narrow it down`,
     missingList: 'Missing by area',
     noneMissing: 'Everyone is accounted for',
     noArea: 'No area',

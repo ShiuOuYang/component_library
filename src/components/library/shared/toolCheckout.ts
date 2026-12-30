@@ -35,12 +35,19 @@ export interface ToolLoan {
 
 export type ToolLoanState = 'out' | 'overdue' | 'returned'
 
-function same(a: string, b: string): boolean {
-  return a.trim().toUpperCase() === b.trim().toUpperCase()
-}
+const norm = (code: string): string => code.trim().toUpperCase()
+const same = (a: string, b: string): boolean => norm(a) === norm(b)
 
 export function findTool(tools: readonly ToolItem[], code: string): ToolItem | null {
   return tools.find((t) => same(t.id, code)) ?? null
+}
+
+/** 很多件要一起查名稱時用：照條碼排好一份，不用每一件都從頭找一次 */
+export function toolNames(tools: readonly ToolItem[]): (id: string) => string {
+  const names = new Map<string, string>()
+  // 條碼重複時以前面的為準，跟 findTool 一樣
+  for (const { id, name } of tools) if (!names.has(norm(id))) names.set(norm(id), name)
+  return (id) => names.get(norm(id)) ?? id
 }
 
 /** 這件工具目前借出中的紀錄 */
@@ -73,10 +80,13 @@ export interface ToolSummary {
 }
 
 export function summarizeTools(tools: readonly ToolItem[], loans: readonly ToolLoan[], now: number): ToolSummary {
+  // ✅ 借出中的先照工具排好：每件工具都從頭找一次的話，工具、紀錄越多越慢
+  const active = new Map<string, ToolLoan>()
+  for (const l of loans) if (l.returnedAt === undefined && !active.has(norm(l.toolId))) active.set(norm(l.toolId), l)
   let out = 0
   let overdue = 0
   for (const t of tools) {
-    const loan = activeLoan(loans, t.id)
+    const loan = active.get(norm(t.id))
     if (!loan) continue
     out++
     if (now > loan.dueAt) overdue++

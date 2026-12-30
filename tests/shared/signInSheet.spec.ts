@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { checkSignIn, findAttendee, isLate, signInStatus, type Attendee, type SignInRecord } from '@/components/library/shared/signInSheet'
+import { countReads } from './countReads'
 
 const roster: Attendee[] = [
   { id: 'E01', name: '王' },
@@ -31,5 +32,13 @@ describe('signInSheet', () => {
     expect(s.absent.map((a) => a.id)).toEqual(['E02'])
     expect(s.rate).toBeCloseTo(2 / 3)
     expect(signInStatus([], []).rate).toBe(0)
+  })
+
+  it('一千人的名單：每個人、每一筆只看固定幾次', () => {
+    const people = countReads(Array.from({ length: 1000 }, (_, i) => ({ id: `E${i}`, name: `${i}` })), 'id')
+    const records = countReads(Array.from({ length: 800 }, (_, i) => rec(` e${i * 2} `, { late: i % 5 === 0 })), 'id')
+    expect(signInStatus(people.rows, records.rows)).toMatchObject({ present: 500, late: 100, walkIns: 300, expected: 1000 })
+    expect(people.reads()).toBeLessThan(5000)
+    expect(records.reads()).toBeLessThan(4000)
   })
 })

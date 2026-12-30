@@ -12,37 +12,48 @@
     </p>
 
     <p v-if="!rows.length" class="rounded-lg border border-stroke-light bg-surface-primary px-3 py-2 text-sm text-content-secondary" data-ext-empty>{{ t.empty }}</p>
-    <ul v-else class="flex flex-col rounded-lg border border-stroke-light bg-surface-primary" data-ext-list>
-      <li v-for="r in rows" :key="r.unit.id" class="flex flex-col gap-2 border-b border-stroke-light px-3 py-2 text-sm last:border-b-0" :data-ext-unit="r.unit.id" :data-state="r.state">
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span class="min-w-0 flex-1 break-words font-medium text-content-primary">{{ r.unit.location }}<span class="ml-1 text-xs font-normal text-content-secondary">{{ r.unit.id }}・{{ t.types[r.unit.type] }}{{ r.unit.size ? ` ${r.unit.size}` : '' }}</span></span>
-          <span class="rounded-full px-2 py-0.5 text-xs font-medium" :class="BADGE[r.state]">{{ t.states[r.state] }}</span>
-        </div>
-        <div class="flex flex-wrap gap-1.5 text-xs">
-          <span v-for="k in DUE_KEYS" :key="k" class="rounded px-1.5 py-0.5 tabular-nums" :class="chipClass(r.due[k])" :data-ext-due="k">{{ t.dueText(t.kinds[k], r.due[k]) }}</span>
-        </div>
-        <div v-if="!disabled && open !== r.unit.id" class="flex flex-wrap gap-2">
-          <template v-if="r.unit.outOfService">
-            <ChptButton size="xs" color="secondary" icon="autorenew" :data-ext-replace="r.unit.id" @click="replace(r.unit.id)">{{ t.replaced }}</ChptButton>
-          </template>
-          <template v-else>
-            <ChptButton size="xs" color="primary" icon="fact_check" :data-ext-open="r.unit.id" @click="openForm(r.unit.id)">{{ t.doMonthly }}</ChptButton>
-            <ChptButton v-if="r.due.annual <= soonDays" size="xs" color="secondary" icon="build" :data-ext-annual="r.unit.id" @click="service(r.unit.id, 'annual')">{{ t.doService(t.kinds.annual) }}</ChptButton>
-            <ChptButton v-if="r.due.hydro <= soonDays" size="xs" color="secondary" icon="water_drop" :data-ext-hydro="r.unit.id" @click="service(r.unit.id, 'hydro')">{{ t.doService(t.kinds.hydro) }}</ChptButton>
-          </template>
-        </div>
-        <form v-if="open === r.unit.id" class="flex flex-col gap-2 rounded-lg border border-stroke-light bg-surface-secondary p-2" :data-ext-form="r.unit.id" @submit.prevent="saveForm(r.unit.id)">
-          <span class="text-xs text-content-secondary">{{ t.formHint }}</span>
-          <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-            <ChptSwitch v-for="k in EXT_CHECK_ITEMS" :key="k" v-model="items[k]" size="sm" :label="itemLabel(k, r.unit.type)" :data-ext-item="k" />
+    <ul v-else ref="listEl" class="flex flex-col rounded-lg border border-stroke-light bg-surface-primary" data-ext-list>
+      <template v-for="{ key, gap, row: r, index } in shown.items" :key="key">
+        <li v-if="gap" v-bind="gap"></li>
+        <li
+          v-else
+          class="flex flex-col gap-2 border-b border-stroke-light px-3 py-2 text-sm last:border-b-0"
+          :data-ext-unit="r.unit.id"
+          :data-state="r.state"
+          :data-window-row="shown.long ? index : undefined"
+          :aria-setsize="shown.long ? rows.length : undefined"
+          :aria-posinset="shown.long ? index + 1 : undefined"
+        >
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span class="min-w-0 flex-1 break-words font-medium text-content-primary">{{ r.unit.location }}<span class="ml-1 text-xs font-normal text-content-secondary">{{ r.unit.id }}・{{ t.types[r.unit.type] }}{{ r.unit.size ? ` ${r.unit.size}` : '' }}</span></span>
+            <span class="rounded-full px-2 py-0.5 text-xs font-medium" :class="BADGE[r.state]">{{ t.states[r.state] }}</span>
           </div>
-          <ChptInput v-if="failing" v-model="note" size="sm" full-width :label="t.note" :placeholder="t.notePh" data-ext-note />
-          <div class="flex flex-wrap gap-2">
-            <ChptButton type="submit" size="sm" :color="failing ? 'danger' : 'primary'" data-ext-save>{{ failing ? t.saveFail : t.savePass }}</ChptButton>
-            <ChptButton size="sm" color="secondary" data-ext-cancel @click="open = null">{{ t.cancel }}</ChptButton>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <span v-for="k in DUE_KEYS" :key="k" class="rounded px-1.5 py-0.5 tabular-nums" :class="chipClass(r.due[k])" :data-ext-due="k">{{ t.dueText(t.kinds[k], r.due[k]) }}</span>
           </div>
-        </form>
-      </li>
+          <div v-if="!disabled && open !== r.unit.id" class="flex flex-wrap gap-2">
+            <template v-if="r.unit.outOfService">
+              <ChptButton size="xs" color="secondary" icon="autorenew" :data-ext-replace="r.unit.id" @click="replace(r.unit.id)">{{ t.replaced }}</ChptButton>
+            </template>
+            <template v-else>
+              <ChptButton size="xs" color="primary" icon="fact_check" :data-ext-open="r.unit.id" @click="openForm(r.unit.id)">{{ t.doMonthly }}</ChptButton>
+              <ChptButton v-if="r.due.annual <= soonDays" size="xs" color="secondary" icon="build" :data-ext-annual="r.unit.id" @click="service(r.unit.id, 'annual')">{{ t.doService(t.kinds.annual) }}</ChptButton>
+              <ChptButton v-if="r.due.hydro <= soonDays" size="xs" color="secondary" icon="water_drop" :data-ext-hydro="r.unit.id" @click="service(r.unit.id, 'hydro')">{{ t.doService(t.kinds.hydro) }}</ChptButton>
+            </template>
+          </div>
+          <form v-if="open === r.unit.id" class="flex flex-col gap-2 rounded-lg border border-stroke-light bg-surface-secondary p-2" :data-ext-form="r.unit.id" @submit.prevent="saveForm(r.unit.id)">
+            <span class="text-xs text-content-secondary">{{ t.formHint }}</span>
+            <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              <ChptSwitch v-for="k in EXT_CHECK_ITEMS" :key="k" v-model="items[k]" size="sm" :label="itemLabel(k, r.unit.type)" :data-ext-item="k" />
+            </div>
+            <ChptInput v-if="failing" v-model="note" size="sm" full-width :label="t.note" :placeholder="t.notePh" data-ext-note />
+            <div class="flex flex-wrap gap-2">
+              <ChptButton type="submit" size="sm" :color="failing ? 'danger' : 'primary'" data-ext-save>{{ failing ? t.saveFail : t.savePass }}</ChptButton>
+              <ChptButton size="sm" color="secondary" data-ext-cancel @click="open = null">{{ t.cancel }}</ChptButton>
+            </div>
+          </form>
+        </li>
+      </template>
     </ul>
   </div>
 </template>
@@ -54,7 +65,7 @@
  * 依設置位置列出滅火器，計算每月檢查、年度保養與水壓測試的到期天數並依急迫程度排序；
  * 月檢逐項確認，任一項不合格需說明並自動停用，更換後恢復使用。
  */
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
@@ -78,6 +89,7 @@ import {
 } from '../shared/extinguisher'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useOwnValue } from '../shared/useOwnValue'
+import { useRowWindow } from '../shared/useRowWindow'
 
 const props = withDefaults(
   defineProps<{
@@ -245,6 +257,15 @@ function replace(id: string): ExtRecord | null {
 }
 
 const open = ref<string | null>(null)
+const listEl = useTemplateRef<HTMLElement>('listEl')
+const shown = useRowWindow({
+  rows: () => rows.value,
+  keyOf: (r) => r.unit.id,
+  box: () => listEl.value,
+  estimate: () => 107,
+  // 檢查到一半捲走了，填的還在
+  keep: () => [rows.value.findIndex((r) => r.unit.id === open.value)],
+})
 const items = ref<Record<ExtCheckItem, boolean>>(Object.fromEntries(EXT_CHECK_ITEMS.map((k) => [k, true])) as Record<ExtCheckItem, boolean>)
 const note = ref('')
 const failing = computed(() => EXT_CHECK_ITEMS.some((k) => !items.value[k]))

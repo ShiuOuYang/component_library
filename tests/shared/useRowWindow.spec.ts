@@ -16,20 +16,27 @@ interface Row {
 const range = (from: number, count: number): Row[] => Array.from({ length: count }, (_, i) => ({ id: from + i }))
 
 const rows = shallowRef<Row[]>([])
+/** 第二份清單（b）自己的資料；沒有就跟第一份一樣 */
+const other = shallowRef<Row[]>()
 const keep = ref<number[]>([])
 const shows = ref(true)
-/** 外面會捲的卡片、清單自己的角色 */
-const card = ref(true)
+/** 外面會捲的卡片的樣式、清單自己的角色 */
+const card = ref('overflow-auto')
 const role = ref<string>()
+/** 一排好幾個的卡片 */
+const cards = ref(false)
+/** 藏起來的是哪一份清單 */
+const hidden = ref<string>()
 /** 第幾列到第幾列要一起畫 */
 const blocks = ref<[number, number][]>([])
 let renders = 0
 
 const List = defineComponent({
-  setup() {
+  props: { name: { type: String, default: undefined } },
+  setup(props) {
     const box = ref<HTMLElement | null>(null)
     const shown = useRowWindow({
-      rows: () => rows.value,
+      rows: () => (props.name === 'b' && other.value) || rows.value,
       keyOf: (row) => row.id,
       box: () => box.value,
       estimate: (row) => (row.tall ? 60 : 32),
@@ -38,9 +45,9 @@ const List = defineComponent({
     })
     return () => ++renders && [
       h('input'),
-      h('div', { class: card.value ? 'overflow-auto' : '' }, [
+      h('div', { class: [card.value, hidden.value && hidden.value === props.name ? 'hidden' : ''] }, [
         shows.value
-          ? h('ul', { ref: box, role: role.value }, shown.items.map(({ key, gap, row, index }) =>
+          ? h('ul', { ref: box, id: props.name, role: role.value, class: { grid: cards.value } }, shown.items.map(({ key, gap, row, index }) =>
               gap ? h('li', { key, ...gap }) : h('li', { key, 'data-window-row': shown.long ? index : undefined, 'data-id': row.id }, [h('button', String(row.id))])
             ))
           : null,
@@ -57,10 +64,14 @@ const settled = async () => {
   for (let i = 0; i < 4; i++) await nextTick()
 }
 
-async function show(count: number, options: FakeListOptions = {}, wrap = false) {
+const drawAll = { render: () => h(ChptConfigProvider, { renderAll: true }, () => h(List)) }
+/** 同一頁兩份清單 */
+const pair = { render: () => [h(List, { name: 'a' }), h(List, { name: 'b' })] }
+
+async function show(count: number, options: FakeListOptions = {}, page: Parameters<typeof mount>[0] = List) {
   const layout = fakeList(options)
   rows.value = range(1, count)
-  wrapper = mount(wrap ? { render: () => h(ChptConfigProvider, { renderAll: true }, () => h(List)) } : List, { attachTo: document.body })
+  wrapper = mount(page, { attachTo: document.body })
   await settled()
   return Object.assign(layout, {
     async to(y: number) {
@@ -73,8 +84,11 @@ async function show(count: number, options: FakeListOptions = {}, wrap = false) 
 beforeEach(() => {
   keep.value = []
   shows.value = true
-  card.value = true
+  card.value = 'overflow-auto'
   role.value = undefined
+  cards.value = false
+  hidden.value = undefined
+  other.value = undefined
   blocks.value = []
 })
 afterEach(() => {
@@ -102,7 +116,7 @@ describe('全部畫出來的時候', () => {
   })
 
   it('外面的 ChptConfigProvider 寫了 render-all', async () => {
-    await show(500, {}, true)
+    await show(500, {}, drawAll)
     expect(drawn()).toHaveLength(500)
     expect(wrapper.find('[data-window-gap]').exists()).toBe(false)
   })
@@ -126,7 +140,7 @@ describe('只畫看得到的附近', () => {
   })
 
   it('整頁在捲的也一樣', async () => {
-    card.value = false
+    card.value = ''
     const at = await show(1000, { above: 200 })
     for (const y of [0, 700, 20_000, 1000 * 32 - 400]) {
       await at.to(y)
@@ -189,11 +203,87 @@ describe('只畫看得到的附近', () => {
   })
 
   it('捲到畫面外的清單只留幾列', async () => {
-    card.value = false
+    card.value = ''
     const at = await show(1000)
     await at.to(100_000)
     expect(drawn().length).toBeLessThan(40)
     expect(drawn()).toContain(1000)
+  })
+
+  it('整份都捲過去的變高、變矮、變多了：下面正在看的不會跟著跑', async () => {
+    card.value = ''
+    const at = await show(1000, { below: 20_000 })
+    await at.to(40_000)
+    const end = () => list().getBoundingClientRect().bottom
+    expect(end()).toBe(32_000 - 40_000)
+    rows.value = [...rows.value, ...range(1001, 50)]
+    await settled()
+    expect(at.total(list())).toBe(1050 * 32)
+    expect(end()).toBe(32_000 - 40_000)
+    for (const [width, height] of [[150, 64], [400, 32]]) {
+      at.width = width
+      at.height = () => height
+      await at.resized()
+      await settled()
+      expect(at.total(list()), `寬 ${width}`).toBeCloseTo(1050 * height, 0)
+      expect(end(), `寬 ${width}`).toBeCloseTo(32_000 - 40_000, 0)
+    }
+  })
+
+  it('整份都捲過去的，瀏覽器自己會把下面的留住：不去動捲軸，兩邊一起調會越調越遠', async () => {
+    card.value = ''
+    const at = await show(1000, { below: 20_000, anchors: true })
+    await at.to(40_000)
+    at.width = 150
+    at.height = () => 64
+    await at.resized()
+    await settled()
+    expect(at.total(list())).toBeCloseTo(64_000, 0)
+    expect(at.scrolled).toBe(40_000)
+  })
+
+  it('變寬變窄的同時又捲了（打開旁邊的面板，順便捲到選取的那一筆）：不會被拉回去', async () => {
+    const at = await show(1000)
+    await at.to(1000)
+    at.width = 150
+    at.height = () => 64
+    at.scroll(list(), 1200)
+    const topmost = () => wrapper.findAll('[data-id]').find((row) => row.element.getBoundingClientRect().bottom > 0)!
+    const now = topmost()
+    const { top } = now.element.getBoundingClientRect()
+    await settled()
+    expect(at.total(list())).toBeCloseTo(64_000, 0)
+    expect(now.element.getBoundingClientRect().top).toBeCloseTo(top, 0)
+    expect(topmost().attributes('data-id')).toBe(now.attributes('data-id'))
+  })
+
+  it('變寬之後內容變短，瀏覽器把捲軸退回底部：正在看的還在原位', async () => {
+    const at = await show(1000)
+    await at.to(31_360)
+    const top = () => button(981).getBoundingClientRect().top
+    expect(top()).toBe(0)
+    at.width = 600
+    at.height = () => 16
+    const end = at.total(list()) - at.panel
+    expect(end).toBeLessThan(31_360)
+    at.scroll(list(), end)
+    await settled()
+    expect(at.total(list())).toBeCloseTo(16_000, 0)
+    expect(top()).toBe(0)
+  })
+
+  it('外面只是左右捲動的框：上下是整頁在捲，變寬變窄時調的是整頁', async () => {
+    card.value = 'overflow-x-auto'
+    const at = await show(1000, { below: 20_000 })
+    await at.to(20_000)
+    const top = () => button(626).getBoundingClientRect().top
+    expect(top()).toBe(0)
+    at.width = 150
+    at.height = () => 64
+    await at.resized()
+    await settled()
+    expect(at.total(list())).toBeCloseTo(64_000, 0)
+    expect(top()).toBe(0)
   })
 
   it('高度一直變的列不會無止盡地重算', async () => {
@@ -203,6 +293,80 @@ describe('只畫看得到的附近', () => {
     await at.to(12_000)
     for (let i = 0; i < 20; i++) await nextTick()
     expect(renders).toBeLessThan(12)
+  })
+})
+
+describe('同一頁好幾份', () => {
+  const box = (name: string) => wrapper.get(`#${name}`).element
+  const topOf = (name: string, id: number) => box(name).querySelector(`[data-id="${id}"]`)!.getBoundingClientRect().top
+  beforeEach(() => {
+    card.value = ''
+  })
+
+  it('一份接著一份：一起變窄，前面的都變高了，正在看的還在原位', async () => {
+    const at = await show(1000, { below: 20_000 }, pair)
+    at.start = (el) => (el.id === 'b' ? at.total(box('a')) : 0)
+    await at.to(32_000 + 10_000)
+    expect(topOf('b', 313)).toBe(-16)
+    for (const [width, height] of [[150, 64], [400, 32], [90, 100]]) {
+      at.width = width
+      at.height = () => height
+      await at.resized()
+      await settled()
+      expect(topOf('b', 313), `寬 ${width}`).toBeCloseTo(-16, 0)
+      expect(at.total(box('a')), `寬 ${width}`).toBeCloseTo(1000 * height, 0)
+    }
+  })
+
+  // 誰先掛上去的先重排，不一定是上面的那份
+  it.each([['a', 'b'], ['b', 'a']])('一份接著一份的卡片（%s 在上面）：一排放得下的不一樣多也一樣', async (above, below) => {
+    cards.value = true
+    const at = await show(1000, { across: 4, height: () => 150, below: 20_000 }, pair)
+    at.start = (el) => (el.id === below ? at.total(box(above)) : 0)
+    await at.to(250 * 150 + 100 * 150)
+    expect(topOf(below, 401)).toBe(0)
+    for (const across of [5, 2, 1, 4]) {
+      at.across = across
+      at.width = across * 100
+      window.dispatchEvent(new Event('resize'))
+      await settled()
+      expect(topOf(below, 401), `一排 ${across} 個`).toBe(0)
+      expect(at.total(box(above)), `一排 ${across} 個`).toBe((1000 / across) * 150)
+    }
+  })
+
+  it('左右並排，短的那份已經捲過去了：以還看得到的那份為準', async () => {
+    const height = (times: number) => (row: HTMLElement) => (row.closest('#b') ? 16 : 32) * times
+    const at = await show(1000, { height: height(1), below: 20_000 }, pair)
+    await at.to(20_000)
+    expect(topOf('a', 626)).toBe(0)
+    for (const times of [2, 1]) {
+      at.width = 300 / times
+      at.height = height(times)
+      await at.resized()
+      await settled()
+      expect(topOf('a', 626), `${times} 倍高`).toBeCloseTo(0, 0)
+    }
+    other.value = [...rows.value, ...range(1001, 50)]
+    await settled()
+    expect(at.total(box('b'))).toBeCloseTo(1050 * 16, 0)
+    expect(topOf('a', 626)).toBe(0)
+  })
+
+  it('藏起來的那份（別的分頁裡）沒有位置，不拿它當準', async () => {
+    const at = await show(1000, { below: 20_000 }, pair)
+    await at.to(10_000)
+    hidden.value = 'b'
+    await settled()
+    await at.to(40_000)
+    const end = () => box('a').getBoundingClientRect().bottom
+    expect(end()).toBe(-8000)
+    at.width = 150
+    at.height = () => 64
+    await at.resized()
+    await settled()
+    expect(at.total(box('a'))).toBeCloseTo(64_000, 0)
+    expect(end()).toBeCloseTo(-8000, 0)
   })
 })
 
@@ -259,6 +423,97 @@ describe('一定要畫出來的', () => {
     document.getSelection()!.removeAllRanges()
     await at.to(16_000)
     expect(drawn()).not.toContain(3)
+  })
+})
+
+describe('一排好幾個的（格狀排列）', () => {
+  const showCards = (count: number, options: FakeListOptions = {}) => {
+    cards.value = true
+    return show(count, { across: 4, height: () => 150, ...options })
+  }
+  /** 畫出來的每一段都從一排的開頭開始 */
+  const isWholeLines = (across: number) => drawn().every((id, i, ids) => ids[i - 1] === id - 1 || (id - 1) % across === 0)
+
+  it('一排幾個照算出來的欄數，整排整排地畫；捲動軸跟全部畫出來時一樣長', async () => {
+    const at = await showCards(1000)
+    expect(at.total(list())).toBe(250 * 150)
+    expect(drawn()[0]).toBe(1)
+    expect(drawn().length).toBeLessThan(60)
+    for (const y of [130, 700, 5000, 20_000, 37_500 - 256, 3]) {
+      await at.to(y)
+      expect(at.blank(list()), `捲到 ${y}`).toBe(0)
+      expect(isWholeLines(4), `捲到 ${y}`).toBe(true)
+    }
+  })
+
+  it('最後一排沒排滿的也畫得出來', async () => {
+    const at = await showCards(1002)
+    expect(at.total(list())).toBe(251 * 150)
+    await at.to(251 * 150 - 256)
+    expect(drawn().slice(-2)).toEqual([1001, 1002])
+    expect(at.blank(list())).toBe(0)
+  })
+
+  it('一排裡高低不一的照最高的算', async () => {
+    const at = await showCards(1000, { height: (row) => (Number(row.dataset.id) % 4 === 2 ? 200 : 150) })
+    for (const y of [900, 10_000, 40_000]) {
+      await at.to(y)
+      expect(at.blank(list()), `捲到 ${y}`).toBe(0)
+    }
+    expect(at.total(list())).toBe(250 * 200)
+  })
+
+  it('變寬、變窄，一排放得下的不一樣多：正在看的那幾個還在原位', async () => {
+    const at = await showCards(1000)
+    await at.to(150 * 100)
+    const top = () => button(401).getBoundingClientRect().top
+    expect(top()).toBe(0)
+    for (const across of [5, 2, 1, 4]) {
+      at.across = across
+      at.width = across * 100
+      await at.resized()
+      await settled()
+      expect(top(), `一排 ${across} 個`).toBe(0)
+      expect(at.blank(list()), `一排 ${across} 個`).toBe(0)
+      expect(isWholeLines(across), `一排 ${across} 個`).toBe(true)
+      expect(at.total(list()), `一排 ${across} 個`).toBe((1000 / across) * 150)
+    }
+  })
+
+  it('一排的個數沒變、換行變高了：正在看的也還在原位', async () => {
+    const at = await showCards(1000)
+    await at.to(150 * 100 + 40)
+    const top = () => button(401).getBoundingClientRect().top
+    for (const [width, height] of [[250, 190], [210, 260], [390, 150]]) {
+      at.width = width
+      at.height = () => height
+      await at.resized()
+      await settled()
+      expect(top(), `寬 ${width}`).toBe(-40)
+      expect(at.blank(list()), `寬 ${width}`).toBe(0)
+      expect(at.total(list()), `寬 ${width}`).toBe(250 * height)
+    }
+  })
+
+  it('焦點所在的、keep 給的：整排留著', async () => {
+    keep.value = [901]
+    const at = await showCards(1000)
+    expect(drawn().slice(-4)).toEqual([901, 902, 903, 904])
+    button(6).focus()
+    await at.to(20_000)
+    // 第 6 個在第二排：前後各留一排
+    expect(drawn().slice(0, 12)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+    expect(document.activeElement).toBe(button(6))
+  })
+
+  it('前面多了一個：整個往後移一格，畫面不動', async () => {
+    const at = await showCards(1000)
+    await at.to(150 * 100)
+    rows.value = [{ id: 0 }, ...rows.value]
+    await settled()
+    expect(at.blank(list())).toBe(0)
+    expect(button(401).getBoundingClientRect().top).toBe(0)
+    expect(at.total(list())).toBe(251 * 150)
   })
 })
 
@@ -357,6 +612,23 @@ describe('要用到全部的時候', () => {
     await settled()
     expect(drawn().length).toBeLessThan(60)
     expect(at.blank(list())).toBe(0)
+  })
+
+  it('搜尋完改了寬度，再回來操作：現在看到的留在原位', async () => {
+    const at = await show(1000)
+    await at.to(4000)
+    await press('f', { ctrlKey: true })
+    // 捲到找到的那一筆
+    await at.to(20_000)
+    at.width = 150
+    at.height = (row) => (Number(row.dataset.id) % 10 ? 64 : 200)
+    const top = () => button(258).getBoundingClientRect().top
+    expect(top()).toBe(257 * 64 + 25 * (200 - 64) - 20_000)
+    list().dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await settled()
+    expect(drawn().length).toBeLessThan(60)
+    expect(at.blank(list())).toBe(0)
+    expect(top()).toBeCloseTo(257 * 64 + 25 * (200 - 64) - 20_000, 0)
   })
 
   it('在清單裡按別的鍵也算回來操作；接著找下一個不算', async () => {

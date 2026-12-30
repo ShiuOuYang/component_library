@@ -328,7 +328,10 @@
     <section id="long-lists" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">清單、選單很長時</h2>
       <p class="text-sm text-content-secondary mb-4">
-        上千筆直接給就好，不用另外設定。<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTree</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTreeSelect</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptSelect</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptFilter</code>（dropdown、tag）、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptCommandPalette</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTransfer</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptNotificationBell</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptExcelEditor</code> 超過 100 列時，只畫看得到的附近那幾十列，打開、打字、勾選都不用等。用起來跟每一列都畫出來時一樣：
+        上千筆直接給就好，不用另外設定。<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTree</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTreeSelect</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptSelect</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptFilter</code>（dropdown、tag）、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptCommandPalette</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTransfer</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptNotificationBell</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptExcelEditor</code> 超過 100 列時，只畫看得到的附近那幾十列，打開、打字、勾選都不用等。
+      </p>
+      <p class="text-sm text-content-secondary mb-4">
+        現場作業的清單與卡片也一樣：<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptStockCount</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptSerialCollector</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptMusterRoll</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptEnvMonitor</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptFloorLife</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptMoldLife</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptExtinguisherCheck</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptEsdCheck</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptToolCheckout</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptSignInSheet</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptFileList</code>。用起來跟每一列都畫出來時一樣：
       </p>
       <dl class="divide-y divide-stroke-light rounded-lg border border-stroke-light text-sm">
         <div v-for="r in longRules" :key="r.name" class="px-4 py-3 sm:flex sm:gap-4">
@@ -348,7 +351,7 @@
         自己用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">v-for</code> 畫的不會自動變成這樣。上千列、每列一樣高的用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptVirtualList</code>；表格用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">ChptTable</code> 分頁，或加 <code class="bg-surface-tertiary px-1 py-0.5 rounded">virtual</code>。
       </p>
       <p class="text-sm text-content-secondary mt-4">
-        在組件庫裡新增清單、選單時，用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">useRowWindow</code>：每一列標 <code class="bg-surface-tertiary px-1 py-0.5 rounded">data-window-row</code>，沒畫出來的那一段綁 <code class="bg-surface-tertiary px-1 py-0.5 rounded">gap</code>。每一列都要做的排序、數字、時間用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">shared/intl.ts</code>：<code class="bg-surface-tertiary px-1 py-0.5 rounded">toLocaleString(locale, { … })</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">localeCompare(b, undefined, { … })</code> 每呼叫一次，瀏覽器就重新準備一份規則，五千筆時間要兩百多毫秒，準備好重複用只要幾毫秒。<code class="bg-surface-tertiary px-1 py-0.5 rounded">tests/shared/longListRules.spec.ts</code> 會檢查這兩件事。
+        在組件庫裡新增清單、選單、卡片時，用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">useRowWindow</code>：每一列標 <code class="bg-surface-tertiary px-1 py-0.5 rounded">data-window-row</code>，沒畫出來的那一段綁 <code class="bg-surface-tertiary px-1 py-0.5 rounded">gap</code>。每一列都要做的排序、數字、時間用 <code class="bg-surface-tertiary px-1 py-0.5 rounded">shared/intl.ts</code>：<code class="bg-surface-tertiary px-1 py-0.5 rounded">toLocaleString(locale, { … })</code>、<code class="bg-surface-tertiary px-1 py-0.5 rounded">localeCompare(b, undefined, { … })</code> 每呼叫一次，瀏覽器就重新準備一份規則，五千筆時間要兩百多毫秒，準備好重複用只要幾毫秒。<code class="bg-surface-tertiary px-1 py-0.5 rounded">tests/shared/longListRules.spec.ts</code> 會檢查這兩件事。
       </p>
     </section>
 
@@ -810,9 +813,11 @@ const refreshRules = [
 ]
 const longRules = [
   { name: '列高', desc: '不用指定，每一列也可以不一樣高：畫出來的量一次，還沒捲到的先用平均。' },
+  { name: '卡片', desc: '一排好幾張的也可以，一排放得下幾張照寬度算。' },
   { name: '鍵盤', desc: '停著的那一個捲遠了也還在，按方向鍵從那裡接著走。Home、End、打字都到得了還沒畫出來的。' },
   { name: '勾選', desc: '全選、勾父節點、搜尋，照全部的資料算，不是只有畫出來的。' },
   { name: '上面多了幾筆', desc: '往下捲在看時，看到的還是同樣那幾筆。' },
+  { name: '變寬、變窄', desc: '平板轉方向、收起側欄，換行不一樣了，正在看的還在原位。' },
   { name: '瀏覽器的搜尋', desc: '按 Ctrl + F、Ctrl + A 時先把每一列都畫出來，找得到、選得到；回來操作清單之後再收起來。自己有搜尋的選單（ChptSelect、ChptCommandPalette）不用。' },
   { name: '列印', desc: '每一列都印得到，印完再收起來。' },
 ]

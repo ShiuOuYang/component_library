@@ -97,11 +97,22 @@
 
     <section v-if="showRoster" class="rounded-lg border border-stroke-light bg-surface-primary" :aria-label="t.roster" data-esd-roster>
       <h4 class="border-b border-stroke-light px-3 py-2 text-sm font-semibold text-content-primary">{{ t.roster }}</h4>
-      <ul v-if="roster.length" class="divide-y divide-stroke-light text-sm">
-        <li v-for="s in roster" :key="s.operator" class="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2" :data-esd-row="s.operator" :data-state="s.state">
-          <span class="mr-auto min-w-0 break-words text-content-primary">{{ s.last?.name || s.operator }} <span v-if="s.last?.name" class="font-mono text-xs text-content-tertiary">{{ s.operator }}</span></span>
-          <span class="rounded-full px-2 py-0.5 text-xs font-medium" :class="chipClass(s.state)">{{ stateText(s) }}</span>
-        </li>
+      <ul v-if="roster.length" ref="listEl" class="divide-y divide-stroke-light text-sm">
+        <template v-for="{ key, gap, row: s, index } in shown.items" :key="key">
+          <li v-if="gap" v-bind="gap"></li>
+          <li
+            v-else
+            class="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2"
+            :data-esd-row="s.operator"
+            :data-state="s.state"
+            :data-window-row="shown.long ? index : undefined"
+            :aria-setsize="shown.long ? roster.length : undefined"
+            :aria-posinset="shown.long ? index + 1 : undefined"
+          >
+            <span class="mr-auto min-w-0 break-words text-content-primary">{{ s.last?.name || s.operator }} <span v-if="s.last?.name" class="font-mono text-xs text-content-tertiary">{{ s.operator }}</span></span>
+            <span class="rounded-full px-2 py-0.5 text-xs font-medium" :class="chipClass(s.state)">{{ stateText(s) }}</span>
+          </li>
+        </template>
       </ul>
       <p v-else class="px-3 py-2 text-sm text-content-tertiary">{{ t.rosterEmpty }}</p>
     </section>
@@ -115,7 +126,7 @@
  * 人員刷識別證 → 在測試器上測手環、靜電鞋，照測試器的燈號按 PASS / FAIL → 記錄。
  * 通過後 valid-for 時間內有效；過期、沒通過的人不能進站。下方列出今天測過的人與目前狀態。
  */
-import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
 import ChptIcon from './ChptIcon.vue'
 import ChptInput from './ChptInput.vue'
@@ -127,6 +138,7 @@ import { announce as speak } from '../shared/useAnnouncer'
 import type { Operator } from '../shared/useOperator'
 import { esdAllowed, esdPass, esdRoster, esdStatus, type EsdRecord, type EsdState, type EsdStatus, type EsdTestKind } from '../shared/esdCheck'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRowWindow } from '../shared/useRowWindow'
 
 const props = withDefaults(
   defineProps<{
@@ -202,6 +214,8 @@ const lastRecord = shallowRef<EsdRecord | null>(null)
 const rule = computed(() => ({ validFor: props.validFor, soonMs: props.soonMs }))
 const current = computed(() => (person.value ? esdStatus(list.value, person.value.id, now.value, rule.value) : null))
 const roster = computed(() => esdRoster(list.value, now.value, rule.value))
+const listEl = useTemplateRef<HTMLElement>('listEl')
+const shown = useRowWindow({ rows: () => roster.value, keyOf: (s) => s.operator, box: () => listEl.value, estimate: () => 37 })
 const complete = computed(() => props.kinds.every((k) => results[k] !== undefined))
 const failedNames = computed(() =>
   props.kinds
