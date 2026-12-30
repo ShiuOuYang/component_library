@@ -5107,6 +5107,39 @@ export interface ChptLocale {
       copy: (name: string) => string
       copied: (name: string, text: string) => string
     }
+    /** 右鍵選單 */
+    menu: {
+      cut: string
+      copy: string
+      paste: string
+      pasteValues: string
+      /** 選了幾列就插入幾列 */
+      insertRows: (count: number) => string
+      insertRowsBelow: (count: number) => string
+      insertColumns: (count: number) => string
+      insertColumnsRight: (count: number) => string
+      /** 第幾列到第幾列；只有一列時兩個一樣 */
+      deleteRows: (from: number, to: number) => string
+      deleteColumns: (from: string, to: string) => string
+      clear: string
+      clearFormats: string
+      merge: string
+      unmerge: string
+      fitColumns: string
+      fitRows: string
+      freezeRows: (last: number) => string
+      freezeColumns: (last: string) => string
+      /** 上面幾列、左邊幾欄；有一個可能是 0 */
+      freezeCells: (rows: number, cols: number) => string
+      unfreeze: string
+      renameSheet: string
+      copySheet: string
+      moveLeft: string
+      moveRight: string
+      removeSheet: string
+    }
+    /** 瀏覽器不讓按鈕讀剪貼簿：告訴使用者按哪幾個鍵 */
+    pasteByKey: (keys: string) => string
   }
   chartFrame: {
     export: string
@@ -12400,6 +12433,34 @@ export const zhTW: ChptLocale = {
       copy: (name) => `複製${name}`,
       copied: (name, text) => `已複製${name} ${text}`,
     },
+    menu: {
+      cut: '剪下',
+      copy: '複製',
+      paste: '貼上',
+      pasteValues: '只貼上值',
+      insertRows: (count) => `在上方插入 ${count} 列`,
+      insertRowsBelow: (count) => `在下方插入 ${count} 列`,
+      insertColumns: (count) => `在左邊插入 ${count} 欄`,
+      insertColumnsRight: (count) => `在右邊插入 ${count} 欄`,
+      deleteRows: (from, to) => `刪除第 ${from === to ? from : `${from}～${to}`} 列`,
+      deleteColumns: (from, to) => `刪除 ${from === to ? from : `${from}～${to}`} 欄`,
+      clear: '清除內容',
+      clearFormats: '清除格式',
+      merge: '合併儲存格',
+      unmerge: '取消合併',
+      fitColumns: '欄寬照內容',
+      fitRows: '列高照內容',
+      freezeRows: (last) => `凍結到第 ${last} 列`,
+      freezeColumns: (last) => `凍結到 ${last} 欄`,
+      freezeCells: (rows, cols) => `凍結${[rows && `上面 ${rows} 列`, cols && `左邊 ${cols} 欄`].filter(Boolean).join('、')}`,
+      unfreeze: '取消凍結',
+      renameSheet: '重新命名',
+      copySheet: '複製一張',
+      moveLeft: '往左移',
+      moveRight: '往右移',
+      removeSheet: '刪除',
+    },
+    pasteByKey: (keys) => `瀏覽器不讓網頁讀剪貼簿，請按 ${keys} 貼上`,
   },
   chartFrame: {
     export: '匯出',

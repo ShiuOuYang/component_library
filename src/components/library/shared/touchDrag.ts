@@ -117,6 +117,20 @@ export interface LongPress {
   late: () => boolean
 }
 
+/**
+ * 🔧 長按打開選單之後放開手指，瀏覽器會補一次滑鼠的按下、點擊給按到的那一個：
+ *    底下的格子又被點了一下，選好的範圍不見，焦點也從選單跑掉。擋掉這一次的放開就不會送
+ */
+function muteUp(target: EventTarget | null): void {
+  const done = (event: Event): void => {
+    if (event.cancelable) event.preventDefault()
+    target?.removeEventListener('touchend', done)
+    target?.removeEventListener('touchcancel', done)
+  }
+  target?.addEventListener('touchend', done, { passive: false })
+  target?.addEventListener('touchcancel', done)
+}
+
 /** 手指長按：iOS 不會送 contextmenu，要自己算時間 */
 export function useLongPress(root: () => HTMLElement | null, run: (at: { x: number; y: number; target: Element | null }) => void): LongPress {
   const hold = useTouchHold(root, LONG)
@@ -149,8 +163,14 @@ export function useLongPress(root: () => HTMLElement | null, run: (at: { x: numb
       event,
       () => {
         quiet = Infinity
+        if (event.pointerType === 'touch') muteUp(event.target)
         // 底下的卡片、列剛被拿起來：放回去
         dropHeld(end)
+        // 🔧 按住的時候畫面更新，按到的那一個換掉了：看現在那裡是哪一個
+        if (!at.target?.isConnected) {
+          const now = document.elementFromPoint?.(at.x, at.y) ?? null
+          at.target = root()?.contains(now) ? now : null
+        }
         run(at)
       },
       end

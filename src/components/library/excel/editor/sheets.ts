@@ -115,6 +115,9 @@ export function withRaw(cell: CellData | undefined, raw: string | number): CellD
   return cell?.style && { style: cell.style }
 }
 
+/** 拿掉格式，內容留著 */
+export const withoutStyle = (cell: CellData | undefined): CellData | undefined => (isFilled(cell?.raw) ? { raw: cell!.raw } : undefined)
+
 /** 同一格搬到 dr 列、dc 欄之外：公式的相對參照跟著平移 */
 export function movedBy(cell: CellData | undefined, dr: number, dc: number): CellData | undefined {
   const raw = cell?.raw
@@ -321,6 +324,17 @@ export function useSheets(first: string, formulas: () => boolean) {
     touch()
   }
 
+  /** 複製一張，放在它後面 */
+  function duplicate(sheet: SheetData, name: string): void {
+    sheets.splice(sheets.indexOf(sheet) + 1, 0, { ...toRaw(sheet), name, cells: shallowReactive({ ...rawCells(sheet) }) })
+    touch()
+  }
+
+  /** 換到第 to 張的位置。公式認的是名稱，不用改 */
+  function reorder(sheet: SheetData, to: number): void {
+    sheets.splice(to, 0, ...sheets.splice(sheets.indexOf(sheet), 1))
+  }
+
   /** 刪除：指向它的參照變成 #REF!；它的復原紀錄丟掉，不然會寫進別張表 */
   function remove(sheet: SheetData): void {
     sheets.splice(sheets.indexOf(sheet), 1)
@@ -490,6 +504,8 @@ export function useSheets(first: string, formulas: () => boolean) {
     cancel,
     rename,
     add,
+    duplicate,
+    reorder,
     remove,
     widest,
     wideTitles,

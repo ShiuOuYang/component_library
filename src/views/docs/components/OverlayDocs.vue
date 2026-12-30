@@ -325,7 +325,7 @@
         <ApiTable of="ChptContextMenu" title="方法（ref）" :rows="ctxMethods" />
         <p class="text-sm text-content-secondary mt-4">
           <strong>注意：</strong>右鍵選單本身不容易被發現，也不能是唯一的入口 —— 同樣的動作要能從列上的按鈕或 ChptDropdown 做到（手機上不會想到要長按）。包住的區域裡有輸入框時，長按輸入框照樣是選字、貼上。
-          鍵盤：↓ ↑ Home End 移動、→ / Enter 開子選單、← 關子選單、Enter / 空白鍵執行、Escape 關一層、Tab 全部關閉；關閉後焦點回到原本的元素。
+          鍵盤：↓ ↑ Home End 移動、→ / Enter 開子選單、← 關子選單、Enter / 空白鍵執行、Escape 關一層、Tab 全部關閉；關閉後焦點回到原本的元素，頁面不會跟著捲。
         </p>
       </DocLazy>
     </section>

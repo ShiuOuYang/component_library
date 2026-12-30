@@ -181,6 +181,82 @@ describe('ChptContextMenu', () => {
     expect(w!.emitted('close')).toHaveLength(3)
   })
 
+  describe('關掉之後，焦點回到打開前的地方', () => {
+    /** 上面有搜尋框，下面有一張表，表裡有正在用的一格 */
+    function page(props: Record<string, unknown> = {}) {
+      const stamp = ref(0)
+      const Page = () => [
+        h('input', { id: 'search' }),
+        h(ChptContextMenu, { items: ITEMS, ...props }, () => h('div', { id: 'grid', tabindex: 0 }, [h('p', [h('input', { key: stamp.value, class: 'field' })])])),
+      ]
+      w = mount({ render: Page }, { attachTo: document.body })
+      const field = () => document.querySelector<HTMLElement>('.field')!
+      return { stamp, field, grid: document.getElementById('grid')!, search: document.getElementById('search')! }
+    }
+
+    it('不捲頁面：在下面按右鍵，焦點還在上面的搜尋框', async () => {
+      const { search, grid } = page()
+      search.focus()
+      const given = vi.spyOn(search, 'focus')
+      await rightClick(grid)
+      item('open')!.click()
+      await flushPromises()
+      expect(active()).toBe(search)
+      expect(given.mock.calls).toEqual([[{ preventScroll: true }]])
+    })
+
+    it('那一個已經被換掉的，還給外面那一層', async () => {
+      const { field, grid, stamp } = page()
+      field().focus()
+      await rightClick(grid)
+      stamp.value++
+      await nextTick()
+      await keydown(menus()[0], 'Escape')
+      expect(active()).toBe(grid)
+    })
+
+    it('捲走、視窗變大小而關掉的也還；點外面的不還，跟著按的地方走', async () => {
+      const { field, grid } = page()
+      const closed = async (event: Event, on: EventTarget = window) => {
+        field().focus()
+        await rightClick(grid)
+        on.dispatchEvent(event)
+        await nextTick()
+        expect(menus()).toHaveLength(0)
+        return active()
+      }
+      expect(await closed(new Event('resize'))).toBe(field())
+      expect(await closed(new Event('blur'))).toBe(field())
+      vi.spyOn(grid, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, menus().length * 50, 80, 20))
+      expect(await closed(new Event('scroll'), document)).toBe(field())
+      expect(await closed(new Event('pointerdown', { bubbles: true }), document.body)).toBe(document.body)
+    })
+
+    it('開著時又開一次（ref 的 openAt），還是回到原本的地方', async () => {
+      const { field, grid } = page()
+      field().focus()
+      await rightClick(grid)
+      await w!.findComponent(ChptContextMenu).vm.openAt(20, 30, grid)
+      await keydown(menus()[0], 'Escape')
+      expect(active()).toBe(field())
+    })
+
+    it('關掉時自己把焦點放到別的地方的，不搶回來', async () => {
+      const { field, grid, search } = page({ onClose: () => search.focus() })
+      field().focus()
+      await rightClick(grid)
+      await keydown(menus()[0], 'Escape')
+      expect(active()).toBe(search)
+    })
+  })
+
+  it('在選單上按右鍵、Windows 放開選單鍵時，不跳出瀏覽器自己的選單', async () => {
+    mountIt()
+    await rightClick(document.getElementById('cell')!)
+    expect((await rightClick(item('open')!)).defaultPrevented).toBe(true)
+    expect(menus()).toHaveLength(1)
+  })
+
   describe('頁面別處捲動時，選單不會被關掉', () => {
     /** 每個元素在畫面上的位置（可以改） */
     const tops = new Map<string, number>()
@@ -401,7 +477,7 @@ describe('ChptContextMenu：手指長按', () => {
     expect(menus()).toHaveLength(1)
   })
 
-  it('選單包著選單：只開最裡面的那個（右鍵、長按都是）', async () => {
+  it('選單包著選單：只開最裡面的那個（右鍵、選單鍵、長按都是）', async () => {
     const inner = vi.fn()
     const outer = vi.fn()
     w = mount(
@@ -412,11 +488,14 @@ describe('ChptContextMenu：手指長按', () => {
     await rightClick(cell)
     expect([inner, outer].map((f) => f.mock.calls.length)).toEqual([1, 0])
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await keydown(cell, 'F10', { shiftKey: true })
+    expect([inner, outer].map((f) => f.mock.calls.length)).toEqual([2, 0])
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
     const f = finger(cell)
     f.down(100, 120)
     vi.advanceTimersByTime(LONG)
     await flushPromises()
     f.up(100, 120)
-    expect([inner, outer].map((f) => f.mock.calls.length)).toEqual([2, 0])
+    expect([inner, outer].map((f) => f.mock.calls.length)).toEqual([3, 0])
   })
 })

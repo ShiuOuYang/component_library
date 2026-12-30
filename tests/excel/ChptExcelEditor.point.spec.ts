@@ -183,16 +183,15 @@ describe('用滑鼠點格子', () => {
     expect(typed()).toBe('6,4 =1+B2|')
   })
 
-  it('拖捲軸、點表格空白的地方不會收下；按右鍵、點工具列照舊收下', async () => {
+  it('拖捲軸、點表格空白的地方、按右鍵不會收下；點工具列照舊收下', async () => {
     await show()
     await start(6, 4, '=1+')
     await click(w.get('.excel-grid').element)
     expect(typed()).toBe('6,4 =1+|')
     await click(cell(1, 1).element, { button: 2 })
-    expect([typed(), text(6, 4), selected()]).toEqual(['', '=1+', 'A1'])
-    await start(6, 5, '=2+')
+    expect([typed(), selected()]).toEqual(['6,4 =1+|', 'D6'])
     await click(w.get('[role="toolbar"]').element)
-    expect([typed(), text(6, 5)]).toEqual(['', '=2+'])
+    expect([typed(), text(6, 4)]).toEqual(['', '=1+'])
   })
 
   it('在公式列打的也一樣；Enter 往下一格', async () => {

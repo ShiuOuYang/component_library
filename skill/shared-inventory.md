@@ -44,7 +44,7 @@
 - `envMonitor.ts`：溫溼度監控（ChptEnvMonitor）：無塵室、倉庫、冰箱、乾燥箱等多個感測點的即時讀值。`valueLevel`、`envLevel`、`isEnvAlarm`、`envDeviation`、`formatEnvValue`、`summarizeEnv`、`ENV_LEVEL_RANK`、`envTrend`、`pushEnvReading`
 - `errorProof.ts`：防呆驗證（ChptErrorProofCheck）：每班開工前，用已知的 OK 樣品與 NG 樣品（紅兔子）測試每個防呆裝置：OK 樣品要能通過、NG 樣品要被擋下，兩個都對才算這個裝置「本班已驗證」。`deviceSamples`、`errorProofState`、`summarizeErrorProof`、`startOfDay`
 - `esdCheck.ts`：靜電點檢（ChptEsdCheck）：進入 ESD 管制區前，人員在測試器上測手環、靜電鞋，通過後一段時間內有效（validFor），過期或沒通過就不能進站作業。`esdPass`、`esdStatus`、`esdAllowed`、`esdRoster`
-- `exportData.ts`：把資料列匯出成 CSV / Excel 檔。`toExportMatrix`、`exportCsvBlob`、`exportCsv`、`exportXlsxBlob`、`exportXlsx`；內部用：`exportCell`、`estimateColumnWidths`、`safeSheetName`
+- `exportData.ts`：把資料列匯出成 CSV / Excel 檔。`toExportMatrix`、`exportCsvBlob`、`exportCsv`、`exportXlsxBlob`、`exportXlsx`；內部用：`exportCell`、`estimateColumnWidths`、`SHEET_NAME_MOST`、`sheetNameFrom`、`safeSheetName`
 - `extinguisher.ts`：滅火器檢查：每月目視檢查、年度保養與定期水壓測試（年限依類型，預設參考 NFPA 10，可依法規調整）。`EXT_TYPES`、`EXT_HYDRO_YEARS`、`EXT_CHECK_ITEMS`、`extDue`、`extState`、`sortExtinguishers`、`nextExtRecordId`
 - `eyewashCheck.ts`：緊急洗眼器／沖淋設備每週檢查（參考 ANSI Z358.1）：每週啟動一次讓水流到清澈；水溫應為微溫 16–38 °C；洗眼器流量至少 1.5 L/min、沖淋至少 75.7 L/min；通道無阻擋、標示清楚、防塵蓋在位、無滲漏。`EW_ITEMS`、`EW_TEMP`、`EW_MIN_FLOW`、`ewMeasureIssues`、`ewLatest`、`ewStatus`、`checkEwRecord`、`nextEwId`
 - `fallClearance.ts`：墜落淨空距離：使用全身背負式安全帶時，掛點下方需要多少淨空才不會撞到下層地面或障礙物。`FALL_MAX_FREE_FALL`、`FALL_BLOCKING`、`FALL_DEFAULTS`、`fallClearance`、`fallIssues`、`checkFallInput`、`nextFallId`

@@ -47,6 +47,7 @@ describe('copyToClipboard', () => {
     const btn = document.createElement('button')
     document.body.appendChild(btn)
     btn.focus()
+    const given = vi.spyOn(btn, 'focus')
     let selected = ''
     document.execCommand = vi.fn(() => {
       selected = (document.activeElement as HTMLTextAreaElement).value
@@ -56,7 +57,21 @@ describe('copyToClipboard', () => {
     expect(document.execCommand).toHaveBeenCalledWith('copy')
     expect(selected).toBe('SN-1')
     expect(document.activeElement).toBe(btn)
+    // 不捲頁面：按鈕已經捲到外面時，複製完畫面不會跳回去
+    expect(given.mock.calls).toEqual([[{ preventScroll: true }]])
     expect(document.querySelector('textarea')).toBeNull()
+    btn.remove()
+  })
+
+  it('焦點借走、還回來的時候，原本的地方看得出來只是借一下', async () => {
+    stubClipboard(undefined)
+    document.execCommand = vi.fn(() => true) as unknown as typeof document.execCommand
+    const btn = document.body.appendChild(document.createElement('button'))
+    btn.focus()
+    const partners: boolean[] = []
+    for (const type of ['focusout', 'focusin'] as const) btn.addEventListener(type, ({ relatedTarget }) => partners.push((relatedTarget as Element | null)?.matches('[data-borrow]') ?? false))
+    await copyToClipboard('SN-1')
+    expect(partners).toEqual([true, true])
     btn.remove()
   })
 

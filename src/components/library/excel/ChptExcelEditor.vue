@@ -36,7 +36,7 @@
             :aria-pressed="tool.on"
             :title="tool.label"
             @mousedown.prevent
-            @click="tool.run"
+            @click="tool.run()"
           >{{ tool.text }}</button>
           <span class="tb-sep"></span>
         </template>
@@ -173,7 +173,7 @@
     <!-- Tab 停在可捲動的表格區（原本停在外層，捲動區本身鍵盤到不了）；
          按鍵、複製貼上照樣冒泡到外層處理。外層 tabindex=-1，程式仍可把焦點拉回來。
          焦點在裡面的輸入框時不能停：往回離開時會先停在這裡，又被帶回去 -->
-    <div class="relative">
+    <ChptContextMenu ref="gridMenuRef" class="relative" :items="[]" :disabled="!contextMenu" :label="menuLabel" :before-open="openGridMenu" @select="runGridMenu">
     <div
       ref="gridRef"
       class="relative overflow-auto excel-grid focus:outline-none"
@@ -185,13 +185,14 @@
       :aria-describedby="leaveId"
       @pointerdown="onCellPress"
       @mousedown="onHeadMouseDown"
+      @keydown="onMenuKey"
       @focus="onGridFocus"
       @focusout="onGridFocusout"
     >
       <table class="grid-table" :aria-rowcount="shown.long ? rowTotal + 1 : undefined">
         <thead>
           <tr>
-            <th class="grid-corner" @mousedown.prevent="selectAll">
+            <th class="grid-corner" @mousedown.prevent="isMenuPress($event) || selectAll()">
               <span class="sr-only">{{ i18n.common.selectAll }}</span>
               <span v-if="shown.long" class="row-sizer" aria-hidden="true">{{ widestNumber }}</span>
             </th>
@@ -232,18 +233,28 @@
     <span class="focus-cover" aria-hidden="true"></span>
     <!-- 表格裡的 Tab 是移到旁邊那格：告訴使用者怎麼離開（WCAG 2.1.2） -->
     <p :id="leaveId" :class="leave ? 'excel-leave' : 'sr-only'" data-excel-leave>{{ leave === 'ready' ? i18n.excelEditor.leaveReady : i18n.excelEditor.leaveHint }}</p>
-    </div>
+    <p v-if="tip" class="excel-leave" data-excel-tip>{{ tip }}</p>
+    </ChptContextMenu>
 
     <!-- ===== 工作表頁籤、選到的加起來多少 =====
          沒有頁籤時這一列一直都在：選好幾格才出現的話，下面的內容會跟著跳 -->
     <div v-if="showSheetTabs || statKeys.length" class="flex min-h-8 flex-wrap items-center border-t border-stroke-light bg-surface-secondary">
-    <div v-if="showSheetTabs" class="flex min-w-0 flex-[1_1_12rem] items-center gap-1 px-2 py-1.5 overflow-x-auto">
+    <ChptContextMenu
+      v-if="showSheetTabs"
+      class="flex min-w-0 flex-[1_1_12rem] items-center gap-1 px-2 py-1.5 overflow-x-auto"
+      :items="[]"
+      :disabled="!contextMenu || !editable || renameSheetIndex !== null"
+      :label="activeSheet.name"
+      :before-open="openSheetMenu"
+      @select="runSheetMenu"
+    >
       <button v-if="editable" type="button" class="sheet-add" @click="addSheet" :title="i18n.excelEditor.addSheet" :aria-label="i18n.excelEditor.addSheet">＋</button>
       <div
         v-for="(sheet, idx) in sheets"
         :key="idx"
         class="sheet-tab"
         :class="{ active: idx === activeSheetIndex }"
+        :data-sheet="idx"
         @click="pickSheet(idx)"
         @dblclick="startRenameSheet(idx)"
       >
@@ -254,6 +265,7 @@
           v-model="renameSheetValue"
           ref="renameInput"
           class="sheet-rename-input text-xs"
+          :maxlength="SHEET_NAME_MOST"
           @mousedown.stop
           @click.stop
           @keydown.enter.prevent="!isImeKey($event) && confirmRenameSheet(idx)"
@@ -272,7 +284,7 @@
         >{{ sheet.name }}</button>
         <button type="button" v-if="editable && sheets.length > 1" class="sheet-close" @mousedown.stop @click.stop="removeSheet(idx)" :title="i18n.excelEditor.removeSheet" :aria-label="`${i18n.excelEditor.removeSheet} ${sheet.name}`">×</button>
       </div>
-    </div>
+    </ChptContextMenu>
     <SummaryBar v-if="stats.length" class="ml-auto" :stats="stats" />
     </div>
   </div>
@@ -288,24 +300,31 @@ import { quoteSheetName, sameSheet } from './formula/refRewrite'
 import { parseTSV, toTSV } from './clipboard'
 import { buildWorkbook } from './xlsxExport'
 import { extendSeries } from './autofill'
-import { isSingleCall, sortCompare, type CellAlign } from './values'
+import { impliedFormat, isSingleCall, sortCompare, type CellAlign } from './values'
+import { isDateFormat } from './formula/dates'
 import type { MergeRange } from './sheetOps'
-import { movedBy, useSheets, withRaw, type CellData, type CellStyle, type SheetData } from './editor/sheets'
+import { movedBy, useSheets, withoutStyle, withRaw, type CellData, type CellStyle, type SheetData } from './editor/sheets'
 import { COL_WIDTH, EXCEL_GRID, ROW_HEIGHT } from './editor/grid'
 import { EXCEL_FIND, useFind, type Found } from './editor/find'
 import { usePointing, type Pick } from './editor/pointing'
 import { useReady } from './editor/ready'
 import { LIST_FUNCTIONS, SUMMARY, statsOf, type ExcelSummary, type Stat } from './editor/summary'
 import { nearby, totalsIn, type Look } from './editor/totals'
+import { freezeTo, gridMenu, keysText, sheetMenu, type GridAction, type GridState, type SheetAction } from './editor/menus'
+import { copyName, givenName, nextName } from './editor/sheetNames'
 import ExcelRow from './editor/ExcelRow.vue'
 import FindBar from './editor/FindBar.vue'
 import NameBox from './editor/NameBox.vue'
 import SummaryBar from './editor/SummaryBar.vue'
+import ChptContextMenu, { type ContextMenuContext, type ContextMenuItem } from '../ui/ChptContextMenu.vue'
 import { vDisabled } from '../shared/disabled'
 import { AS_TYPED, isImeKey, isShortcut, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { vStayInView } from '../shared/stayInView'
 import { downloadBlob } from '../shared/download'
+import { safeSheetName, SHEET_NAME_MOST } from '../shared/exportData'
+import { copyToClipboard, readClipboard } from '../shared/useClipboard'
+import { isMac, matchHotkey } from '../shared/commandSearch'
 import { useEdgeScroll, useTouchHold } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useRowWindow } from '../shared/useRowWindow'
@@ -328,11 +347,12 @@ import { vControlled } from '../shared/controlled'
  * - 合併儲存格、凍結窗格
  * - 複製 / 剪下 / 貼上、復原 / 重做
  * - 尋找與取代（Ctrl+F、Ctrl+H）
+ * - 右鍵選單：格子、整欄整列的標題、工作表分頁；手指長按、選單鍵（Shift+F10）也打得開
  * - 匯出 .xlsx
  *
  * 每一格的內容、公式的值、復原在 editor/sheets.ts，畫一列在 editor/ExcelRow.vue，尋找與取代在 editor/find.ts、FindBar.vue，
  * 選好格子直接打字（中文輸入法）在 editor/ready.ts，打公式時點格子在 editor/pointing.ts，
- * 平均值、個數、加總在 editor/summary.ts，Σ 要加哪幾格在 editor/totals.ts
+ * 平均值、個數、加總在 editor/summary.ts，Σ 要加哪幾格在 editor/totals.ts，右鍵選單有哪些項目在 editor/menus.ts
  */
 
 interface ExcelEditorProps {
@@ -353,6 +373,8 @@ interface ExcelEditorProps {
   editable?: boolean
   /** 是否啟用公式 */
   enableFormula?: boolean
+  /** 右鍵選單。關掉的話照瀏覽器的，或在外面包一層自己的 ChptContextMenu */
+  contextMenu?: boolean
   /**
    * 選好幾格時，下面顯示哪些：預設是平均值、個數、加總，給陣列可以換（'min'、'max'、'numbers' 數字幾格）；false 不顯示。
    * 沒寫的話，工具列和頁籤都不顯示時也不顯示
@@ -374,6 +396,7 @@ const props = withDefaults(defineProps<ExcelEditorProps>(), {
   colCount: 26,
   editable: true,
   enableFormula: true,
+  contextMenu: true,
   summary: undefined,
   defaultFilename: 'Excel_Editor',
   defaultSheetName: 'Sheet1',
@@ -392,7 +415,7 @@ const emit = defineEmits<{
 useKeepFocus()
 
 // ===== 工作表狀態 =====
-const book = useSheets(props.defaultSheetName, () => props.enableFormula)
+const book = useSheets(safeSheetName(props.defaultSheetName), () => props.enableFormula)
 const { sheets, begin, put, valueOf, textOf, canUndo, canRedo } = book
 const activeSheetIndex = ref(0)
 
@@ -555,7 +578,7 @@ function onGridFocusout(e: FocusEvent) {
 function leaving(e: KeyboardEvent): boolean {
   if (MODIFIERS.has(e.key)) return true
   const left = leave.value === 'ready'
-  leave.value = ''
+  hush()
   if (e.key === 'Escape') {
     if (!left && containerRef.value?.closest('[role="dialog"], dialog')) e.preventDefault()
     leave.value = 'ready'
@@ -869,6 +892,9 @@ function hasWhole(axis: Axis, index: number): boolean {
   return axis === 'col' ? rs === 1 && re === rowTotal.value && cs <= index && index <= ce : cs === 1 && ce === colTotal.value && rs <= index && index <= re
 }
 
+/** 按右鍵。Mac 的 Ctrl + 點擊也是 */
+const isMenuPress = ({ button, ctrlKey }: MouseEvent): boolean => button === 2 || (button === 0 && ctrlKey && isMac())
+
 /** 事件發生在哪一欄、哪一列的標題上 */
 function headOf(target: EventTarget | null): { axis: Axis; index: number } | null {
   const [axis, index] = (target as Element | null)?.closest?.<HTMLElement>('[data-head]')?.dataset.head!.split(',') ?? []
@@ -882,14 +908,12 @@ function onHeadMouseDown(event: MouseEvent) {
   const { axis, index } = head
   event.preventDefault()
   tabStartC = null
-  if (event.button === 0) {
-    if (!pick(axis, firstOf(axis, index), event)) {
-      if (event.shiftKey) extendWhole(axis, index)
-      else selectWhole(axis, index)
-    }
-    startDrag(axis)
-    // 按右鍵：選好的留著，按在外面的才換過去
-  } else if (event.button === 2 && !hasWhole(axis, index)) selectWhole(axis, index)
+  if (event.button !== 0 || isMenuPress(event)) return
+  if (!pick(axis, firstOf(axis, index), event)) {
+    if (event.shiftKey) extendWhole(axis, index)
+    else selectWhole(axis, index)
+  }
+  startDrag(axis)
 }
 const selectWhole = (axis: Axis, index: number) => (axis === 'col' ? selectColumn(index) : selectRow(index))
 /** 那一欄（列）的第一格 */
@@ -901,6 +925,23 @@ function cellOf(target: EventTarget | null): { r: number; c: number } | null {
   if (!cell) return null
   const [r, c] = cell.dataset.rc!.split(',').map(Number)
   return { r, c }
+}
+
+/** 按到的格子、標題在選好的範圍裡 */
+function isPicked(target: EventTarget | null): boolean {
+  const head = headOf(target)
+  const cell = cellOf(target)
+  const { rs, re, cs, ce } = getSelectionRange()
+  return head ? hasWhole(head.axis, head.index) : !!cell && rs <= cell.r && cell.r <= re && cs <= cell.c && cell.c <= ce
+}
+
+/** 選起按到的那一格、那一整欄（列）、整張表 */
+function pickAt(target: EventTarget | null) {
+  const head = headOf(target)
+  const cell = cellOf(target)
+  if (head) selectWhole(head.axis, head.index)
+  else if (cell) setActive(cell.r, cell.c)
+  else if ((target as Element | null)?.closest?.('.grid-corner')) selectAll()
 }
 
 function onCellDblClick(event: MouseEvent) {
@@ -917,17 +958,12 @@ function onCellMouseDown(event: MouseEvent) {
   const { r, c } = cell
   event.preventDefault()
   tabStartC = null
-  if (event.button === 0) {
-    if (!pick('cell', cell, event)) {
-      if (event.shiftKey) extendSelection(r, c)
-      else setActive(r, c)
-    }
-    startDrag('cell')
-  } else if (event.button === 2) {
-    // 按右鍵：選好的範圍留著，按在外面的才換過去
-    const { rs, re, cs, ce } = getSelectionRange()
-    if (r < rs || r > re || c < cs || c > ce) setActive(r, c)
+  if (event.button !== 0 || isMenuPress(event)) return
+  if (!pick('cell', cell, event)) {
+    if (event.shiftKey) extendSelection(r, c)
+    else setActive(r, c)
   }
+  startDrag('cell')
 }
 
 /** 正在用拖的選：一格一格，還是整列、整欄 */
@@ -986,16 +1022,19 @@ function onDocumentMouseUp() {
 }
 
 function onGridMouseDown(e: MouseEvent) {
-  leave.value = ''
+  hush()
   const on = e.target as Element
-  // 點的帶進公式了；公式打到一半去拖捲軸、點工作表，是要找格子來點，按 fx 是要找函式：接著打
-  if (pointing || (point.ready() && (on === gridRef.value || on.closest?.('.sheet-tab, [data-fx]')))) return e.preventDefault()
+  const forMenu = isMenuPress(e) && gridRef.value?.contains(on)
+  // 點的帶進公式了；公式打到一半去拖捲軸、點工作表，是要找格子來點，按 fx 是要找函式，按右鍵沒有作用：接著打
+  if (pointing || (point.ready() && (forMenu || on === gridRef.value || on.closest?.('.sheet-tab, [data-fx]')))) return e.preventDefault()
   // 🔧 公式列、下拉選單、編輯中的格子要自己拿焦點：一律攔下來的話，用滑鼠點公式列沒有反應、數值格式的選單打不開。
   //    唯讀的公式列也要：選得到字才能複製
   if (on.closest?.('input:not([readonly]), .formula-input, select')) return
   // 點擊容器任一處時取得焦點，使鍵盤事件能觸發
   focusGrid()
   e.preventDefault?.()
+  // 按右鍵：選好的留著，按在外面的才換過去
+  if (forMenu && !isPicked(on)) pickAt(on)
 }
 
 /** 焦點放回表格上；正在編輯的先收下 */
@@ -1094,18 +1133,27 @@ function goHome() {
 // ===== 手指：直接滑是捲動，按住一下再拖是選取範圍 =====
 const hold = useTouchHold(() => gridRef.value)
 let picking: number | null = null
+/** 按住的是選好的範圍裡面：多半是要打開選單，範圍先留著。拖到別格、放開了，才換成按到的那一格 */
+let kept: { at: CellPos; on: Element | null } | null = null
+function unkeep() {
+  if (kept) pickAt(kept.on)
+  kept = null
+}
 
 function onCellPress(e: PointerEvent) {
   const cell = cellOf(e.target)
   const head = headOf(e.target)
-  if (picking !== null || (!cell && !head) || (e.target as Element).closest('input')) return
+  const at = head ? firstOf(head.axis, head.index) : cell
+  if (picking !== null || !at || (e.target as Element).closest('input')) return
   const lift = () => {
     dragged = head?.axis ?? 'cell'
-    if (pick(dragged, head ? firstOf(head.axis, head.index) : cell!, e)) return
+    if (pick(dragged, at, e)) return
     // 公式列、格子裡打到一半的，離開時會收下
     focusGrid()
-    if (head) selectWhole(head.axis, head.index)
-    else if (cell) setActive(cell.r, cell.c)
+    // 裡面的字重畫時會換掉，格子不會
+    const on = (e.target as Element).closest('th, td')
+    if (isPicked(on)) kept = { at, on }
+    else pickAt(on)
   }
   if (!hold.press(e, lift, endPick)) return
   picking = e.pointerId
@@ -1114,14 +1162,23 @@ function onCellPress(e: PointerEvent) {
   document.addEventListener('pointercancel', onPickEnd)
 }
 function onPick(e: PointerEvent) {
-  if (e.pointerId === picking && hold.ready(e)) extendTo(e)
+  if (e.pointerId !== picking || !hold.ready(e)) return
+  if (kept) {
+    const to = cellFromPoint(e.clientX, e.clientY)
+    // 手指抖一下不算
+    if (!to || ((dragged === 'col' || to.r === kept.at.r) && (dragged === 'row' || to.c === kept.at.c))) return
+    unkeep()
+  }
+  extendTo(e)
 }
 function onPickEnd(e: PointerEvent) {
-  if (e.pointerId === picking) endPick()
+  if (e.pointerId !== picking) return
+  if (e.type === 'pointerup') unkeep()
+  endPick()
 }
 function endPick() {
   if (picking === null) return
-  picking = null
+  picking = kept = null
   pointing = false
   hold.release()
   edges[dragged].stop()
@@ -2052,8 +2109,16 @@ function onSumKey(e: KeyboardEvent): boolean {
  * text 是同一次複製寫進系統剪貼簿的文字。貼上時若系統剪貼簿的內容
  * 與它相同，代表使用者貼的是自己剛複製的東西 → 走內部路徑（保留公式）；
  * 否則是從外部（Excel、網頁）複製來的 → 當成純文字解析。
+ *
+ * values 是複製當時算出來的，給「只貼上值」用：複製之後別格改了、剪下的已經清掉，都不影響。
  */
-const clipboard = shallowRef<{ origin: { r: number; c: number }; cells: (CellData | undefined)[][]; text: string } | null>(null)
+const clipboard = shallowRef<{ origin: { r: number; c: number }; cells: (CellData | undefined)[][]; values: CellData[][]; text: string } | null>(null)
+
+/** 系統剪貼簿裡的應該還是上面那一份。離開過視窗、在頁面別的地方複製過，就說不準了 */
+let latest = false
+const outdated = () => {
+  latest = false
+}
 
 /** 取得目前選取範圍（歸一化後） */
 function getSelectionRange() {
@@ -2093,8 +2158,17 @@ function captureSelection(): { text: string; html: string } {
   const values = mapSelection((r, c) => textOf(activeSheet.value, r, c))
   const { rs, cs } = getSelectionRange()
   const text = toTSV(values)
-  clipboard.value = { origin: { r: rs, c: cs }, cells: mapSelection(getCell), text }
+  clipboard.value = { origin: { r: rs, c: cs }, cells: mapSelection(getCell), values: mapSelection(resultAt), text }
+  latest = true
   return { text, html: valuesToHTML(values) }
+}
+
+/** 一格的結果，沒有公式。日期算出來是一個數字（46386），連日期的格式一起記著，貼到沒有格式的格子才看得懂 */
+function resultAt(r: number, c: number): CellData {
+  const cell = getCell(r, c)
+  const raw = getCellValue(r, c)
+  const numFmt = cell?.style?.numFmt || impliedFormat(cell?.raw)
+  return typeof raw === 'number' && numFmt && isDateFormat(numFmt) ? { raw, style: { numFmt } } : { raw }
 }
 
 /** 焦點在表格外面的輸入框（公式列、工作表改名）：按鍵、剪貼簿交給瀏覽器。格子裡的看 editing，還沒開始打的不算 */
@@ -2123,25 +2197,20 @@ function onCut(e: ClipboardEvent) {
   clearSelected({ keepStyle: false })
 }
 
-/** 工具列的「複製」按鈕：沒有原生事件可用，改走非同步剪貼簿 API */
+/**
+ * 工具列、右鍵選單的「複製」：沒有原生事件可用，改走剪貼簿 API。
+ * 🔧 原本只有 https 的網站寫得進系統剪貼簿，http 的只能在這張表裡貼，貼到 Excel 是之前複製的東西
+ */
 async function copySelection() {
   if (editing.value) return
   const { text, html } = captureSelection()
   try {
-    if (navigator.clipboard && window.ClipboardItem) {
-      await navigator.clipboard.write([
-        new ClipboardItem({
-          'text/plain': new Blob([text], { type: 'text/plain' }),
-          'text/html': new Blob([html], { type: 'text/html' }),
-        }),
-      ])
-    } else if (navigator.clipboard) {
-      await navigator.clipboard.writeText(text)
-    }
+    await copyToClipboard(text, { html })
   } catch (e) {
-    // 權限被拒時內部剪貼簿仍然可用（工具列的貼上按鈕走內部路徑）
+    // 真的寫不進去：這張表裡還是貼得上
     console.warn('寫入系統剪貼簿失敗，改用內部剪貼簿', e)
   }
+  latest = true
 }
 
 function cutSelection() {
@@ -2153,10 +2222,12 @@ function cutSelection() {
 /**
  * 貼上內部剪貼簿：保留公式與樣式，相對參照依位移量平移。
  * 目標範圍大於剪貼簿時平鋪填滿（Excel 行為）。
+ *
+ * @param only 只貼上值：公式換成算好的結果，格式照貼到的那一格
  */
-function pasteInternal() {
+function pasteInternal(only = false) {
   if (!props.editable || !clipboard.value) return
-  const { origin, cells: cp } = clipboard.value
+  const { origin, cells: cp, values } = clipboard.value
   const cpRows = cp.length
   const cpCols = cp[0]?.length ?? 0
   if (cpRows === 0 || cpCols === 0) return
@@ -2171,7 +2242,9 @@ function pasteInternal() {
   for (let i = 0; i < tileRows; i++) {
     for (let j = 0; j < tileCols; j++) {
       const [si, sj] = [i % cpRows, j % cpCols]
-      put(activeSheet.value, rs + i, cs + j, movedBy(cp[si][sj], rs + i - (origin.r + si), cs + j - (origin.c + sj)))
+      const { raw = '', style } = values[si][sj]
+      const [r, c] = [rs + i, cs + j]
+      put(activeSheet.value, r, c, only ? withFormat(withRaw(getCell(r, c), raw), style?.numFmt ?? '') : movedBy(cp[si][sj], r - (origin.r + si), c - (origin.c + sj)))
     }
   }
   selectPasted(tileRows, tileCols)
@@ -2208,28 +2281,51 @@ function pasteFromSystem(e: ClipboardEvent) {
   // 貼進公式列或儲存格編輯器時交給瀏覽器，不要順便貼進網格
   if (isTextInputTarget(e) || editing.value) return
   if (!props.editable) return
-  const text = e.clipboardData?.getData('text/plain') ?? ''
   e.preventDefault()
-  if (clipboard.value && text === clipboard.value.text) {
-    pasteInternal()
-  } else if (text) {
-    pasteText(text)
-  }
+  paste(e.clipboardData?.getData('text/plain') ?? '', pasteOnly)
+  pasteOnly = false
+  hush()
+}
+/** 接下來的 paste 只貼上值：按的是那幾個鍵，或從選單選了「只貼上值」、瀏覽器要使用者自己按（提示還在） */
+let pasteOnly = false
+/** Ctrl + Shift + V（Mac 是 ⌘）；Safari 要再按著 ⌥ */
+const isValuesKey = (e: KeyboardEvent): boolean => matchHotkey(e, 'mod+shift+v') || matchHotkey(e, 'mod+alt+shift+v')
+
+/** 剛在這張表複製的，公式、格式一起貼；從別的地方來的是一列一列的文字 */
+function paste(text: string, only: boolean) {
+  if (text === clipboard.value?.text) pasteInternal(only)
+  else if (text) pasteText(text)
 }
 
-/** 工具列的「貼上」按鈕：讀不到系統剪貼簿時退回內部剪貼簿 */
-async function pasteSelection() {
+/**
+ * 工具列、右鍵選單的「貼上」。瀏覽器不讓網頁讀剪貼簿時（http 的網站、使用者不同意），貼的是剛在這張表複製的。
+ *
+ * 🔧 說不準剪貼簿裡還是不是那一份時，請使用者按 Ctrl + V：原本不管怎樣都貼這張表裡的，
+ *    從 Excel 複製過來，按「貼上」貼的是更早之前在這張表複製的東西
+ */
+async function pasteSelection(only = false) {
   if (!props.editable) return
+  let text = latest ? clipboard.value?.text : undefined
   try {
-    const text = navigator.clipboard ? await navigator.clipboard.readText() : ''
-    if (text && (!clipboard.value || text !== clipboard.value.text)) {
-      pasteText(text)
-      return
-    }
+    text = await readClipboard()
   } catch {
-    // 沒有讀取權限：用內部剪貼簿
+    if (text === undefined) {
+      pasteOnly = only
+      return tell(i18n.value.excelEditor.pasteByKey(keysText('mod+v')))
+    }
   }
-  pasteInternal()
+  paste(text ?? '', only)
+}
+
+/** 右下角的一句話；按了別的就收起來 */
+const tip = ref('')
+function tell(text: string) {
+  hush()
+  tip.value = text
+  announce(text)
+}
+function hush() {
+  leave.value = tip.value = ''
 }
 
 // ===== 插入 / 刪除列欄 =====
@@ -2241,15 +2337,27 @@ async function pasteSelection() {
  *    從 30 默默變成 10（已在真實瀏覽器重現）。
  *
  * 與 Excel 相同：選取幾列就插入 / 刪除幾列，不再固定只動一列。
+ *
+ * after：插在選到的下面、右邊，插好的選起來
  */
-function applyChange(axis: 'row' | 'col', mode: 'insert' | 'delete') {
+function applyChange(axis: Axis, mode: 'insert' | 'after' | 'delete') {
   if (!props.editable) return
+  const sheet = activeSheet.value
   const { rs, re, cs, ce } = getSelectionRange()
-  const at = axis === 'row' ? rs : cs
-  const span = axis === 'row' ? re - rs + 1 : ce - cs + 1
-  book.restructure(activeSheet.value, { axis, at, count: mode === 'insert' ? span : -span })
+  const [from, to] = axis === 'row' ? [rs, re] : [cs, ce]
+  const span = to - from + 1
+  const at = mode === 'after' ? to + 1 : from
+  book.restructure(sheet, { axis, at, count: mode === 'delete' ? -span : span })
   // 刪除後游標留在原位置（Excel 行為）
   if (mode === 'delete') setActive(axis === 'row' ? rs : activeR.value, axis === 'col' ? cs : activeC.value)
+  if (mode === 'after') {
+    // 選到的已經是最後一列（欄）：表格變大，才看得到
+    const size = axis === 'row' ? 'rows' : 'cols'
+    sheet[size] = Math.max(sheet[size], to + span)
+    selectWhole(axis, at)
+    extendWhole(axis, to + span)
+    nextTick(() => gridRef.value?.querySelector(`[data-head="${axis},${to + span}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }))
+  }
   emitModelValue()
 }
 
@@ -2450,24 +2558,29 @@ function onFindKey(e: KeyboardEvent): boolean {
 
 // ===== 工作表操作 =====
 function addSheet() {
-  const name = uniqueSheetName(props.defaultSheetName || 'Sheet')
+  const name = nextName(props.defaultSheetName, sheets.map((s) => s.name))
   book.add(name)
   switchSheet(sheets.length - 1)
   emit('sheet-add', { name })
 }
 
-/**
- * 不重複的工作表名稱。名稱結尾是數字時接著往下編號（Sheet1 → Sheet2）。
- * ⚠️ 原本直接在後面接數字：預設名稱是 Sheet1，第二張就變成「Sheet12」、第三張「Sheet13」。
- */
-function uniqueSheetName(base: string): string {
-  const names = new Set(sheets.map((s) => s.name.toLowerCase()))
-  if (!names.has(base.toLowerCase())) return base
-  const m = base.match(/^(.*?)(\d+)$/)
-  const stem = m ? m[1] : base
-  let i = m ? Number(m[2]) + 1 : 2
-  while (names.has((stem + i).toLowerCase())) i++
-  return stem + i
+/** 複製現在這一張，放在它後面，接著看複製出來的 */
+function copySheet() {
+  const name = copyName(activeSheet.value.name, sheets.map((s) => s.name))
+  const idx = activeSheetIndex.value + 1
+  book.duplicate(activeSheet.value, name)
+  views.set(toRaw(sheets[idx]), currentView())
+  switchSheet(idx)
+  emit('sheet-add', { name })
+}
+
+/** 現在這一張往左、往右移一個位置 */
+function moveSheet(by: 1 | -1) {
+  const idx = activeSheetIndex.value + by
+  book.reorder(activeSheet.value, idx)
+  activeSheetIndex.value = idx
+  // 用鍵盤在頁籤上按的：焦點跟著它走
+  if (document.activeElement?.closest('[data-sheet]')) nextTick(() => containerRef.value?.querySelector<HTMLElement>(`[data-sheet="${idx}"] button`)?.focus())
 }
 
 function switchSheet(idx: number) {
@@ -2477,12 +2590,7 @@ function switchSheet(idx: number) {
   //    （真實瀏覽器實測：C3 從 TYPED_THEN_API 變成空白）。
   if (!sheets[idx] || idx === activeSheetIndex.value) return
   settle()
-  views.set(toRaw(activeSheet.value), {
-    active: { r: activeR.value, c: activeC.value },
-    range: getSelectionRange(),
-    left: gridRef.value?.scrollLeft ?? 0,
-    top: gridRef.value?.scrollTop ?? 0,
-  })
+  views.set(toRaw(activeSheet.value), currentView())
   showSheet(idx)
 }
 
@@ -2496,6 +2604,12 @@ interface View {
 /** 每張工作表離開時的樣子 */
 const views = new WeakMap<SheetData, View>()
 const HOME: View = { active: { r: 1, c: 1 }, range: { rs: 1, re: 1, cs: 1, ce: 1 }, left: 0, top: 0 }
+const currentView = (): View => ({
+  active: { r: activeR.value, c: activeC.value },
+  range: getSelectionRange(),
+  left: gridRef.value?.scrollLeft ?? 0,
+  top: gridRef.value?.scrollTop ?? 0,
+})
 
 /** 換一張來看。看過的回到離開時的地方，沒看過的從 A1 開始 */
 function showSheet(idx: number) {
@@ -2523,22 +2637,8 @@ function startRenameSheet(idx: number) {
 
 function confirmRenameSheet(idx: number) {
   const target = sheets[idx]
-  if (!target) {
-    renameSheetIndex.value = null
-    return
-  }
-  const rawName = renameSheetValue.value.trim()
-  if (rawName !== '') {
-    // 公式找工作表不分大小寫，重名檢查也不能分（否則 Data 與 data 兩張表互相搶參照）
-    const names = new Set(sheets.map((s, i) => (i === idx ? '' : s.name.toLowerCase())))
-    let nextName = rawName
-    let seq = 2
-    while (names.has(nextName.toLowerCase())) {
-      nextName = `${rawName}_${seq}`
-      seq++
-    }
-    book.rename(target, nextName)
-  }
+  const others = sheets.flatMap((sheet) => (sheet === target ? [] : [sheet.name]))
+  if (target) book.rename(target, givenName(renameSheetValue.value, others) || target.name)
   renameSheetIndex.value = null
 }
 
@@ -2578,13 +2678,22 @@ function setSize(axis: Axis, index: number, size?: number) {
   activeSheet.value[key] = next
 }
 
+/** 調過大小的；選了好幾整欄的，有一欄調過就算 */
+const isSized = ([axis, index]: Edge): boolean => sizedWith(axis, index).some((i) => i in activeSheet.value[axis === 'col' ? 'colWidths' : 'rowHeights'])
+
 /** 照內容的大小：雙擊標題的邊，或按 Alt + Shift + 0。沒調過的不用動，也不算一步 */
 function fitSize(...edges: Edge[]) {
-  const { colWidths, rowHeights } = activeSheet.value
-  const set = edges.filter(([axis, index]) => sizedWith(axis, index).some((i) => i in (axis === 'col' ? colWidths : rowHeights)))
+  const set = edges.filter(isSized)
   if (!props.editable || !set.length) return
   begin(activeSheet.value)
   for (const [axis, index] of set) setSize(axis, index)
+}
+
+/** 作用中的欄、列。選了整欄的只管那幾欄，選了整列的只管那幾列 */
+function edgesHere(): Edge[] {
+  const here: Edge[] = [['col', activeC.value], ['row', activeR.value]]
+  const whole = here.filter((edge) => hasWhole(...edge))
+  return whole.length ? whole : here
 }
 
 function startResize(e: PointerEvent, axis: Axis, index: number, from: number, size: number) {
@@ -2610,10 +2719,7 @@ function resizeByKey(e: KeyboardEvent): boolean {
   if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return false
   // 按著 Shift 時打出來的是「)」：看是哪一顆鍵
   if (e.code === 'Digit0') {
-    const here: Edge[] = [['col', activeC.value], ['row', activeR.value]]
-    // 選了整欄的只管欄寬，選了整列的只管列高
-    const whole = here.filter((edge) => hasWhole(...edge))
-    fitSize(...(whole.length ? whole : here))
+    fitSize(...edgesHere())
     return true
   }
   const arrow = ARROWS[e.key]
@@ -2714,6 +2820,7 @@ function handleKeydown(e: KeyboardEvent) {
   if (editing.value) return
   // 若焦點在輸入框（公式列等），交由輸入框處理，避免誤觸發開始編輯
   if (isTextInputTarget(e)) return
+  pasteOnly = (pasteOnly && !!tip.value) || isValuesKey(e)
   const target = e.target as HTMLElement | null
   // 焦點在按鈕 / 下拉選單（工作表頁籤、工具列）：Enter / 空白鍵 / F2 是按鈕自己的操作，
   // 不能被當成「移動作用格」或「開始編輯」攔掉
@@ -2833,6 +2940,95 @@ function clearSelected({ keepStyle }: { keepStyle: boolean }) {
 function clearSelection() {
   clearSelected({ keepStyle: true })
 }
+
+function clearFormats() {
+  if (!props.editable) return
+  begin(activeSheet.value)
+  eachSelected((r, c, cell) => put(activeSheet.value, r, c, withoutStyle(cell)))
+  emitModelValue()
+}
+
+// ===== 右鍵選單 =====
+const gridMenuRef = ref<InstanceType<typeof ChptContextMenu> | null>(null)
+/** 選單的名稱：打開時選到哪裡。跟著選取範圍變的話，每移動一格都要重畫一次 */
+const menuLabel = ref('')
+
+function gridState(): GridState {
+  const { freezeRows, freezeCols } = activeSheet.value
+  return {
+    range: getSelectionRange(),
+    active: { r: activeR.value, c: activeC.value },
+    rows: rowTotal.value,
+    cols: colTotal.value,
+    frozen: { rows: freezeRows, cols: freezeCols },
+    merged: !!mergeContaining(activeR.value, activeC.value),
+    sized: edgesHere().some(isSized),
+    editable: props.editable,
+  }
+}
+
+/** 按在空白的地方、公式還等著放位址的時候不打開 */
+function openGridMenu({ target }: ContextMenuContext): ContextMenuItem[] | false {
+  if (!target?.closest('th, td') || point.ready()) return false
+  hush()
+  if (!isPicked(target)) pickAt(target)
+  const state = gridState()
+  menuLabel.value = rangeRef(state.range)
+  return gridMenu(i18n.value.excelEditor.menu, state)
+}
+
+const GRID_ACTIONS: Record<GridAction, () => void> = {
+  cut: cutSelection,
+  copy: copySelection,
+  paste: () => pasteSelection(),
+  pasteValues: () => pasteSelection(true),
+  insertRows: insertRow,
+  insertRowsBelow: () => applyChange('row', 'after'),
+  insertColumns: insertColumn,
+  insertColumnsRight: () => applyChange('col', 'after'),
+  deleteRows: deleteRow,
+  deleteColumns: deleteColumn,
+  clear: clearSelection,
+  clearFormats,
+  merge: toggleMerge,
+  unmerge: toggleMerge,
+  fit: () => fitSize(...edgesHere()),
+  freeze: () => {
+    const { rows, cols } = freezeTo(gridState())
+    freeze(rows, cols)
+  },
+  unfreeze: unfreezePanes,
+}
+const runGridMenu = ({ key }: ContextMenuItem) => GRID_ACTIONS[key as GridAction]()
+
+/** 選單鍵、Shift + F10：開在作用中那一格旁邊；捲到外面的，開在表格的邊上 */
+function onMenuKey(e: KeyboardEvent) {
+  if (!props.contextMenu || !(e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) return
+  const cell = gridRef.value!.querySelector(`[data-rc="${activeR.value},${activeC.value}"]`)
+  if (!cell) return
+  e.preventDefault()
+  e.stopPropagation()
+  const { left, bottom } = cell.getBoundingClientRect()
+  const grid = gridRef.value!.getBoundingClientRect()
+  gridMenuRef.value!.openAt(within(left + 8, grid.left, grid.right), within(bottom, grid.top, grid.bottom), cell)
+}
+
+/** 在頁籤上按右鍵：跟 Excel 一樣，先換到那一張 */
+function openSheetMenu({ target }: ContextMenuContext): ContextMenuItem[] | false {
+  const idx = target?.closest<HTMLElement>('[data-sheet]')?.dataset.sheet
+  if (!idx || point.ready()) return false
+  switchSheet(Number(idx))
+  return sheetMenu(i18n.value.excelEditor.menu, Number(idx), sheets.length)
+}
+
+const SHEET_ACTIONS: Record<SheetAction, () => void> = {
+  rename: () => startRenameSheet(activeSheetIndex.value),
+  duplicate: copySheet,
+  left: () => moveSheet(-1),
+  right: () => moveSheet(1),
+  remove: () => removeSheet(activeSheetIndex.value),
+}
+const runSheetMenu = ({ key }: ContextMenuItem) => SHEET_ACTIONS[key as SheetAction]()
 
 // ===== v-model 同步 =====
 //
@@ -2978,6 +3174,10 @@ onMounted(() => {
   syncToolStop()
   // 一打開就能打字；頁面上已經有別的東西拿著焦點時不搶（用方向鍵切換頁籤、開著對話框）
   if (!document.activeElement || document.activeElement === document.body) focusGrid()
+  // 在這裡複製的，之後 onCopy、copySelection 會再記起來
+  window.addEventListener('blur', outdated)
+  document.addEventListener('copy', outdated, true)
+  document.addEventListener('cut', outdated, true)
 })
 onUpdated(() => syncToolStop())
 
@@ -2986,6 +3186,9 @@ onBeforeUnmount(() => {
   endPick()
   stopFill()
   stopResize()
+  window.removeEventListener('blur', outdated)
+  document.removeEventListener('copy', outdated, true)
+  document.removeEventListener('cut', outdated, true)
 })
 
 // 公開 API
