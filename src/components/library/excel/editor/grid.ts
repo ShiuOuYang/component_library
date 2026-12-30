@@ -8,6 +8,9 @@ export interface ExcelGrid {
   sheet: ComputedRef<SheetData>
   /** 總共幾欄 */
   cols: ComputedRef<number>
+  editable: () => boolean
+  /** 有沒有在算公式 */
+  formulas: () => boolean
   valueOf: (sheet: SheetData, r: number, c: number) => string | number
   textOf: (sheet: SheetData, r: number, c: number) => string | number
   /** (r, c) 所在的合併範圍 */
@@ -20,8 +23,8 @@ export interface ExcelGrid {
   onEditorBlur: (event: FocusEvent) => void
   onEditorKeydown: (event: KeyboardEvent) => void
   onFillStart: (event: PointerEvent) => void
-  selectRow: (r: number) => void
   startResizeRow: (r: number, event: PointerEvent) => void
+  fitSize: (...edges: [axis: 'row' | 'col', index: number][]) => void
 }
 
 export const EXCEL_GRID: InjectionKey<ExcelGrid> = Symbol('excel-grid')

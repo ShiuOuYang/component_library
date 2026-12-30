@@ -128,6 +128,31 @@ describe('資料比表格多', () => {
     expect(emitted()!.slice(4)).toEqual([{ C: 'LOT-1', D: 1 }, { C: 'LOT-2', D: 2 }, { C: 'LOT-3', D: 3 }])
   })
 
+  it('貼上之後，貼上的選起來：看得到貼到哪裡，接著可以清掉、改格式', async () => {
+    await mountIt({ modelValue: lots(3), rowCount: 9, colCount: 6 })
+    await press(5, 2)
+    // 每一列不一樣長：算最長的
+    await paste('1\t2\n3\t4\t5\n6')
+    expect([selection(), bar().element.value]).toEqual(['B5:D7', '1'])
+    await grid().trigger('keydown', { key: 'Delete' })
+    expect([text(5, 2), text(6, 4), text(1, 1)]).toEqual(['', '', 'LOT-1'])
+
+    // 自己複製的；選了一大塊再貼，會重複填滿
+    await drag([1, 1], [2, 2])
+    const copied = clip('copy')!.join('\r\n')
+    await press(5, 3)
+    await paste(copied)
+    expect(selection()).toBe('C5:D6')
+    await drag([5, 1], [8, 4])
+    await paste(copied)
+    expect([selection(), text(8, 4)]).toEqual(['A5:D8', '2'])
+
+    // 從右下往左上選的，貼上之後作用中的是左上角
+    await drag([4, 2], [3, 1])
+    await paste('甲')
+    expect([selection(), bar().element.value]).toEqual(['A3', '甲'])
+  })
+
   it('最後一列、最後一欄有資料，在前面插入：最後那一筆還在', async () => {
     await mountIt({ modelValue: [{ A: 1, C: '最右' }, { A: 2 }, { A: 3 }], rowCount: 3, colCount: 3 })
     await press(1, 1)
@@ -202,6 +227,27 @@ describe('公式列', () => {
     expect(text(3, 1)).toBe('LOT-X')
     expect(text(1, 2)).toBe('1')
     expect(bar().element.value).toBe('1')
+  })
+
+  it('Enter 收下、往下一格，Shift + Enter 往上，Ctrl + Enter 留在原地；焦點回到表格', async () => {
+    await mountIt({ modelValue: lots(3) })
+    await press(2, 1)
+    const enter = async (value: string, options = {}) => {
+      bar().element.focus()
+      await bar().setValue(value)
+      await bar().trigger('keydown', { key: 'Enter', ...options })
+      await settled()
+      expect(document.activeElement).toBe(grid().element)
+      return selection()
+    }
+    expect([await enter('甲'), text(2, 1)]).toEqual(['A3', '甲'])
+    expect([await enter('乙', { shiftKey: true }), text(3, 1)]).toEqual(['A2', '乙'])
+    expect([await enter('丙', { ctrlKey: true }), text(2, 1)]).toEqual(['A2', '丙'])
+
+    // 選了好幾格：在裡面走，選取範圍不變
+    await drag([1, 1], [2, 2])
+    expect(await enter('丁')).toBe('A1:B2')
+    expect([text(1, 1), bar().element.value]).toEqual(['丁', '丙'])
   })
 
   it('用滑鼠挑建議的函式：還沒收下之前格子不變，按 Esc 回到原本的內容', async () => {
@@ -319,6 +365,56 @@ describe('工作表', () => {
     api().switchSheet(5)
     await settled()
     expect(tabs()).toEqual(['Sheet1'])
+  })
+
+  it('換回看過的工作表：選到哪裡、捲到哪裡都跟離開時一樣；沒看過的從 A1 開始', async () => {
+    await mountIt({ modelValue: lots(20) })
+    const { element } = grid()
+    element.scrollTo = vi.fn((to?: ScrollToOptions | number) => {
+      if (typeof to === 'object') Object.assign(element, { scrollLeft: to.left, scrollTop: to.top })
+    }) as typeof element.scrollTo
+    const place = () => [selection(), bar().element.value, element.scrollLeft, element.scrollTop]
+    await drag([12, 2], [14, 1])
+    Object.assign(element, { scrollLeft: 30, scrollTop: 260 })
+    api().addSheet()
+    await settled()
+    expect(place()).toEqual(['A1', '', 0, 0])
+    await press(3, 3)
+
+    api().switchSheet(0)
+    await settled()
+    // 作用中的還是一開始按的那一格
+    expect(place()).toEqual(['A12:B14', '12', 30, 260])
+    api().switchSheet(1)
+    await settled()
+    expect(selection()).toBe('C3')
+
+    // 刪掉正在看的：回到旁邊那張離開時的地方
+    api().removeSheet(1)
+    await settled()
+    expect(place()).toEqual(['A12:B14', '12', 30, 260])
+  })
+
+  it('離開之後那張變小了（在別張表按復原）：選到的不留在外面', async () => {
+    await mountIt({ rowCount: 5, colCount: 4 })
+    await press(4, 2)
+    await paste(range(10, (i) => `${i}\t${i}\t${i}\t${i}`).join('\n'))
+    expect(selection()).toBe('B4:E13')
+    api().addSheet()
+    await settled()
+    // 復原會回到改到的那一張
+    api().undo()
+    await settled()
+    expect([rowsShown(), selection(), w.get('.sheet-tab.active').text().includes('Sheet1')]).toEqual([5, 'B4:D5', true])
+
+    // 作用中的那一格也是
+    api().redo()
+    await settled()
+    await press(13, 5)
+    api().switchSheet(1)
+    api().undo()
+    await settled()
+    expect([selection(), w.get('.cell-active').attributes('data-rc')]).toEqual(['D5', '5,4'])
   })
 
   it('編輯到一半新增工作表：打的留在原本那張', async () => {

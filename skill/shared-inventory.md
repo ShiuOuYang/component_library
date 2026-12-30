@@ -71,7 +71,7 @@
 - `gs1.ts`：GS1 條碼解析（GS1-128、GS1 DataMatrix、GS1 QR）。`GS1_GS`、`lookupGs1Ai`、`gs1CheckDigit`、`isValidGs1Number`、`isValidGtin`、`parseGs1Date`、`parseGs1`、`formatGs1`、`buildGs1`
 - `hearingShift.ts`：聽力閾值偏移（Standard Threshold Shift）：比較年度聽力檢查與基準聽力圖，任一耳在 2000、3000、4000 Hz 的平均閾值比基準升高達 sts dB（預設 10）即為閾值偏移；偏移且該耳目前平均達 recordable dB（預設 25）時列為需記錄的聽力損失。`HEARING_FREQS`、`STS_FREQS`、`EARS`、`stsAverage`、`hearingShift`、`hearingBaseline`、`checkAudiogram`、`nextHearingId`
 - `heatStress.ts`：熱危害：由乾球、自然濕球、黑球溫度算出 WBGT，依工作負荷查出每小時作息。`HEAT_WORKLOADS`、`DEFAULT_HEAT_LIMITS`、`wbgt`、`heatRegime`、`checkHeatReading`、`latestHeatByArea`、`nextHeatId`
-- `highlight.ts`：關鍵字標示：把文字依關鍵字切段（純函式，不碰 DOM）。`splitHighlight`、`countHighlight`、`matchesHighlight`；內部用：`normalizeKeywords`
+- `highlight.ts`：關鍵字標示：把文字依關鍵字切段（純函式，不碰 DOM）。`splitHighlight`、`countHighlight`、`matchesHighlight`；內部用：`escapeRegExp`、`normalizeKeywords`
 - `hoodVelocity.ts`：局部排氣裝置控制風速量測：包圍式氣罩量開口面各點風速，取最低值；外裝式氣罩量距罩口最遠作業位置的捕捉風速，亦取最低值，與法規控制風速比較（預設依有機溶劑：包圍式 0.4、側方／下方外裝式 0.5、上方外裝式 1.0 m/s）。`HOOD_REQUIRED`、`hoodStats`、`hoodPass`、`hoodLowPoints`、`checkHoodRecord`、`nextHoodId`
 - `illuminanceSurvey.ts`：照度量測：在區域內以網格多點量測照度（lux），算出平均、最低、最高與均勻度（最低 ÷ 平均），與作業類別的平均照度與均勻度要求比對。`DEFAULT_IL_STANDARDS`、`ilStats`、`ilEvaluate`、`checkIlSurvey`、`nextIlId`
 - `imageCompare.ts`：影像比對（ChptImageCompare）的縮放 / 平移計算。`fitImage`、`clampImageView`、`zoomImageTo`；內部用：`viewOf`、`zoomOf`、`clampPercent`、`percentAt`

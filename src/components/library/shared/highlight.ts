@@ -21,7 +21,8 @@ export interface HighlightOptions {
   splitWords?: boolean
 }
 
-const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** @internal 照字面比對：. * ? 這些不當成正規式的符號 */
+export const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const ASCII_WORD = /[A-Za-z0-9_]/
 
 /** 正規化關鍵字：去頭尾空白、去空字串、去重複（不分大小寫時以小寫判斷重複） */

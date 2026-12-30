@@ -6,6 +6,7 @@ import { adjustOtherSheetFormulas, applyStructuralChange, countAfter, removeShee
 import { formatValue, impliedFormat, type CellAlign } from '../values'
 import { pickWidest, WIDEST, type TextMeter, type WideText } from '../../shared/useTextMeter'
 import { COL_WIDTH } from './grid'
+import type { CellRange, Found, TextFinder } from './find'
 
 /**
  * Excel 編輯器的工作表：每一格的內容、公式的值、復原。
@@ -349,16 +350,16 @@ export function useSheets(first: string, formulas: () => boolean) {
     return { texts: best.texts(), fixed }
   }
 
-  /** 每一欄最寬的幾格 */
+  /** 每一欄最寬的幾格。調過寬度的欄不看內容，沒有 */
   function widest(sheet: SheetData, meter: TextMeter): Map<number, WideText[]> {
     version()
-    const { merges, cols } = sheet
+    const { merges, cols, colWidths } = sheet
     const last = known.get(sheet)
     const kept = last?.merges === merges && last.meter === meter ? last : { merges, meter, texts: new Map<number, WideText[]>() }
     known.set(sheet, kept)
-    const out = new Map(kept.texts)
+    const out = new Map([...kept.texts].filter(([c]) => !colWidths[c]))
     for (let c = 1; c <= cols; c++) {
-      if (out.has(c)) continue
+      if (out.has(c) || colWidths[c]) continue
       const { texts, fixed } = widestIn(sheet, c, meter)
       out.set(c, texts)
       if (fixed) kept.texts.set(c, texts)
@@ -381,6 +382,28 @@ export function useSheets(first: string, formulas: () => boolean) {
       .sort((a, b) => b.over - a.over)
       .slice(0, WIDEST)
       .map(({ r }) => r)
+  }
+
+  // ===== 尋找 =====
+
+  /** 找得到的每一格，從左到右、從上到下。看的是打的內容和畫面上的樣子：1234 套了千分位，打 1234、1,234 都找得到 */
+  function search(sheet: SheetData, finder: TextFinder, inFormulas: boolean, within: CellRange = { rs: 1, re: Infinity, cs: 1, ce: Infinity }): Found[] {
+    version()
+    const cells = rawCells(sheet)
+    const [re, ce] = [Math.min(within.re, sheet.rows), Math.min(within.ce, sheet.cols)]
+    const out: Found[] = []
+    for (let r = within.rs; r <= re; r++) {
+      for (let c = within.cs; c <= ce; c++) {
+        const cell = cells[cellRef(r, c)]
+        if (!isFilled(cell?.raw)) continue
+        const typed = String(cell.raw)
+        const formula = typed.startsWith('=') && formulas()
+        if ((!formula || inFormulas) && finder.has(typed)) out.push({ r, c, typed: true })
+        // ✅ 沒有公式、沒有格式的，畫面上就是打的內容，不用再比一次
+        else if ((formula || cell.style?.numFmt) && finder.has(String(textIn(sheet, cell, r, c)))) out.push({ r, c, typed: false })
+      }
+    }
+    return out
   }
 
   // ===== v-model =====
@@ -432,6 +455,9 @@ export function useSheets(first: string, formulas: () => boolean) {
     remove,
     widest,
     wideTitles,
+    search,
+    /** 最近做的那一步 */
+    last: computed(() => done.value[done.value.length - 1]),
     canUndo: computed(() => done.value.length > 0),
     canRedo: computed(() => undone.value.length > 0),
   }
