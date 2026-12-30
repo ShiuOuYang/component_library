@@ -77,6 +77,7 @@
         <span class="text-content-disabled">|</span>
         <button type="button"
           class="tb-btn !w-7 shrink-0"
+          data-fx
           v-disabled="!editable"
           @click.stop="toggleFxPanel"
           :title="i18n.excelEditor.insertFunction"
@@ -103,7 +104,7 @@
           @compositionstart="startDraft"
           @input="onFormulaInput"
           @keydown="onFormulaKeydown"
-          @blur.exact="commitFormulaBar"
+          @blur="onFormulaBlur"
           @focus="onFormulaFocus"
         />
 
@@ -133,11 +134,10 @@
           </div>
         </div>
 
-        <!-- 函式參數提示 -->
+        <!-- 函式參數提示。放在上面蓋住工具列：放下面會蓋住前兩列，那幾格就點不到、帶不進公式 -->
         <div
           v-if="formulaHint"
-          class="absolute left-24 right-2 z-40 mt-1 px-3 py-1.5 bg-info-subtle border border-info-subtle-border rounded-lg shadow-sm flex items-center gap-2"
-          style="top: 100%"
+          class="absolute bottom-full left-24 right-2 z-40 mb-1 px-3 py-1.5 bg-info-subtle border border-info-subtle-border rounded-lg shadow-sm flex flex-wrap items-center gap-x-2"
         >
           <span class="font-mono font-semibold text-info-on-subtle">{{ formulaHint.name }}({{ formulaHint.args }})</span>
           <span class="text-xs text-accent">{{ describeFn(formulaHint.name) }}</span>
@@ -148,6 +148,7 @@
     <!-- ===== 插入函式面板 ===== -->
     <div
       v-if="showFxPanel"
+      data-fx
       class="border-b border-stroke-light bg-surface-secondary px-3 py-2 relative z-40"
     >
       <div class="flex items-center justify-between mb-2">
@@ -242,7 +243,7 @@
         :key="idx"
         class="sheet-tab"
         :class="{ active: idx === activeSheetIndex }"
-        @click="switchSheet(idx)"
+        @click="pickSheet(idx)"
         @dblclick="startRenameSheet(idx)"
       >
         <input
@@ -265,7 +266,7 @@
           class="touch-target-y px-2 py-0.5 rounded focus:outline-none focus-visible:ring-2"
           :class="idx === activeSheetIndex ? 'focus-visible:ring-content-on-solid' : 'focus-visible:ring-stroke-focus'"
           :aria-current="idx === activeSheetIndex ? 'true' : undefined"
-          @click.stop="switchSheet(idx)"
+          @click.stop="pickSheet(idx)"
           @keydown.f2.prevent="startRenameSheet(idx)"
         >{{ sheet.name }}</button>
         <button type="button" v-if="editable && sheets.length > 1" class="sheet-close" @mousedown.stop @click.stop="removeSheet(idx)" :title="i18n.excelEditor.removeSheet" :aria-label="`${i18n.excelEditor.removeSheet} ${sheet.name}`">×</button>
@@ -278,7 +279,9 @@
 import { ref, reactive, computed, nextTick, watch, onMounted, onBeforeUnmount, onUpdated, provide, shallowRef, toRaw, useId } from 'vue'
 // 座標工具與公式引擎都是純運算，抽到 formula/ 之下獨立測試
 // （公式引擎原本整包寫在這個檔案裡，而且是用 new Function 求值）
-import { cellRef, colName, type CellPos } from './formula/cellRef'
+import { cellRef, colName, type CellPos, type CellRange } from './formula/cellRef'
+import { isFormula, refsIn, tidyFormula } from './formula/draft'
+import { quoteSheetName, sameSheet } from './formula/refRewrite'
 import { parseTSV, toTSV } from './clipboard'
 import { buildWorkbook } from './xlsxExport'
 import { extendSeries } from './autofill'
@@ -286,7 +289,8 @@ import { sortCompare, type CellAlign } from './values'
 import type { MergeRange } from './sheetOps'
 import { movedBy, useSheets, withRaw, type CellData, type CellStyle, type SheetData } from './editor/sheets'
 import { COL_WIDTH, EXCEL_GRID, ROW_HEIGHT } from './editor/grid'
-import { EXCEL_FIND, useFind, type CellRange, type Found } from './editor/find'
+import { EXCEL_FIND, useFind, type Found } from './editor/find'
+import { usePointing, type Pick } from './editor/pointing'
 import { useReady } from './editor/ready'
 import ExcelRow from './editor/ExcelRow.vue'
 import FindBar from './editor/FindBar.vue'
@@ -299,7 +303,7 @@ import { useEdgeScroll, useTouchHold } from '../shared/touchDrag'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useRowWindow } from '../shared/useRowWindow'
 import { useTextMeter, type WideText } from '../shared/useTextMeter'
-import { announce } from '../shared/useAnnouncer'
+import { announce, clearAnnouncements } from '../shared/useAnnouncer'
 import { vControlled } from '../shared/controlled'
 
 /**
@@ -308,7 +312,7 @@ import { vControlled } from '../shared/controlled'
  * 功能：
  * - 多工作表（新增 / 重新命名 / 刪除）
  * - 儲存格選取（單格 / 範圍 / 整列 / 整欄）；手指直接滑是捲動，按住一下再拖是選取範圍；拖到邊緣自己捲
- * - 就地編輯 + 公式列 + 名稱框
+ * - 就地編輯 + 公式列 + 名稱框；打公式時點格子、拖範圍、按方向鍵，位址帶進公式，用到的格子框出來
  * - 公式引擎（SUM / AVERAGE / MIN / MAX / COUNT / IF 與四則運算）
  * - 格式化（粗體 / 斜體 / 底線 / 對齊 / 數字格式）
  * - 插入 / 刪除列欄、調整欄寬 / 列高
@@ -318,7 +322,7 @@ import { vControlled } from '../shared/controlled'
  * - 匯出 .xlsx
  *
  * 每一格的內容、公式的值、復原在 editor/sheets.ts，畫一列在 editor/ExcelRow.vue，尋找與取代在 editor/find.ts、FindBar.vue，
- * 選好格子直接打字（中文輸入法）在 editor/ready.ts
+ * 選好格子直接打字（中文輸入法）在 editor/ready.ts，打公式時點格子在 editor/pointing.ts
  */
 
 interface ExcelEditorProps {
@@ -845,13 +849,17 @@ function onHeadMouseDown(event: MouseEvent) {
   event.preventDefault()
   tabStartC = null
   if (event.button === 0) {
-    if (event.shiftKey) extendWhole(axis, index)
-    else selectWhole(axis, index)
+    if (!pick(axis, firstOf(axis, index), event)) {
+      if (event.shiftKey) extendWhole(axis, index)
+      else selectWhole(axis, index)
+    }
     startDrag(axis)
     // 按右鍵：選好的留著，按在外面的才換過去
   } else if (event.button === 2 && !hasWhole(axis, index)) selectWhole(axis, index)
 }
 const selectWhole = (axis: Axis, index: number) => (axis === 'col' ? selectColumn(index) : selectRow(index))
+/** 那一欄（列）的第一格 */
+const firstOf = (axis: Axis, index: number): CellPos => (axis === 'col' ? { r: 1, c: index } : { r: index, c: 1 })
 
 /** 事件發生在哪一格；不在格子上（列標題、沒畫出來的那一段）是 null */
 function cellOf(target: EventTarget | null): { r: number; c: number } | null {
@@ -864,7 +872,8 @@ function cellOf(target: EventTarget | null): { r: number; c: number } | null {
 function onCellDblClick(event: MouseEvent) {
   if ((event.target as Element).closest('.fill-handle')) return fillDown()
   const cell = cellOf(event.target)
-  if (cell) startEditing(cell.r, cell.c)
+  // 打公式時連點兩下，也只是點那一格
+  if (cell && !point.ready()) startEditing(cell.r, cell.c)
 }
 
 function onCellMouseDown(event: MouseEvent) {
@@ -875,8 +884,10 @@ function onCellMouseDown(event: MouseEvent) {
   event.preventDefault()
   tabStartC = null
   if (event.button === 0) {
-    if (event.shiftKey) extendSelection(r, c)
-    else setActive(r, c)
+    if (!pick('cell', cell, event)) {
+      if (event.shiftKey) extendSelection(r, c)
+      else setActive(r, c)
+    }
     startDrag('cell')
   } else if (event.button === 2) {
     // 按右鍵：選好的範圍留著，按在外面的才換過去
@@ -922,7 +933,8 @@ const edges = {
 function extendTo(e: MouseEvent) {
   const pos = cellFromPoint(e.clientX, e.clientY)
   const at = selectionExtent()
-  if (pos && dragged === 'cell' && (pos.r !== at.r || pos.c !== at.c)) extendSelection(pos.r, pos.c, false)
+  if (pos && pointing) point.drag(pos)
+  else if (pos && dragged === 'cell' && (pos.r !== at.r || pos.c !== at.c)) extendSelection(pos.r, pos.c, false)
   else if (pos && dragged === 'col' && pos.c !== at.c) extendWhole('col', pos.c)
   else if (pos && dragged === 'row' && pos.r !== at.r) extendWhole('row', pos.r)
   edges[dragged].track(e, extendTo)
@@ -934,16 +946,19 @@ function onDocumentMouseMove(e: MouseEvent) {
 
 function onDocumentMouseUp() {
   if (isSelecting.value) edges[dragged].stop()
-  isSelecting.value = false
+  isSelecting.value = pointing = false
   document.removeEventListener('mousemove', onDocumentMouseMove)
   document.removeEventListener('mouseup', onDocumentMouseUp)
 }
 
 function onGridMouseDown(e: MouseEvent) {
   leave.value = ''
+  const on = e.target as Element
+  // 點的帶進公式了；公式打到一半去拖捲軸、點工作表，是要找格子來點，按 fx 是要找函式：接著打
+  if (pointing || (point.ready() && (on === gridRef.value || on.closest?.('.sheet-tab, [data-fx]')))) return e.preventDefault()
   // 🔧 公式列、下拉選單、編輯中的格子要自己拿焦點：一律攔下來的話，用滑鼠點公式列沒有反應、數值格式的選單打不開。
   //    唯讀的公式列也要：選得到字才能複製
-  if ((e.target as Element).closest?.('input:not([readonly]), .formula-input, select')) return
+  if (on.closest?.('input:not([readonly]), .formula-input, select')) return
   // 點擊容器任一處時取得焦點，使鍵盤事件能觸發
   focusGrid()
   e.preventDefault?.()
@@ -955,6 +970,93 @@ function focusGrid() {
   focus()
 }
 
+// ===== 打公式時點格子 =====
+const point = usePointing({
+  input: () => {
+    const el = document.activeElement
+    const typing = el === formulaInputRef.value || (editing.value && gridRef.value?.contains(el) && el?.matches('.cell-editor'))
+    return typing && props.editable && props.enableFormula ? (el as HTMLInputElement) : null
+  },
+  text: () => formulaBarValue.value,
+  retype: (text) => {
+    if (editing.value) editValue.value = text
+    else {
+      formulaBarValue.value = text
+      updateFormulaSuggestions()
+    }
+  },
+  write: ({ axis, from, to }, before) => {
+    const name = (r: number, c: number) => (axis === 'cell' ? cellRef(r, c) : axis === 'col' ? colName(c) : String(r))
+    // A1: 後面只差另一頭
+    if (/[:\uff1a]\s*$/.test(before)) return name(to.r, to.c)
+    const sheet = home() === activeSheet.value ? '' : `${quoteSheetName(activeSheet.value.name)}!`
+    if (axis === 'cell' && from.r === to.r && from.c === to.c) return sheet + name(to.r, to.c)
+    const box = { rs: Math.min(from.r, to.r), re: Math.max(from.r, to.r), cs: Math.min(from.c, to.c), ce: Math.max(from.c, to.c) }
+    const { rs, re, cs, ce } = axis === 'cell' ? expandToMerges(box) : box
+    return `${sheet}${name(rs, cs)}:${name(re, ce)}`
+  },
+})
+
+/** 正在用拖的把範圍帶進公式 */
+let pointing = false
+
+/** 點的格子、標題帶進打到一半的公式；不是在打公式、游標那裡放不下位址的，傳回 false */
+function pick(axis: Pick['axis'], at: CellPos, { shiftKey, ctrlKey, metaKey }: MouseEvent): boolean {
+  pointing = !!point.start({ axis, from: at, to: at }, { extend: shiftKey, add: ctrlKey || metaKey })
+  return pointing
+}
+
+/** 用方向鍵選要放進公式的格子：從正在打的那一格開始走，按著 Shift 是選一塊 */
+function pointByKey(e: KeyboardEvent): boolean {
+  if (e.altKey || !point.ready()) return false
+  const now = point.current()
+  const from = now?.to ?? { r: activeR.value, c: activeC.value }
+  const to = walk(e, from)
+  if (!to) return false
+  const at = mergeOrigin(clampR(to.r), clampC(to.c))
+  // 已經在最邊上，沒有別格可以選
+  if (!now && at.r === from.r && at.c === from.c) return true
+  const ref = point.start({ axis: 'cell', from: at, to: at }, { extend: e.shiftKey })
+  scrollCellIntoView(at.r, at.c)
+  // 按得很快、按著不放：只唸最後停在哪裡
+  clearAnnouncements()
+  announce(e.shiftKey ? ref : i18n.value.excelEditor.cell(ref, String(textOf(activeSheet.value, at.r, at.c))))
+  return true
+}
+
+/** 正在打的公式是哪一張表的 */
+const home = (): SheetData => draft.value?.sheet ?? activeSheet.value
+
+/** 打到一半的公式用到的格子，在看的這張表上的：框出來 */
+const used = computed(() => {
+  if (!props.enableFormula || !(editing.value || inBar.value)) return []
+  const { name } = activeSheet.value
+  return refsIn(formulaBarValue.value).filter(({ sheet }) => (sheet === null ? home() === activeSheet.value : sameSheet(sheet, name)))
+})
+
+/** 點工作表。公式打到一半的，是要去點那張表的格子 */
+function pickSheet(idx: number) {
+  if (idx !== activeSheetIndex.value && point.ready()) moveToBar()
+  switchSheet(idx)
+}
+
+/** 格子裡打到一半的公式搬到公式列接著打：換到別張表就看不到那一格了 */
+function moveToBar() {
+  const bar = formulaInputRef.value
+  if (!bar) return
+  startDraft()
+  if (!editing.value) return
+  const { selectionStart, selectionEnd } = document.activeElement as HTMLInputElement
+  stopEditing()
+  bar.focus()
+  nextTick(() => bar.setSelectionRange(selectionStart, selectionEnd))
+}
+
+/** 去別張表點完了：回到打公式的那一張 */
+function goHome() {
+  if (home() !== activeSheet.value) switchSheet(sheets.indexOf(home()))
+}
+
 // ===== 手指：直接滑是捲動，按住一下再拖是選取範圍 =====
 const hold = useTouchHold(() => gridRef.value)
 let picking: number | null = null
@@ -964,9 +1066,10 @@ function onCellPress(e: PointerEvent) {
   const head = headOf(e.target)
   if (picking !== null || (!cell && !head) || (e.target as Element).closest('input')) return
   const lift = () => {
+    dragged = head?.axis ?? 'cell'
+    if (pick(dragged, head ? firstOf(head.axis, head.index) : cell!, e)) return
     // 公式列、格子裡打到一半的，離開時會收下
     focusGrid()
-    dragged = head?.axis ?? 'cell'
     if (head) selectWhole(head.axis, head.index)
     else if (cell) setActive(cell.r, cell.c)
   }
@@ -985,6 +1088,7 @@ function onPickEnd(e: PointerEvent) {
 function endPick() {
   if (picking === null) return
   picking = null
+  pointing = false
   hold.release()
   edges[dragged].stop()
   document.removeEventListener('pointermove', onPick)
@@ -1179,10 +1283,14 @@ function stopEditing() {
   editValue.value = ''
 }
 
+/** 打的字：公式少打的右括號、全形的字補正 */
+const tidied = (text: string): string => (props.enableFormula ? tidyFormula(text) : text)
+
 /** 把打的寫進一格；沒有變就不算一步。清空只清內容，格式留著（與 Excel 相同） */
-function writeCell(sheet: SheetData, r: number, c: number, text: string) {
+function writeCell(sheet: SheetData, r: number, c: number, typed: string) {
   const cell = sheet.cells[cellRef(r, c)]
-  if (String(cell?.raw ?? '') === text) return
+  const text = tidied(typed)
+  if ([typed, text].includes(String(cell?.raw ?? ''))) return
   begin(sheet)
   put(sheet, r, c, withRaw(cell, text))
   emit('cell-change', { ref: cellRef(r, c), value: text })
@@ -1204,6 +1312,8 @@ function onEditorBlur(e: FocusEvent) {
   const from = cellOf(e.target)
   // 還沒開始打的；換到別格編輯，拿掉的是原本那一格的輸入框
   if (!at || from?.r !== at.r || from.c !== at.c) return
+  // 公式還等著放位址，去別的視窗查資料：回來接著打
+  if (point.ready()) return
   commitEditing()
   if (!e.relatedTarget) focusGrid()
 }
@@ -1221,7 +1331,8 @@ function settle() {
  *
  *   Enter / Tab         提交並移動（多格選取時在選取範圍內循環）；Shift 反向
  *   Ctrl+Enter          提交到選取範圍內的每一格（公式的相對參照逐格平移）
- *   方向鍵              「輸入模式」（直接打字開始的）提交並移動；「編輯模式」（F2 / 雙擊）移動游標
+ *   方向鍵              「輸入模式」（直接打字開始的）提交並移動；「編輯模式」（F2 / 雙擊）移動游標。
+ *                       輸入模式的公式等著放位址時（=、逗號、運算子後面），是選要用的格子；其他時候移動游標
  *   F2                  切換輸入模式 / 編輯模式
  *   F4                  切換游標所在參照的 $（A1 → $A$1 → A$1 → $A1 → A1）
  */
@@ -1252,14 +1363,10 @@ function onEditorKeydown(e: KeyboardEvent) {
     editMode.value = editMode.value === 'enter' ? 'edit' : 'enter'
   } else if (e.key === 'F4') {
     e.preventDefault()
-    const input = e.target as HTMLInputElement
-    const next = toggleAbsoluteAt(String(editValue.value), input.selectionStart ?? 0)
-    if (next) {
-      editValue.value = next.text
-      nextTick(() => input.setSelectionRange(next.caret, next.caret))
-    }
-  } else if (ARROWS[e.key] && !isShortcut(e) && editMode.value === 'enter' && !String(editValue.value).startsWith('=')) {
-    // 公式在 Excel 裡是「指向模式」（方向鍵插入參照），這裡還沒有 —— 公式先讓方向鍵移動游標，不提交
+    point.cycle()
+  } else if (editMode.value === 'enter' && pointByKey(e)) {
+    e.preventDefault()
+  } else if (ARROWS[e.key] && !isShortcut(e) && editMode.value === 'enter' && !isFormula(String(editValue.value))) {
     e.preventDefault()
     e.stopPropagation()
     commitEditing()
@@ -1275,14 +1382,16 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowRight: [0, 1],
 }
 
-/** 往 (dr, dc) 移動一格；在合併格上時跳過整個合併範圍 */
+/** 從 (r, c) 往 (dr, dc) 走一格；在合併格上時跳過整個合併範圍 */
+function step({ r, c }: CellPos, dr: number, dc: number): CellPos {
+  const m = mergeContaining(r, c)
+  return { r: m && dr > 0 ? m.r + m.rows : r + dr, c: m && dc > 0 ? m.c + m.cols : c + dc }
+}
+
+/** 往 (dr, dc) 移動一格 */
 function moveActive(dr: number, dc: number) {
-  const m = mergeContaining(activeR.value, activeC.value)
-  let r = activeR.value
-  let c = activeC.value
-  if (m && dr > 0) r = m.r + m.rows - 1
-  if (m && dc > 0) c = m.c + m.cols - 1
-  setActive(r + dr, c + dc)
+  const to = step({ r: activeR.value, c: activeC.value }, dr, dc)
+  setActive(to.r, to.c)
   focusGrid()
 }
 
@@ -1400,80 +1509,48 @@ function pageRows(): number {
   return Math.max(1, Math.floor(h / ROW_HEIGHT) - 1) || 20
 }
 
+/** 導覽鍵從 (r, c) 走到哪一格（可能在表格外面）；不是導覽鍵的是 null */
+function walk(e: KeyboardEvent, { r, c }: CellPos): CellPos | null {
+  const ctrl = e.ctrlKey || e.metaKey
+  const arrow = ARROWS[e.key]
+  if (arrow) return ctrl ? dataEdge(r, c, ...arrow) : step({ r, c }, ...arrow)
+  if (e.key === 'Home') return { r: ctrl ? 1 : r, c: 1 }
+  if (e.key === 'End') {
+    const end = usedRangeEnd()
+    return { r: ctrl ? end.r : r, c: end.c }
+  }
+  if (e.key === 'PageDown' || e.key === 'PageUp') return { r: r + (e.key === 'PageDown' ? 1 : -1) * pageRows(), c }
+  return null
+}
+
 /**
  * 導覽鍵：移動作用中儲存格；按著 Shift 時改成延伸選取範圍（作用中儲存格不動）。
  * 回傳 false 表示不是導覽鍵。
  */
 function navigate(e: KeyboardEvent): boolean {
-  const ctrl = e.ctrlKey || e.metaKey
   const from = e.shiftKey ? selectionExtent() : { r: activeR.value, c: activeC.value }
-  let to: { r: number; c: number }
-  const arrow = ARROWS[e.key]
-  if (arrow) {
-    const [dr, dc] = arrow
-    if (ctrl) {
-      to = dataEdge(from.r, from.c, dr, dc)
-    } else if (!e.shiftKey) {
-      tabStartC = null
-      moveActive(dr, dc)
-      return true
-    } else {
-      // Shift+方向鍵：碰到合併格時要一次跨過整個合併格，選取範圍才會改變
-      const key = () => `${selection.startR},${selection.endR},${selection.startC},${selection.endC}`
-      const before = key()
-      let r = from.r
-      let c = from.c
-      while (key() === before) {
-        const nr = clampR(r + dr)
-        const nc = clampC(c + dc)
-        if (nr === r && nc === c) break
-        r = nr
-        c = nc
-        extendSelection(r, c)
-      }
-      tabStartC = null
-      focusGrid()
-      return true
-    }
-  } else if (e.key === 'Home') {
-    to = ctrl ? { r: 1, c: 1 } : { r: from.r, c: 1 }
-  } else if (e.key === 'End') {
-    const end = usedRangeEnd()
-    to = { r: ctrl ? end.r : from.r, c: end.c }
-  } else if (e.key === 'PageDown' || e.key === 'PageUp') {
-    to = { r: from.r + (e.key === 'PageDown' ? 1 : -1) * pageRows(), c: from.c }
-  } else {
-    return false
-  }
+  const to = walk(e, from)
+  if (!to) return false
   tabStartC = null
-  if (e.shiftKey) extendSelection(to.r, to.c)
-  else setActive(to.r, to.c)
+  const arrow = ARROWS[e.key]
+  if (!e.shiftKey) setActive(to.r, to.c)
+  else if (!arrow || e.ctrlKey || e.metaKey) extendSelection(to.r, to.c)
+  else {
+    // Shift+方向鍵：碰到合併格時要一次跨過整個合併格，選取範圍才會改變
+    const key = () => `${selection.startR},${selection.endR},${selection.startC},${selection.endC}`
+    const before = key()
+    let { r, c } = from
+    while (key() === before) {
+      const nr = clampR(r + arrow[0])
+      const nc = clampC(c + arrow[1])
+      if (nr === r && nc === c) break
+      r = nr
+      c = nc
+      extendSelection(r, c)
+    }
+  }
   focusGrid()
   return true
-}
-
-/**
- * F4：把游標所在（或緊接在游標前）的儲存格參照依序切換成
- *     A1 → $A$1 → A$1 → $A1 → A1
- */
-function toggleAbsoluteAt(text: string, caret: number): { text: string; caret: number } | null {
-  const re = /(\$?)([A-Za-z]{1,3})(\$?)(\d+)/g
-  let m: RegExpExecArray | null
-  while ((m = re.exec(text))) {
-    const start = m.index
-    const end = start + m[0].length
-    // 更長識別字的一部分（LOG10、ATAN2）不算
-    if (/[A-Za-z0-9_]/.test(text[start - 1] ?? '')) continue
-    if (/[A-Za-z0-9_(]/.test(text[end] ?? '')) continue
-    if (caret < start || caret > end) continue
-    const [, absCol, col, absRow, row] = m
-    // 狀態位元：2 = 欄絕對、1 = 列絕對。循環 0 → 3 → 1 → 2 → 0
-    const state = (absCol ? 2 : 0) + (absRow ? 1 : 0)
-    const nextState = ({ 0: 3, 3: 1, 1: 2, 2: 0 } as Record<number, number>)[state]
-    const ref = (nextState & 2 ? '$' : '') + col + (nextState & 1 ? '$' : '') + row
-    return { text: text.slice(0, start) + ref + text.slice(end), caret: start + ref.length }
-  }
-  return null
 }
 
 /**
@@ -1506,7 +1583,7 @@ function fillFromEdge(axis: 'row' | 'col') {
  */
 function commitToSelection() {
   if (!editing.value) return
-  const value = String(editValue.value)
+  const value = tidied(String(editValue.value))
   const { r: ar, c: ac } = editing.value
   begin(activeSheet.value)
   eachSelected((r, c, cell) => {
@@ -1588,6 +1665,7 @@ function dropDraft() {
 }
 
 function resetFormulaBar() {
+  goHome()
   dropDraft()
   focusGrid()
 }
@@ -1694,8 +1772,17 @@ function onFormulaInput() {
   updateFormulaSuggestions()
 }
 
+/** 焦點在公式列 */
+const inBar = ref(false)
 function onFormulaFocus() {
+  inBar.value = true
   updateFormulaSuggestions()
+}
+function onFormulaBlur() {
+  // 公式還等著放位址，去別的視窗查資料：回來接著打
+  if (point.ready()) return
+  inBar.value = false
+  commitFormulaBar()
 }
 
 /** 游標前正在輸入的函式名稱（=A1+SU → "SU"）；前面必須是開頭、運算子、括號或逗號 */
@@ -1752,18 +1839,21 @@ function onFormulaKeydown(e: KeyboardEvent) {
   if (isImeKey(e)) return
   const suggesting = formulaSuggestions.value.length > 0 && !isShortcut(e)
   if (e.key === 'Enter') {
+    goHome()
     commitFormulaBar()
     // 跟在格子裡打一樣，收下就往下一格；Ctrl+Enter 留在原地
     if (isShortcut(e)) focusGrid()
     else moveEnter(e.shiftKey ? -1 : 1)
   } else if (e.key === 'Escape') resetFormulaBar()
+  else if (e.key === 'F4') point.cycle()
   else if (e.key === 'ArrowDown' && suggesting) suggestionMove(1)
   else if (e.key === 'ArrowUp' && suggesting) suggestionMove(-1)
   else if (e.key === 'Tab') {
     if (suggesting) suggestionApply()
     // 🔧 沒有改內容：只是經過，照頁面的順序走。一律移到旁邊那格的話，往回也出不去
-    else if (formulaBarValue.value === String(getCellRaw(activeR.value, activeC.value))) return
+    else if (home() === activeSheet.value && formulaBarValue.value === String(getCellRaw(activeR.value, activeC.value))) return
     else {
+      goHome()
       // 跟 Excel 一樣收下並移到旁邊那格
       commitFormulaBar()
       moveTab(e.shiftKey ? -1 : 1)
@@ -1798,12 +1888,12 @@ function applySuggestion(fn: FunctionDef) {
 }
 
 /**
- * 從函式面板插入：開始編輯目前的儲存格，接著輸入參數。
+ * 從函式面板插入：接在打到一半的公式後面，沒有在打的話開始編輯目前的儲存格。接著輸入參數。
  * ⚠️ 原本先把 =SUM( 寫進去：按 Esc 不要了，原本的內容也已經沒了
  */
 function insertFunction(name: string) {
   showFxPanel.value = false
-  startEditing(activeR.value, activeC.value, '=' + name + '(')
+  if (!point.insert(`${name}(`)) startEditing(activeR.value, activeC.value, `=${name}(`)
 }
 
 // ===== 剪貼簿 =====
@@ -2273,7 +2363,8 @@ function showSheet(idx: number) {
 }
 
 function startRenameSheet(idx: number) {
-  if (!props.editable) return
+  // 打公式時點兩下工作表，也只是要看那一張
+  if (!props.editable || point.ready()) return
   renameSheetValue.value = sheets[idx].name
   renameSheetIndex.value = idx
   nextTick(() => {
@@ -2677,7 +2768,18 @@ function marksOf(r: number) {
     editing: edited,
     field: edited || (ready.value && !editing.value && r === activeR.value ? activeC.value : 0),
     hits: find.hits.value.get(r),
+    refs: refsOn(r),
   }
+}
+
+/** 打到一半的公式用到這一列的哪幾格，見 ExcelRow 的 refs */
+function refsOn(r: number): string | undefined {
+  /** 跨列合併的，這一格最多往下到第幾列 */
+  const last = (rowGroups.value.get(r - 1)?.[1] ?? r - 1) + 1
+  return used.value
+    .filter(({ range }) => range.rs <= r && r <= range.re)
+    .map(({ range, nth }) => [nth, range.cs, range.ce, r === range.rs ? 1 : 0, Math.min(range.re, last + 1)].join())
+    .join(';') || undefined
 }
 
 const bodyRef = ref<HTMLTableSectionElement | null>(null)
@@ -2707,7 +2809,10 @@ const shown = useRowWindow({
   box: () => bodyRef.value,
   estimate: (r) => activeSheet.value.rowHeights[r] ?? ROW_HEIGHT,
   // 要捲過去的那一格先畫出來才捲得到；凍結的列一直看得到
-  keep: () => [activeR.value, selection.startR, selection.endR, ...rowNumbers.value.slice(0, activeSheet.value.freezeRows), ...wideTitles.value].map((r) => r - 1),
+  keep: () => {
+    const refs = used.value.flatMap(({ range }) => [clampR(range.rs), clampR(range.re)])
+    return [activeR.value, selection.startR, selection.endR, ...refs, ...rowNumbers.value.slice(0, activeSheet.value.freezeRows), ...wideTitles.value].map((r) => r - 1)
+  },
   together: (index) => rowGroups.value.get(index) ?? [index, index],
 })
 

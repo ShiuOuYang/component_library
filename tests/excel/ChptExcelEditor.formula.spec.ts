@@ -114,9 +114,9 @@ describe('ChptExcelEditor：公式接線', () => {
 
   it('語法錯誤的公式顯示原始字串', async () => {
     const wrapper = await mountEditor()
-    await typeInCell(wrapper, 1, 1, '=SUM(1,')
+    await typeInCell(wrapper, 1, 1, '=1+*2')
 
-    expect(cellText(wrapper, 1, 1)).toBe('=SUM(1,')
+    expect(cellText(wrapper, 1, 1)).toBe('=1+*2')
     wrapper.unmount()
   })
 

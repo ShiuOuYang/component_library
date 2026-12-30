@@ -1,5 +1,5 @@
 import { computed, reactive, ref, shallowRef, watch, type InjectionKey } from 'vue'
-import type { CellPos } from '../formula/cellRef'
+import type { CellPos, CellRange } from '../formula/cellRef'
 import { escapeRegExp } from '../../shared/highlight'
 
 /**
@@ -49,13 +49,6 @@ export function textFinder(text: string, { exact, whole }: FindOptions = {}): Te
 export interface Found extends CellPos {
   /** 打的內容裡就有，換得掉。公式算出來的、套了格式才有的（1,234）換不掉 */
   typed: boolean
-}
-
-export interface CellRange {
-  rs: number
-  re: number
-  cs: number
-  ce: number
 }
 
 /** 表格交給它用的 */

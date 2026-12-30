@@ -13,8 +13,8 @@
       v-for="{ c, colspan, rowspan, text, look, style, fixed } in cells"
       :key="c"
       class="grid-cell"
-      :class="[c === active ? 'cell-active' : c >= from && c <= to ? 'cell-selected' : '', found.has(c) && 'cell-found', fixed]"
-      :style="style"
+      :class="[c === active ? 'cell-active' : c >= from && c <= to ? 'cell-selected' : '', found.has(c) && 'cell-found', frames.has(c) && 'cell-ref', fixed]"
+      :style="frames.has(c) ? { ...style, '--frame': frames.get(c)! } : style"
       :data-rc="`${r},${c}`"
       :colspan="colspan"
       :rowspan="rowspan"
@@ -80,6 +80,8 @@ const props = defineProps<{
   field: number
   /** 找到的，一欄一個逗號：「3,7,」 */
   hits?: string
+  /** 打到一半的公式用到的，一塊一段：「第幾個,從第幾欄,到第幾欄,是不是第一列,到第幾列;」。離最後一列還遠的只寫下一列，拖的時候中間的列才不用重畫 */
+  refs?: string
 }>()
 
 const grid = inject(EXCEL_GRID)!
@@ -163,6 +165,33 @@ const cells = computed<Cell[]>(() => {
   }
   return out
 })
+
+/** 框住公式用到的格子的顏色，輪流用。避開選取範圍的綠色，和在白底上看不清楚的 */
+const FRAMES = [1, 8, 7, 2].map((n) => `var(--t-chart-${n})`)
+
+/** 第幾欄 → 要畫的框。用內陰影，同一格在好幾塊裡也都畫得出來 */
+const frames = computed(() => {
+  const out = new Map<number, string>()
+  const refs = props.refs?.split(';').map((ref) => ref.split(',').map(Number)) ?? []
+  if (!refs.length) return out
+  for (const { c, colspan = 1, rowspan = 1 } of cells.value) {
+    const right = c + colspan - 1
+    const lines: string[] = []
+    const tints: string[] = []
+    for (const [nth, cs, ce, first, last] of refs) {
+      if (right < cs || c > ce) continue
+      const color = FRAMES[nth % FRAMES.length]
+      const line = (x: number, y: number) => lines.push(`inset ${x}px ${y}px rgb(${color})`)
+      if (c <= cs) line(2, 0)
+      if (right >= ce) line(-2, 0)
+      if (first) line(0, 2)
+      if (props.r + rowspan - 1 >= last) line(0, -2)
+      tints.push(`inset 0 0 0 99px rgb(${color} / 0.1)`)
+    }
+    if (tints.length) out.set(c, [...lines, ...tints].join())
+  }
+  return out
+})
 </script>
 
 <style scoped>
@@ -207,6 +236,15 @@ const cells = computed<Cell[]>(() => {
 }
 .cell-found.cell-active {
   box-shadow: inset 0 0 0 99px rgb(var(--t-warning) / 0.5);
+}
+
+/* 公式用到的：蓋在格子上面，自己的底色、選到的顏色都還在；連格線一起蓋，框才不會斷斷續續 */
+.cell-ref::after {
+  content: '';
+  position: absolute;
+  inset: 0 -1px -1px 0;
+  box-shadow: var(--frame);
+  pointer-events: none;
 }
 
 /* 拖曳填充把手 */
