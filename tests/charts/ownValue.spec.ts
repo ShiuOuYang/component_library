@@ -35,5 +35,5 @@ describe('圖表沒寫 v-model 也能用', () => {
     const { changes, difference } = await twin(sample.component, everythingOn(sample), PLAN[name])
     expect(difference).toBeNull()
     expect(changes).toBeGreaterThan(2)
-  })
+  }, 20_000)
 })

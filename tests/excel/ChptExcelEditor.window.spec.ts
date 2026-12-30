@@ -101,10 +101,35 @@ describe('只畫看得到的附近', () => {
     expect(w.find('.col-sizer').exists()).toBe(false)
   })
 
-  it('瀏覽器的搜尋（Ctrl+F）：全部畫出來才找得到', async () => {
+  it('Ctrl+F 是自己的尋找：不用全部畫出來，走到找到的那一列；再按一次才是瀏覽器的搜尋，全部畫出來才找得到', async () => {
     await mountIt({ modelValue: lots(300) })
     await key('f', { ctrlKey: true })
+    expect(drawn().length).toBeLessThan(60)
+    const input = w.get<HTMLInputElement>('[data-excel-find] input')
+    await input.setValue('LOT-250')
+    await settled()
+    expect(topRow()).toBeGreaterThan(200)
+    expect([drawn().length < 60, drawn().includes(250), text(250, 1)]).toEqual([true, true, 'LOT-250'])
+    expect(w.findAll('.cell-found').map((el) => el.attributes('data-rc'))).toEqual(['250,1'])
+    // 沒畫出來的也算
+    await input.setValue('LOT-1')
+    await settled()
+    expect(w.get('[data-excel-find] [role="status"]').text()).toContain('111')
+    expect(w.findAll('.cell-found').length).toBeLessThan(60)
+
+    await input.trigger('keydown', { key: 'f', ctrlKey: true })
+    await settled()
     expect(drawn()).toHaveLength(301)
+  })
+
+  it('選了一整欄再找：選取範圍不變，照樣捲到找到的那一列', async () => {
+    await mountIt({ modelValue: lots(300) })
+    await heads()[1].trigger('mousedown')
+    await key('f', { ctrlKey: true })
+    await w.get<HTMLInputElement>('[data-excel-find] input').setValue('LOT-250')
+    await settled()
+    expect([selection(), cell(250, 1).classes().includes('cell-active')]).toEqual(['A1:A301', true])
+    expect(topRow()).toBeGreaterThan(200)
   })
 })
 

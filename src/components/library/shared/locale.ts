@@ -5062,6 +5062,33 @@ export interface ChptLocale {
     /** 表格裡的 Tab 是移到旁邊那格：告訴使用者怎麼用鍵盤離開 */
     leaveHint: string
     leaveReady: string
+    /** 尋找與取代 */
+    find: {
+      title: string
+      text: string
+      prev: string
+      next: string
+      /** at 是 0：沒有停在找到的格子上 */
+      count: (at: number, total: number) => string
+      /** 報讀停在哪一格、裡面是什麼 */
+      where: (cell: string, text: string, at: number, total: number) => string
+      none: string
+      exact: string
+      whole: string
+      wholeShort: string
+      formulas: string
+      formulasShort: string
+      within: (range: string) => string
+      more: string
+      to: string
+      replace: string
+      replaceAll: string
+      /** left：公式算出來的、套了格式才有的，沒有換 */
+      replaced: (count: number, left: number) => string
+      /** 停著的這一格不能取代 */
+      fixed: string
+      undo: string
+    }
     formats: { general: string; integer: string; decimal2: string; thousands: string; thousandsDecimal: string; percent: string; percentDecimal: string; date: string; dateTime: string; time: string }
   }
   chartFrame: {
@@ -12321,6 +12348,28 @@ export const zhTW: ChptLocale = {
     removeSheet: '刪除工作表',
     leaveHint: '按 Esc 再按 Tab，離開表格',
     leaveReady: '再按一次 Tab，離開表格',
+    find: {
+      title: '尋找與取代 (Ctrl+F)',
+      text: '尋找',
+      prev: '上一個 (Shift+Enter)',
+      next: '下一個 (Enter)',
+      count: (at, total) => (at ? `${at} / ${total}` : `${total} 格`),
+      where: (cell, text, at, total) => `${cell}：${text}，第 ${at} 格，共 ${total} 格`,
+      none: '找不到',
+      exact: '大小寫、全形半形要一樣',
+      whole: '整格都是這個字',
+      wholeShort: '整格',
+      formulas: '也找公式',
+      formulasShort: '公式',
+      within: (range) => `只找 ${range}`,
+      more: '取代…',
+      to: '取代成',
+      replace: '取代',
+      replaceAll: '全部取代',
+      replaced: (count, left) => `${count || !left ? `取代了 ${count} 格` : ''}${count && left ? '，' : ''}${left ? `${left} 格是公式或格式的結果，沒有換` : ''}`,
+      fixed: '這一格是公式或格式的結果，不能取代',
+      undo: '復原',
+    },
     formats: { general: '一般格式', integer: '整數', decimal2: '小數 2 位', thousands: '千分位整數', thousandsDecimal: '千分位小數', percent: '百分比整數', percentDecimal: '百分比小數', date: '日期', dateTime: '日期時間', time: '時間' },
   },
   chartFrame: {

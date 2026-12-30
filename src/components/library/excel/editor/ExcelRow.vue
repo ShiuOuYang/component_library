@@ -1,8 +1,8 @@
 <template>
   <tr>
-    <th class="grid-row-header" :class="{ 'sticky-row': isFrozen }" :style="headStyle" @mousedown.prevent="grid.selectRow(r)">
+    <th class="grid-row-header" :class="{ 'head-on': from, 'sticky-row': isFrozen, 'freeze-bottom': r === grid.sheet.value.freezeRows }" :style="headStyle" :data-head="`row,${r}`">
       {{ r }}
-      <span class="row-resize-handle" @pointerdown.stop.prevent="grid.startResizeRow(r, $event)" @mousedown.stop.prevent></span>
+      <span v-if="grid.editable()" class="row-resize-handle" @pointerdown.stop.prevent="grid.startResizeRow(r, $event)" @mousedown.stop.prevent @dblclick.stop="grid.fitSize(['row', r])"></span>
     </th>
     <!--
       合併範圍：主格用 colspan / rowspan 撐開，被蓋住的格子不算繪。
@@ -13,7 +13,7 @@
       v-for="{ c, colspan, rowspan, text, look, style, fixed } in cells"
       :key="c"
       class="grid-cell"
-      :class="[c === active ? 'cell-active' : c >= from && c <= to ? 'cell-selected' : '', fixed]"
+      :class="[c === active ? 'cell-active' : c >= from && c <= to ? 'cell-selected' : '', found.has(c) && 'cell-found', fixed]"
       :style="style"
       :data-rc="`${r},${c}`"
       :colspan="colspan"
@@ -66,12 +66,15 @@ const props = defineProps<{
   handle: number
   /** 正在編輯的 */
   editing: number
+  /** 找到的，一欄一個逗號：「3,7,」 */
+  hits?: string
 }>()
 
 const grid = inject(EXCEL_GRID)!
 const { typed } = grid
 
 const isFrozen = computed(() => props.r <= grid.sheet.value.freezeRows)
+const found = computed(() => new Set(props.hits?.split(',').map(Number)))
 
 const headStyle = computed(() => {
   const style: Record<string, string> = { height: `${grid.sheet.value.rowHeights[props.r] ?? ROW_HEIGHT}px` }
@@ -94,7 +97,7 @@ interface Cell {
 const cells = computed<Cell[]>(() => {
   const { r } = props
   const sheet = grid.sheet.value
-  const { rowHeights, freezeCols } = sheet
+  const { rowHeights, colWidths, freezeRows, freezeCols } = sheet
   const out: Cell[] = []
   for (let c = 1; c <= grid.cols.value; c++) {
     const merge = grid.mergeContaining(r, c)
@@ -114,6 +117,9 @@ const cells = computed<Cell[]>(() => {
       style.height = `${height}px`
       look.maxHeight = `${height - 1}px`
     }
+    // 調過的欄就是那麼寬，放不下的切掉；沒調過的由內容撐開
+    const spans = Array.from({ length: merge?.cols ?? 1 }, (_, i) => colWidths[c + i])
+    if (text !== '' && spans.every(Boolean)) look.maxWidth = `${spans.reduce((sum, w) => sum + w, -1)}px`
     if (own.bold) style.fontWeight = 'bold'
     if (own.italic) style.fontStyle = 'italic'
     if (own.underline) style.textDecoration = 'underline'
@@ -130,6 +136,8 @@ const cells = computed<Cell[]>(() => {
       style.top = `${grid.frozenTop(r)}px`
     }
     if (fixed.length) style.zIndex = fixed.length > 1 ? '26' : '12'
+    if (c + (merge?.cols ?? 1) - 1 === freezeCols) fixed.push('freeze-right')
+    if (r + (merge?.rows ?? 1) - 1 === freezeRows) fixed.push('freeze-bottom')
 
     out.push({
       c,
@@ -164,6 +172,8 @@ const cells = computed<Cell[]>(() => {
   @apply block w-full h-full px-1.5 text-content-primary overflow-hidden whitespace-nowrap;
   padding-block: 2px;
   line-height: 19px;
+  /* 欄調得比內容窄：看得出來後面還有，數字才不會看成少幾位的 */
+  text-overflow: ellipsis;
 }
 .cell-editor {
   @apply absolute inset-0 w-full h-full px-1.5 text-content-primary border-2 border-success bg-surface-primary outline-none;
@@ -173,6 +183,14 @@ const cells = computed<Cell[]>(() => {
 }
 .cell-active {
   @apply outline outline-2 outline-offset-[-2px] outline-success bg-surface-primary;
+}
+
+/* 找到的：蓋一層顏色在格子的底色上，自己設了底色的也看得出來 */
+.cell-found {
+  box-shadow: inset 0 0 0 99px rgb(var(--t-warning) / 0.25);
+}
+.cell-found.cell-active {
+  box-shadow: inset 0 0 0 99px rgb(var(--t-warning) / 0.5);
 }
 
 /* 拖曳填充把手 */
@@ -188,6 +206,18 @@ const cells = computed<Cell[]>(() => {
   border: 1px solid rgb(var(--t-surface-primary));
   cursor: crosshair;
   z-index: 20;
+}
+
+/* 選到的列 */
+.head-on {
+  @apply bg-surface-muted text-content-primary;
+}
+/* 凍結到這裡：捲動時看得出哪些不會動 */
+.freeze-right {
+  border-right-color: rgb(var(--t-content-tertiary));
+}
+.freeze-bottom {
+  border-bottom-color: rgb(var(--t-content-tertiary));
 }
 
 /* ===== 凍結窗格 =====

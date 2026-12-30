@@ -7,7 +7,7 @@
       </div>
       <p class="text-content-secondary text-lg max-w-4xl">
         ChptExcelEditor — 仿原生 Excel 的試算表元件：多工作表、就地編輯、公式引擎、
-        格式化、合併儲存格、複製貼上、復原重做，並可匯出 <code>.xlsx</code>。
+        格式化、合併儲存格、尋找取代、複製貼上、復原重做，並可匯出 <code>.xlsx</code>。
       </p>
     </div>
 
@@ -56,9 +56,10 @@
         <div class="mb-3 flex flex-wrap items-center gap-2 text-sm text-content-secondary">
           <ChptButton size="sm" is-outline color="secondary" data-excel-rows="20" @click="lots = toSheet(makeLots(20))">放 20 筆</ChptButton>
           <ChptButton size="sm" is-outline color="secondary" data-excel-rows="2000" @click="lots = toSheet(makeLots(2000))">放 2,000 筆</ChptButton>
+          <ChptButton size="sm" is-outline color="secondary" data-excel-find-demo @click="lotsRef.find('PCB-B220')">找 PCB-B220</ChptButton>
           <span role="status">現在 {{ (lots.length - 1).toLocaleString() }} 筆，不良合計 {{ ngTotal.toLocaleString() }} 片</span>
         </div>
-        <ChptExcelEditor v-model="lots" default-filename="批號不良" :col-count="8" :show-sheet-tabs="false" />
+        <ChptExcelEditor ref="lotsRef" v-model="lots" default-filename="批號不良" :col-count="8" :show-sheet-tabs="false" />
 
         <div class="mt-6">
           <ChptCodeBlock :code="dataSample" />
@@ -73,7 +74,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">📑 多工作表</p>
-            <p class="text-xs text-content-secondary">可新增／重新命名／刪除工作表，底部頁籤切換。</p>
+            <p class="text-xs text-content-secondary">可新增／重新命名／刪除工作表，底部頁籤切換。換回看過的工作表，選到哪裡、捲到哪裡都跟離開時一樣。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">🧮 公式引擎與提示</p>
@@ -88,16 +89,29 @@
             <p class="text-xs text-content-secondary">粗體／斜體／底線、對齊、插入／刪除列欄、合併儲存格、排序。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">🔍 尋找與取代</p>
+            <p class="text-xs text-content-secondary">
+              <code>Ctrl+F</code> 尋找、<code>Ctrl+H</code> 取代，或按工具列的 🔍。邊打邊標出來、走到第一格，<code>Enter</code> 下一格、<code>Shift+Enter</code> 上一格。
+              不分大小寫、全形半形，<code>*</code> 和 <code>?</code> 就是那個字；選了好幾格時只找裡面的。公式找的是結果，按「公式」才找公式本身；公式的結果換不掉，會說有幾格沒換。全部取代算一步，按一次復原就回來。
+            </p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">↔️ 欄寬、列高</p>
+            <p class="text-xs text-content-secondary">
+              沒調過的欄照內容撐開。拖標題的邊調整，選了好幾整欄就一起調；比內容窄時後面切掉、看得到「…」。雙擊標題的邊恢復成照內容。鍵盤是 <code>Alt+Shift+方向鍵</code> 調整、<code>Alt+Shift+0</code> 恢復。
+            </p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">⌨️ 鍵盤捷徑</p>
-            <p class="text-xs text-content-secondary">方向鍵移動、Enter／Tab、<code>F2</code> 編輯、<code>Delete</code> 清除、<code>Ctrl+Z/Y/C/X/V/B/I/U</code>、<code>Alt+Shift+方向鍵</code>調整欄寬列高。工具列按 Tab 只停一次，用 ← → 選按鈕。在表格裡按 <code>Esc</code> 再按 Tab，焦點會離開表格到下一個東西。</p>
+            <p class="text-xs text-content-secondary">方向鍵移動、Enter／Tab、<code>F2</code> 編輯、<code>Delete</code> 清除、<code>Ctrl+Z/Y/C/X/V/B/I/U</code>、<code>Ctrl+F/H</code>。公式列打完按 <code>Enter</code> 也是往下一格。工具列按 Tab 只停一次，用 ← → 選按鈕。在表格裡按 <code>Esc</code> 再按 Tab，焦點會離開表格到下一個東西。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">🖱️ 範圍選取／拖曳多選</p>
-            <p class="text-xs text-content-secondary">拖曳多選矩形範圍，拖到邊緣會自己捲；拖曳右下角綠色把手往四個方向填滿；點擊列／欄標題選取整列欄。用手指時直接滑是捲動，按住一下再拖是選取範圍。</p>
+            <p class="text-xs text-content-secondary">拖曳多選矩形範圍，拖到邊緣會自己捲；拖曳右下角綠色把手往四個方向填滿，雙擊它就往下填到旁邊那一欄的最後一筆。點列／欄標題選取整列欄，拖過去、按著 <code>Shift</code> 點別的標題連著選好幾欄。用手指時直接滑是捲動，按住一下再拖是選取範圍。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">📋 複製選取範圍</p>
-            <p class="text-xs text-content-secondary">複製單格後多選貼上會自動<strong>填滿整個範圍</strong>；同時寫入<strong>系統剪貼簿</strong>（TSV＋HTML），可貼到 Excel／Word，也支援 <code>Ctrl+V</code> 貼入。</p>
+            <p class="text-xs text-content-secondary">複製單格後多選貼上會自動<strong>填滿整個範圍</strong>；貼上之後選起來，看得到貼到哪裡；同時寫入<strong>系統剪貼簿</strong>（TSV＋HTML），可貼到 Excel／Word，也支援 <code>Ctrl+V</code> 貼入。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">📅 日期與時間</p>
@@ -121,7 +135,7 @@
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">📏 上千列</p>
             <p class="text-xs text-content-secondary">
-              只畫看得到的附近，欄寬不會跟著捲動忽寬忽窄。列印、按 <code>Ctrl+F</code> 用瀏覽器搜尋時會先把全部的列畫出來（兩千列要等一兩秒），回來點表格就收起來。
+              只畫看得到的附近，欄寬不會跟著捲動忽寬忽窄。列印時會先把全部的列畫出來（兩千列要等一兩秒），印完就收起來。<code>Ctrl+F</code> 是編輯器自己的尋找，沒畫出來的也找得到；在尋找列裡再按一次，才是瀏覽器的搜尋。
             </p>
           </div>
         </div>
@@ -217,6 +231,7 @@ const toSheet = (rows) => [
   ...rows.map(({ lot, part, qty, ng }, i) => ({ A: lot, B: part, C: qty, D: ng, E: `=ROUND(D${i + 2}/C${i + 2}*100,2)` })),
 ]
 const lots = shallowRef(toSheet(makeLots(20)))
+const lotsRef = ref(null)
 const ngTotal = computed(() => lots.value.slice(1).reduce((sum, { D }) => sum + (Number(D) || 0), 0))
 const dataSample = `<ChptExcelEditor v-model="sheet" />
 
@@ -350,8 +365,8 @@ const editorProps = [
 ]
 const editorEvents = [
   { name: 'update:modelValue', params: '(data)', desc: '資料變更（v-model）；公式送出的是計算結果' },
-  { name: 'cell-change', params: "({ ref: 'B3', value })", desc: '打完一格（格子裡或公式列）；公式的 value 是原式。貼上、清除、復原只發 update:modelValue' },
-  { name: 'selection-change', params: "({ start: 'A1', end: 'C5', range: 'A1:C5' })", desc: '選取範圍變更' },
+  { name: 'cell-change', params: "({ ref: 'B3', value })", desc: '打完一格（格子裡或公式列）；公式的 value 是原式。貼上、清除、取代、復原只發 update:modelValue' },
+  { name: 'selection-change', params: "({ start: 'A1', end: 'C5', range: 'A1:C5' })", desc: '選取範圍變更；切換工作表也會發' },
   { name: 'sheet-add / sheet-remove', params: '({ name })', desc: '新增／移除工作表' },
   { name: 'export-start / export-complete / export-error', params: '— / ({ filename }) / (error)', desc: '匯出流程事件' },
 ]
@@ -363,5 +378,6 @@ const editorExpose = [
   { name: 'addSheet()', params: '—', desc: '新增工作表並切換過去' },
   { name: 'switchSheet(index) / removeSheet(index)', params: '(index: number)', desc: '切換到第幾張、刪除第幾張工作表（從 0 起算）；最後一張不能刪' },
   { name: 'clear()', params: '—', desc: '清空選取範圍的內容，格式留著（跟按 Delete 一樣）' },
+  { name: 'find(text?)', params: '(text?: string)', desc: '打開尋找（跟按 Ctrl + F 一樣）；給了文字就直接找，走到第一格' },
 ]
 </script>

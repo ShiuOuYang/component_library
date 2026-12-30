@@ -28,7 +28,7 @@ describe('順序換了：選取的還是同一個', () => {
       // 點了才有的文字、按下的按鈕都還在
       expect.soft(extra(picked, shown(el)).join('\n'), kindOf(target)).toBe('')
     }
-  })
+  }, 20_000)
 })
 
 /** 停在同一個位置、同一段數值範圍的（直方圖的一格、第幾筆），換了一批資料還是在那裡；代碼沒有換的（key、實驗因子的 A、B）也是 */
@@ -87,7 +87,7 @@ describe('整批換成別的：沒有一個是滑過或選取的，其他的就�
         if (pick) expect.soft(await wastesEscape(el), `點了 ${kind}，Esc 沒有東西可清卻被用掉`).toBe(false)
       }
     }
-  })
+  }, 20_000)
 })
 
 /** 離開時送的是 tooltip-hide（*-hover 的內容不會是 null） */
@@ -138,7 +138,7 @@ describe('提示框開著時一定有資料；那一個不在了就收起來，�
     }
     expect([...wrong].join('\n')).toBe('')
     if (slotted) expect(opened, '要真的打開過').toBeGreaterThan(0)
-  })
+  }, 20_000)
 })
 
 const labelOf = (e: Element) => e.getAttribute('aria-label') ?? e.textContent

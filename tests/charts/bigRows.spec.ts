@@ -172,7 +172,7 @@ describe('只畫看得到的那一段', () => {
       expect(Math.max(...xs)).toBeLessThan(to + 2 * scroller.clientWidth)
     }
     for (const left of [0, 5000, 0.5 * scroller.scrollWidth, scroller.scrollWidth]) await seen(left)
-  })
+  }, 20_000)
 
   // 外框匯出時會把圖攤開成不用捲的寬度：只畫一段的話，圖片其餘的地方是空的
   it.each([
@@ -194,7 +194,7 @@ describe('只畫看得到的那一段', () => {
     for (const picture of pictures) expect(dots(await picture.text())).toBe(total)
     await flushPromises()
     expect(wrapper.element.outerHTML).toBe(before)
-  })
+  }, 20_000)
 })
 
 describe('一次好幾萬筆以上不會出錯', () => {

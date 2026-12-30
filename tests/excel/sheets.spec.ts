@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { computed, watchEffect } from 'vue'
 import { cellsFrom, movedBy, useSheets, withRaw, type CellData, type SheetData } from '@/components/library/excel/editor/sheets'
+import { textFinder } from '@/components/library/excel/editor/find'
 import { cellRef } from '@/components/library/excel/formula/cellRef'
 import { textWidth } from '@/components/library/shared/textClip'
 
@@ -311,6 +312,75 @@ describe('v-model 的資料', () => {
   })
 })
 
+describe('尋找', () => {
+  const at = (b: Book, text: string, { formulas = false, within, ...options }: { formulas?: boolean; within?: [number, number, number, number]; exact?: boolean; whole?: boolean } = {}) =>
+    b
+      .search(b.sheets[0], textFinder(text, options)!, formulas, within && { rs: within[0], cs: within[1], re: within[2], ce: within[3] })
+      .map(({ r, c, typed }) => `${cellRef(r, c)}${typed ? '' : '*'}`)
+
+  it('從左到右、從上到下；數字也找得到；只看範圍裡的', () => {
+    const b = book()
+    b.load(b.sheets[0], [{ A: 'LOT-1', C: 21 }, {}, { B: 'lot-12', C: '第 1 站' }], 26)
+    expect(at(b, '1')).toEqual(['A1', 'C1', 'B3', 'C3'])
+    expect(at(b, 'lot')).toEqual(['A1', 'B3'])
+    expect(at(b, '1', { within: [1, 3, 3, 3] })).toEqual(['C1', 'C3'])
+    expect(at(b, '1', { within: [2, 1, 99, 99] })).toEqual(['B3', 'C3'])
+    expect(at(b, '1', { within: [4, 1, 9, 9] })).toEqual([])
+  })
+
+  it('公式找的是結果，要找公式本身另外說；套了格式的兩種寫法都找得到。帶 * 的不是打的內容，換不掉', () => {
+    const b = book()
+    const [sheet] = b.sheets
+    b.load(sheet, [{ A: 1234, B: '=A1*2', C: '=A1&"=A1"' }], 26)
+    expect(at(b, '2468')).toEqual(['B1*'])
+    expect(at(b, 'A1')).toEqual(['C1*'])
+    // 公式本身有的算打的內容，結果裡也有也只算一格
+    expect(at(b, 'A1', { formulas: true })).toEqual(['B1', 'C1'])
+    expect(at(b, '2468', { formulas: true })).toEqual(['B1*'])
+
+    expect(at(b, '1,234')).toEqual([])
+    b.put(sheet, 1, 1, { raw: 1234, style: { numFmt: '#,##0' } })
+    expect([at(b, '1,234'), at(b, '1234')]).toEqual([['A1*'], ['A1', 'C1*']])
+    // 只有格式、沒有內容的不算
+    b.put(sheet, 2, 1, { style: { numFmt: '0.00' } })
+    expect(at(b, '0', { within: [2, 1, 2, 1] })).toEqual([])
+  })
+
+  it('不算公式時，= 開頭的就是打的內容', () => {
+    const b = book(false)
+    b.load(b.sheets[0], [{ A: '=B1' }], 26)
+    expect(at(b, 'B1')).toEqual(['A1'])
+  })
+
+  it('內容改了重找；沒改的不用', () => {
+    const b = book()
+    const [sheet] = b.sheets
+    b.load(sheet, [{ A: 'LOT' }, { A: '=A1' }], 26)
+    const finder = textFinder('LOT')!
+    let times = 0
+    const found = computed(() => (times++, b.search(sheet, finder, false).length))
+    expect([found.value, found.value, times]).toEqual([2, 2, 1])
+    write(b, sheet, [1, 1], '批')
+    expect([found.value, times]).toEqual([0, 2])
+    b.undo()
+    expect(found.value).toBe(2)
+  })
+
+  it('last 是最近做的那一步：做了別的事、復原之後就不是同一個', () => {
+    const b = book()
+    const [sheet] = b.sheets
+    expect(b.last.value).toBeUndefined()
+    write(b, sheet, [1, 1], '甲')
+    const first = b.last.value
+    write(b, sheet, [1, 1], '乙')
+    expect(b.last.value).not.toBe(first)
+    b.undo()
+    expect(b.last.value).toBe(first)
+    b.undo()
+    expect(b.last.value).toBeUndefined()
+  })
+})
+
 describe('每一欄最寬的幾格', () => {
   const meter = (text: string, bold?: boolean) => textWidth(text, 14) * (bold ? 1.07 : 1)
   const texts = (b: Book, c: number) => (b.widest(b.sheets[0], meter).get(c) ?? []).map(({ text }) => text)
@@ -337,6 +407,18 @@ describe('每一欄最寬的幾格', () => {
     expect([texts(b, 1), texts(b, 2)]).toEqual([['很長的內容'], ['很長的內容！']])
     b.undo()
     expect([texts(b, 1), texts(b, 2)]).toEqual([['短'], ['短！']])
+  })
+
+  it('調過寬度的欄不看內容；改回照內容，馬上又有', () => {
+    const b = book()
+    const [sheet] = b.sheets
+    b.load(sheet, [{ A: '甲', B: '乙' }], 26)
+    expect([texts(b, 1), texts(b, 2)]).toEqual([['甲'], ['乙']])
+    sheet.colWidths = { 1: 60 }
+    expect([texts(b, 1), texts(b, 2)]).toEqual([[], ['乙']])
+    write(b, sheet, [1, 1], '比較長的')
+    sheet.colWidths = {}
+    expect(texts(b, 1)).toEqual(['比較長的'])
   })
 
   it('跨欄合併的不算在第一欄；放不下的說是第幾列，放得下的不用', () => {

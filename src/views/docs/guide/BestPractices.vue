@@ -822,7 +822,7 @@ const longRules = [
   { name: '自己畫的內容', desc: '用插槽放的輸入框、展開的明細，捲走再回來還在，打到一半的字不會不見。' },
   { name: '上面多了幾筆', desc: '往下捲在看時，看到的還是同樣那幾筆。' },
   { name: '變寬、變窄', desc: '平板轉方向、收起側欄，換行不一樣了，正在看的還在原位。' },
-  { name: '瀏覽器的搜尋', desc: '按 Ctrl + F、Ctrl + A 時先把每一列都畫出來，找得到、選得到；回來操作清單之後再收起來。自己有搜尋的選單（ChptSelect、ChptCommandPalette）不用。' },
+  { name: '瀏覽器的搜尋', desc: '按 Ctrl + F、Ctrl + A 時先把每一列都畫出來，找得到、選得到；回來操作清單之後再收起來。自己有搜尋的（ChptSelect、ChptCommandPalette、ChptExcelEditor）不用。' },
   { name: '列印', desc: '每一列都印得到，印完再收起來。' },
 ]
 const longCode = `<ChptConfigProvider :render-all="isE2E">
