@@ -62,6 +62,14 @@ export function refsIn(text: string): UsedRef[] {
   return [...used.values()]
 }
 
+/** 整段文字就是一個位址時，是哪一塊：B200、$B$2、A1:C20、B:B、2:5、'Q1 Data'!A1。不是的話是 null */
+export function refOf(text: string): UsedRef | null {
+  const address = half(text).trim()
+  const [ref] = refsIn(`=${address}`)
+  // 前後還有別的字就不是；也沒有第 0 列
+  return ref && ref.range.rs > 0 && mapRefs(address, () => '#REF!') === '#REF!' ? ref : null
+}
+
 /** 欄、列有沒有固定（2 = 欄、1 = 列）的下一種：A1 → $A$1 → A$1 → $A1 → A1 */
 const NEXT = [3, 2, 0, 1]
 

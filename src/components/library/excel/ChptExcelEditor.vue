@@ -63,29 +63,28 @@
           <option value="yyyy-mm-dd">{{ i18n.excelEditor.formats.date }}</option>
           <option value="yyyy-mm-dd hh:mm">{{ i18n.excelEditor.formats.dateTime }}</option>
           <option value="hh:mm">{{ i18n.excelEditor.formats.time }}</option>
+          <option value="[h]:mm">{{ i18n.excelEditor.formats.duration }}</option>
         </select>
       </div>
 
       <!-- ===== 名稱框 + 公式列 ===== -->
       <div class="relative flex items-center gap-1 px-2 py-1 border-b border-stroke-light bg-surface-primary">
-        <input
-          class="w-24 px-2 py-1 text-xs font-mono text-content-primary bg-surface-secondary border border-stroke-default rounded focus:outline-none focus:ring-1 focus:ring-success text-center"
-          :value="activeCellRef"
-          :aria-label="i18n.excelEditor.activeCell"
-          readonly
-        />
-        <span class="text-content-disabled">|</span>
-        <button type="button"
-          class="tb-btn !w-7 shrink-0"
-          data-fx
-          v-disabled="!editable"
-          @click.stop="toggleFxPanel"
-          :title="i18n.excelEditor.insertFunction"
-          :aria-label="i18n.excelEditor.insertFunction"
-          :aria-expanded="showFxPanel"
-        >
-          fx
-        </button>
+        <NameBox ref="nameBox" :at="cellRef(activeR, activeC)" :go="goTo" @cancel="focusGrid" />
+        <template v-if="enableFormula">
+          <span class="text-content-disabled">|</span>
+          <button type="button"
+            class="tb-btn !w-7 shrink-0"
+            data-fx
+            v-disabled="!editable"
+            @click.stop="toggleFxPanel"
+            :title="i18n.excelEditor.insertFunction"
+            :aria-label="i18n.excelEditor.insertFunction"
+            :aria-expanded="showFxPanel"
+          >
+            fx
+          </button>
+          <button type="button" class="tb-btn !w-7 shrink-0" data-fx v-disabled="!editable" :title="i18n.excelEditor.autoSum" :aria-label="i18n.excelEditor.autoSum" @click="autoSum">Σ</button>
+        </template>
         <input
           v-bind="AS_TYPED"
           enterkeyhint="done"
@@ -235,8 +234,10 @@
     <p :id="leaveId" :class="leave ? 'excel-leave' : 'sr-only'" data-excel-leave>{{ leave === 'ready' ? i18n.excelEditor.leaveReady : i18n.excelEditor.leaveHint }}</p>
     </div>
 
-    <!-- ===== 工作表頁籤 ===== -->
-    <div v-if="showSheetTabs" class="flex items-center gap-1 px-2 py-1.5 border-t border-stroke-light bg-surface-secondary overflow-x-auto">
+    <!-- ===== 工作表頁籤、選到的加起來多少 =====
+         沒有頁籤時這一列一直都在：選好幾格才出現的話，下面的內容會跟著跳 -->
+    <div v-if="showSheetTabs || statKeys.length" class="flex min-h-8 flex-wrap items-center border-t border-stroke-light bg-surface-secondary">
+    <div v-if="showSheetTabs" class="flex min-w-0 flex-[1_1_12rem] items-center gap-1 px-2 py-1.5 overflow-x-auto">
       <button v-if="editable" type="button" class="sheet-add" @click="addSheet" :title="i18n.excelEditor.addSheet" :aria-label="i18n.excelEditor.addSheet">＋</button>
       <div
         v-for="(sheet, idx) in sheets"
@@ -272,6 +273,8 @@
         <button type="button" v-if="editable && sheets.length > 1" class="sheet-close" @mousedown.stop @click.stop="removeSheet(idx)" :title="i18n.excelEditor.removeSheet" :aria-label="`${i18n.excelEditor.removeSheet} ${sheet.name}`">×</button>
       </div>
     </div>
+    <SummaryBar v-if="stats.length" class="ml-auto" :stats="stats" />
+    </div>
   </div>
 </template>
 
@@ -279,21 +282,25 @@
 import { ref, reactive, computed, nextTick, watch, onMounted, onBeforeUnmount, onUpdated, provide, shallowRef, toRaw, useId } from 'vue'
 // 座標工具與公式引擎都是純運算，抽到 formula/ 之下獨立測試
 // （公式引擎原本整包寫在這個檔案裡，而且是用 new Function 求值）
-import { cellRef, colName, type CellPos, type CellRange } from './formula/cellRef'
-import { isFormula, refsIn, tidyFormula } from './formula/draft'
+import { cellRef, colName, rangeRef, type CellPos, type CellRange } from './formula/cellRef'
+import { isFormula, refOf, refsIn, tidyFormula } from './formula/draft'
 import { quoteSheetName, sameSheet } from './formula/refRewrite'
 import { parseTSV, toTSV } from './clipboard'
 import { buildWorkbook } from './xlsxExport'
 import { extendSeries } from './autofill'
-import { sortCompare, type CellAlign } from './values'
+import { isSingleCall, sortCompare, type CellAlign } from './values'
 import type { MergeRange } from './sheetOps'
 import { movedBy, useSheets, withRaw, type CellData, type CellStyle, type SheetData } from './editor/sheets'
 import { COL_WIDTH, EXCEL_GRID, ROW_HEIGHT } from './editor/grid'
 import { EXCEL_FIND, useFind, type Found } from './editor/find'
 import { usePointing, type Pick } from './editor/pointing'
 import { useReady } from './editor/ready'
+import { LIST_FUNCTIONS, SUMMARY, statsOf, type ExcelSummary, type Stat } from './editor/summary'
+import { nearby, totalsIn, type Look } from './editor/totals'
 import ExcelRow from './editor/ExcelRow.vue'
 import FindBar from './editor/FindBar.vue'
+import NameBox from './editor/NameBox.vue'
+import SummaryBar from './editor/SummaryBar.vue'
 import { vDisabled } from '../shared/disabled'
 import { AS_TYPED, isImeKey, isShortcut, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
@@ -312,8 +319,10 @@ import { vControlled } from '../shared/controlled'
  * 功能：
  * - 多工作表（新增 / 重新命名 / 刪除）
  * - 儲存格選取（單格 / 範圍 / 整列 / 整欄）；手指直接滑是捲動，按住一下再拖是選取範圍；拖到邊緣自己捲
- * - 就地編輯 + 公式列 + 名稱框；打公式時點格子、拖範圍、按方向鍵，位址帶進公式，用到的格子框出來
- * - 公式引擎（SUM / AVERAGE / MIN / MAX / COUNT / IF 與四則運算）
+ * - 就地編輯 + 公式列；打公式時點格子、拖範圍、按方向鍵，位址帶進公式，用到的格子框出來
+ * - 名稱框打位址跳過去（Ctrl+G）
+ * - 公式引擎（SUM / AVERAGE / MIN / MAX / COUNT / IF 與四則運算）；Σ 一鍵加總（Alt+=）
+ * - 選好幾格時，下面看得到平均值、個數、加總，按一下複製
  * - 格式化（粗體 / 斜體 / 底線 / 對齊 / 數字格式）
  * - 插入 / 刪除列欄、調整欄寬 / 列高
  * - 合併儲存格、凍結窗格
@@ -322,7 +331,8 @@ import { vControlled } from '../shared/controlled'
  * - 匯出 .xlsx
  *
  * 每一格的內容、公式的值、復原在 editor/sheets.ts，畫一列在 editor/ExcelRow.vue，尋找與取代在 editor/find.ts、FindBar.vue，
- * 選好格子直接打字（中文輸入法）在 editor/ready.ts，打公式時點格子在 editor/pointing.ts
+ * 選好格子直接打字（中文輸入法）在 editor/ready.ts，打公式時點格子在 editor/pointing.ts，
+ * 平均值、個數、加總在 editor/summary.ts，Σ 要加哪幾格在 editor/totals.ts
  */
 
 interface ExcelEditorProps {
@@ -343,6 +353,11 @@ interface ExcelEditorProps {
   editable?: boolean
   /** 是否啟用公式 */
   enableFormula?: boolean
+  /**
+   * 選好幾格時，下面顯示哪些：預設是平均值、個數、加總，給陣列可以換（'min'、'max'、'numbers' 數字幾格）；false 不顯示。
+   * 沒寫的話，工具列和頁籤都不顯示時也不顯示
+   */
+  summary?: boolean | ExcelSummary[]
   /** 預設檔案名稱 */
   defaultFilename?: string
   /** 預設工作表名稱 */
@@ -359,6 +374,7 @@ const props = withDefaults(defineProps<ExcelEditorProps>(), {
   colCount: 26,
   editable: true,
   enableFormula: true,
+  summary: undefined,
   defaultFilename: 'Excel_Editor',
   defaultSheetName: 'Sheet1',
 })
@@ -382,25 +398,22 @@ const activeSheetIndex = ref(0)
 
 const activeSheet = computed<SheetData>(() => sheets[activeSheetIndex.value])
 
-/** 合併到第幾列、第幾欄 */
-const mergedTo = computed(() => {
-  const all = Object.values(activeSheet.value.merges)
-  return {
-    rows: all.reduce((last, m) => Math.max(last, m.r + m.rows - 1), 0),
-    cols: all.reduce((last, m) => Math.max(last, m.c + m.cols - 1), 0),
-  }
-})
 /**
- * 總共幾列：至少 rowCount 列；內容比較多時全部都在，最後多留一列空的，才能往下接著打。
+ * 一張工作表總共幾列、幾欄：至少 rowCount 列；內容比較多時全部都在，最後多留一列空的，才能往下接著打。
  *
  * ⚠️ 原本固定就是 rowCount 列：載入 40 筆、預設 25 列，後面 15 筆看不到，改一格之後送出去的也只剩 25 筆；
  *    貼上 40 列只留 25 列；最後一列有資料時在上面插入一列，最後那一筆就不見了。
  */
-const rowTotal = computed(() => {
-  const filled = Math.max(activeSheet.value.rows, mergedTo.value.rows)
-  return filled > props.rowCount ? filled + 1 : props.rowCount
-})
-const colTotal = computed(() => Math.max(props.colCount, activeSheet.value.cols, mergedTo.value.cols))
+function sizeOf({ rows, cols, merges }: SheetData): { rows: number; cols: number } {
+  const merged = Object.values(merges)
+  const filled = merged.reduce((last, m) => Math.max(last, m.r + m.rows - 1), rows)
+  return {
+    rows: filled > props.rowCount ? filled + 1 : props.rowCount,
+    cols: merged.reduce((last, m) => Math.max(last, m.c + m.cols - 1), Math.max(props.colCount, cols)),
+  }
+}
+const rowTotal = computed(() => sizeOf(activeSheet.value).rows)
+const colTotal = computed(() => sizeOf(activeSheet.value).cols)
 
 // ===== 選取目前選取範圍 =====
 const selection = reactive({ startR: 1, startC: 1, endR: 1, endC: 1 })
@@ -588,11 +601,6 @@ function getCellValue(r: number, c: number): string | number {
 }
 
 // ===== 顯示輔助 =====
-const activeCellRef = computed(() => cellRef(activeR.value, activeC.value))
-const singleCellSelected = computed(
-  () => selection.startR === selection.endR && selection.startC === selection.endC
-)
-
 /**
  * 每個被合併的格子 → 它所屬的合併範圍。
  * 算繪時每一格都要問「我在不在合併範圍裡」，原本每次都掃過全部合併範圍（格數 × 合併數）。
@@ -782,13 +790,43 @@ function scrollActiveIntoView() {
 }
 
 function emitSelectionChange() {
-  emit('selection-change', {
-    start: cellRef(selection.startR, selection.startC),
-    end: cellRef(selection.endR, selection.endC),
-    range:
-      cellRef(selection.startR, selection.startC) +
-      (singleCellSelected.value ? '' : ':' + cellRef(selection.endR, selection.endC)),
-  })
+  const { startR: rs, startC: cs, endR: re, endC: ce } = selection
+  emit('selection-change', { start: cellRef(rs, cs), end: cellRef(re, ce), range: rangeRef({ rs, re, cs, ce }) })
+}
+
+// ===== 選到的加起來多少 =====
+const statKeys = computed<readonly ExcelSummary[]>(() => {
+  const { summary = props.showToolbar || props.showSheetTabs } = props
+  return typeof summary === 'object' ? summary : summary ? SUMMARY : []
+})
+const stats = computed<Stat[]>(() => (statKeys.value.length && !isSingleArea() ? statsOf(book.summarize(activeSheet.value, getSelectionRange()), statKeys.value) : []))
+
+/** 用鍵盤選的，唸出選到哪裡、加起來多少。按得很快、按著不放時，只唸最後停在哪裡 */
+function tellSelection() {
+  const { selected, summary } = i18n.value.excelEditor
+  clearAnnouncements()
+  announce(selected(rangeRef(getSelectionRange()), stats.value.map(({ key, text }) => `${summary.names[key]} ${text}`)))
+}
+
+// ===== 跳到打的位址 =====
+const nameBox = ref<InstanceType<typeof NameBox> | null>(null)
+
+/** 跳到 B200、A1:C20、B:B、Sheet2!A1，選起來；沒有這一格、看不懂的傳回 false */
+function goTo(address: string): boolean {
+  const { sheet = null, range } = refOf(address) ?? {}
+  const idx = sheet === null ? activeSheetIndex.value : sheets.findIndex(({ name }) => sameSheet(name, sheet))
+  if (!range || !sheets[idx]) return false
+  const { rs, cs } = range
+  const { rows, cols } = sizeOf(sheets[idx])
+  if (rs > rows || cs > cols) return false
+  switchSheet(idx)
+  tabStartC = null
+  selectArea({ rs, re: Math.min(range.re, rows), cs, ce: Math.min(range.ce, cols) })
+  scrollActiveIntoView()
+  focusGrid()
+  // 只有一格的，焦點過去就會唸
+  if (!isSingleArea()) tellSelection()
+  return true
 }
 
 function selectAll() {
@@ -801,21 +839,17 @@ function selectAll() {
   emitSelectionChange()
 }
 
-function selectColumn(c: number) {
-  const o = mergeOrigin(1, c)
+/** 選一塊，作用中的是左上角那一格 */
+function selectArea(range: CellRange) {
+  const o = mergeOrigin(range.rs, range.cs)
   activeR.value = o.r
   activeC.value = o.c
-  setSelectionRange({ rs: 1, re: rowTotal.value, cs: c, ce: c })
+  setSelectionRange(range)
   emitSelectionChange()
 }
 
-function selectRow(r: number) {
-  const o = mergeOrigin(r, 1)
-  activeR.value = o.r
-  activeC.value = o.c
-  setSelectionRange({ rs: r, re: r, cs: 1, ce: colTotal.value })
-  emitSelectionChange()
-}
+const selectColumn = (c: number) => selectArea({ rs: 1, re: rowTotal.value, cs: c, ce: c })
+const selectRow = (r: number) => selectArea({ rs: r, re: r, cs: 1, ce: colTotal.value })
 
 type Axis = 'row' | 'col'
 /** 第幾欄（列） */
@@ -1254,7 +1288,15 @@ function startEditing(r: number, c: number, initial?: string) {
     // 游標放在最後（Excel 的 F2）；原本是全選，一按鍵就把整格內容蓋掉
     const end = String(value).length
     input?.setSelectionRange(end, end)
+    makeRoom()
   })
+}
+
+/** 編輯框可以往右長多寬：到表格看得到的右邊為止 */
+function makeRoom() {
+  const grid = gridRef.value
+  const cell = grid?.querySelector('.cell-editing')
+  if (grid && cell) grid.style.setProperty('--room', `${Math.floor(grid.getBoundingClientRect().left + grid.clientLeft + grid.clientWidth - cell.getBoundingClientRect().left)}px`)
 }
 
 /** 這次編輯是輸入法開始組字才開始的 */
@@ -1269,6 +1311,7 @@ function onTyping(e: Event) {
   leave.value = ''
   passing.value = false
   scrollActiveIntoView()
+  nextTick(makeRoom)
 }
 
 /** 取消選字、什麼都沒打：當作沒開始，原本的內容還在 */
@@ -1286,13 +1329,33 @@ function stopEditing() {
 /** 打的字：公式少打的右括號、全形的字補正 */
 const tidied = (text: string): string => (props.enableFormula ? tidyFormula(text) : text)
 
+/**
+ * =SUM(B2:B9) 這種整條就是一個函式的，照它算的那幾格顯示：金額的加總有千分位，工時的加總看得到總共幾小時（Excel 也會）。
+ * 那幾格的格式不一樣、不是這種公式的，是空的
+ */
+function formatFor(sheet: SheetData, text: string): string {
+  const format = LIST_FUNCTIONS[/^=\s*(\w+)/.exec(text)?.[1].toUpperCase() ?? '']
+  if (!props.enableFormula || !format || !isSingleCall(text)) return ''
+  const formats = new Set(
+    refsIn(text).map(({ sheet: name, range }) => {
+      const from = name === null ? sheet : sheets.find((one) => sameSheet(one.name, name))
+      return from ? book.summarize(from, range).numFmt : ''
+    })
+  )
+  return formats.size === 1 ? format([...formats][0]) : ''
+}
+/** 沒有設過格式的，用這一種 */
+function withFormat(cell: CellData | undefined, numFmt: string): CellData | undefined {
+  return cell && numFmt && !cell.style?.numFmt ? { ...cell, style: { ...cell.style, numFmt } } : cell
+}
+
 /** 把打的寫進一格；沒有變就不算一步。清空只清內容，格式留著（與 Excel 相同） */
 function writeCell(sheet: SheetData, r: number, c: number, typed: string) {
   const cell = sheet.cells[cellRef(r, c)]
   const text = tidied(typed)
   if ([typed, text].includes(String(cell?.raw ?? ''))) return
   begin(sheet)
-  put(sheet, r, c, withRaw(cell, text))
+  put(sheet, r, c, withFormat(withRaw(cell, text), formatFor(sheet, text)))
   emit('cell-change', { ref: cellRef(r, c), value: text })
   emitModelValue()
 }
@@ -1340,7 +1403,7 @@ function onEditorKeydown(e: KeyboardEvent) {
   // 還沒開始打：跟焦點在表格上一樣，外層處理
   if (!editing.value) return
   e.stopPropagation()
-  if (isImeKey(e) || onFindKey(e)) return
+  if (isImeKey(e) || onFindKey(e) || onSumKey(e)) return
   if (e.key === 'Enter') {
     e.preventDefault()
     e.stopPropagation()
@@ -1550,6 +1613,8 @@ function navigate(e: KeyboardEvent): boolean {
     }
   }
   focusGrid()
+  // 作用中的沒有換，焦點不會動，螢幕閱讀器就沒有東西唸
+  if (e.shiftKey) tellSelection()
   return true
 }
 
@@ -1585,9 +1650,10 @@ function commitToSelection() {
   if (!editing.value) return
   const value = tidied(String(editValue.value))
   const { r: ar, c: ac } = editing.value
+  const numFmt = formatFor(activeSheet.value, value)
   begin(activeSheet.value)
   eachSelected((r, c, cell) => {
-    if (!isMergedChild(r, c)) put(activeSheet.value, r, c, withRaw(cell, movedBy({ raw: value }, r - ar, c - ac)!.raw!))
+    if (!isMergedChild(r, c)) put(activeSheet.value, r, c, withFormat(withRaw(cell, movedBy({ raw: value }, r - ar, c - ac)!.raw!), numFmt))
   })
   stopEditing()
   emitModelValue()
@@ -1816,7 +1882,7 @@ function openFunction(body: string): string | null {
  */
 function updateFormulaSuggestions() {
   const v = formulaBarValue.value
-  if (!props.editable || !v.startsWith('=')) {
+  if (!props.editable || !props.enableFormula || !v.startsWith('=')) {
     formulaSuggestions.value = []
     formulaHint.value = null
     return
@@ -1836,7 +1902,7 @@ function updateFormulaSuggestions() {
 }
 
 function onFormulaKeydown(e: KeyboardEvent) {
-  if (isImeKey(e)) return
+  if (isImeKey(e) || onSumKey(e)) return
   const suggesting = formulaSuggestions.value.length > 0 && !isShortcut(e)
   if (e.key === 'Enter') {
     goHome()
@@ -1888,12 +1954,94 @@ function applySuggestion(fn: FunctionDef) {
 }
 
 /**
- * 從函式面板插入：接在打到一半的公式後面，沒有在打的話開始編輯目前的儲存格。接著輸入參數。
+ * 從函式面板插入：接在打到一半的公式後面。沒有在打的話，選了一塊的直接寫好每一欄、每一列的結果，
+ * 其他的開始編輯目前的儲存格，接著輸入參數。
  * ⚠️ 原本先把 =SUM( 寫進去：按 Esc 不要了，原本的內容也已經沒了
  */
 function insertFunction(name: string) {
   showFxPanel.value = false
-  if (!point.insert(`${name}(`)) startEditing(activeR.value, activeC.value, `=${name}(`)
+  const words = `${name}(`
+  if (point.ready()) {
+    // 連點兩下的只放一次
+    if (!formulaBarValue.value.endsWith(words)) point.insert(words)
+    return
+  }
+  finish()
+  const lists = name in LIST_FUNCTIONS
+  if (!lists || isSingleArea() || !writeTotals(name)) startFunction(name, lists)
+}
+
+/** 打到一半的收下，不管是在格子裡還是公式列 */
+function finish() {
+  goHome()
+  commitFormulaBar()
+  focusGrid()
+}
+
+// ===== Σ 自動加總 =====
+/** 每一格是什麼。合併蓋住的，跟著左上角那一格 */
+const look: Look = {
+  kind(r, c) {
+    const o = mergeOrigin(r, c)
+    const covered = o.r !== r || o.c !== c
+    if (book.addendOf(activeSheet.value, o.r, o.c) !== null) return covered ? 'empty' : 'number'
+    if (getCellValue(o.r, o.c) !== '') return 'text'
+    return covered || hasContent(r, c) ? 'empty' : 'blank'
+  },
+  raw: getCellRaw,
+}
+
+/** 開始打一個函式。要算一串數字的，先帶入旁邊那一段；點別的格子就換掉 */
+function startFunction(name: string, lists: boolean) {
+  const parts = lists ? nearby(look, { r: activeR.value, c: activeC.value }, name === 'SUM') : []
+  const last = parts[parts.length - 1]
+  startEditing(activeR.value, activeC.value, `=${name}(${parts.slice(0, -1).map((part) => `${rangeRef(part)},`).join('')}`)
+  if (!last) return
+  nextTick(() => {
+    point.start({ axis: 'cell', from: { r: last.rs, c: last.cs }, to: { r: last.re, c: last.ce } })
+    announce(formulaBarValue.value)
+  })
+}
+
+/** 選了一塊：每一欄、每一列的結果直接寫好，算一步。沒有數字可以算的傳回 false */
+function writeTotals(name: string): boolean {
+  const { rs, re, cs, ce } = getSelectionRange()
+  // 選整欄、整列的，算到最後有內容的地方
+  const end = usedRangeEnd()
+  const area = { rs, re: re < rowTotal.value ? re : Math.max(rs, end.r), cs, ce: ce < colTotal.value ? ce : Math.max(cs, end.c) }
+  const totals = totalsIn(look, area, name === 'SUM')
+  if (!totals.length) return false
+  const sheet = activeSheet.value
+  begin(sheet)
+  for (const { r, c, parts } of totals) {
+    const text = `=${name}(${parts.map(rangeRef).join(',')})`
+    put(sheet, r, c, withFormat(withRaw(getCell(r, c), text), formatFor(sheet, text)))
+  }
+  const [first, last] = [totals[0], totals[totals.length - 1]]
+  // 寫在外面的選起來：看得到寫在哪裡，接著設粗體。選整欄的，兩千列下面才是結果
+  if (last.r > area.re || last.c > area.ce) {
+    selectArea({ rs: first.r, re: last.r, cs: first.c, ce: last.c })
+    scrollActiveIntoView()
+  }
+  emitModelValue()
+  // 右邊、下面都有的分開唸
+  const lines = [totals.filter(({ r, parts }) => parts[0].rs === r), totals.filter(({ r, parts }) => parts[0].rs !== r)]
+  announce(i18n.value.excelEditor.totalled(totals.length, lines.filter((line) => line.length).map((line) => rangeRef({ rs: line[0].r, re: line[line.length - 1].r, cs: line[0].c, ce: line[line.length - 1].c }))))
+  return true
+}
+
+/** Σ：要加的那一段放好了，再按一次（連點兩下）就收下 */
+function autoSum() {
+  if (point.current() && /^=SUM\([^()]*$/i.test(formulaBarValue.value)) finish()
+  else insertFunction('SUM')
+}
+
+/** Alt+=。Mac 的 Option+= 打出來的字是不等號 */
+function onSumKey(e: KeyboardEvent): boolean {
+  if (!e.altKey || e.ctrlKey || e.metaKey || !/^[=\u2260]$/.test(e.key) || !props.editable || !props.enableFormula) return false
+  e.preventDefault()
+  autoSum()
+  return true
 }
 
 // ===== 剪貼簿 =====
@@ -2033,10 +2181,7 @@ function pasteInternal() {
 /** 貼上的選起來：看得到貼到哪裡，也可以接著改格式、清掉 */
 function selectPasted(rows: number, cols: number) {
   const { rs, cs } = getSelectionRange()
-  activeR.value = rs
-  activeC.value = cs
-  setSelectionRange({ rs, re: rs + rows - 1, cs, ce: cs + cols - 1 })
-  emitSelectionChange()
+  selectArea({ rs, re: rs + rows - 1, cs, ce: cs + cols - 1 })
 }
 
 /** 貼上外部文字（從 Excel、網頁複製來的 TSV） */
@@ -2285,7 +2430,7 @@ function closeFind() {
 }
 
 /**
- * Ctrl+F 尋找、Ctrl+H 取代；找的時候 F3、Ctrl+G 下一個（按著 Shift 上一個）。
+ * Ctrl+F 尋找、Ctrl+H 取代；找的時候 F3、Ctrl+G 下一個（按著 Shift 上一個），沒有在找的時候 Ctrl+G 是跳到打的位址。
  * 焦點已經在尋找列時再按一次 Ctrl+F，是瀏覽器的搜尋：頁面上別的地方也找得到
  */
 function onFindKey(e: KeyboardEvent): boolean {
@@ -2296,6 +2441,8 @@ function onFindKey(e: KeyboardEvent): boolean {
   if (ctrl && !e.shiftKey && key === 'f' && !inBar) openFind()
   else if (ctrl && !e.shiftKey && key === 'h' && props.editable) openFind(true)
   else if (finding.value && (key === 'f3' || (ctrl && key === 'g'))) find.step(e.shiftKey ? -1 : 1)
+  // 公式還等著放位址的不跳：焦點一離開就收下了。⌘G 是瀏覽器的尋找下一個
+  else if (ctrl && !e.metaKey && !e.shiftKey && key === 'g' && nameBox.value && !point.ready()) nameBox.value.focus()
   else return false
   e.preventDefault()
   return true
@@ -2585,13 +2732,14 @@ function handleKeydown(e: KeyboardEvent) {
     return
   }
   // Alt + ← 是上一頁
-  if (e.altKey) return
+  if (onSumKey(e) || e.altKey) return
   const ctrl = e.ctrlKey || e.metaKey
   // Shift+空白鍵選取整列、Ctrl+空白鍵選取整欄（要在「打字開始編輯」之前判斷）
   if (e.key === ' ' && (e.shiftKey || ctrl) && !(e.shiftKey && ctrl)) {
     e.preventDefault()
     if (e.shiftKey) selectRow(activeR.value)
     else selectColumn(activeC.value)
+    tellSelection()
     return
   }
   // 🔧 唯讀時沒有作用，留給瀏覽器和頁面：原本按 Ctrl+R 不會重新整理
@@ -2622,6 +2770,7 @@ function handleKeydown(e: KeyboardEvent) {
     } else if (k === 'a') {
       e.preventDefault()
       selectAll()
+      tellSelection()
     } else if (k === 'd') {
       e.preventDefault()
       fillFromEdge('row')
@@ -2764,7 +2913,8 @@ function marksOf(r: number) {
     active: r === activeR.value ? activeC.value : 0,
     from: picked ? startC : 0,
     to: picked ? endC : 0,
-    handle: props.editable && r === handle.r ? handle.c : 0,
+    // 編輯的時候收起來（Excel 也是）：編輯框比格子長時，會浮在字的中間
+    handle: props.editable && !editing.value && r === handle.r ? handle.c : 0,
     editing: edited,
     field: edited || (ready.value && !editing.value && r === activeR.value ? activeC.value : 0),
     hits: find.hits.value.get(r),
@@ -2854,6 +3004,8 @@ defineExpose({
     openFind()
     if (text !== undefined) find.text.value = text
   },
+  /** 跳到 'B200'、'A1:C20'、'Sheet2!B3'，選起來；沒有這一格的傳回 false */
+  goTo,
 })
 </script>
 

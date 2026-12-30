@@ -5091,7 +5091,22 @@ export interface ChptLocale {
       fixed: string
       undo: string
     }
-    formats: { general: string; integer: string; decimal2: string; thousands: string; thousandsDecimal: string; percent: string; percentDecimal: string; date: string; dateTime: string; time: string }
+    formats: { general: string; integer: string; decimal2: string; thousands: string; thousandsDecimal: string; percent: string; percentDecimal: string; date: string; dateTime: string; time: string; duration: string }
+    /** 名稱框打位址跳過去；報讀：沒有這一格 */
+    goTo: string
+    noCell: (address: string) => string
+    autoSum: string
+    /** 報讀：Σ 寫好了幾格，在哪裡（右邊、下面都有的是兩段） */
+    totalled: (count: number, places: string[]) => string
+    /** 報讀：用鍵盤選到哪裡，和它的平均值、個數、加總 */
+    selected: (range: string, stats: string[]) => string
+    /** 選好幾格時下面顯示的；errors 是裡面有幾格錯誤值 */
+    summary: {
+      label: string
+      names: { average: string; count: string; numbers: string; min: string; max: string; sum: string; errors: string }
+      copy: (name: string) => string
+      copied: (name: string, text: string) => string
+    }
   }
   chartFrame: {
     export: string
@@ -12373,7 +12388,18 @@ export const zhTW: ChptLocale = {
       fixed: '這一格是公式或格式的結果，不能取代',
       undo: '復原',
     },
-    formats: { general: '一般格式', integer: '整數', decimal2: '小數 2 位', thousands: '千分位整數', thousandsDecimal: '千分位小數', percent: '百分比整數', percentDecimal: '百分比小數', date: '日期', dateTime: '日期時間', time: '時間' },
+    formats: { general: '一般格式', integer: '整數', decimal2: '小數 2 位', thousands: '千分位整數', thousandsDecimal: '千分位小數', percent: '百分比整數', percentDecimal: '百分比小數', date: '日期', dateTime: '日期時間', time: '時間', duration: '累計時數' },
+    goTo: '打位址跳過去，如 B200、A1:C20 (Ctrl+G)',
+    noCell: (address) => `沒有「${address}」這一格`,
+    autoSum: '自動加總 (Alt+=)',
+    totalled: (count, places) => `算好 ${count} 格：${places.join('、')}`,
+    selected: (range, stats) => [range, ...stats].join('，'),
+    summary: {
+      label: '選取範圍的統計',
+      names: { average: '平均值', count: '項目個數', numbers: '數字個數', min: '最小值', max: '最大值', sum: '加總', errors: '錯誤值' },
+      copy: (name) => `複製${name}`,
+      copied: (name, text) => `已複製${name} ${text}`,
+    },
   },
   chartFrame: {
     export: '匯出',

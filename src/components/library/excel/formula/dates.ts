@@ -164,10 +164,12 @@ const pad = (n: number, width = 2) => String(n).padStart(width, '0')
 /**
  * 依格式代碼顯示日期序號：yyyy / yy、m / mm（月）、d / dd、h / hh、m / mm（分：前面是 h 或後面是 s 時）、s / ss、
  * 以及引號包起來的字面文字（"年"）。與 Excel 一樣，m 是月還是分由前後文決定。
+ *
+ * 中括號裡的是累計：[h]:mm 不會每 24 小時歸零，三天的工時是 24:00，不是 00:00。
  */
 export function formatSerial(serial: number, fmt: string): string {
   const p = serialToParts(serial)
-  const tokens: { t: string; lit?: boolean }[] = []
+  const tokens: { t: string; lit?: boolean; all?: boolean }[] = []
   for (let i = 0; i < fmt.length; ) {
     const ch = fmt[i]
     if (ch === '"') {
@@ -180,6 +182,12 @@ export function formatSerial(serial: number, fmt: string): string {
     if (ch === '\\' && i + 1 < fmt.length) {
       tokens.push({ t: fmt[i + 1], lit: true })
       i += 2
+      continue
+    }
+    const all = /^\[(h+|m+|s+)\]/i.exec(fmt.slice(i))
+    if (all) {
+      tokens.push({ t: all[1].toLowerCase(), all: true })
+      i += all[0].length
       continue
     }
     const lower = ch.toLowerCase()
@@ -204,10 +212,14 @@ export function formatSerial(serial: number, fmt: string): string {
     return null
   }
 
+  const seconds = Math.round(serial * 86400)
+  const whole = (unit: string) => Math.floor(seconds / (unit === 'h' ? 3600 : unit === 'm' ? 60 : 1))
+
   return tokens
     .map((tok, k) => {
       if (tok.lit) return tok.t
       const len = tok.t.length
+      if (tok.all) return pad(whole(tok.t[0]), len)
       switch (tok.t[0]) {
         case 'y':
           return len <= 2 ? pad(p.year % 100) : String(p.year)

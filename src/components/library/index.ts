@@ -773,6 +773,6 @@ export type {
   PcbSilk, PcbComponent, PcbElement, PcbLayerInput, PcbBoard, PcbData,
 } from './viewer/index.js'
 export type {
-  ExcelExporterColumn, ExcelExporterCellStyle, ExcelExporterSize, ExcelExporterVariant,
+  ExcelSummary, ExcelExporterColumn, ExcelExporterCellStyle, ExcelExporterSize, ExcelExporterVariant,
   ImportContext, ImportSummary,
 } from './excel/index.js'

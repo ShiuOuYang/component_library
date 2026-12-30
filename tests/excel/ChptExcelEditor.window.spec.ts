@@ -191,6 +191,28 @@ describe('移到沒畫出來的那一格', () => {
     expect(topRow()).toBe(1)
   })
 
+  it('名稱框、ref 的 goTo()：跳到沒畫出來的那一格也看得到', async () => {
+    await mountIt({ modelValue: lots(2000) })
+    const box = w.get<HTMLInputElement>('[data-name-box]')
+    await box.trigger('focus')
+    await box.setValue('B1500')
+    await box.trigger('keydown', { key: 'Enter' })
+    await settled()
+    expect([selection(), text(1500, 2), topRow()]).toEqual(['B1500', '1500', 1500 - PANEL / ROW + 1])
+    ;(w.vm as unknown as { goTo: (address: string) => boolean }).goTo('A200:A210')
+    await settled()
+    expect([selection(), text(200, 1), topRow()]).toEqual(['A200:A210', 'LOT-200', 200])
+  })
+
+  it('選整欄按 Σ：捲到寫結果的那一列', async () => {
+    await mountIt({ modelValue: lots(2000) })
+    await heads()[2].trigger('mousedown')
+    document.dispatchEvent(new MouseEvent('mouseup'))
+    await key('=', { altKey: true })
+    expect([selection(), text(2001, 2), topRow()]).toEqual(['B2001', '2001000', 2001 - PANEL / ROW + 1])
+    expect(layout.blank(body())).toBe(0)
+  })
+
   it('選一整欄清掉、復原：沒畫出來的也算', async () => {
     await mountIt({ modelValue: lots(2000) })
     await heads()[2].trigger('mousedown')

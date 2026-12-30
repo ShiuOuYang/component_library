@@ -57,6 +57,7 @@
           <ChptButton size="sm" is-outline color="secondary" data-excel-rows="20" @click="lots = toSheet(makeLots(20))">放 20 筆</ChptButton>
           <ChptButton size="sm" is-outline color="secondary" data-excel-rows="2000" @click="lots = toSheet(makeLots(2000))">放 2,000 筆</ChptButton>
           <ChptButton size="sm" is-outline color="secondary" data-excel-find-demo @click="lotsRef.find('PCB-B220')">找 PCB-B220</ChptButton>
+          <ChptButton size="sm" is-outline color="secondary" data-excel-goto-demo @click="lotsRef.goTo(`A${lots.length}`)">跳到最後一筆</ChptButton>
           <span role="status">現在 {{ (lots.length - 1).toLocaleString() }} 筆，不良合計 {{ ngTotal.toLocaleString() }} 片</span>
         </div>
         <ChptExcelEditor ref="lotsRef" v-model="lots" default-filename="批號不良" :col-count="8" :show-sheet-tabs="false" />
@@ -81,8 +82,22 @@
             <p class="text-xs text-content-secondary">
               約 100 個函式：彙總（<code>SUM</code>／<code>SUMIFS</code>／<code>AVERAGEIF</code>…）、查找（<code>VLOOKUP</code>／<code>XLOOKUP</code>／<code>INDEX</code>+<code>MATCH</code>）、
               邏輯、文字、日期。型別轉換與錯誤值傳遞照 Excel。
-              輸入 <code>=</code> 自動完成函式、<code>(</code> 後顯示<strong>參數提示</strong>，或點「fx」開啟函式面板。
+              輸入 <code>=</code> 自動完成函式、<code>(</code> 後顯示<strong>參數提示</strong>，或點「fx」開啟函式面板。打的比格子長時，編輯框往右長，看得到整條公式。
             </p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">➕ 一鍵加總</p>
+            <p class="text-xs text-content-secondary">
+              選好放結果的那一格，按 Σ 或 <code>Alt+=</code>，上面（沒有的話是左邊）連著的數字就帶進來、框起來；再按一次或按 <code>Enter</code> 收下，不對的話拖別的範圍換掉。選了一塊的，每一欄、每一列的結果直接寫在空著的那一列、那一欄，算一步。小計加過的不會再加一次。用「fx」選 <code>AVERAGE</code>、<code>MAX</code> 這些也一樣。結果照那些數字的格式顯示：金額有千分位，工時加起來是 40:00。
+            </p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">📊 選起來就看得到</p>
+            <p class="text-xs text-content-secondary">選了好幾格，下面就有平均值、項目個數、加總，按一下複製。跟 <code>=SUM()</code> 看的一樣；裡面有錯誤值時，說有幾格。要看最大、最小，或都不要，用 <code>summary</code>。</p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
+            <p class="font-semibold text-content-primary mb-1">📍 跳到某一格</p>
+            <p class="text-xs text-content-secondary">在左上角的名稱框打 <code>B200</code>、<code>A1:C20</code>、<code>D:D</code>、<code>銷售!A1</code>，按 <code>Enter</code> 就到了，也選起來了。按 <code>Ctrl+G</code> 跳到名稱框。用程式是 <code>ref.goTo('B200')</code>。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">🎯 點格子帶入位址</p>
@@ -113,7 +128,7 @@
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">⌨️ 鍵盤捷徑</p>
-            <p class="text-xs text-content-secondary">方向鍵移動、<code>Home</code> 到第一欄、<code>End</code> 到有資料的最後一欄、Enter／Tab、<code>F2</code> 編輯、<code>Delete</code> 清除、<code>Ctrl+Z/Y/C/X/V/B/I/U</code>、<code>Ctrl+F/H</code>。公式列打完按 <code>Enter</code> 也是往下一格。工具列按 Tab 只停一次，用 ← → 選按鈕。在表格裡按 <code>Esc</code> 再按 Tab，焦點會離開表格到下一個東西。</p>
+            <p class="text-xs text-content-secondary">方向鍵移動、<code>Home</code> 到第一欄、<code>End</code> 到有資料的最後一欄、Enter／Tab、<code>F2</code> 編輯、<code>Delete</code> 清除、<code>Ctrl+Z/Y/C/X/V/B/I/U</code>、<code>Ctrl+F/H/G</code>、<code>Alt+=</code>。公式列打完按 <code>Enter</code> 也是往下一格。工具列按 Tab 只停一次，用 ← → 選按鈕。在表格裡按 <code>Esc</code> 再按 Tab，焦點會離開表格到下一個東西。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">🪟 放在頁面、對話框裡</p>
@@ -132,7 +147,7 @@
             <p class="text-xs text-content-secondary">
               <code>TODAY</code>／<code>NOW</code>／<code>DATE</code>／<code>EDATE</code>／<code>EOMONTH</code>／<code>DATEDIF</code>／<code>NETWORKDAYS</code>／<code>WORKDAY</code>／<code>WEEKDAY</code>…
               日期是 Excel 序號（與 .xlsx 互通），<code>=B1-A1</code> 就是相差天數；手打 <code>2026-09-28</code> 可直接運算。
-              <code>=TODAY()</code> 這類儲存格自動顯示成日期，數字格式選單也有日期 / 時間格式。
+              <code>=TODAY()</code> 這類儲存格自動顯示成日期，數字格式選單也有日期、時間格式；加起來超過一天的用「累計時數」，40 小時才不會變成 16:00。
             </p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
@@ -374,6 +389,7 @@ const editorProps = [
   { name: 'rowCount / colCount', type: 'number', def: '25 / 26', desc: '至少幾列、幾欄。資料比較多、貼上或填充超出去時自己變多' },
   { name: 'editable', type: 'boolean', def: 'true', desc: '是否可編輯；false 時仍可選取範圍、複製、切換工作表' },
   { name: 'enableFormula', type: 'boolean', def: 'true', desc: '是否啟用公式；false 時照原樣顯示 =A1+B1' },
+  { name: 'summary', type: "boolean | ('average' | 'count' | 'numbers' | 'min' | 'max' | 'sum')[]", def: '—', desc: "選好幾格時，下面顯示哪些：true 是平均值、項目個數、加總；給陣列就照那個順序，另外還有最大值、最小值、數字個數；false 不顯示。沒寫的話，工具列和頁籤有一個在就顯示。陣列的型別是 ExcelSummary[]" },
   { name: 'defaultFilename', type: 'string', def: "'Excel_Editor'", desc: '匯出預設檔名' },
   { name: 'defaultSheetName', type: 'string', def: "'Sheet1'", desc: '第一個工作表名稱' },
 ]
@@ -393,5 +409,6 @@ const editorExpose = [
   { name: 'switchSheet(index) / removeSheet(index)', params: '(index: number)', desc: '切換到第幾張、刪除第幾張工作表（從 0 起算）；最後一張不能刪' },
   { name: 'clear()', params: '—', desc: '清空選取範圍的內容，格式留著（跟按 Delete 一樣）' },
   { name: 'find(text?)', params: '(text?: string)', desc: '打開尋找（跟按 Ctrl + F 一樣）；給了文字就直接找，走到第一格' },
+  { name: 'goTo(address)', params: '(address: string) => boolean', desc: "跳到 'B200'、'A1:C20'、'D:D'、'銷售!A1'，選起來，焦點也過去；沒有這一格的傳回 false" },
 ]
 </script>

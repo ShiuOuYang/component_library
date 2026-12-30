@@ -45,6 +45,7 @@ const OWN: Record<string, string> = {
   ChptNotificationBell: '在 ChptPopover 裡，由它登記',
   ExcelRow: 'ChptExcelEditor 的一列，由它登記',
   FindBar: 'ChptExcelEditor 的尋找列，由它登記',
+  SummaryBar: 'ChptExcelEditor 的統計，由它登記',
 }
 
 describe('焦點不會不見', () => {

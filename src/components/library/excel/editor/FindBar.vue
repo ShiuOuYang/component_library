@@ -35,7 +35,7 @@
 
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue'
-import { cellRef } from '../formula/cellRef'
+import { cellRef, rangeRef } from '../formula/cellRef'
 import { vDisabled } from '../../shared/disabled'
 import { AS_TYPED, isImeKey, vLive } from '../../shared/typing'
 import { useLocale } from '../../shared/config'
@@ -55,10 +55,7 @@ const t = computed(() => i18n.value.excelEditor.find)
 const grid = inject(EXCEL_GRID)!
 const { text, to, options, replacing, many, range, found, at, result, step, replace, replaceAll } = inject(EXCEL_FIND)!
 
-const rangeText = computed(() => {
-  const { rs, re, cs, ce } = range()
-  return `${cellRef(rs, cs)}:${cellRef(re, ce)}`
-})
+const rangeText = computed(() => rangeRef(range()))
 
 interface Toggle {
   key: keyof typeof options

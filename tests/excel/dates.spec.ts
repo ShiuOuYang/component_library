@@ -102,6 +102,27 @@ describe('日期格式', () => {
     expect(formatSerial(46293, 'mm')).toBe('09')
   })
 
+  it('中括號裡的是累計：不會每 24 小時從 0 開始', () => {
+    expect(formatSerial(40 / 24, 'hh:mm')).toBe('16:00')
+    expect(formatSerial(40 / 24, '[h]:mm')).toBe('40:00')
+    expect(formatSerial(8.5 / 24, '[hh]:mm')).toBe('08:30')
+    expect(formatSerial(1.5, '[m]"分"')).toBe('2160分')
+    expect(formatSerial(1.5 / 1440, '[s]')).toBe('90')
+    expect(formatSerial(1.5 / 1440, '[m]:ss')).toBe('1:30')
+    expect(isDateFormat('[h]:mm')).toBe(true)
+    // 其他的中括號照原樣
+    expect(formatSerial(46293, '[$-404]d')).toBe('[$-404]28')
+  })
+
+  it('累計的不會少一秒', () => {
+    // 0.1 + 0.2 之類的誤差：7.7 小時 × 5
+    expect(formatSerial((7.7 / 24) * 5, '[h]:mm')).toBe('38:30')
+    // 13 / 1440 乘回去是 779.9999… 秒，不能變成 12 分
+    expect(formatSerial(13 / 1440, '[h]:mm')).toBe('0:13')
+    expect(formatSerial(13 / 1440, '[m]:ss')).toBe('13:00')
+    expect(formatSerial(0.1 + 0.2, '[h]:mm:ss')).toBe('7:12:00')
+  })
+
   it('yy、d、引號字面文字', () => {
     expect(formatSerial(46293, 'yy"年"m"月"d"日"')).toBe('26年9月28日')
   })

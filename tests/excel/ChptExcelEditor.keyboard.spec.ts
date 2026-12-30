@@ -23,7 +23,7 @@ async function mountEditor(props: Record<string, unknown> = {}) {
 const grid = () => wrapper.find('.excel-grid')
 const cell = (r: number, c: number) => wrapper.find(`[data-rc="${r},${c}"]`)
 const text = (r: number, c: number) => (cell(r, c).find('.cell-display').exists() ? cell(r, c).find('.cell-display').text() : '')
-const active = () => (wrapper.find('input[readonly]').element as HTMLInputElement).value
+const active = () => (wrapper.find('[data-name-box]').element as HTMLInputElement).value
 const bar = () => wrapper.find<HTMLInputElement>('.formula-input')
 const tools = () => wrapper.findAll<HTMLElement>('[role="toolbar"] button, [role="toolbar"] select')
 const tool = (name: string) => tools().find((b) => b.attributes('aria-label')?.startsWith(name))!

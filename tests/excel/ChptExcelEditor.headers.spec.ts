@@ -37,7 +37,7 @@ const head = (axis: 'row' | 'col', index: number) => w.get<HTMLElement>(`[data-h
 const selection = () => (w.emitted('selection-change')?.at(-1)?.[0] as { range: string } | undefined)?.range
 const active = async () => {
   await nextTick()
-  return w.get<HTMLInputElement>('input[readonly]').element.value
+  return w.get<HTMLInputElement>('[data-name-box]').element.value
 }
 const at = (type: string, x: number, y: number, init: MouseEventInit = {}) => new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true, ...init })
 const down = (el: Element, x: number, y: number, init: MouseEventInit = {}) => el.dispatchEvent(at('mousedown', x, y, init))
