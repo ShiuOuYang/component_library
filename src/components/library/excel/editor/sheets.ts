@@ -1,8 +1,9 @@
 import { computed, reactive, shallowReactive, shallowRef, toRaw } from 'vue'
-import { cellRef, colIndex, colName, type CellRange } from '../formula/cellRef'
+import { cellRef, colIndex, colName, hasCell, parseRef, type CellRange } from '../formula/cellRef'
 import { createResults, evaluateCell, type FormulaSheet } from '../formula/formulaEngine'
-import { shiftFormula, type StructuralChange } from '../formula/refRewrite'
+import { adjustRange, shiftFormula, type StructuralChange } from '../formula/refRewrite'
 import { adjustOtherSheetFormulas, applyStructuralChange, countAfter, removeSheetFormulas, renameSheetFormulas, type MergeRange } from '../sheetOps'
+import { isDateFormat } from '../formula/dates'
 import { asNumber, formatValue, impliedFormat, isErrorValue, type CellAlign } from '../values'
 import { pickWidest, WIDEST, type TextMeter, type WideText } from '../../shared/useTextMeter'
 import { COL_WIDTH } from './grid'
@@ -81,6 +82,10 @@ interface Step {
   before: Before[]
   /** 新增、刪除、換位置的：原本有哪幾張 */
   sheets?: SheetData[]
+  /** 插入、刪除了哪幾列（欄） */
+  change?: StructuralChange
+  /** 剪下的貼上了 */
+  moved?: boolean
 }
 
 /** 最多復原幾步 */
@@ -88,14 +93,14 @@ const STEPS = 100
 /** 格子裡的字左右留白加格線多寬（px） */
 const CELL_GAP = 13
 
-const rawCells = (sheet: SheetData): Cells => toRaw(sheet.cells)
+export const rawCells = (sheet: SheetData): Cells => toRaw(sheet.cells)
 
 function set(cells: Cells, key: string, cell: CellData | undefined): void {
   if (cell) cells[key] = cell
   else delete cells[key]
 }
 
-const isFilled = (value: unknown): boolean => value !== '' && value !== null && value !== undefined
+export const isFilled = (value: unknown): boolean => value !== '' && value !== null && value !== undefined
 
 function layoutOf(sheet: SheetData): Layout {
   const { name, colWidths, rowHeights, merges, freezeRows, freezeCols, rows, cols } = toRaw(sheet)
@@ -115,8 +120,8 @@ const newSheet = (name: string): SheetData => ({
 })
 
 /** 合併範圍蓋住的格子裡有內容：畫面上看不到，加總、匯出卻算進去 */
-function hides({ r, c, rows, cols }: MergeRange, cells: Cells): boolean {
-  for (let i = r; i < r + rows; i++) for (let j = c; j < c + cols; j++) if ((i > r || j > c) && cells[cellRef(i, j)]) return true
+export function hides({ r, c, rows, cols }: MergeRange, filled: (r: number, c: number) => boolean): boolean {
+  for (let i = r; i < r + rows; i++) for (let j = c; j < c + cols; j++) if ((i > r || j > c) && filled(i, j)) return true
   return false
 }
 
@@ -129,12 +134,20 @@ export function withRaw(cell: CellData | undefined, raw: string | number): CellD
 /** 拿掉格式，內容留著 */
 export const withoutStyle = (cell: CellData | undefined): CellData | undefined => (isFilled(cell?.raw) ? { raw: cell!.raw } : undefined)
 
-/** 同一格搬到 dr 列、dc 欄之外：公式的相對參照跟著平移 */
-export function movedBy(cell: CellData | undefined, dr: number, dc: number): CellData | undefined {
+/** 沒有指定數字格式的，照 numFmt */
+export const withFormat = (cell: CellData | undefined, numFmt = ''): CellData | undefined =>
+  cell && numFmt && !cell.style?.numFmt ? { ...cell, style: { ...cell.style, numFmt } } : cell
+
+/** 公式改寫過；不是公式、沒有變的是同一個 */
+export function withFormula(cell: CellData | undefined, change: (formula: string) => string): CellData | undefined {
   const raw = cell?.raw
-  if (typeof raw !== 'string' || !raw.startsWith('=') || (!dr && !dc)) return cell
-  return { ...cell, raw: '=' + shiftFormula(raw.slice(1), dr, dc) }
+  if (typeof raw !== 'string' || !raw.startsWith('=')) return cell
+  const next = '=' + change(raw.slice(1))
+  return next === raw ? cell : { ...cell, raw: next }
 }
+
+/** 同一格搬到 dr 列、dc 欄之外：公式的相對參照跟著平移 */
+export const movedBy = (cell: CellData | undefined, dr: number, dc: number): CellData | undefined => withFormula(cell, (formula) => shiftFormula(formula, dr, dc))
 
 /**
  * @param first 第一張工作表的名稱
@@ -203,16 +216,34 @@ export function useSheets(first: string, formulas: () => boolean) {
   /** 一格顯示的文字。數字格式對「手打的數字」與「公式算出的數字」一視同仁（見 values.ts） */
   const textOf = (sheet: SheetData, r: number, c: number): string | number => textIn(sheet, sheet.cells[cellRef(r, c)], r, c)
 
+  /** 一格的結果，沒有公式。日期算出來是一個數字（46386），連日期的格式一起，放到沒有格式的格子才看得懂 */
+  function resultOf(sheet: SheetData, r: number, c: number): CellData {
+    const cell = rawCells(sheet)[cellRef(r, c)]
+    const raw = valueIn(sheet, cell, r, c)
+    const numFmt = cell?.style?.numFmt || impliedFormat(cell?.raw)
+    return typeof raw === 'number' && numFmt && isDateFormat(numFmt) ? { raw, style: { numFmt } } : { raw }
+  }
+
   // ===== 改內容 =====
 
   const done = shallowRef<Step[]>([])
   const undone = shallowRef<Step[]>([])
-  /** 正在做的這一步會改到的工作表 */
-  let open: Before[] = []
+  /** 正在做的這一步改到的工作表；不用記的時候是 null */
+  let open: Before[] | null = null
 
-  /** 開始一個可以復原的動作；others 是也會改到的工作表 */
-  function begin(sheet: SheetData, others: SheetData[] = []): Step {
-    open = [sheet, ...others].map((s) => ({ sheet: s, layout: layoutOf(s), cells: new Map() }))
+  /** 這一步改之前的樣子。第一次改到這一張表的時候記下來，沒有改到的不用記 */
+  function beforeOf(sheet: SheetData): Before | undefined {
+    const known = open?.find((one) => one.sheet === sheet)
+    if (known || !open) return known
+    const before: Before = { sheet, layout: layoutOf(sheet), cells: new Map() }
+    open.push(before)
+    return before
+  }
+
+  /** 開始一個可以復原的動作 */
+  function begin(sheet: SheetData): Step {
+    open = []
+    beforeOf(sheet)
     const step: Step = { from: sheet, to: sheet, before: open }
     done.value = [...done.value, step].slice(-STEPS)
     undone.value = []
@@ -224,7 +255,7 @@ export function useSheets(first: string, formulas: () => boolean) {
     const key = cellRef(r, c)
     const was = rawCells(sheet)[key]
     if (was === cell) return
-    const before = open.find((one) => one.sheet === sheet)
+    const before = beforeOf(sheet)
     if (before && !before.all && !before.cells.has(key)) before.cells.set(key, was)
     set(sheet.cells as Cells, key, cell)
     known.get(sheet)?.texts.delete(c)
@@ -240,28 +271,34 @@ export function useSheets(first: string, formulas: () => boolean) {
   function replace(sheet: SheetData, cells: Cells): void {
     const was = rawCells(sheet)
     if (was === cells) return
-    const before = open.find((one) => one.sheet === sheet)
+    const before = beforeOf(sheet)
     if (before) before.all ??= was
     sheet.cells = shallowReactive(cells)
     known.delete(sheet)
     touch()
   }
 
-  /** 開始一個動作，別張表的公式都改寫一次。沒有變的那幾張不用記 */
-  function rewrite(sheet: SheetData, change: (cells: Cells, other: SheetData) => Cells): Step {
-    const others = sheets
-      .filter((other) => other !== sheet)
-      .map((other) => ({ other, cells: change(rawCells(other), other) }))
-      .filter(({ other, cells }) => cells !== rawCells(other))
-    const step = begin(sheet, others.map(({ other }) => other))
-    for (const { other, cells } of others) replace(other, cells)
-    return step
+  /** 換掉內容以外的：合併、欄寬、列高 */
+  function adjust(sheet: SheetData, layout: Partial<Layout>): void {
+    beforeOf(sheet)
+    Object.assign(sheet, layout)
+  }
+
+  /** 每一張表的公式都改寫一次，except 那一張除外 */
+  function rewrite(change: (cells: Cells, sheet: SheetData) => Cells, except?: SheetData): void {
+    for (const sheet of sheets) if (sheet !== except) replace(sheet, change(rawCells(sheet), sheet))
+  }
+
+  /** 插入、刪除列欄，算一步 */
+  function restructure(sheet: SheetData, change: StructuralChange): void {
+    begin(sheet).change = change
+    reshape(sheet, change)
   }
 
   /** 插入、刪除列欄：別張表裡指向這張表的公式也跟著動 */
-  function restructure(sheet: SheetData, change: StructuralChange): void {
+  function reshape(sheet: SheetData, change: StructuralChange): void {
     const changedSheet = sheet.name
-    rewrite(sheet, (cells, other) => adjustOtherSheetFormulas(cells, change, { changedSheet, formulaSheet: other.name }))
+    rewrite((cells, other) => adjustOtherSheetFormulas(cells, change, { changedSheet, formulaSheet: other.name }), sheet)
     const { cells, ...layout } = applyStructuralChange({ cells: rawCells(sheet), ...layoutOf(sheet) }, change, { changedSheet, formulaSheet: changedSheet })
     replace(sheet, cells)
     const size = change.axis === 'row' ? 'rows' : 'cols'
@@ -290,7 +327,7 @@ export function useSheets(first: string, formulas: () => boolean) {
     })
     const back: Step = { ...step, before }
     if (step.sheets) arrange(back, step.sheets)
-    open = []
+    open = null
     touch()
     return back
   }
@@ -322,6 +359,26 @@ export function useSheets(first: string, formulas: () => boolean) {
     if (step) swap(step)
   }
 
+  /**
+   * 剪下的那一塊現在在哪裡：之後插入、刪除列欄的跟著移動，復原了就回到原本的地方。
+   * 貼上過了、裡面又改過了、整塊刪掉了的是 null
+   *
+   * @param since 剪下的時候做到哪一步
+   */
+  function follow(sheet: SheetData, range: CellRange, since: Step | undefined): CellRange | null {
+    const at = since ? done.value.indexOf(since) : -1
+    // 那一步不在了：換過新的資料，或之後做了太多步
+    if (since ? at < 0 : done.value.length === STEPS) return null
+    let now: CellRange | null = range
+    for (const { from, before, change, moved } of done.value.slice(at + 1)) {
+      if (moved || !now) return null
+      const { cells } = before.find((one) => one.sheet === sheet) ?? {}
+      if (change && from === sheet) now = adjustRange(now, change)
+      else if (cells && [...cells.keys()].some((key) => hasCell(now!, parseRef(key)))) return null
+    }
+    return now
+  }
+
   // ===== 整張工作表 =====
 
   // 🔧 都算一步，可以復原：原本按錯一下就整張不見，救不回來
@@ -330,9 +387,8 @@ export function useSheets(first: string, formulas: () => boolean) {
   function rename(sheet: SheetData, name: string): void {
     const was = sheet.name
     if (was === name) return
-    const change = (cells: Cells) => renameSheetFormulas(cells, was, name)
-    rewrite(sheet, change)
-    replace(sheet, change(rawCells(sheet)))
+    begin(sheet)
+    rewrite((cells) => renameSheetFormulas(cells, was, name))
     sheet.name = name
     // 內容都沒變，名稱換了，結果也可能不一樣
     touch()
@@ -364,7 +420,8 @@ export function useSheets(first: string, formulas: () => boolean) {
   /** 刪除：指向它的參照變成 #REF!。傳回旁邊那一張 */
   function remove(sheet: SheetData): SheetData {
     const at = sheets.indexOf(sheet)
-    const step = rewrite(sheet, (cells) => removeSheetFormulas(cells, sheet.name))
+    const step = begin(sheet)
+    rewrite((cells) => removeSheetFormulas(cells, sheet.name), sheet)
     arrange(step, sheets.filter((other) => other !== sheet))
     return (step.to = sheets[Math.min(at, sheets.length - 1)])
   }
@@ -512,11 +569,12 @@ export function useSheets(first: string, formulas: () => boolean) {
   /** 換成新的資料，以前的不能復原。傳回認不得的鍵 */
   function load(sheet: SheetData, data: readonly Record<string, unknown>[], cols: number): string[] {
     const { cells, strange, ...size } = cellsFrom(data, cols)
-    open = []
+    open = null
     done.value = []
     undone.value = []
     replace(sheet, cells)
-    Object.assign(sheet, size, { merges: Object.fromEntries(Object.entries(sheet.merges).filter(([, merge]) => !hides(merge, cells))) })
+    const filled = (r: number, c: number) => !!cells[cellRef(r, c)]
+    Object.assign(sheet, size, { merges: Object.fromEntries(Object.entries(sheet.merges).filter(([, merge]) => !hides(merge, filled))) })
     return strange
   }
 
@@ -543,14 +601,19 @@ export function useSheets(first: string, formulas: () => boolean) {
     sheets,
     valueOf,
     textOf,
+    resultOf,
     rowsOf,
     load,
     begin,
     put,
+    adjust,
+    rewrite,
+    reshape,
     restructure,
     undo,
     redo,
     cancel,
+    follow,
     rename,
     add,
     duplicate,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { computed, watchEffect } from 'vue'
-import { cellsFrom, movedBy, useSheets, withoutStyle, withRaw, type CellData, type SheetData } from '@/components/library/excel/editor/sheets'
+import { useBlocks } from '@/components/library/excel/editor/blocks'
+import { cellsFrom, movedBy, useSheets, withFormat, withoutStyle, withRaw, type CellData, type SheetData } from '@/components/library/excel/editor/sheets'
 import { textFinder } from '@/components/library/excel/editor/find'
 import { cellRef } from '@/components/library/excel/formula/cellRef'
 import { textWidth } from '@/components/library/shared/textClip'
@@ -46,6 +47,22 @@ describe('復原、重做', () => {
       return void whole()
     }
     const at = (): [number, number] => [1 + pick(8), 1 + pick(5)]
+    if (pick(4) === 0) {
+      const { copy, paste, pasteText, move, insert } = useBlocks(b, ({ rows, cols }) => ({ rows: Math.max(rows, 8), cols: Math.max(cols, 5) }))
+      const area = ([rs, cs]: [number, number]) => ({ rs, re: rs + pick(3), cs, ce: cs + pick(3) })
+      const other = b.sheets[pick(b.sheets.length)]
+      const [r, c] = at()
+      const row = { rs: r, re: r + pick(2), cs: 1, ce: Infinity }
+      const block = copy(sheet, pick(2) ? row : area(at()))
+      return void [
+        () => paste(block, other, area(at()), !pick(2)),
+        () => pasteText([['1', '', '=A1'], ['x']], sheet, { r, c }),
+        () => move(sheet, block.range, other, { r, c: block.range.ce === Infinity ? 1 : c }, !pick(3)),
+        () => insert(copy(sheet, row), null, other, 1 + pick(8)),
+        // 插在自己中間、緊接著自己的，畫面上按不到
+        () => insert(copy(sheet, row), row, other, other === sheet && pick(2) ? Math.max(1, r - 2) : row.re + 3),
+      ][pick(5)]()
+    }
     const cell = (): CellData | undefined =>
       [
         { raw: pick(100) },
@@ -128,15 +145,28 @@ describe('復原、重做', () => {
     b.add('Report', b.sheets[0])
     const [data, report] = b.sheets
     write(b, data, [3, 1], 9)
+    write(b, data, [1, 2], '=A3')
     write(b, report, [1, 1], '=Sheet1!A3*2')
     b.restructure(data, { axis: 'row', at: 2, count: 2 })
-    expect(raws(data)).toEqual({ A5: 9 })
+    expect(raws(data)).toEqual({ A5: 9, B1: '=A5' })
     expect(raws(report)).toEqual({ A1: '=Sheet1!A5*2' })
     expect(b.valueOf(report, 1, 1)).toBe(18)
-    expect([data.rows, data.cols]).toEqual([5, 1])
+    expect([data.rows, data.cols]).toEqual([5, 2])
     b.undo()
     expect(raws(report)).toEqual({ A1: '=Sheet1!A3*2' })
     expect(data.rows).toBe(3)
+  })
+
+  it('同一步也改到別張表的欄寬、合併：一起復原、重做', () => {
+    const b = book()
+    b.add('Data', b.sheets[0])
+    const [first, second] = b.sheets
+    b.begin(first)
+    b.adjust(second, { colWidths: { 1: 200 } })
+    b.undo()
+    expect(second.colWidths).toEqual({})
+    b.redo()
+    expect(second.colWidths).toEqual({ 1: 200 })
   })
 
   it('取消（拖到一半被系統收走）：回到原狀，不留紀錄，也不能重做', () => {
@@ -267,6 +297,79 @@ describe('整張工作表：都算一步，可以復原', () => {
     expect(shown.value).toBe('#REF!')
     b.rename(b.sheets[1], 'Stock')
     expect(shown.value).toBe(0)
+  })
+})
+
+describe('剪下的那一塊現在在哪裡', () => {
+  const BLOCK = { rs: 3, re: 4, cs: 2, ce: 3 }
+  /** 剪下 B3:C4，做了一些事 */
+  function cut() {
+    const b = book()
+    b.add('Sheet2', b.sheets[0])
+    const [sheet, other] = b.sheets
+    write(b, sheet, [3, 2], '=Sheet2!A1')
+    const since = b.last.value
+    return { b, sheet, other, where: () => b.follow(sheet, BLOCK, since) }
+  }
+
+  it('改別的地方、別張表的還在原本的地方；裡面改過就不算了，復原了又算', () => {
+    const { b, sheet, other, where } = cut()
+    expect(where()).toEqual(BLOCK)
+    write(b, sheet, [5, 2], 'x')
+    write(b, other, [3, 2], 'x')
+    b.rename(other, 'Data')
+    expect([where(), sheet.cells.B3.raw]).toEqual([BLOCK, '=Data!A1'])
+    write(b, sheet, [4, 3], 'x')
+    expect(where()).toBeNull()
+    b.undo()
+    expect(where()).toEqual(BLOCK)
+    b.redo()
+    expect(where()).toBeNull()
+  })
+
+  it('插入、刪除列欄的跟著移動；別張表的不影響；整塊刪掉就沒有了', () => {
+    const { b, sheet, other, where } = cut()
+    b.restructure(sheet, { axis: 'row', at: 1, count: 2 })
+    b.restructure(sheet, { axis: 'col', at: 2, count: 1 })
+    b.restructure(other, { axis: 'row', at: 1, count: 5 })
+    expect([where(), sheet.cells.C5.raw]).toEqual([{ rs: 5, re: 6, cs: 3, ce: 4 }, '=Sheet2!A6'])
+    // 移動之後的那幾格改過，也是裡面
+    write(b, sheet, [6, 4], 'x')
+    expect(where()).toBeNull()
+    b.undo()
+    b.restructure(sheet, { axis: 'row', at: 4, count: -3 })
+    expect(where()).toBeNull()
+    b.undo()
+    b.undo()
+    b.undo()
+    b.undo()
+    expect(where()).toEqual(BLOCK)
+  })
+
+  it('貼上過了就不算，沒有動到那幾格的也是；復原之後又可以貼，重做又不行', () => {
+    const { b, sheet, where } = cut()
+    b.begin(sheet).moved = true
+    expect(where()).toBeNull()
+    b.undo()
+    expect(where()).toEqual(BLOCK)
+    b.redo()
+    expect(where()).toBeNull()
+  })
+
+  it('剪下之前沒有做過別的；換過新的資料、做了一百步以上就找不到了', () => {
+    const b = book()
+    const [sheet] = b.sheets
+    expect(b.follow(sheet, BLOCK, undefined)).toEqual(BLOCK)
+    write(b, sheet, [1, 1], 0)
+    const since = b.last.value
+    expect([b.follow(sheet, BLOCK, undefined), b.follow(sheet, BLOCK, since)]).toEqual([BLOCK, BLOCK])
+    for (let i = 1; i < 100; i++) write(b, sheet, [1, 1], i)
+    expect([b.follow(sheet, BLOCK, undefined), b.follow(sheet, BLOCK, since)]).toEqual([null, BLOCK])
+    write(b, sheet, [1, 1], 100)
+    expect(b.follow(sheet, BLOCK, since)).toBeNull()
+    const last = b.last.value
+    b.load(sheet, [], 5)
+    expect(b.follow(sheet, BLOCK, last)).toBeNull()
   })
 })
 
@@ -542,6 +645,14 @@ describe('一格', () => {
     expect(withRaw(cell, '')).toEqual({ style: { bold: true } })
     expect(withRaw({ raw: 1 }, '')).toBeUndefined()
     expect(withRaw(undefined, 0)).toEqual({ raw: 0 })
+  })
+
+  it('withFormat：沒有設過數字格式的才套，別的格式留著；沒有給、空的格子是同一個', () => {
+    const plain = Object.freeze({ raw: 1, style: { bold: true } })
+    expect(withFormat(plain, '0.00')).toEqual({ raw: 1, style: { bold: true, numFmt: '0.00' } })
+    const own = { raw: 1, style: { numFmt: '0%' } }
+    expect(withFormat(own, '0.00')).toBe(own)
+    expect([withFormat(plain), withFormat(plain, ''), withFormat(undefined, '0.00')]).toEqual([plain, plain, undefined])
   })
 
   it('withoutStyle：拿掉格式，內容留著；空的不留下一格', () => {

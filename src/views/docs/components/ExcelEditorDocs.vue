@@ -131,7 +131,7 @@
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">↔️ 欄寬、列高</p>
             <p class="text-xs text-content-secondary">
-              沒調過的欄照內容撐開。拖標題的邊調整，選了好幾整欄就一起調；比內容窄時後面切掉、看得到「…」。雙擊標題的邊恢復成照內容。鍵盤是 <code>Alt+Shift+方向鍵</code> 調整、<code>Alt+Shift+0</code> 恢復。
+              沒調過的欄照內容撐開。拖標題的邊調整，選了好幾整欄就一起調；比內容窄時後面切掉、看得到「…」。雙擊標題的邊恢復成照內容。用手指時先點標題選起來，再拖邊上的短線。鍵盤是 <code>Alt+Shift+方向鍵</code> 調整、<code>Alt+Shift+0</code> 恢復。
             </p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
@@ -140,7 +140,7 @@
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">⌨️ 鍵盤捷徑</p>
-            <p class="text-xs text-content-secondary">方向鍵移動、<code>Home</code> 到第一欄、<code>End</code> 到有資料的最後一欄、Enter／Tab、<code>F2</code> 編輯、<code>Delete</code> 清除、<code>Ctrl+Z/Y/C/X/V/B/I/U</code>、<code>Ctrl+Shift+V</code> 只貼上值、<code>Ctrl+F/H/G</code>、<code>Alt+=</code>、<code>Shift+F10</code> 右鍵選單。公式列打完按 <code>Enter</code> 也是往下一格。工具列按 Tab 只停一次，用 ← → 選按鈕。在表格裡按 <code>Esc</code> 再按 Tab，焦點會離開表格到下一個東西。</p>
+            <p class="text-xs text-content-secondary">方向鍵移動、<code>Home</code> 到第一欄、<code>End</code> 到有資料的最後一欄、Enter／Tab、<code>F2</code> 編輯、<code>Delete</code> 清除、<code>Ctrl+Z/Y/C/X/V/B/I/U</code>、<code>Ctrl+Shift+V</code> 只貼上值、<code>Ctrl+F/H/G</code>、<code>Alt+=</code>、<code>Shift+F10</code> 右鍵選單。公式列打完按 <code>Enter</code> 也是往下一格。工具列按 Tab 只停一次，用 ← → 選按鈕。在表格裡按 <code>Esc</code> 再按 Tab，焦點會離開表格到下一個東西；有虛線框時，第一下先收起框。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">🪟 放在頁面、對話框裡</p>
@@ -148,11 +148,15 @@
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">🖱️ 範圍選取／拖曳多選</p>
-            <p class="text-xs text-content-secondary">拖曳多選矩形範圍，拖到邊緣會自己捲；拖曳右下角綠色把手往四個方向填滿，雙擊它就往下填到旁邊那一欄的最後一筆。點列／欄標題選取整列欄，拖過去、按著 <code>Shift</code> 點別的標題連著選好幾欄。用手指時直接滑是捲動，按住一下再拖是選取範圍。</p>
+            <p class="text-xs text-content-secondary">拖曳多選矩形範圍，拖到邊緣會自己捲；拖曳右下角綠色把手往四個方向填滿，雙擊它就往下填到旁邊那一欄的最後一筆。點列／欄標題選取整列欄，拖過去、按著 <code>Shift</code> 點別的標題連著選好幾欄。用手指時直接滑是捲動，按住一下再拖是選取範圍，拖綠色把手是填滿。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">📋 複製選取範圍</p>
-            <p class="text-xs text-content-secondary">複製單格後多選貼上會自動<strong>填滿整個範圍</strong>；貼上之後選起來，看得到貼到哪裡；同時寫入<strong>系統剪貼簿</strong>（TSV＋HTML），可貼到 Excel／Word，也支援 <code>Ctrl+V</code> 貼入，http 的網站也可以。<code>Ctrl+Shift+V</code> 或選單的「只貼上值」，貼的是複製當時算好的結果，格式照貼到的那一格。瀏覽器不讓網頁讀剪貼簿時，按「貼上」會請使用者自己按 <code>Ctrl+V</code>，不會拿之前複製的來貼。</p>
+            <p class="text-xs text-content-secondary">複製的那一塊用虛線框起來，按 <code>Esc</code> 收起來。複製單格後多選貼上會自動<strong>填滿整個範圍</strong>；貼上之後選起來，看得到貼到哪裡；合併的格子貼過去也是合併的，整欄、整列連寬度、高度一起。同時寫入<strong>系統剪貼簿</strong>（TSV＋HTML），可貼到 Excel／Word，也支援 <code>Ctrl+V</code> 貼入，http 的網站也可以。<code>Ctrl+Shift+V</code> 或選單的「只貼上值」，貼的是複製當時算好的結果，格式照貼到的那一格。瀏覽器不讓網頁讀剪貼簿時，按「貼上」會請使用者自己按 <code>Ctrl+V</code>，不會拿之前複製的來貼。</p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-excel-cut-card>
+            <p class="font-semibold text-content-primary mb-1">✂️ 剪下、插到別的列中間</p>
+            <p class="text-xs text-content-secondary">剪下再貼上是<strong>搬過去</strong>：貼上之前原本的還在，按 <code>Esc</code> 就不剪了；搬走的公式不變，指向它的公式跟著過去，別張工作表的也是。算一步，按一次 <code>Ctrl+Z</code> 就回來。複製、剪下整列之後，到要插入的那一列按右鍵，選「在上方插入剪下的 3 列」，原本的往下推，不會被蓋掉；整欄也可以。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">📅 日期與時間</p>

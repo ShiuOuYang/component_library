@@ -18,6 +18,7 @@ import { cellRef, parseRef } from './formula/cellRef'
 import {
   adjustFormulaForChange,
   adjustIndex,
+  adjustSpan,
   removeSheetFromFormula,
   renameSheetInFormula,
   type ChangeScope,
@@ -65,24 +66,10 @@ function remapMerges(
 
   for (const key in merges) {
     const m = merges[key]
-    const lo = m[startKey]
-    const hi = m[startKey] + m[spanKey] - 1
-    let newLo: number
-    let newHi: number
+    const span = adjustSpan(m[startKey], m[startKey] + m[spanKey] - 1, change)
+    if (!span) continue // 整塊被刪
 
-    if (change.count > 0) {
-      newLo = adjustIndex(lo, change)!
-      newHi = adjustIndex(hi, change)!
-    } else {
-      const n = -change.count
-      const first = change.at
-      const last = change.at + n - 1
-      if (lo >= first && hi <= last) continue // 整塊被刪
-      newLo = lo < first ? lo : lo > last ? lo - n : first
-      newHi = hi > last ? hi - n : hi < first ? hi : first - 1
-    }
-
-    const next: MergeRange = { ...m, [startKey]: newLo, [spanKey]: newHi - newLo + 1 }
+    const next: MergeRange = { ...m, [startKey]: span[0], [spanKey]: span[1] - span[0] + 1 }
     // 收縮到只剩一格就不算合併了
     if (next.rows * next.cols <= 1) continue
     out[cellRef(next.r, next.c)] = next

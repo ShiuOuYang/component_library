@@ -92,10 +92,13 @@ export const mouse = (kind: string, el: Element, init: MouseEventInit = {}) => {
   el.dispatchEvent(event)
   return event
 }
-/** 按下滑鼠：沒有擋下來的，瀏覽器會把焦點移到按到的地方（按到不能聚焦的就離開輸入框） */
+/**
+ * 按下滑鼠：沒有擋下來的，瀏覽器會把焦點移到按到的地方（按到不能聚焦的就離開輸入框）。
+ * pointerdown 擋掉的，不會再有 mousedown，焦點也不動
+ */
 export async function press(el: Element, init: MouseEventInit = {}) {
-  el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse' }))
-  if (!mouse('mousedown', el, init).defaultPrevented) {
+  const down = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', ...init })
+  if (el.dispatchEvent(down) && !mouse('mousedown', el, init).defaultPrevented) {
     const target = el.closest<HTMLElement>('input, button, [tabindex]')
     if (target) target.focus()
     else now().blur()

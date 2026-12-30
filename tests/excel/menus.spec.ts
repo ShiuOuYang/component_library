@@ -61,6 +61,20 @@ describe('格子上的', () => {
     expect(zh(at([1, 1, 20, 6]))).toEqual([CLIP, CLEAR, SORT('A')])
   })
 
+  it('複製、剪下的是整列、整欄：可以插進來；不能插的地方不能按。選到的是整欄時不寫列的', () => {
+    const rows = { clip: { axis: 'row', count: 3, cut: true, off: false } } as const
+    expect(zh(at([3, 2], rows))[1]).toBe('在上方插入剪下的 3 列 在上方插入 1 列 在左邊插入 1 欄 刪除第 3 列 刪除 B 欄')
+    expect(zh(at([5, 1, 5, 6], { clip: { ...rows.clip, off: true } }))[1]).toBe('(在上方插入剪下的 3 列) 在上方插入 1 列 在下方插入 1 列 刪除第 5 列')
+    expect(zh(at([1, 2, 20, 2], rows))[1]).toBe('在左邊插入 1 欄 在右邊插入 1 欄 刪除 B 欄')
+    const cols = { clip: { axis: 'col', count: 1, cut: false, off: false } } as const
+    expect(zh(at([1, 2, 20, 2], cols))[1]).toMatch(/^在左邊插入複製的 1 欄 在左邊插入 1 欄/)
+    expect(zh(at([5, 1, 5, 6], cols))[1]).toMatch(/^在上方插入 1 列/)
+    // 唯讀、整張表都不行
+    expect([...zh(at([3, 2], { ...rows, editable: false })), ...zh(at([1, 1, 20, 6], rows))].join()).not.toContain('插入')
+    expect(en(at([3, 2], rows))[1]).toMatch(/^Insert 3 cut rows above/)
+    expect(en(at([3, 2], cols))[1]).toMatch(/^Insert 1 copied column left/)
+  })
+
   it('排序照作用中的那一欄；剛排好、標題是猜的，猜錯了可以換過來', () => {
     expect(zh(at([2, 2, 4, 3], { active: { r: 2, c: 3 } }))[3]).toBe(SORT('C'))
     expect(zh(at([2, 2], { headFix: '第 1 列也要排' }))[3]).toBe(`${SORT('B')} 第 1 列也要排`)

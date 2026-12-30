@@ -5118,6 +5118,8 @@ export interface ChptLocale {
       insertRowsBelow: (count: number) => string
       insertColumns: (count: number) => string
       insertColumnsRight: (count: number) => string
+      /** 把複製、剪下的插進來。rows：是整列的，不然是整欄 */
+      insertClip: (count: number, rows: boolean, cut: boolean) => string
       /** 第幾列到第幾列；只有一列時兩個一樣 */
       deleteRows: (from: number, to: number) => string
       deleteColumns: (from: string, to: string) => string
@@ -5139,6 +5141,16 @@ export interface ChptLocale {
       moveLeft: string
       moveRight: string
       removeSheet: string
+    }
+    /** 複製、剪下、貼上之後報讀的 */
+    clip: {
+      copied: (range: string) => string
+      cut: (range: string) => string
+      /** 按 Esc 取消 */
+      copyOff: string
+      cutOff: string
+      pasted: (range: string) => string
+      moved: (range: string) => string
     }
     /** 瀏覽器不讓按鈕讀剪貼簿：告訴使用者按哪幾個鍵 */
     pasteByKey: (keys: string) => string
@@ -12466,6 +12478,7 @@ export const zhTW: ChptLocale = {
       insertRowsBelow: (count) => `在下方插入 ${count} 列`,
       insertColumns: (count) => `在左邊插入 ${count} 欄`,
       insertColumnsRight: (count) => `在右邊插入 ${count} 欄`,
+      insertClip: (count, rows, cut) => `在${rows ? '上方' : '左邊'}插入${cut ? '剪下' : '複製'}的 ${count} ${rows ? '列' : '欄'}`,
       deleteRows: (from, to) => `刪除第 ${from === to ? from : `${from}～${to}`} 列`,
       deleteColumns: (from, to) => `刪除 ${from === to ? from : `${from}～${to}`} 欄`,
       clear: '清除內容',
@@ -12485,6 +12498,14 @@ export const zhTW: ChptLocale = {
       moveLeft: '往左移',
       moveRight: '往右移',
       removeSheet: '刪除',
+    },
+    clip: {
+      copied: (range) => `已複製 ${range}`,
+      cut: (range) => `已剪下 ${range}，貼上時搬過去`,
+      copyOff: '取消複製',
+      cutOff: '取消剪下',
+      pasted: (range) => `貼到 ${range}`,
+      moved: (range) => `搬到 ${range}`,
     },
     pasteByKey: (keys) => `瀏覽器不讓網頁讀剪貼簿，請按 ${keys} 貼上`,
     sort: {

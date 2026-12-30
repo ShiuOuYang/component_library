@@ -47,6 +47,16 @@ export interface CellRange {
   ce: number
 }
 
+/** 這一格在不在範圍裡 */
+export function hasCell({ rs, re, cs, ce }: CellRange, { r, c }: CellPos): boolean {
+  return rs <= r && r <= re && cs <= c && c <= ce
+}
+
+/** 兩塊範圍有沒有疊到 */
+export function overlaps(a: CellRange, b: CellRange): boolean {
+  return a.rs <= b.re && b.rs <= a.re && a.cs <= b.ce && b.cs <= a.ce
+}
+
 /** 一塊範圍 → "A1:B3"；只有一格的是 "A1" */
 export function rangeRef({ rs, re, cs, ce }: CellRange): string {
   const first = cellRef(rs, cs)

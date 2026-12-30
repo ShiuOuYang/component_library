@@ -18,6 +18,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   w.unmount()
+  document.body.innerHTML = ''
   vi.useRealTimers()
   Reflect.deleteProperty(document, 'elementFromPoint')
 })
@@ -35,6 +36,18 @@ const type = async (r: number, c: number, value: string) => {
   await w.find('input.cell-editor').setValue(value)
 }
 const width = (c: number) => (w.findAll('thead th')[c].element as HTMLElement).style.width
+const head = (axis: 'row' | 'col', index: number) => w.get<HTMLElement>(`[data-head="${axis},${index}"]`)
+/** 標題邊上調大小的把手 */
+const grip = (axis: 'row' | 'col', index: number) => head(axis, index).get(`.${axis}-resize-handle`).element
+const size = (axis: 'row' | 'col', index: number) => head(axis, index).element.style[axis === 'col' ? 'width' : 'height']
+/** 點一下：手指離開之後，瀏覽器才送滑鼠的事件；按下時擋掉的就不送 */
+const tap = async (el: Element, x: number, y: number) => {
+  const f = finger(el)
+  const { defaultPrevented } = f.down(x, y)
+  f.up(x, y)
+  for (const type of defaultPrevented ? [] : ['mousedown', 'mouseup']) el.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true }))
+  await nextTick()
+}
 
 describe('ChptExcelEditor：手指', () => {
   it('直接滑是捲動：選取的格子不變', async () => {
@@ -120,7 +133,8 @@ describe('ChptExcelEditor：手指', () => {
     await type(1, 1, 'A')
     await w.find('input.cell-editor').trigger('blur')
     const before = width(2)
-    const f = finger(w.findAll('.col-resize-handle')[1].element)
+    await tap(head('col', 2).element, 200, 0)
+    const f = finger(grip('col', 2))
     f.down(200, 10)
     f.move(260, 10)
     await nextTick()
@@ -135,16 +149,196 @@ describe('ChptExcelEditor：手指', () => {
     api().undo()
     await nextTick()
     expect(api().getCell(1, 1)).toBeFalsy()
-    const row = finger(w.findAll('.row-resize-handle')[0].element)
+    await tap(head('row', 1).element, 0, 100)
+    const row = finger(grip('row', 1))
     row.down(10, 100)
     row.move(10, 130)
     row.up(10, 130)
     await nextTick()
-    const height = () => (w.find('tbody th').element as HTMLElement).style.height
-    expect(height()).toBe('54px')
+    expect(size('row', 1)).toBe('54px')
     api().undo()
     await nextTick()
-    expect(height()).toBe('24px')
+    expect(size('row', 1)).toBe('24px')
+  })
+})
+
+describe('ChptExcelEditor：手指按在把手上', () => {
+  /** 疊在那裡的，最上面的在前面：填滿的把手蓋在格子上 */
+  beforeEach(() => {
+    document.elementsFromPoint = (x, y) => {
+      const [r, c] = [Math.round(y / 100), Math.round(x / 100)]
+      const at = w.find(r && c ? `[data-rc="${r},${c}"]` : `[data-head="${r ? `row,${r}` : `col,${c}`}"]`)
+      return [...w.element.querySelectorAll('.fill-handle'), at.element, w.element]
+    }
+  })
+  afterEach(() => void Reflect.deleteProperty(document, 'elementsFromPoint'))
+  const values = () => [1, 2, 3].map((r) => api().getCell(r, 2))
+  const twice = async (el: Element, x: number, y: number, again = el) => {
+    await tap(el, x, y)
+    await tap(again, x, y)
+    again.dispatchEvent(new MouseEvent('dblclick', { clientX: x, clientY: y, bubbles: true }))
+    await nextTick()
+  }
+
+  /** ⚠️ 原本整條列標題都算調列高的把手：點不到、按住沒反應，想捲動就改到列高 */
+  it('標題還沒選：從它的邊滑過去是捲動，按住是選起來', async () => {
+    await mountIt()
+    const swipe = async (axis: 'row' | 'col', type: 'touch' | 'pen' = 'touch') => {
+      const f = finger(grip(axis, 3), 1, type)
+      const [x, y] = axis === 'row' ? [0, 300] : [300, 0]
+      expect(f.down(x, y).defaultPrevented).toBe(false)
+      f.move(x + 40, y + 40)
+      f.up(x + 40, y + 40)
+      await nextTick()
+      return size(axis, 3)
+    }
+    expect([await swipe('row'), await swipe('row', 'pen'), await swipe('col')]).toEqual(['24px', '24px', '80px'])
+    // 只是裡面有選到的也不算：碰到第一欄、最後一欄的一塊，或是選了整欄，每一列的標題都有
+    for (const [from, to] of [[1, 2], [5, 6]]) {
+      const f = finger(cell(2, from).element)
+      f.down(from * 100, 200)
+      vi.advanceTimersByTime(HOLD)
+      f.move(to * 100, 400)
+      f.up(to * 100, 400)
+      await nextTick()
+      expect([selection(), await swipe('row')]).toEqual([from === 1 ? 'A2:B4' : 'E2:F4', '24px'])
+    }
+    await tap(head('col', 3).element, 300, 0)
+    expect([await swipe('row'), head('row', 3).classes('head-on')]).toEqual(['24px', true])
+    expect(await swipe('col')).toBe('120px')
+    await tap(head('row', 3).element, 0, 300)
+    expect([await swipe('col'), head('col', 3).classes('head-on')]).toEqual(['120px', true])
+    expect(await swipe('row')).toBe('64px')
+    await tap(cell(5, 5).element, 500, 500)
+    const f = finger(grip('row', 3))
+    f.down(0, 300)
+    vi.advanceTimersByTime(HOLD)
+    f.up(0, 300)
+    expect(selection()).toBe('A3:F3')
+    const g = finger(grip('col', 2))
+    g.down(200, 0)
+    vi.advanceTimersByTime(HOLD)
+    g.move(400, 100)
+    g.up(400, 100)
+    expect(selection()).toBe('B1:D8')
+  })
+
+  it('選起來的標題：拖它的邊調大小。抖一下不算，拖過之後一路跟著，拖多久都不會變成在選', async () => {
+    await mountIt()
+    await tap(head('row', 3).element, 0, 300)
+    const f = finger(grip('row', 3))
+    f.down(0, 300)
+    f.move(0, 303)
+    await nextTick()
+    expect(size('row', 3)).toBe('24px')
+    f.move(0, 304)
+    f.move(0, 302)
+    vi.advanceTimersByTime(HOLD * 2)
+    await nextTick()
+    expect(size('row', 3)).toBe('26px')
+    // 另一根手指按在別格也一樣
+    const other = finger(cell(5, 5).element, 2)
+    other.down(500, 500)
+    vi.advanceTimersByTime(HOLD)
+    other.up(500, 500)
+    f.move(0, 330)
+    f.up(0, 330)
+    await nextTick()
+    expect([size('row', 3), selection()]).toEqual(['54px', 'A3:F3'])
+    api().undo()
+    await nextTick()
+    expect(size('row', 3)).toBe('24px')
+  })
+
+  /** ⚠️ 原本選了一格之後，隔壁格子靠近它的地方、它自己的右下角都點不到 */
+  it('點一下：選到手指底下的那一格、那個標題', async () => {
+    await mountIt()
+    await tap(cell(2, 2).element, 200, 200)
+    await tap(w.get('.fill-handle').element, 300, 200)
+    expect(selection()).toBe('C2')
+    await tap(w.get('.fill-handle').element, 300, 300)
+    expect(selection()).toBe('C3')
+    await tap(grip('col', 2), 200, 0)
+    expect(selection()).toBe('B1:B8')
+    // 點在第 4 列標題的最上面，瀏覽器算成第 3 列的把手
+    await tap(grip('row', 3), 0, 400)
+    expect(selection()).toBe('A4:F4')
+    await tap(grip('row', 4), 0, 500)
+    expect([selection(), size('row', 4)]).toEqual(['A5:F5', '24px'])
+  })
+
+  it('按住不動：打開選單，也是手指底下的那一格、那個標題', async () => {
+    await mountIt()
+    const opened = async (el: Element, x: number, y: number) => {
+      const f = finger(el)
+      f.down(x, y)
+      vi.advanceTimersByTime(HOLD * 2)
+      await nextTick()
+      f.up(x, y)
+      return document.querySelector('[role="menu"]')?.getAttribute('aria-label')
+    }
+    expect(await opened(grip('row', 3), 0, 400)).toBe('A4:F4')
+    await tap(cell(2, 2).element, 200, 200)
+    expect(await opened(w.get('.fill-handle').element, 300, 200)).toBe('C2')
+  })
+
+  it('點過之後改用鍵盤打開選單：是作用中那一格的，不是剛才點的', async () => {
+    await mountIt()
+    await tap(cell(2, 2).element, 200, 200)
+    const grid = w.get('.excel-grid')
+    await grid.trigger('keydown', { key: 'ArrowDown' })
+    await grid.trigger('keydown', { key: 'F10', shiftKey: true })
+    await nextTick()
+    expect([selection(), document.querySelector('[role="menu"]')?.getAttribute('aria-label')]).toEqual(['B3', 'B3'])
+  })
+
+  /** ⚠️ 原本在格子右邊點兩下是往下填滿：底下的資料整排被蓋掉 */
+  it('在格子的右下角點兩下：開始打字；滑鼠才是往下填滿', async () => {
+    await mountIt({ modelValue: [10, 20, 30].map((n, i) => ({ A: i + 1, B: n })) })
+    await tap(cell(1, 2).element, 200, 100)
+    const handle = w.get('.fill-handle').element
+    await twice(handle, 200, 100)
+    expect([cell(1, 2).find('input.cell-editor').exists(), values()]).toEqual([true, [10, 20, 30]])
+    // 打到一半的，點別格收下
+    await tap(cell(1, 1).element, 100, 100)
+    // 點隔壁那一格靠近把手的地方：打的是隔壁那一格
+    await twice(w.get('.fill-handle').element, 200, 100, cell(1, 2).element)
+    expect([cell(1, 2).find('input.cell-editor').exists(), values()]).toEqual([true, [10, 20, 30]])
+    await tap(cell(1, 1).element, 100, 100)
+    await tap(cell(1, 2).element, 200, 100)
+    const mouse = finger(w.get('.fill-handle').element, 1, 'mouse')
+    expect(mouse.down(200, 100).defaultPrevented).toBe(true)
+    mouse.up(200, 100)
+    await w.get('.fill-handle').trigger('dblclick')
+    expect(values()).toEqual([10, 10, 10])
+  })
+
+  it('在標題的邊點兩下：選起來的照內容調，還沒選的、點在字上的不動', async () => {
+    await mountIt()
+    const drag = finger(grip('row', 3), 1, 'mouse')
+    drag.down(0, 300)
+    drag.move(0, 330)
+    drag.up(0, 330)
+    await nextTick()
+    expect(size('row', 3)).toBe('54px')
+    // 點在第 4 列標題的最上面，瀏覽器算成第 3 列的把手
+    await twice(grip('row', 3), 0, 400)
+    expect([size('row', 3), selection()]).toEqual(['54px', 'A4:F4'])
+    await twice(head('row', 3).element, 0, 300)
+    expect([size('row', 3), selection()]).toEqual(['54px', 'A3:F3'])
+    await twice(grip('row', 3), 0, 300)
+    expect([size('row', 3), selection()]).toEqual(['24px', 'A3:F3'])
+  })
+
+  it('滑鼠：標題不用先選，移動 1px 就算；按到把手為止，不會跟著選', async () => {
+    await mountIt()
+    await tap(cell(1, 1).element, 100, 100)
+    const f = finger(grip('row', 3), 1, 'mouse')
+    expect(f.down(0, 300).defaultPrevented).toBe(true)
+    f.move(0, 301)
+    f.up(0, 301)
+    await nextTick()
+    expect([size('row', 3), selection()]).toEqual(['25px', 'A1'])
   })
 })
 
