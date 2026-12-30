@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { computed, watchEffect } from 'vue'
-import { cellsFrom, movedBy, useSheets, withRaw, type CellData, type SheetData } from '@/components/library/excel/editor/sheets'
+import { cellsFrom, movedBy, useSheets, withoutStyle, withRaw, type CellData, type SheetData } from '@/components/library/excel/editor/sheets'
 import { textFinder } from '@/components/library/excel/editor/find'
 import { cellRef } from '@/components/library/excel/formula/cellRef'
 import { textWidth } from '@/components/library/shared/textClip'
@@ -182,6 +182,21 @@ describe('改名、刪除工作表', () => {
     b.undo()
     expect(raws(report)).toEqual({})
     expect(b.undo()).toBeUndefined()
+  })
+
+  it('複製：放在它後面，本來找不到的工作表就找得到了；換位置的還是同一張', () => {
+    const { b, report, data } = linked()
+    const shown = computed(() => b.valueOf(data, 1, 2))
+    write(b, data, [1, 2], "='Sheet1 (2)'!A2")
+    expect(shown.value).toBe('#REF!')
+    b.duplicate(report, 'Sheet1 (2)')
+    expect(b.sheets.map((sheet) => sheet.name)).toEqual(['Sheet1', 'Sheet1 (2)', 'Data'])
+    expect(shown.value).toBe(7)
+    b.reorder(data, 0)
+    expect(b.sheets.map((sheet) => sheet.name)).toEqual(['Data', 'Sheet1', 'Sheet1 (2)'])
+    write(b, data, [1, 1], 10)
+    expect(shown.value).toBe(12)
+    expect(b.undo()).toBe(data)
   })
 
   it('新增、改名之後，本來找不到的工作表就找得到了', () => {
@@ -450,6 +465,12 @@ describe('一格', () => {
     expect(withRaw(cell, '')).toEqual({ style: { bold: true } })
     expect(withRaw({ raw: 1 }, '')).toBeUndefined()
     expect(withRaw(undefined, 0)).toEqual({ raw: 0 })
+  })
+
+  it('withoutStyle：拿掉格式，內容留著；空的不留下一格', () => {
+    expect(withoutStyle({ raw: 0, style: { bold: true } })).toEqual({ raw: 0 })
+    expect(withoutStyle({ style: { bold: true } })).toBeUndefined()
+    expect(withoutStyle(undefined)).toBeUndefined()
   })
 
   it('movedBy：公式的相對參照跟著平移；沒有移動、不是公式的是同一個', () => {

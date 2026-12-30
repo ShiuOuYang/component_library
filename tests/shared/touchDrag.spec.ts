@@ -155,7 +155,14 @@ describe('useLongPress', () => {
     const run = vi.fn()
     const s = setup((root) => useLongPress(root, run))
     s.button.addEventListener('pointerdown', s.api.press)
-    return { ...s, long: s.api, run, press: (extra: PointerEventInit = {}) => s.button.dispatchEvent(point('pointerdown', 30, 40, extra)) }
+    /** 放開手指；瀏覽器接著會不會補送滑鼠的按下、點擊 */
+    const lift = (type = 'touchend') => {
+      const end = plain(type)
+      s.button.dispatchEvent(end)
+      window.dispatchEvent(point('pointerup', 30, 40))
+      return !end.defaultPrevented
+    }
+    return { ...s, long: s.api, run, lift, press: (extra: PointerEventInit = {}) => s.button.dispatchEvent(point('pointerdown', 30, 40, extra)) }
   }
 
   it('手指按住半秒：在按的位置打開；放開後瀏覽器補送的點擊不算', () => {
@@ -170,6 +177,58 @@ describe('useLongPress', () => {
     expect(a.late()).toBe(true)
     vi.advanceTimersByTime(400)
     expect(a.late()).toBe(false)
+  })
+
+  it('打開選單之後放開手指：不讓瀏覽器補一次點擊給底下的東西；只管這一次', () => {
+    const { lift, press } = long()
+    press()
+    vi.advanceTimersByTime(499)
+    expect(lift()).toBe(true) // 點一下：照常
+    press()
+    vi.advanceTimersByTime(500)
+    expect(lift()).toBe(false)
+    press()
+    expect(lift()).toBe(true)
+    // 手指被系統收走的，下一次照常
+    press()
+    vi.advanceTimersByTime(500)
+    lift('touchcancel')
+    press()
+    expect(lift()).toBe(true)
+    // 觸控筆在 Windows 上沒有 touchend：不留著等
+    press({ pointerType: 'pen' })
+    vi.advanceTimersByTime(500)
+    window.dispatchEvent(point('pointerup', 30, 40))
+    press()
+    expect(lift()).toBe(true)
+  })
+
+  it('按住的時候畫面更新，按到的那一個換成新的：算現在在那裡的；整塊都沒了的，沒有對象', () => {
+    const { run, root, button, press } = long()
+    const now = document.createElement('b')
+    const elsewhere = document.body.appendChild(document.createElement('i'))
+    const under = vi.fn(() => now as Element)
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: under })
+    press()
+    root.replaceChildren(now)
+    vi.advanceTimersByTime(500)
+    expect(under).toHaveBeenCalledWith(30, 40)
+    expect(run).toHaveBeenLastCalledWith({ x: 30, y: 40, target: now })
+    window.dispatchEvent(point('pointerup', 30, 40))
+    // 那裡現在是外面的東西
+    root.replaceChildren(button)
+    press()
+    root.replaceChildren()
+    under.mockReturnValue(elsewhere)
+    vi.advanceTimersByTime(500)
+    expect(run).toHaveBeenLastCalledWith({ x: 30, y: 40, target: null })
+    window.dispatchEvent(point('pointerup', 30, 40))
+    // 沒換掉的照舊
+    root.replaceChildren(button)
+    press()
+    vi.advanceTimersByTime(500)
+    expect(run).toHaveBeenLastCalledWith({ x: 30, y: 40, target: button })
+    Reflect.deleteProperty(document, 'elementFromPoint')
   })
 
   it('滑走、放開、第二根手指、滑鼠都不算長按', () => {

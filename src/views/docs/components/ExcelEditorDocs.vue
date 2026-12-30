@@ -75,7 +75,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">📑 多工作表</p>
-            <p class="text-xs text-content-secondary">可新增／重新命名／刪除工作表，底部頁籤切換。換回看過的工作表，選到哪裡、捲到哪裡都跟離開時一樣。</p>
+            <p class="text-xs text-content-secondary">可新增、重新命名、複製、換順序、刪除工作表，底部頁籤切換。換回看過的工作表，選到哪裡、捲到哪裡都跟離開時一樣。名稱打了 <code>2026/01</code> 這種 Excel 不收的，會換成收得下的，匯出才不會失敗。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">🧮 公式引擎與提示</p>
@@ -105,6 +105,12 @@
               打到 <code>=</code>、<code>(</code>、<code>,</code>、<code>+</code> 這些後面，點一格就放進公式，再點別格是換掉。拖過去是範圍，按著 <code>Shift</code> 點是連過去，按著 <code>Ctrl</code> 點是再加一個；點標題是整欄、整列，也可以點別張工作表的。鍵盤是方向鍵，按 <code>F2</code> 換成移動游標；<code>F4</code> 切換 <code>$</code>。公式用到的格子用不同的顏色框出來，點一下公式列就看得到。少打的右括號會補上，全形的括號、逗號換成半形。
             </p>
           </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-excel-menu-card>
+            <p class="font-semibold text-content-primary mb-1">🗂️ 右鍵選單</p>
+            <p class="text-xs text-content-secondary">
+              在格子、標題、工作表頁籤上按右鍵：剪下、複製、貼上、只貼上值、插入、刪除、清除內容或格式、合併、凍結；頁籤上是改名、複製、換順序。按在選好的範圍裡，就是對整個範圍；選了整欄只有欄的，選了整列只有列的，還可以插在右邊、下面。鍵盤是 <code>Shift+F10</code> 或選單鍵，手指是按住不放。要用自己的選單，寫 <code>:context-menu="false"</code>，在外面包一層 <code>ChptContextMenu</code>。
+            </p>
+          </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">🎨 格式化工具列</p>
             <p class="text-xs text-content-secondary">粗體／斜體／底線、對齊、插入／刪除列欄、合併儲存格、排序。</p>
@@ -128,7 +134,7 @@
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">⌨️ 鍵盤捷徑</p>
-            <p class="text-xs text-content-secondary">方向鍵移動、<code>Home</code> 到第一欄、<code>End</code> 到有資料的最後一欄、Enter／Tab、<code>F2</code> 編輯、<code>Delete</code> 清除、<code>Ctrl+Z/Y/C/X/V/B/I/U</code>、<code>Ctrl+F/H/G</code>、<code>Alt+=</code>。公式列打完按 <code>Enter</code> 也是往下一格。工具列按 Tab 只停一次，用 ← → 選按鈕。在表格裡按 <code>Esc</code> 再按 Tab，焦點會離開表格到下一個東西。</p>
+            <p class="text-xs text-content-secondary">方向鍵移動、<code>Home</code> 到第一欄、<code>End</code> 到有資料的最後一欄、Enter／Tab、<code>F2</code> 編輯、<code>Delete</code> 清除、<code>Ctrl+Z/Y/C/X/V/B/I/U</code>、<code>Ctrl+Shift+V</code> 只貼上值、<code>Ctrl+F/H/G</code>、<code>Alt+=</code>、<code>Shift+F10</code> 右鍵選單。公式列打完按 <code>Enter</code> 也是往下一格。工具列按 Tab 只停一次，用 ← → 選按鈕。在表格裡按 <code>Esc</code> 再按 Tab，焦點會離開表格到下一個東西。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">🪟 放在頁面、對話框裡</p>
@@ -140,7 +146,7 @@
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">📋 複製選取範圍</p>
-            <p class="text-xs text-content-secondary">複製單格後多選貼上會自動<strong>填滿整個範圍</strong>；貼上之後選起來，看得到貼到哪裡；同時寫入<strong>系統剪貼簿</strong>（TSV＋HTML），可貼到 Excel／Word，也支援 <code>Ctrl+V</code> 貼入。</p>
+            <p class="text-xs text-content-secondary">複製單格後多選貼上會自動<strong>填滿整個範圍</strong>；貼上之後選起來，看得到貼到哪裡；同時寫入<strong>系統剪貼簿</strong>（TSV＋HTML），可貼到 Excel／Word，也支援 <code>Ctrl+V</code> 貼入，http 的網站也可以。<code>Ctrl+Shift+V</code> 或選單的「只貼上值」，貼的是複製當時算好的結果，格式照貼到的那一格。瀏覽器不讓網頁讀剪貼簿時，按「貼上」會請使用者自己按 <code>Ctrl+V</code>，不會拿之前複製的來貼。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">📅 日期與時間</p>
@@ -389,6 +395,7 @@ const editorProps = [
   { name: 'rowCount / colCount', type: 'number', def: '25 / 26', desc: '至少幾列、幾欄。資料比較多、貼上或填充超出去時自己變多' },
   { name: 'editable', type: 'boolean', def: 'true', desc: '是否可編輯；false 時仍可選取範圍、複製、切換工作表' },
   { name: 'enableFormula', type: 'boolean', def: 'true', desc: '是否啟用公式；false 時照原樣顯示 =A1+B1' },
+  { name: 'contextMenu', type: 'boolean', def: 'true', desc: '右鍵選單：格子、標題、工作表頁籤；手指長按、Shift + F10 也打得開。false 時照瀏覽器的，或在外面包一層自己的 ChptContextMenu' },
   { name: 'summary', type: "boolean | ('average' | 'count' | 'numbers' | 'min' | 'max' | 'sum')[]", def: '—', desc: "選好幾格時，下面顯示哪些：true 是平均值、項目個數、加總；給陣列就照那個順序，另外還有最大值、最小值、數字個數；false 不顯示。沒寫的話，工具列和頁籤有一個在就顯示。陣列的型別是 ExcelSummary[]" },
   { name: 'defaultFilename', type: 'string', def: "'Excel_Editor'", desc: '匯出預設檔名' },
   { name: 'defaultSheetName', type: 'string', def: "'Sheet1'", desc: '第一個工作表名稱' },
@@ -397,7 +404,7 @@ const editorEvents = [
   { name: 'update:modelValue', params: '(data)', desc: '資料變更（v-model）；公式送出的是計算結果' },
   { name: 'cell-change', params: "({ ref: 'B3', value })", desc: '打完一格（格子裡或公式列）；公式的 value 是原式。貼上、清除、取代、復原只發 update:modelValue' },
   { name: 'selection-change', params: "({ start: 'A1', end: 'C5', range: 'A1:C5' })", desc: '選取範圍變更；切換工作表也會發' },
-  { name: 'sheet-add / sheet-remove', params: '({ name })', desc: '新增／移除工作表' },
+  { name: 'sheet-add / sheet-remove', params: '({ name })', desc: '新增（複製一張也是）／移除工作表' },
   { name: 'export-start / export-complete / export-error', params: '— / ({ filename }) / (error)', desc: '匯出流程事件' },
 ]
 const editorExpose = [

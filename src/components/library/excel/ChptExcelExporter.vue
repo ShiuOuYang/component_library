@@ -146,6 +146,7 @@ import { vDisabled } from '../shared/disabled'
 import { AS_TYPED, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { downloadBlob } from '../shared/download'
+import { safeSheetName } from '../shared/exportData'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
 /**
@@ -375,7 +376,8 @@ async function performExport(): Promise<void> {
       applyCellStyles(XLSX, worksheet, props.cellStyles, columnMap)
     }
 
-    XLSX.utils.book_append_sheet(workbook, worksheet, exportOptions.value.sheetName)
+    // 🔧 工作表名稱打 2026/01 這種 Excel 不收的，原本整個檔案匯出失敗
+    XLSX.utils.book_append_sheet(workbook, worksheet, safeSheetName(exportOptions.value.sheetName))
 
     const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '')
     const filename = `${exportOptions.value.filename}_${timestamp}.xlsx`

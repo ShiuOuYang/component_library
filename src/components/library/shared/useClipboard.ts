@@ -46,6 +46,8 @@ export function isClipboardReadSupported(): boolean {
 function legacyCopy(text: string, html?: string): boolean {
   if (!hasDocument() || typeof document.execCommand !== 'function') return false
   const ta = document.createElement('textarea')
+  // 焦點只是借一下：離開時會收掉東西的元件（ChptExcelEditor）看到這個記號就當作沒離開
+  ta.dataset.borrow = ''
   ta.value = text
   ta.setAttribute('readonly', '')
   ta.setAttribute('aria-hidden', 'true')
@@ -71,8 +73,9 @@ function legacyCopy(text: string, html?: string): boolean {
     ok = false
   }
   document.removeEventListener('copy', onCopy, true)
+  // 🔧 不捲頁面：原本的元素被捲到外面時，複製完畫面會跳回去
+  active?.focus?.({ preventScroll: true })
   ta.remove()
-  active?.focus?.()
   return ok
 }
 

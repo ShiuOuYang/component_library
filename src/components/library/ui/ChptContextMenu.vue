@@ -26,6 +26,7 @@
       :style="{ left: `${level.x}px`, top: `${level.y}px`, maxHeight: `${room.bottom - room.top - MARGIN * 2}px`, visibility: level.placed ? 'visible' : 'hidden' }"
       :data-menu-level="li"
       @keydown="onMenuKeydown($event, li)"
+      @contextmenu.prevent
     >
       <template v-for="(item, index) in level.items" :key="itemKey(item, index)">
         <div v-if="item.divided && index > 0" role="separator" class="my-1 h-px bg-stroke-light"></div>
@@ -65,7 +66,7 @@
 </template>
 
 <script lang="ts">
-/** 已經打開選單的右鍵事件：選單包著選單時，只開最裡面的那個 */
+/** 已經打開選單的事件（右鍵、選單鍵）：選單包著選單時，只開最裡面的那個 */
 const TAKEN = new WeakSet<Event>()
 </script>
 
@@ -90,7 +91,10 @@ import { vTopLayer } from '../shared/topLayer'
  * - 超出視窗時往內移；子選單放在右側，右邊放不下時改放左側
  * - 點外面、把點到的東西捲走時關閉；頁面別處捲動、資料更新不會關
  * - 鍵盤照 WAI-ARIA menu：↓ ↑ Home End 移動（略過停用）、→ / Enter 開子選單、← 關子選單、Enter / 空白鍵執行、Escape 關一層、Tab 全關
- * - 關閉時焦點還給打開前的元素
+ * - 關閉時焦點還給打開前的元素，不捲頁面；那個元素已經不在了就還給它外面那一層
+ *
+ * 🔧 Windows 的選單鍵放開時，瀏覽器還會在焦點上送一次 contextmenu，那時焦點已經在選單裡：
+ *    選單上也要擋，不然瀏覽器自己的選單會蓋在上面
  */
 
 export interface ContextMenuItem extends DropdownItem {
@@ -163,7 +167,8 @@ const itemEl = (li: number, i: number) => menuEl(li)?.querySelectorAll<HTMLEleme
 let ctx: ContextMenuContext = { target: null, x: 0, y: 0 }
 /** 打開時，點到的東西和它外面一層一層的在畫面上的哪裡 */
 let spots: { el: Element; left: number; top: number }[] = []
-let returnFocus: HTMLElement | null = null
+/** 打開前的焦點，和它外面一層一層的 */
+let before: HTMLElement[] = []
 
 const itemKey = (item: ContextMenuItem, index: number) => item.key ?? `${index}-${item.label}`
 const enabled = (items: ContextMenuItem[]) => items.flatMap((it, i) => (it.disabled ? [] : [i]))
@@ -214,7 +219,7 @@ async function openAt(x: number, y: number, target: Element | null) {
     if (Array.isArray(r)) items = r
   }
   if (!items.length) return
-  if (!levels.value.length) returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  if (!levels.value.length) before = layersOf(document.activeElement)
   ctx = next
   spots = spotsFrom(target ?? targetRef.value)
   room.value = visibleArea()
@@ -226,12 +231,29 @@ async function openAt(x: number, y: number, target: Element | null) {
   if (first !== undefined) focusItem(0, first)
 }
 
+function layersOf(el: Element | null): HTMLElement[] {
+  const out: HTMLElement[] = []
+  for (; el; el = el.parentElement) if (el instanceof HTMLElement) out.push(el)
+  return out
+}
+
+/** 焦點還回去。🔧 不捲頁面：在下面的表格按右鍵，焦點還在上面的搜尋框，以前選完整頁跳回最上面 */
+function giveBack() {
+  const item = document.activeElement
+  if (!menus.value?.some((el) => el.contains(item))) return
+  for (const el of before) {
+    // 已經不在畫面上的沒有作用，換外面一層
+    el.focus({ preventScroll: true })
+    if (document.activeElement !== item) return
+  }
+}
+
 function closeAll(restore = true) {
   if (!levels.value.length) return
   levels.value = []
   emit('close')
-  if (restore) returnFocus?.focus()
-  returnFocus = null
+  if (restore) giveBack()
+  before = []
 }
 
 /** 關掉 li 以後（含）的層 */
@@ -296,8 +318,9 @@ function onContextMenu(e: MouseEvent) {
 }
 
 function onTargetKeydown(e: KeyboardEvent) {
-  if (props.disabled) return
+  if (props.disabled || TAKEN.has(e)) return
   if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
+    TAKEN.add(e)
     e.preventDefault()
     const target = e.target instanceof Element ? e.target : targetRef.value
     const r = target?.getBoundingClientRect()
@@ -365,15 +388,13 @@ function onMenuKeydown(e: KeyboardEvent, li: number) {
   }
 }
 
-// 點選單外面、點到的東西被捲走、視窗改變大小、切走視窗：全部關閉
+// 點選單外面、點到的東西被捲走、視窗改變大小、切走視窗：全部關閉。除了點外面（焦點跟著按的地方走），焦點都還回去
 const isInside = (e: Event) => menus.value?.some((el) => e.target instanceof Node && el.contains(e.target))
 function onPointerDown(e: PointerEvent) {
   if (!levels.value.length || isInside(e)) return
   closeAll(false)
 }
-function onDismiss() {
-  closeAll(false)
-}
+const onDismiss = () => closeAll()
 function spotsFrom(el: Element | null) {
   const out: typeof spots = []
   for (let at = el; at; at = at === targetRef.value ? null : at.parentElement) {
@@ -395,7 +416,7 @@ function onScroll(e: Event) {
   const inner = !ctx.target && e.target instanceof Node && targetRef.value?.contains(e.target)
   // 🔧 點到的東西沒動就不關：旁邊的紀錄跟著最新的捲、前面多了幾筆時瀏覽器補捲，以前選單會一直被關掉
   if (!inner && stayedPut()) return
-  closeAll(false)
+  closeAll()
 }
 onMounted(() => {
   document.addEventListener('pointerdown', onPointerDown, true)

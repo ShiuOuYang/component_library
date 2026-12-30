@@ -63,6 +63,12 @@ describe('exportData', () => {
     expect(safeSheetName('   ')).toBe('Sheet1')
   })
 
+  it('工作表名稱：頭尾不留單引號、空白（剪到 31 個字之後剛好在最後的也是），中間的留著', () => {
+    expect(safeSheetName(`'Tom's data' `)).toBe(`Tom's data`)
+    expect(safeSheetName(`' '`)).toBe('Sheet1')
+    expect(safeSheetName(`${'x'.repeat(30)}'${'y'.repeat(9)}`)).toBe('x'.repeat(30))
+  })
+
   it('Excel：讀回來內容、標題粗體、欄寬一致', async () => {
     const blob = await exportXlsxBlob(rows, columns, { sheetName: '工單/清單' })
     const XLSX = await import('xlsx-js-style')

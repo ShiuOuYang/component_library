@@ -540,11 +540,16 @@ describe('ChptExcelExporter', () => {
     })
 
     it('匯出過程出錯時發出 export-error，並且不會卡在匯出中', async () => {
-      // 用「工作表名稱超過 31 字」讓 book_append_sheet 拋錯 ——
-      // 只動公開 API，不去 mock XLSX（ESM 命名空間是凍結的，spyOn 會失敗）
-      const wrapper = await mountExporter({
-        defaultSheetName: 'S'.repeat(40),
-      })
+      // 匯出的時候資料讀不出來 —— 只動公開 API，不去 mock XLSX（ESM 命名空間是凍結的，spyOn 會失敗）
+      let isBroken = false
+      const row = {
+        get part_number() {
+          if (isBroken) throw new Error('讀不出來')
+          return 'P-1'
+        },
+      }
+      const wrapper = await mountExporter({ data: [row] })
+      isBroken = true
       await wrapper.find('button').trigger('click')
       await settle()
 
@@ -554,6 +559,17 @@ describe('ChptExcelExporter', () => {
       expect(wrapper.find('button').text()).toContain('匯出 Excel')
       expect(wrapper.find('button').attributes('disabled')).toBeUndefined()
       wrapper.unmount()
+    })
+
+    it('工作表名稱是 Excel 不收的（2026/01、超過 31 個字）：換成收得下的，照樣匯出', async () => {
+      for (const [name, used] of [['2026/01', '2026 01'], ['S'.repeat(40), 'S'.repeat(31)], ['?', 'Sheet1']]) {
+        const wrapper = await mountExporter({ defaultSheetName: name })
+        await wrapper.find('button').trigger('click')
+        await settle()
+        expect(wrapper.emitted('export-error')).toBeFalsy()
+        expect((await readExported()).sheetNames).toEqual([used])
+        wrapper.unmount()
+      }
     })
 
     it('createObjectURL 不可用時走後備路徑，仍算匯出成功', async () => {

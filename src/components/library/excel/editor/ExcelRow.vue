@@ -40,6 +40,7 @@
           @input="grid.onTyping"
           @blur="grid.onEditorBlur"
           @keydown="grid.onEditorKeydown"
+          @contextmenu="onMenu"
         />
         <!-- 編輯時留著（只是看不見）撐住格子，列高、欄寬才不會變 -->
         <span class="cell-display" :class="{ invisible: c === editing }" :style="look">{{ text }}</span>
@@ -86,6 +87,11 @@ const props = defineProps<{
 
 const grid = inject(EXCEL_GRID)!
 const { typed, hint, vCellInput } = grid
+
+/** 打字的地方按右鍵是瀏覽器自己的選單；還沒開始打的，是格子的 */
+function onMenu(e: Event) {
+  if (props.editing) e.stopPropagation()
+}
 
 const isFrozen = computed(() => props.r <= grid.sheet.value.freezeRows)
 const found = computed(() => new Set(props.hits?.split(',').map(Number)))

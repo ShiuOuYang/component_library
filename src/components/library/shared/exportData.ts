@@ -67,11 +67,16 @@ export function estimateColumnWidths<T>(matrix: unknown[][], columns: readonly E
   })
 }
 
-/** Excel 工作表名稱：最多 31 字，不能有 [ ] : * ? / \ */
-export function safeSheetName(name: string): string {
-  const s = name.replace(/[[\]:*?/\\]/g, ' ').trim().slice(0, 31)
-  return s || 'Sheet1'
+/** Excel 工作表名稱最多幾個字 @internal */
+export const SHEET_NAME_MOST = 31
+
+/** Excel 收得下的工作表名稱：最多 31 字，不能有 [ ] : * ? / \，頭尾不能是單引號。沒有一個字能用的是空字串 */
+export function sheetNameFrom(text: string): string {
+  return text.replace(/[[\]:*?/\\]/g, ' ').replace(/^[\s']+/, '').slice(0, SHEET_NAME_MOST).replace(/[\s']+$/, '')
 }
+
+/** 換成 Excel 收得下的工作表名稱；沒有一個字能用的是 Sheet1 */
+export const safeSheetName = (name: string): string => sheetNameFrom(name) || 'Sheet1'
 
 function withExt(filename: string, ext: string): string {
   return filename.toLowerCase().endsWith(`.${ext}`) ? filename : `${filename}.${ext}`

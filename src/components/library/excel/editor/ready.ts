@@ -25,8 +25,14 @@ export function useReady(grid: () => HTMLElement | null) {
   const ready = ref(false)
   /** 用鍵盤走進來的：畫焦點框。輸入框不管怎麼點的都算 :focus-visible，不能照它畫 */
   const ring = ref(false)
+  /** 離開的時候有沒有畫 */
+  let drew = false
 
-  const has = (el: EventTarget | null): boolean => !!grid()?.contains(el as Node | null)
+  /**
+   * 在表格裡面。複製時借走焦點的那個輸入框也算（shared/useClipboard.ts）：
+   * http 的網站每次複製都要借，還回來時跟沒離開過一樣，接著打的第一個字才不會掉
+   */
+  const has = (el: EventTarget | null): boolean => !!grid()?.contains(el as Node | null) || !!(el as Element | null)?.matches?.('[data-borrow]')
   /** 不捲頁面：要捲的是作用中那一格 */
   const give = (el: HTMLElement | null | undefined): void => el?.focus({ preventScroll: true })
 
@@ -48,8 +54,11 @@ export function useReady(grid: () => HTMLElement | null) {
     onFocus(e: FocusEvent): boolean {
       if (moving) return false
       const el = grid()!
-      const entered = !has(e.relatedTarget)
-      if (entered) ring.value = el.matches(':focus-visible')
+      // 從右鍵選單回來：不是走進來的，跟打開之前一樣
+      const back = !!(e.relatedTarget as Element | null)?.closest?.('[role="menu"]')
+      const entered = !has(e.relatedTarget) && !back
+      if (back) ring.value = drew
+      else if (entered) ring.value = el.matches(':focus-visible')
       ready.value = !(touching ?? coarse.value)
       give(el.querySelector('input'))
       return entered
@@ -58,6 +67,7 @@ export function useReady(grid: () => HTMLElement | null) {
     /** 焦點離開表格了嗎。只是切到別的視窗的不算，回來時還在這裡 */
     onFocusout(e: FocusEvent): boolean {
       if (has(e.relatedTarget) || has(document.activeElement)) return false
+      drew = ring.value
       ready.value = ring.value = false
       return true
     },
