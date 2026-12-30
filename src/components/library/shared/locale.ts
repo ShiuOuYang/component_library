@@ -5062,6 +5062,8 @@ export interface ChptLocale {
     /** 表格裡的 Tab 是移到旁邊那格：告訴使用者怎麼用鍵盤離開 */
     leaveHint: string
     leaveReady: string
+    /** 走到這一格時唸出來的 */
+    cell: (ref: string, text: string) => string
     /** 尋找與取代 */
     find: {
       title: string
@@ -12348,6 +12350,7 @@ export const zhTW: ChptLocale = {
     removeSheet: '刪除工作表',
     leaveHint: '按 Esc 再按 Tab，離開表格',
     leaveReady: '再按一次 Tab，離開表格',
+    cell: (ref, text) => `${ref}，${text || '空白'}`,
     find: {
       title: '尋找與取代 (Ctrl+F)',
       text: '尋找',

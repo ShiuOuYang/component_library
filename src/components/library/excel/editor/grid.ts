@@ -1,4 +1,4 @@
-import type { ComputedRef, InjectionKey, Ref } from 'vue'
+import type { ComputedRef, InjectionKey, ObjectDirective, Ref } from 'vue'
 import type { MergeRange } from '../sheetOps'
 import type { SheetData } from './sheets'
 
@@ -20,6 +20,14 @@ export interface ExcelGrid {
   frozenTop: (r: number) => number
   /** 正在格子裡打的 */
   typed: Ref<string | number>
+  /** 那一格唸出來的名稱：在哪裡、是什麼 */
+  nameOf: (r: number, c: number, text: string | number) => string
+  /** 剛走進表格時，說明怎麼離開的那一句的 id */
+  hint: ComputedRef<string | undefined>
+  /** 見 ready.ts */
+  vCellInput: ObjectDirective<HTMLElement>
+  onTyping: (event: Event) => void
+  onComposed: (event: Event) => void
   onEditorBlur: (event: FocusEvent) => void
   onEditorKeydown: (event: KeyboardEvent) => void
   onFillStart: (event: PointerEvent) => void

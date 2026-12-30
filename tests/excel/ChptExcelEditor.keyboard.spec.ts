@@ -29,6 +29,8 @@ const tools = () => wrapper.findAll<HTMLElement>('[role="toolbar"] button, [role
 const tool = (name: string) => tools().find((b) => b.attributes('aria-label')?.startsWith(name))!
 const focused = () => (document.activeElement as HTMLElement).getAttribute('aria-label') ?? ''
 const hint = () => wrapper.find('[data-excel-leave]')
+/** 作用中那一格裡看不見的輸入框，隨時可以打字 */
+const waiting = () => wrapper.get('.cell-active > .cell-ready').element
 
 /** 送出按鍵；回傳有沒有被攔下來（沒攔的瀏覽器會照自己的做，例如 Tab 往下走） */
 async function press(target: Element, key: string, init: KeyboardEventInit = {}): Promise<boolean> {
@@ -89,9 +91,9 @@ describe('ChptExcelEditor 工具列', () => {
 
   it('用滑鼠按：焦點留在表格，可以接著打字', async () => {
     await mountEditor()
-    expect(document.activeElement).toBe(grid().element)
+    expect(document.activeElement).toBe(waiting())
     await mouse(tool('粗體').element)
-    expect(document.activeElement).toBe(grid().element)
+    expect(document.activeElement).toBe(waiting())
     expect(tool('粗體').attributes('aria-pressed')).toBe('true')
   })
 
@@ -110,7 +112,7 @@ describe('ChptExcelEditor 工具列', () => {
     expect(select.element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))).toBe(true)
     select.element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse' }))
     await pick('#,##0')
-    expect(document.activeElement).toBe(grid().element)
+    expect(document.activeElement).toBe(waiting())
   })
 })
 
@@ -149,7 +151,7 @@ describe('ChptExcelEditor 走得進來、走得出去', () => {
 
   it('一打開就能打字；別的東西拿著焦點時不搶', async () => {
     await mountEditor()
-    expect(document.activeElement).toBe(grid().element)
+    expect(document.activeElement).toBe(waiting())
     wrapper.unmount()
     const search = document.body.appendChild(document.createElement('input'))
     search.focus()
@@ -187,7 +189,7 @@ describe('ChptExcelEditor 公式列', () => {
     await type('8')
     await press(bar().element, 'Enter')
     expect(text(1, 2)).toBe('8')
-    expect(document.activeElement).toBe(grid().element)
+    expect(document.activeElement).toBe(waiting())
   })
 
   it('插入函式：按鈕說得出名稱、面板開著沒有', async () => {

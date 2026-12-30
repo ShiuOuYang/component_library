@@ -1,4 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
+import { vi } from 'vitest'
 
 /**
  * 模擬在輸入框裡打字（含中文輸入法），事件的內容與順序跟 Chrome 一樣：
@@ -53,4 +54,15 @@ export async function imeKey(el: Element, key: string, safari = false): Promise<
   el.dispatchEvent(event)
   await flushPromises()
   return event.defaultPrevented
+}
+
+/** 還在組字就把焦點移走：跟 Chrome 一樣先把組字中的字收下，才離開。用完 vi.restoreAllMocks() */
+export function commitOnLeave(): void {
+  const { focus } = HTMLElement.prototype
+  vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement, options?: FocusOptions) {
+    const from = document.activeElement as Field
+    const base = BASE.get(from)
+    if (from !== this && base !== undefined) void commit(from, from.value.slice(base.length))
+    focus.call(this, options)
+  })
 }

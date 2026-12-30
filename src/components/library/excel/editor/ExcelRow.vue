@@ -20,16 +20,26 @@
       :rowspan="rowspan"
     >
       <!-- ✅ 其他幾千格只有字，空白的什麼都不放：每一格都留著編輯框、控點的位置的話，要畫的多一倍 -->
-      <template v-if="c === editing || c === handle">
+      <template v-if="c === field || c === handle">
+        <!-- 還沒開始打的也在，只是看不見：見 ready.ts -->
         <input
-          v-if="c === editing"
+          v-if="c === field"
+          v-cell-input
           v-bind="AS_TYPED"
           v-live
           v-model="typed"
           enterkeyhint="enter"
-          class="cell-editor text-sm"
+          :readonly="!grid.editable()"
+          class="cell-input text-sm"
+          :class="c === editing ? 'cell-editor' : 'cell-ready'"
+          :data-standby="c === editing ? undefined : ''"
+          :aria-label="grid.nameOf(r, c, text)"
+          :aria-describedby="hint"
+          @compositionstart="grid.onTyping"
+          @compositionend="grid.onComposed"
+          @input="grid.onTyping"
           @blur="grid.onEditorBlur"
-          @keydown.stop="grid.onEditorKeydown"
+          @keydown="grid.onEditorKeydown"
         />
         <!-- 編輯時留著（只是看不見）撐住格子，列高、欄寬才不會變 -->
         <span class="cell-display" :class="{ invisible: c === editing }" :style="look">{{ text }}</span>
@@ -66,12 +76,14 @@ const props = defineProps<{
   handle: number
   /** 正在編輯的 */
   editing: number
+  /** 放輸入框的：正在編輯的，或焦點在這裡、隨時可以打字的 */
+  field: number
   /** 找到的，一欄一個逗號：「3,7,」 */
   hits?: string
 }>()
 
 const grid = inject(EXCEL_GRID)!
-const { typed } = grid
+const { typed, hint, vCellInput } = grid
 
 const isFrozen = computed(() => props.r <= grid.sheet.value.freezeRows)
 const found = computed(() => new Set(props.hits?.split(',').map(Number)))
@@ -175,8 +187,12 @@ const cells = computed<Cell[]>(() => {
   /* 欄調得比內容窄：看得出來後面還有，數字才不會看成少幾位的 */
   text-overflow: ellipsis;
 }
-.cell-editor {
+.cell-input {
   @apply absolute inset-0 w-full h-full px-1.5 text-content-primary border-2 border-success bg-surface-primary outline-none;
+}
+/* 還沒開始打：看不見、點不到。大小跟打字時一樣，輸入法的選字視窗才會在這一格旁邊 */
+.cell-ready {
+  @apply opacity-0 pointer-events-none;
 }
 .cell-selected {
   @apply bg-success-subtle-hover/40;

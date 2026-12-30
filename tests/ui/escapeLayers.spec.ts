@@ -58,6 +58,8 @@ interface Case {
   start: () => Promise<unknown>
   /** 選單開著／編輯中 */
   active: () => boolean
+  /** 關掉對話框之前，還有一下 Esc 是控制項自己要用的 */
+  then?: () => boolean
 }
 
 const OPTIONS = [{ value: 'l1', label: 'Line 1' }, { value: 'l2', label: 'Line 2' }]
@@ -118,7 +120,14 @@ const CASES: Case[] = [
   { name: 'ChptNumpad', props: { label: '數量', modelValue: 4 }, start: () => focusAnd('[role=group][aria-label="數量"]', '9'), active: () => $('output')?.textContent?.trim() === '9' },
   { name: 'ChptInputTag', props: { label: '標籤', modelValue: ['A', 'B'] }, start: () => focusAnd('[data-host] input', 'Backspace'), active: () => !!$('li.ring-2') },
   { name: 'ChptTable', props: { columns: COLUMNS, data: ROWS }, start: () => focusAnd('button.cell-edit-trigger', 'Enter'), active: () => !!$('[data-cell-editor]') },
-  { name: 'ChptExcelEditor', props: { rowCount: 4, colCount: 3 }, start: () => focusAnd('[data-host] .excel-grid', '7'), active: () => !!$('input.cell-editor') },
+  {
+    name: 'ChptExcelEditor',
+    props: { rowCount: 4, colCount: 3 },
+    start: () => focusAnd('[data-host] .excel-grid', '7'),
+    active: () => !!$('input.cell-editor'),
+    // Tab 在表格裡是移到旁邊那格：先按 Esc，下一個 Tab 才走得到對話框下面的按鈕
+    then: () => !!$('.excel-leave'),
+  },
   // 用鍵盤拿起來、還沒放下
   { name: 'ChptSortableList', props: { modelValue: [{ id: 'a', label: '甲' }, { id: 'b', label: '乙' }] }, start: () => focusAnd('[data-grip]', ' '), active: () => !!$('[data-grip][aria-pressed=true]') },
   {
@@ -163,8 +172,13 @@ describe.each(HOSTS)('$name 裡的控制項：Esc 一次只關一層', (host) =>
     expect(c.active(), '第一次：收掉控制項').toBe(false)
     expect(isOpen.value, '第一次：對話框還開著').toBe(true)
 
+    if (c.then) {
+      expect(c.then(), '還沒按').toBe(false)
+      await press('Escape')
+      expect([c.then(), isOpen.value], '控制項自己要用的').toEqual([true, true])
+    }
     await press('Escape')
-    expect(isOpen.value, '第二次：關掉對話框').toBe(false)
+    expect(isOpen.value, '最後一次：關掉對話框').toBe(false)
   })
 })
 

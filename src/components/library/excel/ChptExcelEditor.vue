@@ -2,9 +2,10 @@
   <div
     ref="containerRef"
     class="chpt-excel-editor w-full rounded-xl border border-stroke-light bg-surface-primary shadow-sm overflow-hidden select-none"
+    @pointerdown.capture="onPress"
     @mousedown="onGridMouseDown"
     @mouseup="onDocumentMouseUp"
-    @keydown="handleKeydown"
+    @keydown="onKeydown"
     @copy="onCopy"
     @cut="onCut"
     @paste="pasteFromSystem"
@@ -99,6 +100,7 @@
           :aria-expanded="formulaSuggestions.length > 0"
           :aria-controls="formulaSuggestions.length ? suggestId : undefined"
           :aria-activedescendant="formulaSuggestions.length ? `${suggestId}-${activeSuggestionIndex}` : undefined"
+          @compositionstart="startDraft"
           @input="onFormulaInput"
           @keydown="onFormulaKeydown"
           @blur.exact="commitFormulaBar"
@@ -169,20 +171,22 @@
 
     <!-- ===== 表格主體 ===== -->
     <!-- Tab 停在可捲動的表格區（原本停在外層，捲動區本身鍵盤到不了）；
-         按鍵、複製貼上照樣冒泡到外層處理。外層 tabindex=-1，程式仍可把焦點拉回來 -->
+         按鍵、複製貼上照樣冒泡到外層處理。外層 tabindex=-1，程式仍可把焦點拉回來。
+         焦點在裡面的輸入框時不能停：往回離開時會先停在這裡，又被帶回去 -->
     <div class="relative">
     <div
       ref="gridRef"
       class="relative overflow-auto excel-grid focus:outline-none"
+      :class="{ 'has-ring': ring && !editing }"
       :style="headSize"
-      tabindex="0"
+      :tabindex="ready ? -1 : 0"
       role="region"
       :aria-label="i18n.excelEditor.title"
       :aria-describedby="leaveId"
       @pointerdown="onCellPress"
       @mousedown="onHeadMouseDown"
       @focus="onGridFocus"
-      @focusout="leave = ''"
+      @focusout="onGridFocusout"
     >
       <table class="grid-table" :aria-rowcount="shown.long ? rowTotal + 1 : undefined">
         <thead>
@@ -283,6 +287,7 @@ import type { MergeRange } from './sheetOps'
 import { movedBy, useSheets, withRaw, type CellData, type CellStyle, type SheetData } from './editor/sheets'
 import { COL_WIDTH, EXCEL_GRID, ROW_HEIGHT } from './editor/grid'
 import { EXCEL_FIND, useFind, type CellRange, type Found } from './editor/find'
+import { useReady } from './editor/ready'
 import ExcelRow from './editor/ExcelRow.vue'
 import FindBar from './editor/FindBar.vue'
 import { vDisabled } from '../shared/disabled'
@@ -312,7 +317,8 @@ import { vControlled } from '../shared/controlled'
  * - 尋找與取代（Ctrl+F、Ctrl+H）
  * - 匯出 .xlsx
  *
- * 每一格的內容、公式的值、復原在 editor/sheets.ts，畫一列在 editor/ExcelRow.vue，尋找與取代在 editor/find.ts、FindBar.vue
+ * 每一格的內容、公式的值、復原在 editor/sheets.ts，畫一列在 editor/ExcelRow.vue，尋找與取代在 editor/find.ts、FindBar.vue，
+ * 選好格子直接打字（中文輸入法）在 editor/ready.ts
  */
 
 interface ExcelEditorProps {
@@ -512,31 +518,37 @@ function onFormatChange(e: Event) {
 /**
  * Tab 在表格裡是移到旁邊那格（跟 Excel 一樣），所以離開要先按 Esc，下一個 Tab 就照頁面的順序走。
  * hint：剛走進來就按 Tab，多半是想走過去，告訴使用者怎麼離開；ready：按過 Esc 了
+ *
+ * 🔧 在對話框裡，第一下 Esc 不傳出去，再按一次才關：原本一按就關掉，用鍵盤走不到下面的「儲存」
  */
 const leave = ref<'' | 'hint' | 'ready'>('')
 const leaveId = `${useId()}-leave`
 /** 剛走進表格，還沒做別的事 */
-let passing = false
+const passing = ref(false)
 
 function onGridFocus(e: FocusEvent) {
-  // 從編輯中的格子、尋找列回來的不算
-  passing = !(e.relatedTarget as Element | null)?.closest?.('.grid-cell, [data-excel-find]')
+  // 從尋找列回來的不算
+  if (onFocus(e)) passing.value = !(e.relatedTarget as Element | null)?.closest?.('[data-excel-find]')
+}
+function onGridFocusout(e: FocusEvent) {
+  if (onFocusout(e)) leave.value = ''
 }
 
 /** 這次按鍵是離開表格：交給瀏覽器 */
 function leaving(e: KeyboardEvent): boolean {
   if (MODIFIERS.has(e.key)) return true
-  const ready = leave.value === 'ready'
+  const left = leave.value === 'ready'
   leave.value = ''
   if (e.key === 'Escape') {
+    if (!left && containerRef.value?.closest('[role="dialog"], dialog')) e.preventDefault()
     leave.value = 'ready'
     focusGrid()
     announce(i18n.value.excelEditor.leaveReady)
     return true
   }
-  if (e.key !== 'Tab') passing = false
-  else if (ready) return true
-  else if (passing) leave.value = 'hint'
+  if (e.key !== 'Tab') passing.value = false
+  else if (left) return true
+  else if (passing.value) leave.value = 'hint'
   return false
 }
 const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta'])
@@ -545,6 +557,7 @@ const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta'])
 const isSelecting = ref(false)
 const containerRef = ref<HTMLDivElement | null>(null)
 const gridRef = ref<HTMLDivElement | null>(null)
+const { ready, ring, focus, flush, onFocus, onFocusout, onPress, onKey, vCellInput } = useReady(() => gridRef.value)
 const formulaInputRef = ref<HTMLInputElement | null>(null)
 const renameSheetIndex = ref<number | null>(null)
 const renameSheetValue = ref('')
@@ -936,12 +949,10 @@ function onGridMouseDown(e: MouseEvent) {
   e.preventDefault?.()
 }
 
-/**
- * 焦點放在表格上。放在外層的話，離開時的下一個是工具列，按 Tab 又繞回來。
- * 不捲頁面：要捲的是作用中那一格（scrollActiveIntoView）
- */
+/** 焦點放回表格上；正在編輯的先收下 */
 function focusGrid() {
-  gridRef.value?.focus({ preventScroll: true })
+  settle()
+  focus()
 }
 
 // ===== 手指：直接滑是捲動，按住一下再拖是選取範圍 =====
@@ -954,7 +965,6 @@ function onCellPress(e: PointerEvent) {
   if (picking !== null || (!cell && !head) || (e.target as Element).closest('input')) return
   const lift = () => {
     // 公式列、格子裡打到一半的，離開時會收下
-    settle()
     focusGrid()
     dragged = head?.axis ?? 'cell'
     if (head) selectWhole(head.axis, head.index)
@@ -1133,6 +1143,7 @@ function startEditing(r: number, c: number, initial?: string) {
   const value = initial !== undefined ? initial : getCellRaw(o.r, o.c)
   editValue.value = value
   editMode.value = initial !== undefined ? 'enter' : 'edit'
+  scrollActiveIntoView()
   nextTick(() => {
     const input = gridRef.value?.querySelector<HTMLInputElement>('.cell-editor')
     input?.focus()
@@ -1140,6 +1151,32 @@ function startEditing(r: number, c: number, initial?: string) {
     const end = String(value).length
     input?.setSelectionRange(end, end)
   })
+}
+
+/** 這次編輯是輸入法開始組字才開始的 */
+let composed = false
+
+/** 看不見的輸入框裡有字了（輸入法開始組字、表情符號、語音輸入）：從這裡開始編輯。一般的鍵走 handleKeydown */
+function onTyping(e: Event) {
+  if (editing.value || (e.type === 'input' && !(e.target as HTMLInputElement).value)) return
+  composed = e.type === 'compositionstart'
+  editing.value = mergeOrigin(activeR.value, activeC.value)
+  editMode.value = 'enter'
+  leave.value = ''
+  passing.value = false
+  scrollActiveIntoView()
+}
+
+/** 取消選字、什麼都沒打：當作沒開始，原本的內容還在 */
+function onComposed(e: Event) {
+  if (composed && !(e.target as HTMLInputElement).value) stopEditing()
+  composed = false
+}
+
+/** 不編輯了。打的清掉：接下來同一個輸入框是空的，等著下一次打字 */
+function stopEditing() {
+  editing.value = null
+  editValue.value = ''
 }
 
 /** 把打的寫進一格；沒有變就不算一步。清空只清內容，格式留著（與 Excel 相同） */
@@ -1156,12 +1193,17 @@ function writeCell(sheet: SheetData, r: number, c: number, text: string) {
 function commitEditing() {
   if (!editing.value) return
   const { r, c } = editing.value
-  editing.value = null
-  writeCell(activeSheet.value, r, c, String(editValue.value))
+  const text = String(editValue.value)
+  stopEditing()
+  writeCell(activeSheet.value, r, c, text)
 }
 
 /** 離開正在編輯的格子。🔧 點的是頁面上別的欄位就讓它拿到焦點：原本會搶回表格，要點第二次才點得進去 */
 function onEditorBlur(e: FocusEvent) {
+  const at = editing.value
+  const from = cellOf(e.target)
+  // 還沒開始打的；換到別格編輯，拿掉的是原本那一格的輸入框
+  if (!at || from?.r !== at.r || from.c !== at.c) return
   commitEditing()
   if (!e.relatedTarget) focusGrid()
 }
@@ -1169,8 +1211,9 @@ function onEditorBlur(e: FocusEvent) {
 /** 要換到別的地方了：打到一半的先收下 */
 function settle() {
   if (!editing.value) return
+  // 還在組字的，焦點移開才收得到
+  flush()
   commitEditing()
-  focusGrid()
 }
 
 /**
@@ -1183,6 +1226,9 @@ function settle() {
  *   F4                  切換游標所在參照的 $（A1 → $A$1 → A$1 → $A1 → A1）
  */
 function onEditorKeydown(e: KeyboardEvent) {
+  // 還沒開始打：跟焦點在表格上一樣，外層處理
+  if (!editing.value) return
+  e.stopPropagation()
   if (isImeKey(e) || onFindKey(e)) return
   if (e.key === 'Enter') {
     e.preventDefault()
@@ -1200,8 +1246,7 @@ function onEditorKeydown(e: KeyboardEvent) {
     moveTab(e.shiftKey ? -1 : 1)
   } else if (e.key === 'Escape') {
     e.preventDefault()
-    editing.value = null
-    focusGrid()
+    stopEditing()
   } else if (e.key === 'F2') {
     e.preventDefault()
     editMode.value = editMode.value === 'enter' ? 'edit' : 'enter'
@@ -1339,7 +1384,7 @@ function dataEdge(r: number, c: number, dr: number, dc: number): { r: number; c:
   return { r, c }
 }
 
-/** 最後一個有內容的列與欄（Ctrl+End） */
+/** 最後一個有內容的列與欄（End、Ctrl+End） */
 function usedRangeEnd(): { r: number; c: number } {
   const { rows, cols } = activeSheet.value
   const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
@@ -1392,8 +1437,9 @@ function navigate(e: KeyboardEvent): boolean {
     }
   } else if (e.key === 'Home') {
     to = ctrl ? { r: 1, c: 1 } : { r: from.r, c: 1 }
-  } else if (e.key === 'End' && ctrl) {
-    to = usedRangeEnd()
+  } else if (e.key === 'End') {
+    const end = usedRangeEnd()
+    to = { r: ctrl ? end.r : from.r, c: end.c }
   } else if (e.key === 'PageDown' || e.key === 'PageUp') {
     to = { r: from.r + (e.key === 'PageDown' ? 1 : -1) * pageRows(), c: from.c }
   } else {
@@ -1466,9 +1512,8 @@ function commitToSelection() {
   eachSelected((r, c, cell) => {
     if (!isMergedChild(r, c)) put(activeSheet.value, r, c, withRaw(cell, movedBy({ raw: value }, r - ar, c - ac)!.raw!))
   })
-  editing.value = null
+  stopEditing()
   emitModelValue()
-  focusGrid()
 }
 
 // ===== 復原 / 重做 =====
@@ -1518,6 +1563,16 @@ function setNumFmt(numFmt: string) {
 }
 
 // ===== 公式列 =====
+/**
+ * 開始組字：先記下是哪一格的。
+ *
+ * ⚠️ 組字中的字選好了才收得到。整句還有底線就去點別的格子時，要等焦點移開才收，那時作用中的已經是點到的那一格：
+ *    整句寫進那裡，蓋掉原本的內容，要改的那格反而沒改
+ */
+function startDraft() {
+  draft.value ??= { sheet: activeSheet.value, r: activeR.value, c: activeC.value, text: formulaBarValue.value }
+}
+
 /** 收下公式列的內容。🔧 不動焦點：離開公式列時也會呼叫，搶回表格的話，使用者點的那個欄位就點不進去 */
 function commitFormulaBar() {
   const typed = draft.value
@@ -1804,10 +1859,10 @@ function captureSelection(): { text: string; html: string } {
   return { text, html: valuesToHTML(values) }
 }
 
-/** 焦點在輸入框（儲存格編輯器、公式列、工作表改名）時，剪貼簿交給瀏覽器原生處理 */
+/** 焦點在表格外面的輸入框（公式列、工作表改名）：按鍵、剪貼簿交給瀏覽器。格子裡的看 editing，還沒開始打的不算 */
 function isTextInputTarget(e: Event): boolean {
   const t = e.target as HTMLElement | null
-  return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
+  return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable) && !gridRef.value?.contains(t)
 }
 
 /**
@@ -2403,19 +2458,31 @@ async function performExport(): Promise<void> {
 }
 
 // ===== 鍵盤快捷鍵 =====
+/** 🔧 用掉的鍵不再往外傳：原本在格子裡打 ? 會打開頁面的說明，按 Ctrl+Z 頁面也跟著復原 */
+function onKeydown(e: KeyboardEvent) {
+  handleKeydown(e)
+  if (e.defaultPrevented) e.stopPropagation()
+}
+
+/** 改內容的鍵。Ctrl+A 是全選，Ctrl+C 是複製 */
+function isChange(e: KeyboardEvent, ctrl: boolean): boolean {
+  return ctrl ? /^[^ac]$/i.test(e.key) : /^([^ ]|Delete|Backspace|F2)$/.test(e.key)
+}
+
 function handleKeydown(e: KeyboardEvent) {
   // 焦點在工具列、公式列、頁籤上也可以找
   if (onFindKey(e)) return
   // 編輯模式交由輸入框處理
   if (editing.value) return
   // 若焦點在輸入框（公式列等），交由輸入框處理，避免誤觸發開始編輯
+  if (isTextInputTarget(e)) return
   const target = e.target as HTMLElement | null
-  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
-    return
-  }
   // 焦點在按鈕 / 下拉選單（工作表頁籤、工具列）：Enter / 空白鍵 / F2 是按鈕自己的操作，
   // 不能被當成「移動作用格」或「開始編輯」攔掉
   if (target && (target.tagName === 'BUTTON' || target.tagName === 'SELECT')) return
+  // 輸入法在用的：字打進看不見的輸入框，從那裡開始編輯（onTyping）
+  if (isImeKey(e)) return
+  onKey()
   if (e.key === 'Escape' && finding.value) {
     e.preventDefault()
     closeFind()
@@ -2436,6 +2503,8 @@ function handleKeydown(e: KeyboardEvent) {
     else selectColumn(activeC.value)
     return
   }
+  // 🔧 唯讀時沒有作用，留給瀏覽器和頁面：原本按 Ctrl+R 不會重新整理
+  if (!props.editable && isChange(e, ctrl)) return
   // 一般字元 / 數字：直接開始編輯 active 儲存格
   if (e.key.length === 1 && !ctrl) {
     e.preventDefault()
@@ -2560,7 +2629,7 @@ watch(
     const rows = toRaw(val ?? [])
     if (rows === lastEmitted || sameRows(rows, toModelValue())) return
     // 外部換了資料：結束編輯（別把打到一半的內容寫進新資料）、換內容、清掉復原紀錄
-    editing.value = null
+    stopEditing()
     dropDraft()
     const strange = book.load(activeSheet.value, rows, props.colCount)
     if (import.meta.env.DEV && strange.length) {
@@ -2582,6 +2651,11 @@ provide(EXCEL_GRID, {
   frozenLeft,
   frozenTop,
   typed: editValue,
+  nameOf: (r, c, text) => i18n.value.excelEditor.cell(cellRef(r, c), String(text)),
+  hint: computed(() => (passing.value ? leaveId : undefined)),
+  vCellInput,
+  onTyping,
+  onComposed,
   onEditorBlur,
   onEditorKeydown,
   onFillStart,
@@ -2589,17 +2663,19 @@ provide(EXCEL_GRID, {
   fitSize,
 })
 
-/** 這一列裡作用中的、選到的、填充控點、正在編輯的是第幾欄；沒有的是 0 */
+/** 這一列裡作用中的、選到的、填充控點、正在編輯的、放輸入框的是第幾欄；沒有的是 0 */
 function marksOf(r: number) {
   const { startR, endR, startC, endC } = selection
   const picked = r >= startR && r <= endR
   const { value: handle } = fillHandleCell
+  const edited = editing.value?.r === r ? editing.value.c : 0
   return {
     active: r === activeR.value ? activeC.value : 0,
     from: picked ? startC : 0,
     to: picked ? endC : 0,
     handle: props.editable && r === handle.r ? handle.c : 0,
-    editing: editing.value?.r === r ? editing.value.c : 0,
+    editing: edited,
+    field: edited || (ready.value && !editing.value && r === activeR.value ? activeC.value : 0),
     hits: find.hits.value.get(r),
   }
 }
@@ -2691,6 +2767,10 @@ defineExpose({
 
 .excel-grid {
   max-height: 480px;
+}
+/* 焦點在裡面看不見的輸入框時，焦點框一樣畫在表格上 */
+.excel-grid.has-ring ~ .focus-cover {
+  display: block;
 }
 
 .excel-leave {

@@ -35,6 +35,8 @@ const text = (r: number, c: number) => (cell(r, c).find('.cell-display').exists(
 const rowsShown = () => w.findAll('tbody tr').length
 const bar = () => w.get<HTMLInputElement>('.formula-input')
 const grid = () => w.get('.excel-grid')
+/** 作用中那一格裡看不見的輸入框，隨時可以打字 */
+const waiting = () => w.get('.cell-active > .cell-ready').element
 const emitted = () => w.emitted('update:modelValue')?.at(-1)?.[0] as Rows | undefined
 const selection = () => (w.emitted('selection-change')?.at(-1)?.[0] as { range: string } | undefined)?.range
 const api = () => w.vm as unknown as { undo: () => void; redo: () => void; addSheet: () => void; removeSheet: (i: number) => void; switchSheet: (i: number) => void; getData: () => Rows }
@@ -237,7 +239,7 @@ describe('公式列', () => {
       await bar().setValue(value)
       await bar().trigger('keydown', { key: 'Enter', ...options })
       await settled()
-      expect(document.activeElement).toBe(grid().element)
+      expect(document.activeElement).toBe(waiting())
       return selection()
     }
     expect([await enter('甲'), text(2, 1)]).toEqual(['A3', '甲'])
@@ -426,7 +428,7 @@ describe('工作表', () => {
     await settled()
     expect(w.find('input.cell-editor').exists()).toBe(false)
     expect(text(3, 3)).toBe('')
-    expect(document.activeElement).toBe(grid().element)
+    expect(document.activeElement).toBe(waiting())
     api().switchSheet(0)
     await settled()
     expect(text(3, 3)).toBe('打到一半')
@@ -469,7 +471,7 @@ describe('編輯', () => {
     await w.get('input.cell-editor').trigger('blur')
     await settled()
     expect(text(1, 1)).toBe('改過')
-    expect(document.activeElement).toBe(grid().element)
+    expect(document.activeElement).toBe(waiting())
   })
 })
 
