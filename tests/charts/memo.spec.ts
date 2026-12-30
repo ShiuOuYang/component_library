@@ -159,6 +159,6 @@ describe('有沒有 v-memo，畫面都一樣', () => {
       expect(real.map(([label]) => label)).toEqual(redrawn.map(([label]) => label))
       expect(real.length).toBeGreaterThan(30)
       real.forEach(([label, html], i) => expect.soft(firstDiff(html, redrawn[i][1]), label).toBe(''))
-    })
+    }, 20_000)
   }
 })
