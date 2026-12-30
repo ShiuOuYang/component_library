@@ -170,7 +170,7 @@ describe('資料比表格多', () => {
     await mountIt({ modelValue: lots(30) })
     await w.findAll('thead th')[2].trigger('mousedown')
     expect(selection()).toBe('B1:B31')
-    await tool('依選取範圍降冪排序').trigger('click')
+    await tool('由大到小排序').trigger('click')
     await settled()
     expect(emitted()![0].B).toBe(30)
     await grid().trigger('keydown', { key: 'End', ctrlKey: true })
@@ -298,7 +298,7 @@ describe('唯讀', () => {
     api().switchSheet(0)
     await settled()
     expect(bar().element.readOnly).toBe(true)
-    for (const name of ['插入函式', '粗體', '合併儲存格', '上方插入列', '依選取範圍升冪排序', '清除', '剪下', '貼上', '復原']) {
+    for (const name of ['插入函式', '粗體', '合併儲存格', '上方插入列', '由小到大排序', '清除', '剪下', '貼上', '復原']) {
       expect(tool(name).element.matches('[aria-disabled="true"], :disabled'), name).toBe(true)
     }
     expect(w.find('.sheet-add').exists()).toBe(false)
@@ -399,10 +399,12 @@ describe('工作表', () => {
 
   it('離開之後那張變小了（在別張表按復原）：選到的不留在外面', async () => {
     await mountIt({ rowCount: 5, colCount: 4 })
+    api().addSheet()
+    api().switchSheet(0)
     await press(4, 2)
     await paste(range(10, (i) => `${i}\t${i}\t${i}\t${i}`).join('\n'))
     expect(selection()).toBe('B4:E13')
-    api().addSheet()
+    api().switchSheet(1)
     await settled()
     // 復原會回到改到的那一張
     api().undo()

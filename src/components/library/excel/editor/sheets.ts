@@ -7,6 +7,7 @@ import { asNumber, formatValue, impliedFormat, isErrorValue, type CellAlign } fr
 import { pickWidest, WIDEST, type TextMeter, type WideText } from '../../shared/useTextMeter'
 import { COL_WIDTH } from './grid'
 import type { Found, TextFinder } from './find'
+import type { SortLook } from './sorting'
 import type { Summary } from './summary'
 
 /**
@@ -57,7 +58,8 @@ export interface SheetData {
   cols: number
 }
 
-type Layout = Omit<SheetData, 'name' | 'cells'>
+/** 內容以外的 */
+type Layout = Omit<SheetData, 'cells'>
 
 /** 一張工作表改之前的樣子 */
 interface Before {
@@ -69,8 +71,17 @@ interface Before {
   all?: Cells
 }
 
-/** 一步。第一個是動作所在的工作表，後面是一起改到的：別張表裡指向它的公式 */
-type Step = Before[]
+/** 一步 */
+interface Step {
+  /** 復原之後要看哪一張：動作所在的那一張 */
+  from: SheetData
+  /** 重做之後要看哪一張：新增、複製的是新的那一張，刪除的是它旁邊那一張 */
+  to: SheetData
+  /** 動作所在的工作表，和一起改到的：別張表裡指向它的公式 */
+  before: Before[]
+  /** 新增、刪除、換位置的：原本有哪幾張 */
+  sheets?: SheetData[]
+}
 
 /** 最多復原幾步 */
 const STEPS = 100
@@ -87,8 +98,8 @@ function set(cells: Cells, key: string, cell: CellData | undefined): void {
 const isFilled = (value: unknown): boolean => value !== '' && value !== null && value !== undefined
 
 function layoutOf(sheet: SheetData): Layout {
-  const { colWidths, rowHeights, merges, freezeRows, freezeCols, rows, cols } = toRaw(sheet)
-  return { colWidths, rowHeights, merges, freezeRows, freezeCols, rows, cols }
+  const { name, colWidths, rowHeights, merges, freezeRows, freezeCols, rows, cols } = toRaw(sheet)
+  return { name, colWidths, rowHeights, merges, freezeRows, freezeCols, rows, cols }
 }
 
 const newSheet = (name: string): SheetData => ({
@@ -196,14 +207,16 @@ export function useSheets(first: string, formulas: () => boolean) {
 
   const done = shallowRef<Step[]>([])
   const undone = shallowRef<Step[]>([])
-  /** 正在做的這一步 */
-  let open: Step = []
+  /** 正在做的這一步會改到的工作表 */
+  let open: Before[] = []
 
   /** 開始一個可以復原的動作；others 是也會改到的工作表 */
-  function begin(sheet: SheetData, others: SheetData[] = []): void {
+  function begin(sheet: SheetData, others: SheetData[] = []): Step {
     open = [sheet, ...others].map((s) => ({ sheet: s, layout: layoutOf(s), cells: new Map() }))
-    done.value = [...done.value, open].slice(-STEPS)
+    const step: Step = { from: sheet, to: sheet, before: open }
+    done.value = [...done.value, step].slice(-STEPS)
     undone.value = []
+    return step
   }
 
   /** 換掉一格；沒給就是清空 */
@@ -234,16 +247,21 @@ export function useSheets(first: string, formulas: () => boolean) {
     touch()
   }
 
+  /** 開始一個動作，別張表的公式都改寫一次。沒有變的那幾張不用記 */
+  function rewrite(sheet: SheetData, change: (cells: Cells, other: SheetData) => Cells): Step {
+    const others = sheets
+      .filter((other) => other !== sheet)
+      .map((other) => ({ other, cells: change(rawCells(other), other) }))
+      .filter(({ other, cells }) => cells !== rawCells(other))
+    const step = begin(sheet, others.map(({ other }) => other))
+    for (const { other, cells } of others) replace(other, cells)
+    return step
+  }
+
   /** 插入、刪除列欄：別張表裡指向這張表的公式也跟著動 */
   function restructure(sheet: SheetData, change: StructuralChange): void {
     const changedSheet = sheet.name
-    // 先算好，才知道復原要一併記住哪幾張
-    const others = sheets
-      .filter((other) => other !== sheet)
-      .map((other) => ({ other, cells: adjustOtherSheetFormulas(rawCells(other), change, { changedSheet, formulaSheet: other.name }) }))
-      .filter(({ other, cells }) => cells !== rawCells(other))
-    begin(sheet, others.map(({ other }) => other))
-    for (const { other, cells } of others) replace(other, cells)
+    rewrite(sheet, (cells, other) => adjustOtherSheetFormulas(cells, change, { changedSheet, formulaSheet: other.name }))
     const { cells, ...layout } = applyStructuralChange({ cells: rawCells(sheet), ...layoutOf(sheet) }, change, { changedSheet, formulaSheet: changedSheet })
     replace(sheet, cells)
     const size = change.axis === 'row' ? 'rows' : 'cols'
@@ -254,7 +272,7 @@ export function useSheets(first: string, formulas: () => boolean) {
 
   /** 換回改之前的樣子，傳回再換回來要用的 */
   function swap(step: Step): Step {
-    const back = step.map(({ sheet, layout, cells, all }) => {
+    const before = step.before.map(({ sheet, layout, cells, all }) => {
       const now: Before = { sheet, layout: layoutOf(sheet), cells: new Map() }
       if (all) {
         now.all = rawCells(sheet)
@@ -270,9 +288,17 @@ export function useSheets(first: string, formulas: () => boolean) {
       known.delete(sheet)
       return now
     })
+    const back: Step = { ...step, before }
+    if (step.sheets) arrange(back, step.sheets)
     open = []
     touch()
     return back
+  }
+
+  /** 換成這幾張工作表，記下原本有哪幾張 */
+  function arrange(step: Step, list: SheetData[]): void {
+    step.sheets = [...sheets]
+    sheets.splice(0, sheets.length, ...list)
   }
 
   /** 拿走最後一步 */
@@ -281,15 +307,14 @@ export function useSheets(first: string, formulas: () => boolean) {
     if (step) from.value = from.value.slice(0, -1)
     return step
   }
-  function move(from: typeof done, to: typeof done): SheetData | undefined {
+  function move(from: typeof done, to: typeof done): Step | undefined {
     const step = take(from)
-    if (!step) return undefined
-    to.value = [...to.value, swap(step)]
-    return step[0].sheet
+    if (step) to.value = [...to.value, swap(step)]
+    return step
   }
-  /** 復原一步，傳回改到的工作表；沒有可以復原的是 undefined */
-  const undo = (): SheetData | undefined => move(done, undone)
-  const redo = (): SheetData | undefined => move(undone, done)
+  /** 復原一步，傳回接著要看的工作表；沒有可以復原的是 undefined */
+  const undo = (): SheetData | undefined => move(done, undone)?.from
+  const redo = (): SheetData | undefined => move(undone, done)?.to
 
   /** 剛開始的那一步不算：恢復原狀，也不能重做 */
   function cancel(): void {
@@ -299,49 +324,49 @@ export function useSheets(first: string, formulas: () => boolean) {
 
   // ===== 整張工作表 =====
 
-  /** 每一張表的公式都改寫一次。復原紀錄裡的也要，復原之後參照的名稱才對得上 */
-  function rewrite(change: (cells: Cells) => Cells): void {
-    open = []
-    for (const sheet of sheets) replace(sheet, change(rawCells(sheet)))
-    for (const before of [...done.value, ...undone.value].flat()) {
-      if (before.all) before.all = change(before.all)
-      before.cells.forEach((cell, key) => cell && before.cells.set(key, change({ [key]: cell })[key]))
-    }
+  // 🔧 都算一步，可以復原：原本按錯一下就整張不見，救不回來
+
+  /** 改名：所有 =舊名!A1 跟著改成 =新名!A1 */
+  function rename(sheet: SheetData, name: string): void {
+    const was = sheet.name
+    if (was === name) return
+    const change = (cells: Cells) => renameSheetFormulas(cells, was, name)
+    rewrite(sheet, change)
+    replace(sheet, change(rawCells(sheet)))
+    sheet.name = name
     // 內容都沒變，名稱換了，結果也可能不一樣
     touch()
   }
 
-  /** 改名：所有 =舊名!A1 跟著改成 =新名!A1。不能復原，跟 Excel 一樣 */
-  function rename(sheet: SheetData, name: string): void {
-    const was = sheet.name
-    if (was === name) return
-    sheet.name = name
-    rewrite((cells) => renameSheetFormulas(cells, was, name))
+  /** 在最後面加一張，傳回新的那一張。at 是復原之後要看的 */
+  function add(name: string, at: SheetData): SheetData {
+    return insert(begin(at), sheets.length, newSheet(name))
   }
 
-  function add(name: string): void {
-    sheets.push(newSheet(name))
-    touch()
+  /** 複製一張，放在它後面，傳回複製出來的 */
+  function duplicate(sheet: SheetData, name: string): SheetData {
+    return insert(begin(sheet), sheets.indexOf(sheet) + 1, { ...toRaw(sheet), name, cells: shallowReactive({ ...rawCells(sheet) }) })
   }
 
-  /** 複製一張，放在它後面 */
-  function duplicate(sheet: SheetData, name: string): void {
-    sheets.splice(sheets.indexOf(sheet) + 1, 0, { ...toRaw(sheet), name, cells: shallowReactive({ ...rawCells(sheet) }) })
+  function insert(step: Step, at: number, sheet: SheetData): SheetData {
+    arrange(step, [...sheets.slice(0, at), sheet, ...sheets.slice(at)])
+    step.to = sheets[at]
     touch()
+    return step.to
   }
 
   /** 換到第 to 張的位置。公式認的是名稱，不用改 */
   function reorder(sheet: SheetData, to: number): void {
-    sheets.splice(to, 0, ...sheets.splice(sheets.indexOf(sheet), 1))
+    const rest = sheets.filter((other) => other !== sheet)
+    arrange(begin(sheet), [...rest.slice(0, to), sheet, ...rest.slice(to)])
   }
 
-  /** 刪除：指向它的參照變成 #REF!；它的復原紀錄丟掉，不然會寫進別張表 */
-  function remove(sheet: SheetData): void {
-    sheets.splice(sheets.indexOf(sheet), 1)
-    const without = (steps: Step[]) => steps.filter(([main]) => main.sheet !== sheet).map((step) => step.filter((before) => before.sheet !== sheet))
-    done.value = without(done.value)
-    undone.value = without(undone.value)
-    rewrite((cells) => removeSheetFormulas(cells, sheet.name))
+  /** 刪除：指向它的參照變成 #REF!。傳回旁邊那一張 */
+  function remove(sheet: SheetData): SheetData {
+    const at = sheets.indexOf(sheet)
+    const step = rewrite(sheet, (cells) => removeSheetFormulas(cells, sheet.name))
+    arrange(step, sheets.filter((other) => other !== sheet))
+    return (step.to = sheets[Math.min(at, sheets.length - 1)])
   }
 
   // ===== 每一欄要多寬 =====
@@ -458,6 +483,30 @@ export function useSheets(first: string, formulas: () => boolean) {
     return { count, numbers, errors, sum, min, max, numFmt }
   }
 
+  // ===== 排序 =====
+
+  /** 排序的時候要看的。✅ 不經過 Vue：要判斷哪裡是標題、合計，每一格會看好幾次 */
+  function lookOf(sheet: SheetData): SortLook {
+    const cells = rawCells(sheet)
+    const { rows, cols, merges, freezeRows } = toRaw(sheet)
+    return {
+      filled: (r, c) => isFilled(cells[cellRef(r, c)]?.raw),
+      value: (r, c) => valueIn(sheet, cells[cellRef(r, c)], r, c),
+      formula(r, c) {
+        const raw = String(cells[cellRef(r, c)]?.raw ?? '')
+        return raw.startsWith('=') && formulas() ? raw : ''
+      },
+      marked(r, c) {
+        const { bold, bg } = cells[cellRef(r, c)]?.style ?? {}
+        return !!(bold || bg)
+      },
+      merges: Object.values(merges),
+      rows,
+      cols,
+      frozen: freezeRows,
+    }
+  }
+
   // ===== v-model =====
 
   /** 換成新的資料，以前的不能復原。傳回認不得的鍵 */
@@ -512,6 +561,7 @@ export function useSheets(first: string, formulas: () => boolean) {
     search,
     addendOf,
     summarize,
+    lookOf,
     /** 最近做的那一步 */
     last: computed(() => done.value[done.value.length - 1]),
     canUndo: computed(() => done.value.length > 0),

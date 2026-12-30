@@ -526,6 +526,20 @@ describe('剪貼簿', () => {
       expect(bar().element.value).toBe('=B6*2')
     })
 
+    it('接著說的是別的事（排序）：之後按 Ctrl + V 也照舊', async () => {
+      secure({ canRead: false })
+      await sheet()
+      await pick(1, 3, '複製')
+      copiedElsewhere(board.text)
+      await pick(4, 3, '只貼上值')
+      await w.get('[role="toolbar"] button[aria-label^="由小到大排序"]').trigger('click')
+      await settle()
+      expect(tip()).toMatch(/依 C 欄由小到大/)
+      await key('Control', 'Ctrl+v')
+      await native('paste')
+      expect(bar().element.value).toBe('=B4*2')
+    })
+
     it('提示按了別的就收起來，之後按 Ctrl + V 照舊', async () => {
       secure({ canRead: false })
       await sheet()

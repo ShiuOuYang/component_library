@@ -11,7 +11,7 @@ type Texts = ChptLocale['excelEditor']['menu']
 export type GridAction =
   | 'cut' | 'copy' | 'paste' | 'pasteValues'
   | 'insertRows' | 'insertRowsBelow' | 'insertColumns' | 'insertColumnsRight' | 'deleteRows' | 'deleteColumns'
-  | 'clear' | 'clearFormats' | 'merge' | 'unmerge' | 'fit' | 'freeze' | 'unfreeze'
+  | 'clear' | 'clearFormats' | 'sortAsc' | 'sortDesc' | 'sortHead' | 'merge' | 'unmerge' | 'fit' | 'freeze' | 'unfreeze'
 export type SheetAction = 'rename' | 'duplicate' | 'left' | 'right' | 'remove'
 
 /** 選單的一項；key 是要做的事 */
@@ -32,6 +32,8 @@ export interface GridState {
   merged: boolean
   /** 選到的欄（列）調過寬度（高度） */
   sized: boolean
+  /** 剛排好序，標題是猜的：猜錯了換過來 */
+  headFix?: string
   editable: boolean
 }
 
@@ -59,7 +61,7 @@ export function freezeTo(state: Pick<GridState, 'range' | 'rows' | 'cols' | 'act
 
 /** 格子、標題上的。選了整欄的只有欄的，選了整列的只有列的 */
 export function gridMenu(t: Texts, state: GridState): MenuItem<GridAction>[] {
-  const { range, rows, cols, frozen, merged, sized, editable } = state
+  const { range, active, rows, cols, frozen, merged, sized, headFix, editable } = state
   const { rs, re, cs, ce } = range
   const whole = wholeOf(state)
   /** 整張表都選了：上面、左邊沒有地方可以插入 */
@@ -92,6 +94,10 @@ export function gridMenu(t: Texts, state: GridState): MenuItem<GridAction>[] {
       { key: 'clear', label: t.clear, shortcut: keysText('delete') },
       { key: 'clearFormats', label: t.clearFormats },
     ]),
+    changes(
+      only(whole !== 'row', { key: 'sortAsc', label: t.sortAsc(colName(active.c)) }, { key: 'sortDesc', label: t.sortDesc(colName(active.c)) }),
+      headFix ? [{ key: 'sortHead', label: headFix }] : []
+    ),
     [
       ...changes(
         only(merged, { key: 'unmerge', label: t.unmerge }),

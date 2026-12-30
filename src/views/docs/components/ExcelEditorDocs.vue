@@ -75,7 +75,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">📑 多工作表</p>
-            <p class="text-xs text-content-secondary">可新增、重新命名、複製、換順序、刪除工作表，底部頁籤切換。換回看過的工作表，選到哪裡、捲到哪裡都跟離開時一樣。名稱打了 <code>2026/01</code> 這種 Excel 不收的，會換成收得下的，匯出才不會失敗。</p>
+            <p class="text-xs text-content-secondary">可新增、重新命名、複製、換順序、刪除工作表，底部頁籤切換。這些都算一步，按 <code>Ctrl+Z</code> 復原；按 × 刪掉時，右下角也有「復原」，公式一起回來。換回看過的工作表，選到哪裡、捲到哪裡都跟離開時一樣。名稱打了 <code>2026/01</code> 這種 Excel 不收的，會換成收得下的，匯出才不會失敗。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">🧮 公式引擎與提示</p>
@@ -108,12 +108,18 @@
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-excel-menu-card>
             <p class="font-semibold text-content-primary mb-1">🗂️ 右鍵選單</p>
             <p class="text-xs text-content-secondary">
-              在格子、標題、工作表頁籤上按右鍵：剪下、複製、貼上、只貼上值、插入、刪除、清除內容或格式、合併、凍結；頁籤上是改名、複製、換順序。按在選好的範圍裡，就是對整個範圍；選了整欄只有欄的，選了整列只有列的，還可以插在右邊、下面。鍵盤是 <code>Shift+F10</code> 或選單鍵，手指是按住不放。要用自己的選單，寫 <code>:context-menu="false"</code>，在外面包一層 <code>ChptContextMenu</code>。
+              在格子、標題、工作表頁籤上按右鍵：剪下、複製、貼上、只貼上值、插入、刪除、清除內容或格式、排序、合併、凍結；頁籤上是改名、複製、換順序。按在選好的範圍裡，就是對整個範圍；選了整欄只有欄的，選了整列只有列的，還可以插在右邊、下面。鍵盤是 <code>Shift+F10</code> 或選單鍵，手指是按住不放。要用自己的選單，寫 <code>:context-menu="false"</code>，在外面包一層 <code>ChptContextMenu</code>。
+            </p>
+          </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-excel-sort-card>
+            <p class="font-semibold text-content-primary mb-1">↕️ 排序</p>
+            <p class="text-xs text-content-secondary">
+              點那一欄的任一格或欄名，按工具列的 <code>A↑</code>、<code>A↓</code>：整列一起動，標題和最後的合計留在原位，空白的在最後面，手打的日期、時間照先後。排完會說排了第幾列到第幾列；標題是看內容猜的，猜錯了按旁邊的按鈕換過來。每組有小計的，點哪一組就排哪一組。只想動幾欄，就選那幾欄。
             </p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">🎨 格式化工具列</p>
-            <p class="text-xs text-content-secondary">粗體／斜體／底線、對齊、插入／刪除列欄、合併儲存格、排序。</p>
+            <p class="text-xs text-content-secondary">粗體／斜體／底線、對齊、插入／刪除列欄、合併儲存格。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">🔍 尋找與取代</p>
@@ -404,16 +410,16 @@ const editorEvents = [
   { name: 'update:modelValue', params: '(data)', desc: '資料變更（v-model）；公式送出的是計算結果' },
   { name: 'cell-change', params: "({ ref: 'B3', value })", desc: '打完一格（格子裡或公式列）；公式的 value 是原式。貼上、清除、取代、復原只發 update:modelValue' },
   { name: 'selection-change', params: "({ start: 'A1', end: 'C5', range: 'A1:C5' })", desc: '選取範圍變更；切換工作表也會發' },
-  { name: 'sheet-add / sheet-remove', params: '({ name })', desc: '新增（複製一張也是）／移除工作表' },
+  { name: 'sheet-add / sheet-remove', params: '({ name })', desc: '新增（複製一張也是）／移除工作表；復原、重做讓工作表出現或不見時也會發' },
   { name: 'export-start / export-complete / export-error', params: '— / ({ filename }) / (error)', desc: '匯出流程事件' },
 ]
 const editorExpose = [
   { name: 'exportExcel()', params: '—', desc: '程式化匯出 .xlsx' },
   { name: 'getData()', params: '—', desc: '目前工作表的值，格式同 modelValue（依列位置、空白列為 {}）' },
   { name: 'getCell(r, c)', params: '(row, col)', desc: '第幾列、第幾欄的值（從 1 起算）；公式是計算結果' },
-  { name: 'undo() / redo()', params: '—', desc: '復原／重做' },
+  { name: 'undo() / redo()', params: '—', desc: '復原／重做；新增、複製、刪除、改名、換位置整張工作表也各算一步' },
   { name: 'addSheet()', params: '—', desc: '新增工作表並切換過去' },
-  { name: 'switchSheet(index) / removeSheet(index)', params: '(index: number)', desc: '切換到第幾張、刪除第幾張工作表（從 0 起算）；最後一張不能刪' },
+  { name: 'switchSheet(index) / removeSheet(index)', params: '(index: number)', desc: '切換到第幾張、刪除第幾張工作表（從 0 起算）；最後一張不能刪，刪掉的可以 undo()' },
   { name: 'clear()', params: '—', desc: '清空選取範圍的內容，格式留著（跟按 Delete 一樣）' },
   { name: 'find(text?)', params: '(text?: string)', desc: '打開尋找（跟按 Ctrl + F 一樣）；給了文字就直接找，走到第一格' },
   { name: 'goTo(address)', params: '(address: string) => boolean', desc: "跳到 'B200'、'A1:C20'、'D:D'、'銷售!A1'，選起來，焦點也過去；沒有這一格的傳回 false" },

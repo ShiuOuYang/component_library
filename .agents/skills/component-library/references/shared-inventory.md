@@ -398,7 +398,7 @@
 - `autofill.ts`：自動填入（填充控點）的數列判斷。內部用：`extendSeries`
 - `clipboard.ts`：試算表剪貼簿格式（TSV）。內部用：`parseTSV`、`toTSV`
 - `sheetOps.ts`：工作表的結構性操作（插入 / 刪除列欄）。內部用：`countAfter`、`applyStructuralChange`、`rewriteFormulas`、`adjustOtherSheetFormulas`、`renameSheetFormulas`、`removeSheetFormulas`
-- `values.ts`：儲存格值的型別判斷與顯示規則（Excel 的「通用」格式）。內部用：`NUMERIC_RE`、`asNumber`、`ERROR_VALUES`、`isErrorValue`、`isBooleanValue`、`generalAlign`、`isSingleCall`、`impliedFormat`、`formatValue`、`sortCompare`
+- `values.ts`：儲存格值的型別判斷與顯示規則（Excel 的「通用」格式）。內部用：`NUMERIC_RE`、`asNumber`、`ERROR_VALUES`、`isErrorValue`、`isBooleanValue`、`generalAlign`、`isSingleCall`、`impliedFormat`、`formatValue`、`sortKey`、`compareKeys`
 - `xlsxExport.ts`：把編輯器的工作表轉成 SheetJS 的 WorkSheet（純函式，不碰 DOM）。內部用：`toExcelFormula`、`toCellObject`、`sheetToWorksheet`、`buildWorkbook`
 
 ## 檢視器（`viewer/shared/`，3 個檔案）

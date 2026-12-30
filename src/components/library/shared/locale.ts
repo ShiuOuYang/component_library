@@ -5132,6 +5132,8 @@ export interface ChptLocale {
       /** 上面幾列、左邊幾欄；有一個可能是 0 */
       freezeCells: (rows: number, cols: number) => string
       unfreeze: string
+      sortAsc: (column: string) => string
+      sortDesc: (column: string) => string
       renameSheet: string
       copySheet: string
       moveLeft: string
@@ -5140,6 +5142,28 @@ export interface ChptLocale {
     }
     /** 瀏覽器不讓按鈕讀剪貼簿：告訴使用者按哪幾個鍵 */
     pasteByKey: (keys: string) => string
+    /** 排序之後說排了哪裡 */
+    sort: {
+      /** 第幾列到第幾列、依哪一欄；notes 是其他要說的（head、partial） */
+      done: (from: number, to: number, column: string, descending: boolean, notes: string[]) => string
+      /** 本來就是這個順序 */
+      same: (from: number, to: number, column: string, descending: boolean, notes: string[]) => string
+      head: (row: number) => string
+      /** 旁邊還有資料，只動了選到的這幾欄 */
+      partial: (from: string, to: string) => string
+      nothing: string
+      merged: (range: string) => string
+      subtotal: (row: number) => string
+      /** 從這一列開始是另一張表 */
+      apart: (row: number) => string
+      /** 標題猜錯了：這一列也一起排 */
+      withHead: (row: number) => string
+      /** 標題猜錯了：這一列是標題，留在原位 */
+      asHead: (row: number) => string
+    }
+    sheetRemoved: (name: string) => string
+    /** 剛刪掉的放回來 */
+    restore: string
   }
   chartFrame: {
     export: string
@@ -12380,8 +12404,8 @@ export const zhTW: ChptLocale = {
     deleteColumn: '刪除欄',
     deleteColumnShort: '−欄',
     merge: '合併儲存格',
-    sortAsc: '依選取範圍升冪排序',
-    sortDesc: '依選取範圍降冪排序',
+    sortAsc: '由小到大排序',
+    sortDesc: '由大到小排序',
     clear: '清除選取內容 (Delete)',
     freeze: '凍結到目前儲存格左上方',
     freezeShort: '凍結',
@@ -12454,6 +12478,8 @@ export const zhTW: ChptLocale = {
       freezeColumns: (last) => `凍結到 ${last} 欄`,
       freezeCells: (rows, cols) => `凍結${[rows && `上面 ${rows} 列`, cols && `左邊 ${cols} 欄`].filter(Boolean).join('、')}`,
       unfreeze: '取消凍結',
+      sortAsc: (column) => `依 ${column} 欄由小到大排序`,
+      sortDesc: (column) => `依 ${column} 欄由大到小排序`,
       renameSheet: '重新命名',
       copySheet: '複製一張',
       moveLeft: '往左移',
@@ -12461,6 +12487,20 @@ export const zhTW: ChptLocale = {
       removeSheet: '刪除',
     },
     pasteByKey: (keys) => `瀏覽器不讓網頁讀剪貼簿，請按 ${keys} 貼上`,
+    sort: {
+      done: (from, to, column, descending, notes) => [`第 ${from}～${to} 列依 ${column} 欄由${descending ? '大到小' : '小到大'}排好了`, ...notes].join('，'),
+      same: (from, to, column, descending, notes) => [`第 ${from}～${to} 列本來就是依 ${column} 欄由${descending ? '大到小' : '小到大'}`, ...notes].join('，'),
+      head: (row) => `第 ${row} 列是標題，留在原位`,
+      partial: (from, to) => `只動了 ${from === to ? from : `${from}～${to}`} 欄`,
+      nothing: '這裡沒有可以排序的資料',
+      merged: (range) => `${range} 是合併的，取消合併才能排序`,
+      subtotal: (row) => `第 ${row} 列是小計，請點其中一組裡的一格再排序`,
+      apart: (row) => `第 ${row} 列開始是另一張表，請點要排的那一張裡的一格再排序`,
+      withHead: (row) => `第 ${row} 列也要排`,
+      asHead: (row) => `第 ${row} 列是標題`,
+    },
+    sheetRemoved: (name) => `已刪除「${name}」`,
+    restore: '復原',
   },
   chartFrame: {
     export: '匯出',

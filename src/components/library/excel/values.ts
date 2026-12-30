@@ -24,6 +24,9 @@ export function asNumber(v: unknown): number | null {
   return null
 }
 
+/** 數字；手打的日期、時間（2026-09-28）在 Excel 裡也是數字，換成序號；其他 → null */
+const serialOf = (v: unknown): number | null => asNumber(v) ?? (typeof v === 'string' ? parseDateText(v) : null)
+
 /** Excel 的錯誤值 */
 export const ERROR_VALUES = ['#NULL!', '#DIV/0!', '#VALUE!', '#REF!', '#NAME?', '#NUM!', '#N/A'] as const
 
@@ -45,9 +48,7 @@ export type CellAlign = 'left' | 'center' | 'right'
  *    「這不是 Excel」的地方。
  */
 export function generalAlign(v: unknown): CellAlign {
-  if (asNumber(v) !== null) return 'right'
-  // 手打的日期（2026-09-28）在 Excel 裡是日期值，靠右
-  if (typeof v === 'string' && parseDateText(v) !== null) return 'right'
+  if (serialOf(v) !== null) return 'right'
   if (isErrorValue(v) || isBooleanValue(v)) return 'center'
   return 'left'
 }
@@ -95,7 +96,7 @@ export function formatValue(v: string | number, fmt: string | undefined): string
   if (!fmt) return v
   // 日期格式：數字（序號）或手打的日期文字都能套
   if (isDateFormat(fmt)) {
-    const serial = asNumber(v) ?? (typeof v === 'string' ? parseDateText(v) : null)
+    const serial = serialOf(v)
     if (serial === null || serial < 0 || serial > MAX_SERIAL + 1) return v
     return formatSerial(serial, fmt)
   }
@@ -121,46 +122,29 @@ export function formatValue(v: string | number, fmt: string | undefined): string
   }
 }
 
-/** 排序時的型別順位（升冪）：數字 < 文字 < 布林 < 錯誤值 */
-function sortRank(v: string | number): number {
-  if (asNumber(v) !== null) return 0
-  if (isErrorValue(v)) return 3
-  if (isBooleanValue(v)) return 2
-  return 1
+/** 排序時怎麼比：先看種類（升冪的順序），同一類再比大小。空白的是 null */
+type SortKey = readonly [kind: number, by: number | string] | null
+
+/**
+ * 種類照 Excel：數字、日期 → 文字（不分大小寫）→ FALSE、TRUE → 錯誤值。
+ *
+ * 🔧 手打的日期、時間照先後：原本當成文字一個字一個字比，2026/10/1 排在 2026/2/1 前面
+ */
+export function sortKey(v: string | number): SortKey {
+  if (v === '') return null
+  const n = serialOf(v)
+  if (n !== null) return [0, n]
+  if (isErrorValue(v)) return [3, 0]
+  if (isBooleanValue(v)) return [2, Number(/^true$/i.test(String(v)))]
+  return [1, String(v)]
 }
 
 /**
- * Excel 的排序比較。
- *
- * ⚠️ 原本用 Number(a) - Number(b)，而 Number('') 是 0 —— 空白格被當成 0，
- *    排在正數與負數之間。Excel 的規則是：
- *      - 升冪：數字 → 文字（不分大小寫）→ 布林（FALSE、TRUE）→ 錯誤值
- *      - 降冪：上面整個反過來
- *      - **空白不論升降冪都排在最後**
+ * ⚠️ 空白不論升冪、降冪都在最後面。原本用 Number(a) - Number(b)，而 Number('') 是 0，
+ *    空白格排在正數與負數之間
  */
-export function sortCompare(
-  a: string | number | null | undefined,
-  b: string | number | null | undefined,
-  direction: 'asc' | 'desc' = 'asc'
-): number {
-  const blankA = a === '' || a === null || a === undefined
-  const blankB = b === '' || b === null || b === undefined
-  if (blankA || blankB) return blankA === blankB ? 0 : blankA ? 1 : -1
-
-  const ra = sortRank(a!)
-  const rb = sortRank(b!)
-  let order: number
-  if (ra !== rb) {
-    order = ra - rb
-  } else if (ra === 0) {
-    order = asNumber(a)! - asNumber(b)!
-  } else if (ra === 2) {
-    // FALSE < TRUE
-    order = Number(String(a).toUpperCase() === 'TRUE') - Number(String(b).toUpperCase() === 'TRUE')
-  } else if (ra === 3) {
-    order = 0
-  } else {
-    order = compareIgnoreCase(String(a), String(b))
-  }
+export function compareKeys(a: SortKey, b: SortKey, direction: 'asc' | 'desc'): number {
+  if (!a || !b) return Number(!a) - Number(!b)
+  const order = a[0] - b[0] || (typeof a[1] === 'number' ? a[1] - Number(b[1]) : compareIgnoreCase(a[1], String(b[1])))
   return direction === 'desc' ? -order : order
 }
