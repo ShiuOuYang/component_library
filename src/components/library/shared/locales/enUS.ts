@@ -5006,6 +5006,7 @@ export const enUS: ChptLocale = {
       insertRowsBelow: (count) => `Insert ${count} ${count === 1 ? 'row' : 'rows'} below`,
       insertColumns: (count) => `Insert ${count} ${count === 1 ? 'column' : 'columns'} left`,
       insertColumnsRight: (count) => `Insert ${count} ${count === 1 ? 'column' : 'columns'} right`,
+      insertClip: (count, rows, cut) => `Insert ${count} ${cut ? 'cut' : 'copied'} ${rows ? 'row' : 'column'}${count === 1 ? '' : 's'} ${rows ? 'above' : 'left'}`,
       deleteRows: (from, to) => (from === to ? `Delete row ${from}` : `Delete rows ${from}–${to}`),
       deleteColumns: (from, to) => (from === to ? `Delete column ${from}` : `Delete columns ${from}–${to}`),
       clear: 'Clear contents',
@@ -5026,6 +5027,14 @@ export const enUS: ChptLocale = {
       moveLeft: 'Move left',
       moveRight: 'Move right',
       removeSheet: 'Delete',
+    },
+    clip: {
+      copied: (range) => `Copied ${range}`,
+      cut: (range) => `Cut ${range}. Paste to move it`,
+      copyOff: 'Copy cancelled',
+      cutOff: 'Cut cancelled',
+      pasted: (range) => `Pasted to ${range}`,
+      moved: (range) => `Moved to ${range}`,
     },
     pasteByKey: (keys) => `The browser won't let this page read the clipboard. Press ${keys} to paste`,
     sort: {

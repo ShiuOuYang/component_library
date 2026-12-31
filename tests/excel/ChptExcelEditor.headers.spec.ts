@@ -54,9 +54,9 @@ const settled = async () => {
 }
 const width = (c: number) => head('col', c).element.style.width
 const height = (r: number) => head('row', r).element.style.height
-/** 拖一欄（列）的邊 */
+/** 用滑鼠拖一欄（列）的邊 */
 async function resize(axis: 'row' | 'col', index: number, by: number) {
-  const handle = finger(head(axis, index).get(`.${axis}-resize-handle`).element)
+  const handle = finger(head(axis, index).get(`.${axis}-resize-handle`).element, 1, 'mouse')
   handle.down(0, 0)
   handle.move(axis === 'col' ? by : 0, axis === 'row' ? by : 0)
   handle.up(0, 0)

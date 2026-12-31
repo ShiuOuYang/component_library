@@ -30,9 +30,6 @@ export interface ExcelGrid {
   onComposed: (event: Event) => void
   onEditorBlur: (event: FocusEvent) => void
   onEditorKeydown: (event: KeyboardEvent) => void
-  onFillStart: (event: PointerEvent) => void
-  startResizeRow: (r: number, event: PointerEvent) => void
-  fitSize: (...edges: [axis: 'row' | 'col', index: number][]) => void
 }
 
 export const EXCEL_GRID: InjectionKey<ExcelGrid> = Symbol('excel-grid')

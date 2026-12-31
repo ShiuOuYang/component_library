@@ -393,7 +393,7 @@ describe('剪貼簿', () => {
     expect([await formula(3, 3), text(3, 3), isBold(3, 3)]).toEqual(['=B3*2', '60', true])
   })
 
-  it('只貼上值：是複製當時的結果，後來改了、剪下的已經清掉都不影響', async () => {
+  it('只貼上值：是複製當時的結果，後來改了不影響；剪下的搬過去的也是值', async () => {
     secure()
     await sheet()
     await pick(1, 3, '複製')
@@ -403,9 +403,9 @@ describe('剪貼簿', () => {
     await pick(6, 1, '只貼上值')
     expect(text(6, 1)).toBe('20')
     await pick(1, 3, '剪下')
-    expect(text(1, 3)).toBe('')
+    expect(text(1, 3)).toBe('198')
     await pick(7, 1, '只貼上值')
-    expect(text(7, 1)).toBe('198')
+    expect([text(7, 1), bar().element.value, text(1, 3)]).toEqual(['198', '198', ''])
   })
 
   it('只貼上值：貼到的那一格原本的格式留著；一格貼到整塊，每一格都是', async () => {
@@ -503,10 +503,11 @@ describe('剪貼簿', () => {
     it('離開過視窗的說不準：請使用者自己按 Ctrl + V，那一次照剛才選的', async () => {
       secure({ canRead: false })
       await sheet()
+      vi.useFakeTimers()
       await pick(1, 3, '複製')
       const copied = board.text
       copiedElsewhere(copied)
-      vi.useFakeTimers()
+      vi.advanceTimersByTime(100)
       await pick(4, 3, '貼上')
       expect([text(4, 3), tip()]).toEqual(['', '瀏覽器不讓網頁讀剪貼簿，請按 Ctrl+V 貼上'])
       vi.advanceTimersByTime(100)
@@ -799,6 +800,47 @@ describe('手指', () => {
     expect([selected(), word.isConnected]).toEqual(['B2:C3', false])
     last.up(200, 200)
     expect(selected()).toBe('B2')
+  })
+
+  it('按在把手上不動也打開；打開之後手指再動，不調大小、不填滿。正在拖的時候不打開', async () => {
+    await show()
+    const height = () => (head('row', 2).element as HTMLElement).style.height
+    const edge = () => head('row', 2).get('.row-resize-handle').element
+    await click(head('row', 2).element)
+    const f = await hold(edge(), LONG, 0, 200)
+    expect(opened()).toBe('A2:F2')
+    f.move(0, 260)
+    f.up(0, 260)
+    await key('Escape')
+    expect([opened(), height()]).toEqual([null, '24px'])
+    // 慢慢拖：還不到長按會取消的 10px
+    const slow = finger(edge())
+    slow.down(0, 200)
+    slow.move(0, 206)
+    vi.advanceTimersByTime(LONG)
+    await settle()
+    expect([opened(), height()]).toEqual([null, '30px'])
+    slow.move(0, 220)
+    slow.up(0, 220)
+    await settle()
+    expect(height()).toBe('44px')
+
+    await click(cell(1, 1).element)
+    const g = await hold(w.get('.fill-handle').element, LONG, 100, 100)
+    expect(opened()).toBe('A1')
+    g.move(100, 400)
+    g.up(100, 400)
+    await key('Escape')
+    expect([opened(), selected(), column(1, 4)]).toEqual([null, 'A1', '1,2,3,4'])
+    const fill = finger(w.get('.fill-handle').element)
+    fill.down(100, 148)
+    fill.move(100, 152)
+    vi.advanceTimersByTime(LONG)
+    await settle()
+    expect(opened()).toBe(null)
+    fill.up(100, 152)
+    await settle()
+    expect([selected(), column(1, 4)]).toEqual(['A1:A2', '1,1,3,4'])
   })
 
   it('整欄、整列也是：在同一欄裡上下動不算拖', async () => {

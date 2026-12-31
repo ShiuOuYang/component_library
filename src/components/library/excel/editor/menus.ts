@@ -9,7 +9,7 @@ import type { ContextMenuItem } from '../../ui/ChptContextMenu.vue'
 type Texts = ChptLocale['excelEditor']['menu']
 
 export type GridAction =
-  | 'cut' | 'copy' | 'paste' | 'pasteValues'
+  | 'cut' | 'copy' | 'paste' | 'pasteValues' | 'insertClip'
   | 'insertRows' | 'insertRowsBelow' | 'insertColumns' | 'insertColumnsRight' | 'deleteRows' | 'deleteColumns'
   | 'clear' | 'clearFormats' | 'sortAsc' | 'sortDesc' | 'sortHead' | 'merge' | 'unmerge' | 'fit' | 'freeze' | 'unfreeze'
 export type SheetAction = 'rename' | 'duplicate' | 'left' | 'right' | 'remove'
@@ -32,6 +32,8 @@ export interface GridState {
   merged: boolean
   /** 選到的欄（列）調過寬度（高度） */
   sized: boolean
+  /** 複製、剪下的是整列（整欄），幾列。off：不能插在這裡 */
+  clip?: { axis: 'row' | 'col'; count: number; cut: boolean; off: boolean }
   /** 剛排好序，標題是猜的：猜錯了換過來 */
   headFix?: string
   editable: boolean
@@ -61,7 +63,7 @@ export function freezeTo(state: Pick<GridState, 'range' | 'rows' | 'cols' | 'act
 
 /** 格子、標題上的。選了整欄的只有欄的，選了整列的只有列的 */
 export function gridMenu(t: Texts, state: GridState): MenuItem<GridAction>[] {
-  const { range, active, rows, cols, frozen, merged, sized, headFix, editable } = state
+  const { range, active, rows, cols, frozen, merged, sized, clip, headFix, editable } = state
   const { rs, re, cs, ce } = range
   const whole = wholeOf(state)
   /** 整張表都選了：上面、左邊沒有地方可以插入 */
@@ -83,6 +85,7 @@ export function gridMenu(t: Texts, state: GridState): MenuItem<GridAction>[] {
       ]),
     ],
     changes(
+      clip && (clip.axis === 'row' ? forRows : forCols) ? [{ key: 'insertClip', label: t.insertClip(clip.count, clip.axis === 'row', clip.cut), disabled: clip.off }] : [],
       only(forRows, { key: 'insertRows', label: t.insertRows(height) }),
       only(whole === 'row', { key: 'insertRowsBelow', label: t.insertRowsBelow(height) }),
       only(forCols, { key: 'insertColumns', label: t.insertColumns(width) }),

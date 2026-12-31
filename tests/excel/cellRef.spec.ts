@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   cellRef,
   colName,
+  hasCell,
   isCellRef,
   isRangeRef,
+  overlaps,
   parseRef,
   rangeRef,
   resolveRange,
@@ -43,6 +45,29 @@ describe('rangeRef', () => {
     expect(rangeRef({ rs: 1, re: 3, cs: 1, ce: 2 })).toBe('A1:B3')
     expect(rangeRef({ rs: 2, re: 2, cs: 1, ce: 27 })).toBe('A2:AA2')
     expect(rangeRef({ rs: 2, re: 2, cs: 3, ce: 3 })).toBe('C2')
+  })
+})
+
+describe('hasCell、overlaps', () => {
+  const block = { rs: 2, re: 4, cs: 2, ce: 3 }
+
+  it('四個角都算在裡面，再過去一格就不是；整欄的到哪一列都算', () => {
+    expect([[2, 2], [4, 3], [2, 3], [4, 2]].every(([r, c]) => hasCell(block, { r, c }))).toBe(true)
+    expect([[1, 2], [5, 3], [2, 1], [4, 4]].some(([r, c]) => hasCell(block, { r, c }))).toBe(false)
+    expect(hasCell({ rs: 1, re: Infinity, cs: 2, ce: 2 }, { r: 9999, c: 2 })).toBe(true)
+  })
+
+  it('疊到一格就算，緊貼著的不算；誰先誰後都一樣', () => {
+    const others = [
+      [{ rs: 4, re: 6, cs: 3, ce: 5 }, true],
+      [{ rs: 1, re: 9, cs: 1, ce: 9 }, true],
+      [{ rs: 3, re: 3, cs: 1, ce: 9 }, true],
+      [{ rs: 5, re: 6, cs: 2, ce: 3 }, false],
+      [{ rs: 2, re: 4, cs: 4, ce: 5 }, false],
+      [{ rs: 1, re: 1, cs: 1, ce: 9 }, false],
+      [{ rs: 1, re: 9, cs: 1, ce: 1 }, false],
+    ] as const
+    expect(others.map(([other]) => [overlaps(block, other), overlaps(other, block)])).toEqual(others.map(([, hit]) => [hit, hit]))
   })
 })
 

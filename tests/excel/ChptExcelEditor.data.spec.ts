@@ -553,7 +553,7 @@ describe('實際的欄寬', () => {
     await mountIt({ modelValue: lots(3) })
     const head = w.findAll('thead th')[3].element as HTMLElement
     vi.spyOn(head, 'offsetWidth', 'get').mockReturnValue(160)
-    const column = finger(head.querySelector('.col-resize-handle')!)
+    const column = finger(head.querySelector('.col-resize-handle')!, 1, 'mouse')
     column.down(300, 10)
     column.move(310, 10)
     column.up(310, 10)
@@ -562,7 +562,7 @@ describe('實際的欄寬', () => {
 
     const side = w.findAll('tbody th')[1].element as HTMLElement
     vi.spyOn(side, 'offsetHeight', 'get').mockReturnValue(24)
-    const row = finger(side.querySelector('.row-resize-handle')!)
+    const row = finger(side.querySelector('.row-resize-handle')!, 1, 'mouse')
     row.down(10, 50)
     row.move(10, 40)
     row.up(10, 40)

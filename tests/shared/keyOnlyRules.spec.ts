@@ -94,7 +94,6 @@ const MOUSE_ONLY: Record<string, string> = {
   'ChptSlider onTrackClick': '點軌道跳過去；鍵盤停在把手上用方向鍵',
   'EnterpriseHeatmap onClick': '格子由 D3 畫，停留點與按鍵在格子上',
   'EnterprisePareto onClick': '長條由 D3 畫，停留點與按鍵在長條上',
-  'ExcelRow grid': '雙擊列標題的邊恢復列高；鍵盤在 ChptExcelEditor 按 Alt + Shift + 0',
   'NetworkGraph onCanvasDblClick': '節點多到用 Canvas 畫時沒有節點元素，鍵盤用搜尋框選取',
   'ScatterChart onClick': '接滑鼠的透明層；鍵盤停在外面的 svg 上',
 }

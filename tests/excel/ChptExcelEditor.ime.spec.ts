@@ -355,7 +355,7 @@ describe('焦點', () => {
     }
     expect([await clip('copy'), written]).toEqual([true, ['LOT-1\r\n']])
     await key('ArrowRight')
-    expect([await clip('cut'), written.at(-1), text(1, 2)]).toEqual([true, '1\r\n', ''])
+    expect([await clip('cut'), written.at(-1), text(1, 2)]).toEqual([true, '1\r\n', '1'])
     expect([await clip('paste', '甲\t乙'), text(1, 2), text(1, 3)]).toEqual([true, '甲', '乙'])
     // 打字中的交給瀏覽器
     await key('x')

@@ -26,11 +26,14 @@
  *   - 工作表改名：所有 =舊名!A1 改成 =新名!A1（原本改名後全部變成找不到工作表）
  *   - 刪除工作表：指向它的參照變成 #REF!
  *
+ * 剪下、貼上是搬過去：搬走的公式不變，指向那幾格的跟著過去（見 moveInFormula）。
+ * ⚠️ 原本當成複製：B1 的 =A1*2 剪下貼到 C5 變成 =B5*2；別的公式還指著已經空掉的 B1，結果是 0
+ *
  * 整欄 A:C、整列 1:3 也是參照。
  * ⚠️ 原本只認得有欄也有列的：=SUM(A:A) 往右填滿還是加 A 欄、在前面插入一欄就加到別的欄；
  *    =SUM(一月!A:A) 在工作表改名之後變成 #REF!
  */
-import { colName } from './cellRef'
+import { colName, type CellRange } from './cellRef'
 
 /** 參照的一個端點。整欄（A:C）沒有列、整列（1:3）沒有欄，是 null */
 export interface RefPoint {
@@ -52,15 +55,18 @@ export interface ParsedRef {
   sheet: string | null
 }
 
+/** 工作表前綴也換掉：sheet 是名稱（不含引號），null 是不用寫前綴；ref 沒有給的照原樣 */
+interface Rewritten {
+  sheet: string | null
+  ref?: string
+}
+
 /**
- * 回傳字串 = 取代成該字串（只取代參照本身，工作表前綴另外處理）；回傳 null = 維持原樣。
+ * 回傳字串 = 取代成該字串（只取代參照本身，工作表前綴照原樣）；回傳 null = 維持原樣。
  * 回傳 '#REF!' 時連同工作表前綴一起換掉（Sheet2!#REF! 不是合法的公式）。
  * at 是參照本身（不含工作表前綴）在公式的第幾個字，length 是幾個字。
  */
-type RefMapper = (ref: ParsedRef, at: number, length: number) => string | null
-
-/** 工作表前綴改名：回傳新名稱（不含引號）；null = 不改 */
-type SheetMapper = (sheet: string) => string | null
+type RefMapper = (ref: ParsedRef, at: number, length: number) => string | null | Rewritten
 
 /** Excel 的欄數上限（XFD）與列數上限 */
 const MAX_COL = 16384
@@ -161,9 +167,8 @@ function readSheetPrefix(formula: string, i: number): { name: string; length: nu
 /**
  * 掃描公式中的每一個參照，交給 mapper 決定要不要改寫。
  * 字串常值（"..."，含 "" 跳脫）原樣保留。
- * sheetMapper 可以改寫工作表前綴（工作表改名用）。
  */
-export function mapRefs(formula: string, mapper: RefMapper, sheetMapper?: SheetMapper): string {
+export function mapRefs(formula: string, mapper: RefMapper): string {
   let out = ''
   let i = 0
   while (i < formula.length) {
@@ -192,12 +197,10 @@ export function mapRefs(formula: string, mapper: RefMapper, sheetMapper?: SheetM
       const found = readRef(formula, at)
       if (found) {
         const { start, end, length } = found
-        const replaced = mapper({ start, end, external: !!prefix, sheet: prefix?.name ?? null }, at, length)
-        if (prefix && replaced !== '#REF!') {
-          const renamed = sheetMapper?.(prefix.name) ?? null
-          out += renamed === null ? formula.slice(i, at) : `${quoteSheetName(renamed)}!`
-        }
-        out += replaced ?? formula.slice(at, at + length)
+        const next = mapper({ start, end, external: !!prefix, sheet: prefix?.name ?? null }, at, length)
+        const { sheet, ref = formula.slice(at, at + length) } = typeof next === 'string' ? { ref: next } : (next ?? {})
+        if (ref !== '#REF!') out += sheet === undefined ? formula.slice(i, at) : sheet === null ? '' : `${quoteSheetName(sheet)}!`
+        out += ref
         i = at + length
         continue
       }
@@ -243,6 +246,23 @@ export function adjustIndex(idx: number, change: StructuralChange): number | nul
   if (idx < at) return idx
   if (idx > last) return idx - n
   return null
+}
+
+/** 一段（第 lo 到第 hi 列、欄）在結構變動後的新位置：插在中間的撐大，刪掉一部分的收縮；整段被刪掉時回傳 null */
+export function adjustSpan(lo: number, hi: number, change: StructuralChange): [number, number] | null {
+  const { at, count } = change
+  if (count > 0) return [adjustIndex(lo, change)!, adjustIndex(hi, change)!]
+  const last = at - count - 1
+  if (lo >= at && hi <= last) return null
+  return [lo > last ? lo + count : Math.min(lo, at), hi > last ? hi + count : Math.min(hi, at - 1)]
+}
+
+/** 一塊範圍在結構變動後的新位置；整塊被刪掉時回傳 null。整欄的 re、整列的 ce 是 Infinity，之後還是整欄、整列 */
+export function adjustRange(range: CellRange, change: StructuralChange): CellRange | null {
+  const [first, last] = change.axis === 'row' ? (['rs', 're'] as const) : (['cs', 'ce'] as const)
+  if (range[last] === Infinity) return range
+  const span = adjustSpan(range[first], range[last], change)
+  return span && { ...range, [first]: span[0], [last]: span[1] }
 }
 
 /**
@@ -294,35 +314,94 @@ export function adjustFormulaForChange(formula: string, change: StructuralChange
     // 範圍：先把兩端排成小到大
     const lo = Math.min(from, to)
     const hi = Math.max(from, to)
-    let newLo: number
-    let newHi: number
+    const span = adjustSpan(lo, hi, change)
+    // 整個範圍都被刪掉
+    if (!span) return '#REF!'
+    return span[0] === lo && span[1] === hi ? null : formatRef(withSpan(ref, key, span))
+  })
+}
 
-    if (change.count > 0) {
-      newLo = adjustIndex(lo, change)!
-      newHi = adjustIndex(hi, change)!
-    } else {
-      const n = -change.count
-      const first = change.at
-      const last = change.at + n - 1
-      // 整個範圍都被刪掉
-      if (lo >= first && hi <= last) return '#REF!'
-      newLo = lo < first ? lo : lo > last ? lo - n : first
-      newHi = hi > last ? hi - n : hi < first ? hi : first - 1
-    }
+/** 範圍換成從第幾列（欄）到第幾列（欄）；反著寫的（B9:A1）還是反著 */
+function withSpan(ref: ParsedRef, key: 'r' | 'c', [lo, hi]: [number, number]): ParsedRef {
+  const { start, end = start } = ref
+  const [first, last] = start[key]! <= end[key]! ? [lo, hi] : [hi, lo]
+  return { ...ref, start: { ...start, [key]: first }, end: { ...end, [key]: last } }
+}
 
-    if (newLo === lo && newHi === hi) return null
-    const startIsLo = from <= to
-    return formatRef({
-      ...ref,
-      start: { ...ref.start, [key]: startIsLo ? newLo : newHi },
-      end: { ...ref.end, [key]: startIsLo ? newHi : newLo },
-    })
+/** 剪下、貼上：一塊格子搬到別的地方 */
+export interface Move {
+  /** 原本在哪一張工作表、搬到哪一張 */
+  from: string
+  to: string
+  /** 搬的是哪一塊。整欄的 re、整列的 ce 是 Infinity */
+  range: CellRange
+  /** 往下幾列、往右幾欄 */
+  dr: number
+  dc: number
+  /** 原本那張工作表的這一塊是空的；一起搬走的也算空的 */
+  free: (range: CellRange) => boolean
+}
+
+/** 從第幾列（欄）到第幾列（欄），小的在前面；整欄（列）的沒有寫 */
+const spanOf = (a: number | null, b: number | null): [number, number] => (a === null || b === null ? [1, Infinity] : [Math.min(a, b), Math.max(a, b)])
+
+/**
+ * 範圍只有一部分搬走，搬走的包含頭或尾：撐開到還包含它。不用變的、中間有別的資料的是 null
+ *
+ * @param span 範圍從哪裡到哪裡
+ * @param moved 搬走的從哪裡到哪裡
+ * @param by 搬了多遠
+ * @param free 這一段是空的（緊接著的，中間沒有東西，也算）
+ */
+function stretched([lo, hi]: [number, number], [first, last]: [number, number], by: number, free: (first: number, last: number) => boolean): [number, number] | null {
+  const [a, b] = [Math.max(lo, first), Math.min(hi, last)]
+  if (a > b || (a > lo && b < hi)) return null
+  const next: [number, number] = [Math.min(lo, a + by), Math.max(hi, b + by)]
+  if (next[0] === lo && next[1] === hi) return null
+  const gap = by > 0 ? ([hi + 1, a + by - 1] as const) : ([b + by + 1, lo - 1] as const)
+  return free(...gap) ? next : null
+}
+
+/** 參照搬到哪裡：整個跟著過去的（sheet 是到哪一張），或是範圍撐開。不用改的是 null */
+function movedRef(ref: ParsedRef, { from, to, range: { rs, re, cs, ce }, dr, dc, free }: Move): { ref: ParsedRef; sheet: string } | null {
+  const { start, end = start } = ref
+  const [rows, cols] = [spanOf(start.r, end.r), spanOf(start.c, end.c)]
+  const [allRows, allCols] = [rs <= rows[0] && rows[1] <= re, cs <= cols[0] && cols[1] <= ce]
+  if (allRows && allCols) {
+    const shift = (p: RefPoint): RefPoint => ({ ...p, r: p.r === null ? null : p.r + dr, c: p.c === null ? null : p.c + dc })
+    return { ref: { ...ref, start: shift(start), end: ref.end && shift(ref.end) }, sheet: to }
+  }
+  if (!sameSheet(from, to)) return null
+
+  const grown = (key: 'r' | 'c', next: [number, number] | null) => next && { ref: withSpan(ref, key, next), sheet: from }
+  if (allCols && !dc) return grown('r', stretched(rows, [rs, re], dr, (first, last) => free({ rs: first, re: last, cs: cols[0], ce: cols[1] })))
+  if (allRows && !dr) return grown('c', stretched(cols, [cs, ce], dc, (first, last) => free({ rs: rows[0], re: rows[1], cs: first, ce: last })))
+  return null
+}
+
+/**
+ * 剪下、貼上之後改寫公式：指向搬走那幾格的跟著過去（絕對參照也是），其他的不變。
+ *
+ * 範圍只有一部分搬走時，搬走的包含頭或尾、還在同一欄（列）的，範圍跟著撐開；其他的不變。Excel 也是，除了：
+ *   - Excel 也會縮小：=SUM(A2:D2) 的 A2 搬到 C2 變成 =SUM(B2:D2)，之後在 A2 打的就沒有加進去。這裡不縮小
+ *   - 中間有別的資料時，這裡不撐開：=SUM(A1:A10) 寫在 A11，A10 搬到 A20 的話會把自己也加進去
+ *
+ * @param was 這條公式原本在哪一張工作表
+ * @param now 現在在哪一張。跟著搬到別張的，指向原本那張的要寫上名稱
+ */
+export function moveInFormula(formula: string, move: Move, was: string, now = was): string {
+  return mapRefs(formula, (ref) => {
+    const at = ref.sheet ?? was
+    const moved = sameSheet(at, move.from) ? movedRef(ref, move) : null
+    if (!moved && ref.sheet !== null) return null
+    const sheet = moved?.sheet ?? at
+    return { sheet: ref.sheet === null && sameSheet(sheet, now) ? null : sheet, ref: moved ? formatRef(moved.ref) : undefined }
   })
 }
 
 /** 工作表改名：把指向 oldName 的前綴改成 newName（不分大小寫；必要時加引號） */
 export function renameSheetInFormula(formula: string, oldName: string, newName: string): string {
-  return mapRefs(formula, () => null, (sheet) => (sameSheet(sheet, oldName) ? newName : null))
+  return mapRefs(formula, ({ sheet }) => (sheet !== null && sameSheet(sheet, oldName) ? { sheet: newName } : null))
 }
 
 /** 刪除工作表：指向它的參照變成 #REF!（與 Excel 相同） */

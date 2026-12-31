@@ -1,8 +1,8 @@
 <template>
   <tr>
-    <th class="grid-row-header" :class="{ 'head-on': from, 'sticky-row': isFrozen, 'freeze-bottom': r === grid.sheet.value.freezeRows }" :style="headStyle" :data-head="`row,${r}`">
+    <th class="grid-row-header" :class="{ 'head-on': from, 'head-whole': from === 1 && to === grid.cols.value, 'sticky-row': isFrozen, 'freeze-bottom': r === grid.sheet.value.freezeRows }" :style="headStyle" :data-head="`row,${r}`">
       {{ r }}
-      <span v-if="grid.editable()" class="row-resize-handle" @pointerdown.stop.prevent="grid.startResizeRow(r, $event)" @mousedown.stop.prevent @dblclick.stop="grid.fitSize(['row', r])"></span>
+      <span v-if="grid.editable()" class="row-resize-handle"></span>
     </th>
     <!--
       合併範圍：主格用 colspan / rowspan 撐開，被蓋住的格子不算繪。
@@ -13,8 +13,8 @@
       v-for="{ c, colspan, rowspan, text, look, style, fixed } in cells"
       :key="c"
       class="grid-cell"
-      :class="[c === editing ? 'cell-editing' : c === active ? 'cell-active' : c >= from && c <= to ? 'cell-selected' : '', found.has(c) && 'cell-found', frames.has(c) && 'cell-ref', fixed]"
-      :style="frames.has(c) ? { ...style, '--frame': frames.get(c)! } : style"
+      :class="[c === editing ? 'cell-editing' : c === active ? 'cell-active' : c >= from && c <= to ? 'cell-selected' : '', found.has(c) && 'cell-found', frames.has(c) && 'cell-ref', dashes.has(c) && 'cell-mark', fixed]"
+      :style="frames.has(c) || dashes.has(c) ? { ...style, '--frame': frames.get(c), '--mark': dashes.get(c) } : style"
       :data-rc="`${r},${c}`"
       :colspan="colspan"
       :rowspan="rowspan"
@@ -45,7 +45,7 @@
         <!-- 編輯時留著（只是看不見）撐住格子，列高、欄寬才不會變 -->
         <span class="cell-display" :class="{ invisible: c === editing }" :style="look">{{ text }}</span>
         <!-- 拖曳填充把手 -->
-        <span v-if="c === handle" class="fill-handle" @pointerdown.stop.prevent="grid.onFillStart" @mousedown.stop.prevent></span>
+        <span v-if="c === handle" class="fill-handle"></span>
       </template>
       <span v-else-if="text !== ''" class="cell-display" :style="look">{{ text }}</span>
     </td>
@@ -81,8 +81,10 @@ const props = defineProps<{
   field: number
   /** 找到的，一欄一個逗號：「3,7,」 */
   hits?: string
-  /** 打到一半的公式用到的，一塊一段：「第幾個,從第幾欄,到第幾欄,是不是第一列,到第幾列;」。離最後一列還遠的只寫下一列，拖的時候中間的列才不用重畫 */
+  /** 打到一半的公式用到的，一塊一段：「從第幾欄,到第幾欄,是不是第一列,到第幾列,第幾個;」。離最後一列還遠的只寫下一列，拖的時候中間的列才不用重畫 */
   refs?: string
+  /** 複製、剪下的：「從第幾欄,到第幾欄,是不是第一列,到第幾列」 */
+  mark?: string
 }>()
 
 const grid = inject(EXCEL_GRID)!
@@ -172,6 +174,13 @@ const cells = computed<Cell[]>(() => {
   return out
 })
 
+/** 這一格在那一塊的哪幾邊上；不在裡面的是 null */
+function edgesOf({ c, colspan = 1, rowspan = 1 }: Cell, [cs, ce, first, last]: number[]) {
+  const right = c + colspan - 1
+  if (right < cs || c > ce) return null
+  return { left: c <= cs, right: right >= ce, top: !!first, bottom: props.r + rowspan - 1 >= last }
+}
+
 /** 框住公式用到的格子的顏色，輪流用。避開選取範圍的綠色，和在白底上看不清楚的 */
 const FRAMES = [1, 8, 7, 2].map((n) => `var(--t-chart-${n})`)
 
@@ -180,21 +189,33 @@ const frames = computed(() => {
   const out = new Map<number, string>()
   const refs = props.refs?.split(';').map((ref) => ref.split(',').map(Number)) ?? []
   if (!refs.length) return out
-  for (const { c, colspan = 1, rowspan = 1 } of cells.value) {
-    const right = c + colspan - 1
+  for (const cell of cells.value) {
     const lines: string[] = []
     const tints: string[] = []
-    for (const [nth, cs, ce, first, last] of refs) {
-      if (right < cs || c > ce) continue
-      const color = FRAMES[nth % FRAMES.length]
+    for (const ref of refs) {
+      const edges = edgesOf(cell, ref)
+      if (!edges) continue
+      const color = FRAMES[ref[4] % FRAMES.length]
       const line = (x: number, y: number) => lines.push(`inset ${x}px ${y}px rgb(${color})`)
-      if (c <= cs) line(2, 0)
-      if (right >= ce) line(-2, 0)
-      if (first) line(0, 2)
-      if (props.r + rowspan - 1 >= last) line(0, -2)
+      if (edges.left) line(2, 0)
+      if (edges.right) line(-2, 0)
+      if (edges.top) line(0, 2)
+      if (edges.bottom) line(0, -2)
       tints.push(`inset 0 0 0 99px rgb(${color} / 0.1)`)
     }
-    if (tints.length) out.set(c, [...lines, ...tints].join())
+    if (tints.length) out.set(cell.c, [...lines, ...tints].join())
+  }
+  return out
+})
+
+/** 第幾欄 → 虛線：上、右、下、左各多長多粗，沒有的是 0 */
+const dashes = computed(() => {
+  const out = new Map<number, string>()
+  const mark = props.mark?.split(',').map(Number)
+  if (!mark) return out
+  for (const cell of cells.value) {
+    const { top, right, bottom, left } = edgesOf(cell, mark) ?? {}
+    if (top || right || bottom || left) out.set(cell.c, [top && '100% 2px', right && '2px 100%', bottom && '100% 2px', left && '2px 100%'].map((size) => size || '0 0').join())
   }
   return out
 })
@@ -269,6 +290,20 @@ const frames = computed(() => {
   pointer-events: none;
 }
 
+/* 複製、剪下的：虛線框。一段綠一段底色，疊在作用中那一格的綠框上也看得出來 */
+.cell-mark::before {
+  --across: repeating-linear-gradient(90deg, rgb(var(--t-success)) 0 5px, rgb(var(--t-surface-primary)) 5px 8px);
+  --down: repeating-linear-gradient(rgb(var(--t-success)) 0 5px, rgb(var(--t-surface-primary)) 5px 8px);
+  content: '';
+  position: absolute;
+  inset: 0 -1px -1px 0;
+  background-image: var(--across), var(--down), var(--across), var(--down);
+  background-position: top, right, bottom, left;
+  background-size: var(--mark);
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
 /* 拖曳填充把手 */
 .fill-handle {
   position: absolute;
@@ -331,22 +366,28 @@ const frames = computed(() => {
   width: 100%;
   height: 6px;
   cursor: row-resize;
+}
+/* 用手指：整列選起來才調得了大小，其他的滑過去是捲動 */
+.head-whole .row-resize-handle {
   touch-action: none;
 }
 
-/* 用手指：把手大一點才按得到。下面會被下一格的標題蓋住，所以往上加大 */
+/* 看得到要拖哪裡；把手大一點才按得到，下面會被下一格的標題蓋住，所以往上加大 */
 @media (pointer: coarse) {
   .fill-handle {
     width: 10px;
     height: 10px;
   }
+  .head-whole .row-resize-handle {
+    background: linear-gradient(rgb(var(--t-content-tertiary)) 0 0) top / 14px 3px no-repeat;
+  }
   .fill-handle::before,
-  .row-resize-handle::before {
+  .head-whole .row-resize-handle::before {
     content: '';
     position: absolute;
     inset: -8px;
   }
-  .row-resize-handle::before {
+  .head-whole .row-resize-handle::before {
     inset: -8px 0 0;
   }
 }
