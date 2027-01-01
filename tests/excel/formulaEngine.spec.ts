@@ -728,6 +728,8 @@ describe('文字', () => {
     expect(ev('TEXT(1234.5,"#,##0.00")')).toBe('1,234.50')
     expect(ev('TEXT(0.256,"0.0%")')).toBe('25.6%')
     expect(ev('TEXT(7,"000")')).toBe('007')
+    // 看不懂的格式照數字
+    expect(ev('TEXT(0.1+0.2,"@")')).toBe('0.3')
     expect(ev('TEXT(2.5,"0")')).toBe('3')
     expect(ev('TEXT(-1234,"#,##0")')).toBe('-1,234')
     expect(ev('TEXT(12,"$#,##0")')).toBe('$12')

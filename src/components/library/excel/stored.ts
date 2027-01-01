@@ -88,7 +88,8 @@ function resultCell(result: CellResult, own: string): StoredCell {
 /** 手打的另一種存法：日期存成文字（看到什麼就是什麼），編號存成數字。沒有的是 null */
 function otherWay(raw: string | number, own: string): StoredCell | null {
   const typed = typeof raw === 'string' ? readTyped(raw) : null
-  if (!typed) return null
+  // 打 46054 再套日期格式的是一般的數字，畫面上有加進去
+  if (!typed?.format) return null
   if (dateKind(own || typed.format) === 'day') return textCell(String(formatValue(raw, own)))
   if (own || !/^0+$/.test(typed.format)) return null
   return isPadded(typed.format) ? numberCell(typed.n, typed.format, String(raw)) : textCell(String(raw))
@@ -141,6 +142,7 @@ export function storeCells(sheets: readonly SourceSheet[], formulas: boolean): S
    * 怎麼寫都不一樣的：把它用到的格子換一種存法試試看。一欄一欄試，跟畫面不一樣的公式變少了才換：
    *   - =MAX(A:A)+1，A 欄是 00123 這種編號：文字不會算進去，要存成數字
    *   - =SUM(B:B)，B1 是當標題的 2026/2/1：存成日期的話 Excel 會加上 46054，要存成文字
+   *   - 標題是日期、下面是編號：兩種都要換
    */
   function swapCells(failed: Formula[]): void {
     if (!failed.length) return
@@ -155,7 +157,7 @@ export function storeCells(sheets: readonly SourceSheet[], formulas: boolean): S
         const { r, c } = parseRef(key)
         const spot = { rs: r, re: r, cs: c, ce: c }
         if (!other || !failed.some((one) => uses(one, at, spot))) continue
-        const name = `${at}!${c}!${!!other.text}`
+        const name = `${at}!${c}`
         const column = columns.get(name) ?? { at, range: spot, cells: [] }
         columns.set(name, column)
         column.range = { ...spot, rs: Math.min(column.range.rs, r), re: Math.max(column.range.re, r) }
@@ -165,18 +167,22 @@ export function storeCells(sheets: readonly SourceSheet[], formulas: boolean): S
 
     for (const { at, range, cells } of columns.values()) {
       const file = files[at].cells
-      const before = cells.map(({ key }) => file[key])
-      const put = (next: StoredCell[]) => {
-        cells.forEach(({ key }, i) => (file[key] = next[i]))
-        // 算過的是換之前的
-        inFile.results = createResults()
-      }
       const touched = all.filter((one) => uses(one, at, range))
-      const wrong = touched.filter((one) => one.written === null).length
-      put(cells.map(({ other }) => other))
-      const next = touched.map(write)
-      if (next.filter((one) => one === null).length < wrong) touched.forEach((one, i) => (one.written = next[i]))
-      else put(before)
+      const kinds = [true, undefined].map((text) => cells.filter(({ other }) => other.text === text)).filter((some) => some.length)
+      for (const some of kinds.length > 1 ? [...kinds, cells] : kinds) {
+        const wrong = touched.filter((one) => one.written === null).length
+        if (!wrong) break
+        const before = some.map(({ key }) => file[key])
+        const put = (next: StoredCell[]) => {
+          some.forEach(({ key }, i) => (file[key] = next[i]))
+          // 算過的是換之前的
+          inFile.results = createResults()
+        }
+        put(some.map(({ other }) => other))
+        const next = touched.map(write)
+        if (next.filter((one) => one === null).length < wrong) touched.forEach((one, i) => (one.written = next[i]))
+        else put(before)
+      }
     }
   }
 

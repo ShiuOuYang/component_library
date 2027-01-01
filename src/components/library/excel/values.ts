@@ -83,8 +83,8 @@ export function formatValue(v: string | number, fmt: string | undefined): string
   return n < 0 || n >= MAX_SERIAL + 1 ? v : formatSerial(n, fmt)
 }
 
-/** 公式算出來的顯示什麼字：照那一格指定的格式，沒有指定的日期（=TODAY()、=A1+7）照日期。算出來是文字的（"5"）不套格式 */
-export const resultText = ({ value, number, format }: CellResult): string | number => (number === null ? value : formatValue(value, format))
+/** 公式算出來的顯示什麼字：照那一格指定的格式，沒有指定的日期（=TODAY()、=A1+7）照日期。算出來是文字的（"5"）沒有格式 */
+export const resultText = ({ value, format }: CellResult): string | number => formatValue(value, format)
 
 /** 排序時怎麼比：先看種類（升冪的順序），同一類再比大小。空白的是 null */
 type SortKey = readonly [kind: number, by: number | string] | null

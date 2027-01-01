@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { api, bar, cell, clear, click, drag, framed, head, heard, inBar, key, layOut, now, release, select, selected, show, start, tab, tabName, text, typed, w } from '../shared/excelEditor'
 import { type } from '../shared/ime'
 import { settle } from '../shared/pressKey'
+import { SUPPORTED_FUNCTIONS } from '@/components/library/excel/formula/formulaEngine'
 
 /** 選好幾格時下面的平均值、個數、加總；Σ 一鍵加總；算出來的照那些數字的格式顯示 */
 
@@ -418,6 +419,14 @@ describe('Σ 自動加總', () => {
 })
 
 describe('fx 選函式', () => {
+  it('列出來的都算得出來，沒有重複；項次用的 ROW 也在', async () => {
+    await show()
+    await click(w.get('[data-fx][aria-expanded]').element)
+    const names = w.get('div[data-fx]').findAll('button .font-mono').map((el) => el.text())
+    expect(names.filter((name, i) => !SUPPORTED_FUNCTIONS.includes(name) || names.indexOf(name) !== i)).toEqual([])
+    expect(names).toContain('ROW')
+  })
+
   const pick = async (name: string) => {
     await click(w.get('[data-fx][aria-expanded]').element)
     await click(w.get('div[data-fx]').findAll('button').find((b) => b.text().startsWith(name))!.element)

@@ -144,6 +144,7 @@ describe('excelValues：跟文字比的寫成日期、數字', () => {
     expect(valued('VLOOKUP("1,234",A:C,2,FALSE)')).toBe('VLOOKUP(1234,A:C,2,FALSE)')
     expect(valued('XLOOKUP("甲",A:A,B:B,"2026/3/1")')).toBe('XLOOKUP("甲",A:A,B:B,"2026/3/1")')
     expect(valued('SWITCH(A1,"2026/2/1","一","2026/3/1","二","2026/4/1")')).toBe('SWITCH(A1,DATE(2026,2,1),"一",DATE(2026,3,1),"二","2026/4/1")')
+    expect(valued('SWITCH(A1,B1,"一","二")&"x"')).toBe('SWITCH(A1,B1,"一","二")&"x"')
     expect(valued('SWITCH(LEFT(C1,2),A1,"一","二")')).toBe('SWITCH(LEFT(C1,2),TEXT(A1,"yyyy/m/d"),"一","二")')
     // 條件本來就認得日期，不用換
     expect(valued('COUNTIF(A:A,"2026/2/1")')).toBe('COUNTIF(A:A,"2026/2/1")')

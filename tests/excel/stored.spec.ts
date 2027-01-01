@@ -118,6 +118,7 @@ describe('公式算出來的', () => {
     expect(result('=A1+7')).toEqual({ raw: 46061, style: { numFmt: 'yyyy/m/d' }, shown: '2026/2/8' })
     expect(result('=TODAY()')).toEqual({ raw: 46293, style: { numFmt: 'yyyy-mm-dd' }, shown: '2026-09-28' })
     expect(result('=A6-A5')).toEqual({ raw: expect.closeTo(13.5 / 24, 9), style: { numFmt: '[h]:mm' }, shown: '13:30' })
+    expect([result('=ROUND(A6-A5,0)'), result('=INT(A5)')]).toEqual([{ raw: 1, style: { numFmt: '' }, shown: '1' }, { raw: 0, style: { numFmt: '' }, shown: '0' }])
     expect(result('=A2*2')).toEqual({ raw: 2468, style: { numFmt: '' }, shown: '2468' })
     expect(result('=2^40')).toEqual({ raw: 2 ** 40, style: { numFmt: '0' }, shown: String(2 ** 40) })
   })
@@ -132,6 +133,7 @@ describe('公式算出來的', () => {
     expect(result('=A1', '0')).toEqual({ raw: 46054, style: { numFmt: '0' }, shown: '46054' })
     expect(result('=A2*2', '0.00')).toEqual({ raw: 2468, style: { numFmt: '0.00' }, shown: '2468.00' })
     expect(result('=A3', '0')).toEqual({ raw: 123, style: { numFmt: '0' }, shown: '123' })
+    expect(result('=A3', '00000')).toEqual({ raw: 123, style: { numFmt: '00000' }, shown: '00123' })
     expect(result('=B1', '0.00')).toEqual({ raw: '缺料', text: true, style: { numFmt: '0.00' }, shown: '缺料' })
   })
 
@@ -237,6 +239,34 @@ describe('怎麼寫都不一樣的，換一種存法', () => {
     expect(cells.D1).toMatchObject({ raw: 15.5, formula: 'SUM(B:B)' })
     // 沒有加到標題的不用換
     expect(cells.C1).toMatchObject({ raw: 46055, style: { numFmt: 'yyyy/m/d' } })
+  })
+
+  it('指定了格式的編號本來就是數字，照指定的', () => {
+    const cells = store({ A1: '00123', A2: ['00124', '0'], B1: '=SUM(A1:A2)' })
+    expect(cells.A1).toEqual({ raw: 123, style: { numFmt: '00000' }, shown: '00123' })
+    expect(cells.A2).toEqual({ raw: 124, style: { numFmt: '0' }, shown: '124' })
+    expect(cells.B1).toMatchObject({ raw: 247 })
+  })
+
+  it('標題是日期、下面是編號：兩種都換', () => {
+    const cells = store({ A1: '2026/2/1', A2: '00123', A3: '00124', B1: '=MAX(A:A)+1' })
+    expect(cells.A1).toEqual({ raw: '2026/2/1', text: true, style: { numFmt: '@' }, shown: '2026/2/1' })
+    expect(cells.A2).toEqual({ raw: 123, style: { numFmt: '00000' }, shown: '00123' })
+    expect(cells.B1).toMatchObject({ raw: 125, formula: 'MAX(A:A)+1' })
+  })
+
+  it('不用換的就不換：同一欄的另一種、別的欄', () => {
+    const cells = store({ A1: '2026/2/1', A2: '00123', A3: '00124', B1: '=MAX(A2:A3)+YEAR(A1)', C1: '00045', D1: '=MAX(A2:A3)+LEN(C1)' })
+    expect([cells.A1.raw, cells.A2.raw, cells.A3.raw, cells.C1.raw]).toEqual([46054, 123, 124, '00045'])
+    expect([cells.B1, cells.D1]).toMatchObject([{ raw: 2150, formula: 'MAX(A2:A3)+YEAR(A1)' }, { raw: 129, formula: 'MAX(A2:A3)+LEN(C1)' }])
+  })
+
+  it('只換畫面上沒有加進去的：套了數字格式的日期、套了日期格式的數字都有加', () => {
+    const cells = store({ A1: '2026/2/1', A2: ['2026/2/1', '0'], A3: ['46054', 'm/d'], A4: '5', B1: '=SUM(A:A)' })
+    expect(cells.A1).toMatchObject({ raw: '2026/2/1', text: true })
+    expect(cells.A2).toEqual({ raw: 46054, style: { numFmt: '0' }, shown: '46054' })
+    expect(cells.A3).toEqual({ raw: 46054, style: { numFmt: 'm/d' }, shown: '2/1' })
+    expect(cells.B1).toMatchObject({ raw: 92113, formula: 'SUM(A:A)' })
   })
 
   it('標題的日期有指定格式（只看月、日）：存成看到的字', () => {

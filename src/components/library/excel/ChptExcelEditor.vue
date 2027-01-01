@@ -1437,7 +1437,7 @@ function formatFor(sheet: SheetData, text: string): string {
   if (!props.enableFormula || !format || !isSingleCall(text)) return ''
   const formats = refsIn(text).flatMap(({ sheet: name, range }) => {
     const from = name === null ? sheet : sheets.find((one) => sameSheet(one.name, name))
-    return from ? [...book.summarize(from, range).formats] : ['']
+    return from ? [...book.summarize(from, range).formats] : []
   })
   const numFmt = commonFormat(formats)
   return isDateFormat(numFmt) ? '' : format(numFmt)

@@ -167,4 +167,16 @@ describe('匯出', () => {
     expect(ws['!cols']![0].width! * 7).toBeGreaterThan(110)
     expect(ws['!cols']![1].width! * 7).toBeCloseTo(80, 0)
   })
+
+  it('欄寬照畫面上的字型量', async () => {
+    vi.stubGlobal('CanvasRenderingContext2D', class {})
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ font: '', measureText: () => ({ width: 20 }) } as never)
+    await show({ modelValue: [{ A: '0123456789' }] })
+    expect((await exported())['!cols']![0].width! * 7).toBeCloseTo(213, 0)
+  })
+
+  it('沒有在算公式的：照打的字', async () => {
+    await show({ enableFormula: false, modelValue: [{ A: '=1+1' }] })
+    expect((await exported()).A1).toMatchObject({ t: 's', v: '=1+1' })
+  })
 })
