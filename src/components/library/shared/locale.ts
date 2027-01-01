@@ -4536,6 +4536,35 @@ export interface ChptLocale {
     editCell: (title: string, value: string) => string
     invalidNumber: string
     invalidValue: string
+    /** 有資料，但都不符合搜尋、篩選 */
+    noMatch: string
+    /** 欄名旁的篩選 */
+    filter: {
+      open: (title: string, active: boolean) => string
+      search: string
+      /** 沒有資料的那一項 */
+      blank: string
+      min: string
+      max: string
+      from: string
+      to: string
+      contains: string
+      /** 找到幾項，只看它們 */
+      onlyFound: (n: number) => string
+      /** 只看沒有資料的 */
+      onlyBlank: string
+      /** 現有的資料從哪裡到哪裡 */
+      bounds: (from: string, to: string) => string
+      /** 上方列出來的條件：勾了哪幾項、勾了很多項、包含哪些字、一個範圍 */
+      joined: (names: string[]) => string
+      picked: (n: number) => string
+      including: (text: string) => string
+      atLeast: (value: string) => string
+      atMost: (value: string) => string
+      since: (date: string) => string
+      until: (date: string) => string
+      between: (from: string, to: string) => string
+    }
   }
   timePicker: {
     now: string
@@ -11844,7 +11873,29 @@ export const zhTW: ChptLocale = {
   },
   steps: { done: '已完成', process: '進行中', pending: '尚未開始', error: '發生錯誤' },
   table: { expand: '展開', row: (n) => `第 ${n} 列`, resize: (title) => `調整「${title}」欄寬`, selectRow: (label) => `選取 ${label}`, summary: '合計', columns: '欄位', columnSettings: '顯示的欄位', resetColumns: '重設', label: '資料表', clearSearch: '清除搜尋', searchResults: (n) => `符合 ${n} 筆`,
-    editCell: (title, value) => `編輯${title}：${value}`, invalidNumber: '請輸入數字', invalidValue: '值不正確' },
+    editCell: (title, value) => `編輯${title}：${value}`, invalidNumber: '請輸入數字', invalidValue: '值不正確',
+    noMatch: '沒有符合條件的資料',
+    filter: {
+      open: (title, active) => `篩選「${title}」${active ? '（已套用）' : ''}`,
+      search: '搜尋選項',
+      blank: '（空白）',
+      min: '最小',
+      max: '最大',
+      from: '從',
+      to: '到',
+      contains: '包含這些字',
+      onlyFound: (n) => `只看找到的 ${n} 項`,
+      onlyBlank: '只看空白的',
+      bounds: (from, to) => `現有資料：${from} ～ ${to}`,
+      joined: (names) => names.join('、'),
+      picked: (n) => `${n} 項`,
+      including: (text) => `包含「${text}」`,
+      atLeast: (value) => `${value} 以上`,
+      atMost: (value) => `${value} 以下`,
+      since: (date) => `${date} 起`,
+      until: (date) => `到 ${date}`,
+      between: (from, to) => `${from} ～ ${to}`,
+    } },
   timePicker: { now: '現在', hour: '時', minute: '分', second: '秒', choose: (label) => `選擇${label}`, chooseTime: '選擇時間',
     rangeStart: '開始時間', rangeEnd: '結束時間', nextDay: '隔日',
     duration: (h, m) => (h && m ? `${h} 小時 ${m} 分` : h ? `${h} 小時` : `${m} 分`) },

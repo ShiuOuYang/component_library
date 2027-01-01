@@ -208,7 +208,7 @@
 - `useHotkey.ts`：註冊鍵盤快捷鍵。`isEditableTarget`、`useHotkey`、`useHotkeyList`
 - `useIdle.ts`：偵測使用者閒置（可跨分頁同步）。`IDLE_DEFAULT_EVENTS`、`useIdle`
 - `useInfiniteScroll.ts`：分頁載入（捲到底載下一頁）的狀態。`useInfiniteScroll`
-- `useKeepFocus.ts`：用鍵盤操作時，焦點不會不見。`useKeepFocus`；內部用：`markPlace`、`holdFocus`
+- `useKeepFocus.ts`：用鍵盤操作時，焦點不會不見。`useKeepFocus`；內部用：`markPlace`、`giveFocus`、`holdFocus`
 - `useKioskMode.ts`：現場平板模式。`useKioskMode`
 - `useMediaQuery.ts`：在 script 裡判斷螢幕寬度與使用者偏好。`evaluateWidthQuery`、`useMediaQuery`、`usePrefersReducedMotion`、`usePrefersDark`、`TAILWIND_BREAKPOINTS`、`useBreakpoints`；內部用：`activeMediaQueryCount`
 - `useModalManager.ts`：對話框的上下層順序與最小化清單（ChptModal、ChptModalDock 用）。`generateModalId`、`useModalManager`

@@ -101,14 +101,54 @@
         <ChptCodeBlock :code="tableAdvancedSample" />
       </div>
 
-      <!-- 進階：伺服器端 -->
-      <h3 class="mt-10 mb-2 text-lg font-semibold text-content-primary">伺服器端分頁 / 排序 / 搜尋</h3>
+      <!-- 排序與每一欄的篩選 -->
+      <h3 id="column-filters" class="mt-10 mb-2 scroll-mt-24 text-lg font-semibold text-content-primary">排序與每一欄的篩選</h3>
       <p class="text-sm text-content-secondary mb-3">
-        <code>remote</code> 模式下表格不在前端過濾、排序、分頁；任何變動都送出 <code>change</code>（頁碼、每頁筆數、排序、關鍵字），
+        排序照看到的內容：<code>1,234</code>、<code>NT$500</code> 照金額，<code>2026/2/1</code> 照日期先後，<code>SMT-2</code> 在 <code>SMT-10</code> 前面，同一天的單號照流水號；沒有資料的不管哪個方向都在最後。整欄是數字、日期還是文字，看全部的資料決定，也可以用 <code>sortType</code> 指定。
+      </p>
+      <p class="text-sm text-content-secondary mb-3">
+        打開 <code>filterable</code>，欄名旁多一個漏斗，按了篩那一欄：文字列出現有的每一個值讓人勾（超過 8 個可以搜尋），數字填最小和最大，日期填從哪天到哪天。勾了、打了馬上看得到結果，不用按確定；正在篩的條件列在表格上方，可以一個一個取消。
+      </p>
+      <ul class="mb-3 list-disc space-y-1 pl-5 text-sm text-content-secondary">
+        <li>清單只列其他條件篩剩的值，旁邊是有幾列；代碼要顯示成別的名稱、要固定順序時給 <code>filterOptions</code>（下面的「狀態」）。</li>
+        <li>想換一種，在欄位寫 <code>filterable: 'list'</code>、<code>'range'</code> 或 <code>'text'</code>（包含哪些字，下面的「工單」）；不要的寫 <code>false</code>。</li>
+        <li>用 <code>v-model:filters</code> 拿到條件、從外面設定，或存起來下次再用；<code>persist-key</code> 只記欄位和欄寬，不記篩選。</li>
+      </ul>
+      <div class="mb-2 flex flex-wrap gap-2">
+        <ChptButton size="sm" is-outline @click="pickFilters = { status: ['hold'], qty: { from: 1000 } }">待料、數量 1,000 以上</ChptButton>
+        <ChptButton size="sm" is-outline @click="pickFilters = { due: [null] }">還沒排交期的</ChptButton>
+      </div>
+      <ChptTable
+        v-model:filters="pickFilters"
+        filterable
+        aria-label="可以篩選的工單"
+        pagination-label="可以篩選的工單分頁"
+        :columns="pickColumns"
+        :data="pickRows"
+        :default-page-size="8"
+      >
+        <template #cell="{ column, value }">
+          <ChptTag v-if="column.key === 'status'" size="xs" :color="PICK_STATUS[value].color">{{ PICK_STATUS[value].label }}</ChptTag>
+          <template v-else>{{ value ?? '—' }}</template>
+        </template>
+      </ChptTable>
+      <p class="text-sm text-content-secondary">目前的篩選：<span class="font-mono">{{ JSON.stringify(pickFilters) }}</span></p>
+      <div class="mt-4">
+        <ChptCodeBlock :code="tableFilterSample" />
+      </div>
+
+      <!-- 進階：伺服器端 -->
+      <h3 class="mt-10 mb-2 text-lg font-semibold text-content-primary">伺服器端分頁 / 排序 / 搜尋 / 篩選</h3>
+      <p class="text-sm text-content-secondary mb-3">
+        <code>remote</code> 模式下表格不在前端過濾、排序、分頁；任何變動都送出 <code>change</code>（頁碼、每頁筆數、排序、關鍵字、每一欄的篩選），
         交給 API 查詢，<code>data</code> 只放當頁、<code>total</code> 給總筆數。查詢中設 <code>loading</code>，舊資料會留在遮罩下，不會閃成空白。
+      </p>
+      <p class="text-sm text-content-secondary mb-3">
+        前端只有這一頁的資料，列不出全部的值：要勾選的欄位給 <code>filterOptions</code>，沒給的改成打字。數字、日期欄寫上 <code>sortType</code>，還沒有資料時也知道要給範圍。要打字的等打完（離開、按 <kbd>Enter</kbd>）才送，不會每打一個字就查一次。
       </p>
       <ChptTable
         remote
+        filterable
         pagination-label="伺服器端表格分頁"
         :columns="remoteColumns"
         :data="remoteRows"
@@ -846,11 +886,37 @@ const tableVirtualSample = `<ChptTable
 
 table.value.scrollToIndex(25000)`
 
+// ===== ChptTable：排序與每一欄的篩選（數量、交期跟 API 給的一樣是文字） =====
+const PICK_STATUS = {
+  run: { label: '生產中', color: 'success' },
+  hold: { label: '待料', color: 'warning' },
+  wait: { label: '未開工', color: 'light' },
+  done: { label: '已完成', color: 'primary' },
+}
+const pickColumns = [
+  { key: 'no', title: '工單', filterable: 'text' },
+  { key: 'line', title: '產線' },
+  { key: 'status', title: '狀態', filterOptions: Object.entries(PICK_STATUS).map(([value, { label }]) => ({ value, label })) },
+  { key: 'qty', title: '數量', align: 'end' },
+  { key: 'due', title: '交期', align: 'end' },
+  { key: 'note', title: '備註', filterable: false },
+]
+const pickRows = Array.from({ length: 64 }, (_, i) => ({
+  id: i + 1,
+  no: `202609${String(1 + (i % 9)).padStart(2, '0')}-${String(1 + ((i * 7) % 64)).padStart(3, '0')}`,
+  line: ['SMT-1', 'SMT-2', 'SMT-10', 'DIP-1', '組裝線'][(i * 3) % 5],
+  status: ['run', 'hold', 'wait', 'done', 'run'][(i * 7 + (i >> 3)) % 5],
+  qty: (60 + ((i * 397) % 4200)).toLocaleString('en-US'),
+  due: i % 13 === 5 ? null : `2026/${9 + (i % 3)}/${1 + ((i * 11) % 28)}`,
+  note: i % 10 === 3 ? '客戶要求提前' : '',
+}))
+const pickFilters = ref({})
+
 // ===== ChptTable 進階：伺服器端（以 setTimeout 模擬 API） =====
 const remoteColumns = [
   { key: 'sn', title: '序號' },
-  { key: 'station', title: '站別' },
-  { key: 'result', title: '結果' },
+  { key: 'station', title: '站別', filterOptions: ['ICT', 'FCT', 'AOI', 'Burn-in'] },
+  { key: 'result', title: '結果', filterOptions: ['PASS', 'NG'] },
   { key: 'ct', title: 'CT (s)', sortType: 'number' },
 ]
 const allSerials = Array.from({ length: 237 }, (_, i) => ({
@@ -865,13 +931,19 @@ const remoteTotal = ref(0)
 const remoteLoading = ref(false)
 const lastQuery = ref('—')
 let requestId = 0
-function fetchRemote({ page, pageSize, sortColumns, query }) {
+/** 後端怎麼篩：勾選的值、包含的字、範圍 */
+function meets(value, filter) {
+  if (Array.isArray(filter)) return filter.includes(value)
+  if (typeof filter === 'string') return String(value).includes(filter.toUpperCase())
+  return value >= (filter.from ?? -Infinity) && value <= (filter.to ?? Infinity)
+}
+function fetchRemote({ page, pageSize, sortColumns, query, filters }) {
   const id = ++requestId
   remoteLoading.value = true
-  lastQuery.value = `page=${page} size=${pageSize} sort=${sortColumns.map((s) => `${s.key}:${s.direction}`).join(',') || '—'} q=${query || '—'}`
+  lastQuery.value = `page=${page} size=${pageSize} sort=${sortColumns.map((s) => `${s.key}:${s.direction}`).join(',') || '—'} q=${query || '—'} filters=${JSON.stringify(filters)}`
   setTimeout(() => {
     if (id !== requestId) return // 只採用最後一次查詢的結果
-    let rows = allSerials.filter((r) => !query || r.sn.includes(query.toUpperCase()))
+    let rows = allSerials.filter((r) => (!query || r.sn.includes(query.toUpperCase())) && Object.entries(filters).every(([key, filter]) => meets(r[key], filter)))
     for (const s of [...sortColumns].reverse()) {
       rows = [...rows].sort((a, b) => (a[s.key] < b[s.key] ? -1 : a[s.key] > b[s.key] ? 1 : 0) * (s.direction === 'asc' ? 1 : -1))
     }
@@ -880,7 +952,7 @@ function fetchRemote({ page, pageSize, sortColumns, query }) {
     remoteLoading.value = false
   }, 600)
 }
-fetchRemote({ page: 1, pageSize: 10, sortColumns: [], query: '' })
+fetchRemote({ page: 1, pageSize: 10, sortColumns: [], query: '', filters: {} })
 
 const fixedColumns = [
   { title: 'ID', dataIndex: 'id', width: 80, defaultFixed: true },
@@ -938,6 +1010,7 @@ const barFilters = [
 const tableMethods = [
   { name: 'resetPage()', type: '() => void', desc: '回到第 1 頁；父層換了一批不相干的資料、要從頭看時呼叫' },
   { name: 'clearSelection()', type: '() => void', desc: '清除勾選' },
+  { name: 'clearFilters()', type: '() => void', desc: '取消每一欄的篩選' },
   { name: 'selectedRows', type: 'DataRow[]', desc: '目前勾選的列（含 remote 模式其他頁勾選的列）' },
   { name: 'resetColumnSettings()', type: '() => void', desc: '欄位設定還原：全部顯示、預設欄寬' },
   { name: 'expandAllTree() / collapseAllTree()', type: '() => void', desc: '樹狀：全部展開 / 全部收合' },
@@ -1044,18 +1117,34 @@ const tableAdvancedSample = `<ChptTable
   <template #expand="{ item }">…工單明細…</template>
 </ChptTable>`
 
+const tableFilterSample = `<ChptTable v-model:filters="filters" filterable :columns="columns" :data="orders" />
+
+const columns = [
+  { key: 'no', title: '工單', filterable: 'text' },     // 打字：包含哪些字
+  { key: 'line', title: '產線' },                       // 文字：勾選現有的值
+  { key: 'status', title: '狀態', filterOptions: [{ value: 'run', label: '生產中' }, { value: 'hold', label: '待料' }] },
+  { key: 'qty', title: '數量', align: 'end' },          // 數字：最小～最大
+  { key: 'due', title: '交期' },                        // 日期：從哪天到哪天
+  { key: 'note', title: '備註', filterable: false },
+]
+
+const filters = ref({})   // TypeScript：ref<TableChangeEvent['filters']>({})
+// 勾選的是陣列（null 是沒有資料的）、打字的是字串、範圍頭尾都算，可以只給一邊
+filters.value = { status: ['hold', null], no: '20260901', qty: { from: 1000 }, due: { from: '2026-10-01', to: '2026-10-31' } }`
+
 const tableRemoteSample = `<ChptTable
   remote
-  :columns="columns"
+  filterable
+  :columns="columns"    <!-- 要勾選的欄位給 filterOptions，數字、日期欄寫 sortType -->
   :data="rows"          <!-- 只放當頁 -->
   :total="total"
   :loading="loading"
-  @change="fetch"       <!-- { page, pageSize, sortColumns, query, reason } -->
+  @change="fetch"       <!-- { page, pageSize, sortColumns, query, filters, reason } -->
 />
 
-async function fetch({ page, pageSize, sortColumns, query }) {
+async function fetch({ page, pageSize, sortColumns, query, filters }) {
   loading.value = true
-  const res = await api.list({ page, pageSize, sort: sortColumns, q: query })
+  const res = await api.list({ page, pageSize, sort: sortColumns, q: query, filters })
   rows.value = res.items
   total.value = res.total
   loading.value = false
@@ -1103,14 +1192,16 @@ const filterBarSample = `<ChptFilterBar
 // ---- API 資料（與元件 props/emits 對齊） ----
 const tableProps = [
   { name: 'data', type: 'DataRow[]', def: '[]', desc: '資料列（每列為物件）；更新時保留目前頁碼（頁數變少時拉回最後一頁），搜尋與排序才回到第 1 頁' },
-  { name: 'columns', type: 'Column[]', def: '[]', desc: "欄位（參考 Vuetify 的 headers）：{ key, title, sortable?, sortType?, align?: 'start' | 'center' | 'end', width?, minWidth?, resizable?, children?, color?, headerProps?, cellProps?, fixed?: 'start' | 'end', summary?, summaryFormat? }。有 children 的是群組欄（多層表頭，可巢狀），本身不排序、不顯示資料；color（'accent' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'）讓整欄的表頭與儲存格一起變色，設在群組上時底下的欄位沿用；headerProps 綁到這一欄的 <th>（class 或 style 有顏色時取代表格預設的表頭顏色）；cellProps 綁到每個 <td>，可以是物件或 ({ item, value, column, index }) => 屬性；fixed 讓欄位在橫向捲動時固定在左（start）或右（end），設在最上層欄位，左固定排到最前、右固定排到最後，容器太窄、留給其他欄位不到 100px 時暫時放開；summary 為合計列的彙總方式（'sum' | 'avg' | 'min' | 'max' | 'count' 或 (values, rows) => 值），summaryFormat 為顯示格式；行內編輯見下方 editable / editor / editOptions / validate" },
+  { name: 'columns', type: 'Column[]', def: '[]', desc: "欄位（參考 Vuetify 的 headers）：{ key, title, sortable?, sortType?, align?: 'start' | 'center' | 'end', width?, minWidth?, resizable?, children?, color?, headerProps?, cellProps?, fixed?: 'start' | 'end', summary?, summaryFormat?, filterable?, filterOptions? }。有 children 的是群組欄（多層表頭，可巢狀），本身不排序、不顯示資料；color（'accent' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'）讓整欄的表頭與儲存格一起變色，設在群組上時底下的欄位沿用；headerProps 綁到這一欄的 <th>（class 或 style 有顏色時取代表格預設的表頭顏色）；cellProps 綁到每個 <td>，可以是物件或 ({ item, value, column, index }) => 屬性；fixed 讓欄位在橫向捲動時固定在左（start）或右（end），設在最上層欄位，左固定排到最前、右固定排到最後，容器太窄、留給其他欄位不到 100px 時暫時放開；summary 為合計列的彙總方式（'sum' | 'avg' | 'min' | 'max' | 'count' 或 (values, rows) => 值），summaryFormat 為顯示格式；行內編輯見下方 editable / editor / editOptions / validate" },
+  { name: 'columns[].filterable', type: "boolean | 'list' | 'range' | 'text'", def: '—', desc: '這一欄要不要篩選鈕（需要 key），沒寫的看 filterable。true 時看內容：文字用勾選清單，數字、日期用範圍；也可以指定勾選清單、範圍、包含哪些字' },
+  { name: 'columns[].filterOptions', type: '({ value, label } | string | number)[]', def: '—', desc: '勾選清單列哪些、照什麼順序、叫什麼名字；沒給的列現有的每一個值，下拉編輯的欄位用 editOptions。remote 時要給才列得出全部' },
   { name: 'columns[].editable', type: 'boolean | (row) => boolean', def: '—', desc: '行內編輯：這一欄的格子可以直接改（需要 key）；給函式時依那一列決定' },
   { name: 'columns[].editor / columns[].editOptions', type: "'text' | 'number' | 'select' / { label, value }[]", def: "'text' / —", desc: '編輯器；下拉時的選項（格子顯示選項的 label，送出選項原本的值）。數字欄清空得到 null' },
   { name: 'columns[].validate', type: '(value, row) => string | boolean | void', def: '—', desc: '送出前檢查：回傳錯誤訊息或 false 時不送出，留在編輯狀態並顯示訊息' },
   { name: 'editTrigger', type: "'dblclick' | 'click'", def: "'dblclick'", desc: '可編輯的格子怎麼開始編輯；鍵盤一律是 Enter / F2' },
   { name: 'searchPlaceholder', type: 'string', def: "'輸入關鍵字搜尋...'", desc: '搜尋框提示；本地模式邊打邊篩並回到第 1 頁，停止輸入後報讀符合筆數，有關鍵字時出現清除鈕' },
   { name: 'ariaLabel', type: 'string', def: 'undefined', desc: '表格的無障礙名稱，也用來命名可捲動的區域（內容超出時可用 Tab 聚焦、方向鍵捲動）。一頁多個表格時請給' },
-  { name: 'noDataText', type: 'string', def: "'無資料'", desc: '空資料文字' },
+  { name: 'noDataText', type: 'string', def: "'無資料'", desc: '沒有資料時的文字；有資料、只是都不符合搜尋或篩選時，顯示「沒有符合條件的資料」' },
   { name: 'defaultPageSize', type: 'number', def: '5', desc: '每頁預設筆數' },
   { name: 'defaultSort', type: 'object', def: '{ column: null, direction: asc }', desc: '預設排序' },
   { name: 'customFilter', type: '(data, query)=>[]|null', def: 'null', desc: '自訂過濾函數' },
@@ -1128,11 +1219,14 @@ const tableProps = [
   { name: 'expandedKeys / isRowExpandable', type: 'key[] / (row) => boolean', def: '—', desc: '已展開的列（v-model:expanded-keys）；需提供 #expand 插槽' },
   { name: 'remote / total', type: 'boolean / number', def: 'false / —', desc: '伺服器端模式：不在前端過濾排序分頁，送 change 事件' },
   { name: 'loading / loadingText', type: 'boolean / string', def: "false / '載入中'", desc: '半透明遮罩＋Spinner，table 設 aria-busy' },
-  { name: 'resizable', type: 'boolean', def: 'false', desc: '可拖曳欄寬（欄位可設 width / minWidth / resizable:false）；開啟後沒設 width 的欄位是 140px' },
+  { name: 'resizable', type: 'boolean', def: 'false', desc: '可拖曳欄寬（欄位可設 width / minWidth / resizable:false）；開啟後沒設 width 的欄位是 140px，最窄 48px，有篩選鈕的 72px' },
   { name: 'rowClass', type: 'string | (row, index) => class', def: '—', desc: '每列額外的 class（例如內建的 warning-row）' },
   { name: 'summaryLabel / summaryScope', type: "string / 'all' | 'page'", def: "語系（繁中「合計」）/ 'all'", desc: "合計列的標籤；合計範圍（篩選後的全部資料或這一頁）。欄位設 summary（'sum' | 'avg' | 'min' | 'max' | 'count' | (values, rows) => 值）與 summaryFormat 時出現合計列" },
   { name: 'columnSettings', type: 'boolean', def: 'false', desc: '右上角「欄位」按鈕：使用者勾選要顯示的欄位（至少留一欄；群組底下全部隱藏時群組表頭也拿掉）' },
   { name: 'hiddenColumns', type: 'string[]', def: '—', desc: '隱藏的欄位（欄位 key，沒有 key 時用 title；v-model:hidden-columns）' },
+  { name: 'filterable', type: 'boolean', def: 'false', desc: '欄名旁顯示篩選鈕；個別欄位用 columns[].filterable 決定' },
+  { name: 'filters', type: "TableChangeEvent['filters']", def: '—', desc: "每一欄的篩選（v-model:filters），欄位的 key 對應條件：勾選的值 ['異常', null]（null 是沒有資料的）、包含的字 '馬達'、範圍 { from, to }（頭尾都算，可以只給一邊；日期寫 '2026-10-01'）。沒打開 filterable 也能從外面篩" },
+  { name: 'filterSummary', type: 'boolean', def: 'true', desc: '正在篩的條件列在表格上方，可以一個一個取消，藏起來的欄位也看得到；自己用 ChptActiveFilters 列出來時設 false' },
   { name: 'persistKey', type: 'string', def: '—', desc: '把隱藏的欄位與欄寬記在 localStorage（鍵為 chpt-table:{persistKey}），重新整理後還在；每張表格給不同的值' },
   { name: 'tree / childrenKey', type: 'boolean / string', def: "false / 'children'", desc: '樹狀資料：子列縮排顯示在父列下方；排序在兄弟之間、搜尋保留上層並自動展開、分頁以最上層計算。請給 rowKey' },
   { name: 'treeExpandedKeys / defaultExpandAll / treeIndent', type: 'key[] / boolean / number', def: '— / false / 16', desc: '已展開的節點（v-model:tree-expanded-keys）、一開始全部展開、每層縮排（px）' },
@@ -1148,7 +1242,8 @@ const tableEvents = [
   { name: 'update:pageSize', params: '(pageSize: number)', desc: '每頁筆數變更' },
   { name: 'search', params: '(query: string)', desc: '按 Enter、清空或按清除鈕時送出（打字當下不送；遠端模式在這裡查詢）' },
   { name: 'sort', params: '(info)', desc: '排序變更（多欄依點擊順序）' },
-  { name: 'change', params: '({ page, pageSize, sortColumns, query, reason })', desc: '任何會影響查詢的變動（remote 模式接 API 用）' },
+  { name: 'change', params: '({ page, pageSize, sortColumns, query, filters, reason })', desc: '任何會影響查詢的變動（remote 模式接 API 用）' },
+  { name: 'update:filters', params: '(filters)', desc: '使用者改了某一欄的篩選' },
   { name: 'update:selectedKeys / selection-change', params: '(keys) / (keys, rows)', desc: '勾選變更；rows 含其他頁已勾的列' },
   { name: 'update:expandedKeys', params: '(keys)', desc: '展開變更' },
   { name: 'row-click', params: '(row, index, event)', desc: '點列或列聚焦時按 Enter；點列內按鈕 / 核取方塊不算。有監聽時列才可聚焦' },

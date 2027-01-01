@@ -53,6 +53,7 @@ const OWN: Record<string, string> = {
   'ChptExcelEditor walk': 'Ctrl + 方向鍵、Home、End 走到哪一格',
   'ChptImageCropper onBoxKey': 'Alt + 方向鍵改大小',
   'ChptLabelDesigner onKey': 'Ctrl + Z／Y／A／D，Alt + 方向鍵微調',
+  'ColumnFilter onKeydown': 'Alt + ↓ 打開篩選，跟 Excel 一樣',
   'useKioskMode onKeydown': '就是要擋掉瀏覽器的縮放、重新整理、上一頁',
   'useRowWindow onKey': 'Ctrl + F／G／A：不攔，只是先把每一列畫出來，瀏覽器才找得到、選得到',
   'useSelection handleKey': 'Ctrl + A 全選清單',

@@ -23,7 +23,7 @@ function mountTable(props: Record<string, unknown> = {}) {
   return wrapper
 }
 const search = (w: VueWrapper) => w.find('input[type="text"]')
-const liveText = (w: VueWrapper) => w.find('input[type="text"] ~ span.sr-only[aria-live]').text()
+const liveText = (w: VueWrapper) => w.find('[data-table-live][aria-live="polite"]').text()
 
 describe('ChptTable 搜尋', () => {
   it('有關鍵字才出現清除鈕；按下清空、回第 1 頁、送出 search("")，焦點回到搜尋框', async () => {

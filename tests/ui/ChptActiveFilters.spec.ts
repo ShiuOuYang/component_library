@@ -3,6 +3,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { h, nextTick, ref } from 'vue'
 import ChptActiveFilters, { type ActiveFilterItem } from '@/components/library/ui/ChptActiveFilters.vue'
 import ChptConfigProvider from '@/components/library/ui/ChptConfigProvider.vue'
+import ChptTable from '@/components/library/ui/ChptTable.vue'
 import { enUS } from '@/components/library/shared/locale'
 
 const mounted: VueWrapper[] = []
@@ -121,6 +122,48 @@ describe('ChptActiveFilters', () => {
     mounted.push(w)
     await chips(w)[0].trigger('click')
     await flush()
+    expect(document.activeElement?.id).toBe('other')
+  })
+
+  it('🔧 放在表格的插槽裡，用鍵盤全部取消：焦點到 returnFocus，不是表格裡旁邊的那一個', async () => {
+    const items = ref(ITEMS.slice(0, 1))
+    const moved = ref(false)
+    const other = () => document.getElementById('other') as HTMLElement
+    const w = mount(
+      {
+        setup: () => () =>
+          h('div', [
+            h('input', { id: 'search' }),
+            h('input', { id: 'other' }),
+            h(ChptTable, { columns: [{ key: 'a', title: 'A' }], data: [{ id: 1, a: 'x' }] }, {
+              'left-controls': () =>
+                h(ChptActiveFilters, {
+                  items: items.value,
+                  returnFocus: '#search',
+                  'onUpdate:items': (v: ActiveFilterItem[]) => {
+                    items.value = v
+                    if (moved.value) other().focus()
+                  },
+                }),
+            }),
+          ]),
+      },
+      { attachTo: document.body },
+    )
+    mounted.push(w)
+    const enter = async () => {
+      ;(chips(w)[0].element as HTMLElement).focus()
+      await chips(w)[0].trigger('keydown', { key: 'Enter' })
+      await chips(w)[0].trigger('click')
+      await flush()
+    }
+    await enter()
+    expect(document.activeElement?.id).toBe('search')
+    // 父層自己放到別處的，以它為準
+    items.value = ITEMS.slice(0, 1)
+    moved.value = true
+    await nextTick()
+    await enter()
     expect(document.activeElement?.id).toBe('other')
   })
 
