@@ -213,7 +213,7 @@
                 :style="[cell.column.style, fixedStyleOf(cell.column, true)]"
               >{{ cell.column.title }}</th>
 
-              <!-- 葉欄：可排序、可調整欄寬。有篩選時名稱只唸標題，不連按鈕、打開的面板一起唸 -->
+              <!-- 葉欄：可排序、可調整欄寬 -->
               <th
                 v-else
                 :aria-label="isFilterable(cell.column) ? cell.column.title : undefined"
@@ -259,6 +259,7 @@
                       <path class="arrow-down" d="M1 8.5 4 11.5 7 8.5" />
                     </svg>
                   </span>
+                  <!-- 表頭的名稱只唸標題（aria-label）：不連篩選鈕、打開的面板一起唸 -->
                   <ColumnFilter
                     v-if="isFilterable(cell.column)"
                     :column="cell.column"
@@ -571,6 +572,7 @@ import ChptPopover from './ChptPopover.vue'
 import ColumnFilter from './table/ColumnFilter.vue'
 import { useHeldLayout } from './table/useHeldLayout'
 import { boundsOf, choicesOf, isFiltering, nameOf, testOf, type ColumnFilter as Filter, type ColumnFilters, type FilterKind, type FilterSource } from './table/columnFilters'
+import { compareKeys, isNothing, orderKey, orderTypeOf, readDate, type OrderType } from './table/columnOrder'
 import { vDisabled } from '../shared/disabled'
 import { AS_TYPED, isImeKey, isShortcut, vLive, vValue } from '../shared/typing'
 import { useConfig, useLocale } from '../shared/config'
@@ -583,7 +585,6 @@ import { useSteadyPlace } from '../shared/useSteadyPlace'
 import { vUncoverFocus } from '../shared/uncoverFocus'
 import { vControlled } from '../shared/controlled'
 import { localeNumber } from '../shared/intl'
-import { compareKeys, isNothing, orderKey, orderTypeOf, readDate, type OrderType } from '../shared/columnOrder'
 import type { SelectOption } from '../shared/types/ui.types'
 
 /**

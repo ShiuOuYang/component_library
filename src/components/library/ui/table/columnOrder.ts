@@ -1,4 +1,4 @@
-import { compareLoose } from './intl'
+import { compareLoose } from '../../shared/intl'
 
 /**
  * columnOrder — 表格的一欄怎麼排先後，照看到的內容
@@ -11,7 +11,6 @@ import { compareLoose } from './intl'
  *
  * ⚠️ 原本拿 `parseFloat` 判斷是不是數字，'2026/2/1' 和 '2026/10/1' 都是 2026：日期欄按了排序跟沒按一樣，
  *    '1,234' 是 1，同一天的單號也分不出先後。
- * @internal
  */
 
 export type OrderType = 'number' | 'date' | 'string'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareKeys, isNothing, orderKey, orderTypeOf, type OrderDirection, type OrderType } from '@/components/library/shared/columnOrder'
+import { compareKeys, isNothing, orderKey, orderTypeOf, type OrderDirection, type OrderType } from '@/components/library/ui/table/columnOrder'
 
 /** 照一欄的內容排好 */
 function sorted<T>(values: T[], direction: OrderDirection = 'asc', type?: OrderType): T[] {

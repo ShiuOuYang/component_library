@@ -1,4 +1,4 @@
-import { compareKeys, isNothing, orderKey, readDate, readNumber, type OrderType } from '../../shared/columnOrder'
+import { compareKeys, isNothing, orderKey, readDate, readNumber, type OrderType } from './columnOrder'
 import type { SelectOption } from '../../shared/types/ui.types'
 
 /**

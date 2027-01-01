@@ -120,9 +120,9 @@ import { localeNumber } from '../../shared/intl'
 import { AS_TYPED, isImeKey, isInnerKey, isShortcut, plainNumber, useNumberKeyboard, vLive } from '../../shared/typing'
 import { useKeepFocus } from '../../shared/useKeepFocus'
 import { useRowWindow } from '../../shared/useRowWindow'
-import { isNothing, readDate, readNumber } from '../../shared/columnOrder'
 import { dateKey } from '../../charts/utils/calendarHeatmap'
 import { isFiltering, nameOf, type ColumnFilter, type FilterChoice, type FilterRange, type FilterSource } from './columnFilters'
+import { isNothing, readDate, readNumber } from './columnOrder'
 
 const props = defineProps<{
   source: FilterSource

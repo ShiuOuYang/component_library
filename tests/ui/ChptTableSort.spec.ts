@@ -3,7 +3,7 @@ import { nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptTable from '@/components/library/ui/ChptTable.vue'
 
-/** 點欄名排序：照看到的內容排（API 給的多半是文字），規則在 shared/columnOrder.ts */
+/** 點欄名排序：照看到的內容排（API 給的多半是文字），規則在 ui/table/columnOrder.ts */
 
 let wrapper: VueWrapper | null = null
 afterEach(() => {
