@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { evaluateCell } from '@/components/library/excel/formula/formulaEngine'
 import { storeCells, type StoredCell } from '@/components/library/excel/stored'
 
 /**
@@ -292,3 +293,25 @@ describe('怎麼寫都不一樣的，換一種存法', () => {
     expect(list.cells.A2).toEqual({ raw: 10, style: { numFmt: '00000' }, shown: '00010' })
   })
 })
+
+/** 兩格各種內容、各種格式，底下再一個 7：拿這些公式去算，檔案裡的跟畫面上的都要一樣 */
+it('內容 × 格式 × 公式：檔案裡算的跟畫面上一樣', () => {
+  const contents = ['2026/2/1', 46054, '46054', '1,234', '00123', 'NT$500', '8:30', 5, '缺料']
+  const formats = ['', 'm/d', '0', '0.00', '00000']
+  const formulas = ['=SUM(A:A)', '=MAX(A:A)', '=COUNTIF(A:A,A2)', '=A1+A2', '=A1&A2', '=A1=A2', '=A1<A2', '=VLOOKUP(A2,A:B,2,FALSE)']
+  const all = contents.flatMap((raw) => formats.map((numFmt) => ({ raw, style: { numFmt } })))
+  const wrong: string[] = []
+  for (const A1 of all) {
+    for (const A2 of all) {
+      const cells: Record<string, { raw: string | number; style?: { numFmt: string } }> = { A1, A2, A3: { raw: '7' }, B1: { raw: '一' }, B2: { raw: '二' }, B3: { raw: '三' } }
+      for (const formula of formulas) {
+        const sheet = { name: 'S', cells: { ...cells, D1: { raw: formula } } }
+        const [file] = storeCells([sheet], true)
+        const { formula: written, ...stored } = file.cells.D1
+        const [seen, again] = [evaluateCell(sheet, 1, 4), evaluateCell({ cells: { ...file.cells, D1: { raw: `=${written}` } } }, 1, 4)]
+        if (String(seen.value) !== String(again.value) && !(seen.number !== null && again.number !== null && Math.abs(seen.number - again.number) < 1e-6)) wrong.push(`${formula} ${JSON.stringify([A1, A2])}：${seen.value} ${again.value} ${JSON.stringify(stored)}`)
+      }
+    }
+  }
+  expect(wrong).toEqual([])
+}, 30_000)
