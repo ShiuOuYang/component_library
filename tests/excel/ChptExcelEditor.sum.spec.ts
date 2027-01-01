@@ -475,11 +475,11 @@ describe('照那些數字的格式顯示', () => {
     expect([text(6, 1), text(6, 2)]).toEqual(['3,500.00', '5'])
   })
 
-  it('不是整條一個函式、格式不一樣、算個數的：照一般的寫', async () => {
+  it('不是整條一個函式、格式不一樣、算個數的：照一般的寫；=A1 跟 A1 一樣', async () => {
     await show({ modelValue: [{ A: 1000, B: 0.5 }, { A: 2500, B: 0.25 }] })
     await format([1, 1], [2, 1], '#,##0')
     await format([1, 2], [2, 2], '0%')
-    for (const [formula, shown] of [['=SUM(A1:A2)+1', '3501'], ['=SUM(A1:B2)', '3500.75'], ['=SUM(A1,B1)', '1000.5'], ['=COUNT(A1:A2)', '2'], ['=A1', '1000'], ['=SUM(A1:A2)', '3,500'], ['=AVERAGE(B1:B2)', '37.50%']]) {
+    for (const [formula, shown] of [['=SUM(A1:A2)+1', '3501'], ['=SUM(A1:B2)', '3500.75'], ['=SUM(A1,B1)', '1000.5'], ['=COUNT(A1:A2)', '2'], ['=A1', '1,000'], ['=SUM(A1:A2)', '3,500'], ['=AVERAGE(B1:B2)', '37.50%']]) {
       await start(4, 4, formula)
       await key('Enter')
       expect([formula, text(4, 4)]).toEqual([formula, shown])

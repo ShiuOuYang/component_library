@@ -403,6 +403,38 @@ describe('值與顯示', () => {
     expect(b.textOf(sheet, 9, 9)).toBe('')
   })
 
+  /** 只貼上值 */
+  it('結果不帶公式：算出來的日期連格式一起，不然貼過去是 46061；其他的格式留給貼過去的那一格', () => {
+    const b = book()
+    const [sheet] = b.sheets
+    const result = (raw: string | number, numFmt?: string) => {
+      b.put(sheet, 9, 9, { raw, ...(numFmt && { style: { numFmt } }) })
+      return b.resultOf(sheet, 9, 9)
+    }
+    b.put(sheet, 1, 1, { raw: '2026/2/1' })
+    b.put(sheet, 1, 2, { raw: '1,234' })
+    expect([result('=A1+7'), result('=A1+7', 'm/d'), result(46054, 'yyyy/m/d')]).toEqual([
+      { raw: 46061, style: { numFmt: 'yyyy/m/d' } },
+      { raw: 46061, style: { numFmt: 'm/d' } },
+      { raw: 46054, style: { numFmt: 'yyyy/m/d' } },
+    ])
+    // 打的照打的，看得懂
+    expect([result('=A1'), result('2026/2/1', 'm/d'), result('=B1')]).toEqual([{ raw: '2026/2/1' }, { raw: '2026/2/1' }, { raw: '1,234' }])
+    expect([result('=B1*2', '0.00'), result('=A1+7', '0'), result('=1+')]).toEqual([{ raw: 2468 }, { raw: 46061 }, { raw: '=1+' }])
+  })
+
+  /** 錯誤值跳過的話，少加了也看不出來 */
+  it('要不要加總：數字、時間、算出來的日期、錯誤值要；文字、手打的日期（標題）不要', () => {
+    const b = book()
+    const [sheet] = b.sheets
+    const added = (raw: string | number) => {
+      b.put(sheet, 9, 9, { raw })
+      return b.isAddend(sheet, 9, 9)
+    }
+    expect([5, '1,234', '8:30', '=DATE(2026,2,1)', '=1/0', '#N/A', '=1+'].map(added)).toEqual(Array(7).fill(true))
+    expect(['甲', '', 'TRUE', '="5"', '2026/2/1', '123456789012345678'].map(added)).toEqual(Array(6).fill(false))
+  })
+
   it('別的格子變了，只看到不是公式那一格的不用重畫；看到公式的才要', () => {
     const b = book()
     const [sheet] = b.sheets

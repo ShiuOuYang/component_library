@@ -1,12 +1,13 @@
 import { computed, reactive, shallowReactive, shallowRef, toRaw } from 'vue'
 import { cellRef, colIndex, colName, hasCell, parseRef, type CellRange } from '../formula/cellRef'
-import { createResults, evaluateCell, type FormulaSheet } from '../formula/formulaEngine'
+import { createResults, evaluateCell, typedResult, type CellResult, type FormulaSheet } from '../formula/formulaEngine'
 import { adjustRange, shiftFormula, type StructuralChange } from '../formula/refRewrite'
 import { adjustOtherSheetFormulas, applyStructuralChange, countAfter, removeSheetFormulas, renameSheetFormulas, type MergeRange } from '../sheetOps'
-import { isDateFormat } from '../formula/dates'
-import { asNumber, formatValue, impliedFormat, isErrorValue, type CellAlign } from '../values'
+import { dateKind, isDateFormat } from '../formula/dates'
+import { plainLook } from '../formula/numberFormat'
+import { formatValue, generalAlign, isErrorValue, resultText, type CellAlign } from '../values'
 import { pickWidest, WIDEST, type TextMeter, type WideText } from '../../shared/useTextMeter'
-import { COL_WIDTH } from './grid'
+import { CELL_GAP, COL_WIDTH } from './grid'
 import type { Found, TextFinder } from './find'
 import type { SortLook } from './sorting'
 import type { Summary } from './summary'
@@ -90,8 +91,6 @@ interface Step {
 
 /** 最多復原幾步 */
 const STEPS = 100
-/** 格子裡的字左右留白加格線多寬（px） */
-const CELL_GAP = 13
 
 export const rawCells = (sheet: SheetData): Cells => toRaw(sheet.cells)
 
@@ -200,28 +199,39 @@ export function useSheets(first: string, formulas: () => boolean) {
     return found && plainOf(found)
   }
 
+  const isFormula = (raw: unknown): boolean => typeof raw === 'string' && raw.startsWith('=') && formulas()
+  /** 公式算出來的；寫錯的是 null */
+  const computedIn = (sheet: SheetData, r: number, c: number): CellResult | null => evaluateCell(plainOf(sheet), r, c, { resolveSheet, results: results.value })
+  /** 一格的結果，連是多少一起。寫錯的公式照原樣，不是數字 */
+  function resultIn(sheet: SheetData, cell: CellData | undefined, r: number, c: number): CellResult {
+    if (!isFormula(cell?.raw)) return typedResult(cell)
+    return computedIn(sheet, r, c) ?? { value: cell!.raw!, number: null, format: '' }
+  }
+
   function valueIn(sheet: SheetData, cell: CellData | undefined, r: number, c: number): string | number {
     const raw = cell?.raw ?? ''
-    if (typeof raw !== 'string' || !raw.startsWith('=') || !formulas()) return raw
-    return evaluateCell(plainOf(sheet), r, c, { resolveSheet, results: results.value }) ?? raw
+    return isFormula(raw) ? (computedIn(sheet, r, c)?.value ?? raw) : raw
   }
   /** 一格的值：公式是算出來的結果，寫錯的公式照原樣 */
   const valueOf = (sheet: SheetData, r: number, c: number): string | number => valueIn(sheet, sheet.cells[cellRef(r, c)], r, c)
 
   function textIn(sheet: SheetData, cell: CellData | undefined, r: number, c: number): string | number {
-    const value = valueIn(sheet, cell, r, c)
-    // 沒有指定格式、公式又是日期函式（=TODAY()）時，自動用日期格式顯示
-    return value === '' ? '' : formatValue(value, cell?.style?.numFmt || impliedFormat(cell?.raw ?? ''))
+    const raw = cell?.raw ?? ''
+    return isFormula(raw) ? resultText(resultIn(sheet, cell, r, c)) : formatValue(raw, cell?.style?.numFmt)
   }
   /** 一格顯示的文字。數字格式對「手打的數字」與「公式算出的數字」一視同仁（見 values.ts） */
   const textOf = (sheet: SheetData, r: number, c: number): string | number => textIn(sheet, sheet.cells[cellRef(r, c)], r, c)
 
+  /** 沒有指定對齊的靠哪一邊：打的 5 是數字，公式算出來的文字 "5" 不是 */
+  function alignOf(sheet: SheetData, r: number, c: number): CellAlign {
+    const { value, number } = resultIn(sheet, sheet.cells[cellRef(r, c)], r, c)
+    return generalAlign(value, number)
+  }
+
   /** 一格的結果，沒有公式。日期算出來是一個數字（46386），連日期的格式一起，放到沒有格式的格子才看得懂 */
   function resultOf(sheet: SheetData, r: number, c: number): CellData {
-    const cell = rawCells(sheet)[cellRef(r, c)]
-    const raw = valueIn(sheet, cell, r, c)
-    const numFmt = cell?.style?.numFmt || impliedFormat(cell?.raw)
-    return typeof raw === 'number' && numFmt && isDateFormat(numFmt) ? { raw, style: { numFmt } } : { raw }
+    const { value: raw, format: numFmt } = resultIn(sheet, rawCells(sheet)[cellRef(r, c)], r, c)
+    return typeof raw === 'number' && isDateFormat(numFmt) ? { raw, style: { numFmt } } : { raw }
   }
 
   // ===== 改內容 =====
@@ -494,7 +504,7 @@ export function useSheets(first: string, formulas: () => boolean) {
         const cell = cells[cellRef(r, c)]
         if (!isFilled(cell?.raw)) continue
         const typed = String(cell.raw)
-        const formula = typed.startsWith('=') && formulas()
+        const formula = isFormula(typed)
         if ((!formula || inFormulas) && finder.has(typed)) out.push({ r, c, typed: true })
         // ✅ 沒有公式、沒有格式的，畫面上就是打的內容，不用再比一次
         else if ((formula || cell.style?.numFmt) && finder.has(String(textIn(sheet, cell, r, c)))) out.push({ r, c, typed: false })
@@ -505,39 +515,49 @@ export function useSheets(first: string, formulas: () => boolean) {
 
   // ===== 加總、平均 =====
 
-  /** 加總的時候看到的：數字（打的 5 是，公式算出來的文字 "5" 不是）、'error'（錯誤值、寫錯的公式），其他的是 null */
-  function addendIn(cell: CellData | undefined, value: string | number): number | 'error' | null {
-    const said = typeof value === 'string' && formulas() && String(cell?.raw).startsWith('=')
-    if (isErrorValue(value) || (said && value === cell?.raw)) return 'error'
-    return said ? null : asNumber(value)
+  /** 加總的時候是什麼：數字、手打的日期（第一列的日期是標題，不加進去）、錯誤值和寫錯的公式，其他的是 null */
+  function addendIn(cell: CellData | undefined, { value, number, format }: CellResult): 'number' | 'day' | 'error' | null {
+    if (isErrorValue(value) || (value === cell?.raw && isFormula(value))) return 'error'
+    if (number === null) return null
+    return typeof value === 'string' && dateKind(format) === 'day' ? 'day' : 'number'
   }
-  const addendOf = (sheet: SheetData, r: number, c: number) => addendIn(sheet.cells[cellRef(r, c)], valueOf(sheet, r, c))
+  /** 這一格要不要加總 */
+  function isAddend(sheet: SheetData, r: number, c: number): boolean {
+    const cell = sheet.cells[cellRef(r, c)]
+    return ['number', 'error'].includes(addendIn(cell, resultIn(sheet, cell, r, c)) ?? '')
+  }
 
   /** 選到的那幾格加起來多少、平均多少。跟 =SUM(範圍) 看的一樣 */
   function summarize(sheet: SheetData, { rs, re, cs, ce }: CellRange): Summary {
     version()
     // ✅ 拖曳時每多選一格就重算：不經過 Vue，沒有內容的格子只查一次有沒有
     const cells = rawCells(sheet)
-    const formats = new Set<string>()
-    let [count, numbers, errors, sum] = [0, 0, 0, 0]
-    let [min, max] = [Infinity, -Infinity]
+    const figures: CellResult[] = []
+    const typedDays: CellResult[] = []
+    let [count, errors] = [0, 0]
     for (let r = rs; r <= Math.min(re, sheet.rows); r++) {
       for (let c = cs; c <= Math.min(ce, sheet.cols); c++) {
         const cell = cells[cellRef(r, c)]
         if (!isFilled(cell?.raw)) continue
-        const n = addendIn(cell, valueIn(sheet, cell, r, c))
+        const result = resultIn(sheet, cell, r, c)
+        const kind = addendIn(cell, result)
         count++
-        if (n === 'error') errors++
-        if (typeof n !== 'number') continue
-        numbers++
-        sum += n
-        min = Math.min(min, n)
-        max = Math.max(max, n)
-        formats.add(cell.style?.numFmt || impliedFormat(cell.raw) || '')
+        if (kind === 'error') errors++
+        else if (kind === 'day') typedDays.push(result)
+        else if (kind === 'number') figures.push(result)
       }
     }
-    const [numFmt = ''] = formats.size === 1 ? formats : []
-    return { count, numbers, errors, sum, min, max, numFmt }
+    // 手打的日期跟數字混在一起時不算；全部都是日期的才算，有些是公式算出來的也一樣
+    const counted = figures.every(({ format }) => dateKind(format) === 'day') ? [...figures, ...typedDays] : figures
+    const total = { sum: 0, min: Infinity, max: -Infinity, formats: new Set<string>() }
+    for (const { number, format } of counted) {
+      const n = number!
+      total.sum += n
+      total.min = Math.min(total.min, n)
+      total.max = Math.max(total.max, n)
+      total.formats.add(format || plainLook(n))
+    }
+    return { count, errors, numbers: counted.length, ...total }
   }
 
   // ===== 排序 =====
@@ -601,6 +621,7 @@ export function useSheets(first: string, formulas: () => boolean) {
     sheets,
     valueOf,
     textOf,
+    alignOf,
     resultOf,
     rowsOf,
     load,
@@ -622,7 +643,7 @@ export function useSheets(first: string, formulas: () => boolean) {
     widest,
     wideTitles,
     search,
-    addendOf,
+    isAddend,
     summarize,
     lookOf,
     /** 最近做的那一步 */

@@ -9,10 +9,14 @@ describe('asNumber', () => {
     expect(asNumber('1e3')).toBe(1000)
   })
 
-  it('夾雜文字、前後空白、空字串都不是數字', () => {
-    expect(asNumber('42 件')).toBeNull()
-    expect(asNumber(' 42')).toBeNull()
-    expect(asNumber('')).toBeNull()
+  /** ⚠️ 原本只認得 42 這種：1,234 靠左、套不上格式、照文字排序、加不起來 */
+  it('打在格子裡算數字的都是：千分位、百分比、貨幣、日期、時間、前後有空白的（見 typed.spec.ts）', () => {
+    expect([' 42', '1,234', '12.5%', 'NT$500', '(1,234)', '00123', '2026/9/28', '6:00'].map(asNumber)).toEqual([42, 1234, 0.125, 500, -1234, 123, 46293, 0.25])
+  })
+
+  it('夾雜文字的、條碼、空的不是數字', () => {
+    expect(['42 件', '123456789012345678', '3/4', '', ' '].map(asNumber)).toEqual([null, null, null, null, null])
+    expect([undefined, null, true, {}].map(asNumber)).toEqual([null, null, null, null])
   })
 
   it('NaN / Infinity 不算數字', () => {
@@ -36,8 +40,32 @@ describe('formatValue', () => {
     expect(formatValue('2.5', '0.0')).toBe('2.5')
   })
 
-  it('文字不受數字格式影響', () => {
+  it('打的有自己的樣子：套了格式照格式', () => {
+    expect(formatValue('1,234', '0.00')).toBe('1234.00')
+    expect(formatValue('12.5%', '0.000')).toBe('0.125')
+    expect(formatValue('NT$500', '#,##0.0')).toBe('500.0')
+    expect(formatValue('00123', '0')).toBe('123')
+    expect(formatValue('123', '00000')).toBe('00123')
+    expect(formatValue('2026/9/28', '0')).toBe('46293')
+  })
+
+  /** ⚠️ 原本用 toFixed，1.005 變成 1.00、-2.5 變成 -2 */
+  it('四捨五入跟 Excel 一樣', () => {
+    expect([formatValue(1.005, '0.00'), formatValue(-2.5, '0'), formatValue('0.285', '0%'), formatValue(-0.001, '0.00')]).toEqual(['1.01', '-3', '29%', '0.00'])
+  })
+
+  it('文字、條碼不受數字格式影響；看不懂的格式照原樣', () => {
     expect(formatValue('蘋果', '0.00')).toBe('蘋果')
+    expect(formatValue('123456789012345678', '#,##0')).toBe('123456789012345678')
+    expect([formatValue('1,234', 'General'), formatValue(5, '# ?/?')]).toEqual(['1,234', 5])
+  })
+
+  it('不是哪一天的數字套日期格式，照原樣', () => {
+    expect([formatValue(-1, 'yyyy/m/d'), formatValue(2958466, 'yyyy/m/d'), formatValue(2958465.5, 'yyyy/m/d')]).toEqual([-1, 2958466, '9999/12/31'])
+  })
+
+  it('沒有格式的小數，後面的尾巴不顯示', () => {
+    expect([formatValue(0.1 + 0.2, undefined), formatValue(0.1 + 0.2, ''), formatValue('0.30000000000000004', '')]).toEqual([0.3, 0.3, '0.30000000000000004'])
   })
 
   it('沒有格式時原樣回傳', () => {
@@ -49,6 +77,11 @@ describe('generalAlign（Excel 通用格式）', () => {
   it('數字靠右（包含手打的數字字串）', () => {
     expect(generalAlign(42)).toBe('right')
     expect(generalAlign('42')).toBe('right')
+    expect(['1,234', '12.5%', 'NT$500', '2026/9/28', '8:30', '00123'].map((v) => generalAlign(v))).toEqual(Array(6).fill('right'))
+  })
+
+  it('已經知道是不是數字的照那個：公式算出來的文字 "5" 靠左', () => {
+    expect([generalAlign('5', null), generalAlign('甲', 5), generalAlign('TRUE', null)]).toEqual(['left', 'right', 'center'])
   })
 
   it('文字靠左', () => {
@@ -92,6 +125,13 @@ describe('sortKey、compareKeys（Excel 排序規則）', () => {
 
   it('數字字串以數值比較（10 排在 9 後面，不是字典序）', () => {
     expect(sort(['10', '9', '100'])).toEqual(['9', '10', '100'])
+  })
+
+  /** ⚠️ 原本當成文字：1,000 排在 200 前面，NT$90 排在 NT$1,000 後面 */
+  it('千分位、百分比、貨幣照大小；條碼照文字', () => {
+    expect(sort(['1,000', '200', '95%', '-5', '(1,234)'])).toEqual(['(1,234)', '-5', '95%', '200', '1,000'])
+    expect(sort(['NT$1,000', 'NT$90', 'NT$500'])).toEqual(['NT$90', 'NT$500', 'NT$1,000'])
+    expect(sort(['123456789012345679', '123456789012345678', 5])).toEqual([5, '123456789012345678', '123456789012345679'])
   })
 
   it('FALSE 在 TRUE 前面，不分大小寫；錯誤值不分先後', () => {

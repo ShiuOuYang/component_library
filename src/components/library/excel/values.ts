@@ -11,21 +11,18 @@
  *    兩者在使用者眼中是同一種東西。
  */
 
-import { formatSerial, isDateFormat, MAX_SERIAL, parseDateText } from './formula/dates'
-import { compareIgnoreCase, localeNumber } from '../shared/intl'
+import { dateKind, formatSerial, MAX_SERIAL } from './formula/dates'
+import type { CellResult } from './formula/formulaEngine'
+import { formatNumber } from './formula/numberFormat'
+import { readTyped } from './formula/typed'
+import { cleanNumber } from './formula/value'
+import { compareIgnoreCase } from '../shared/intl'
 
-/** 看起來像數字的字串：前後不能有空白，允許正負號、小數與科學記號（與 Excel 輸入時的判斷一致） */
-export const NUMERIC_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/
-
-/** 數字或數字字串 → number；其他 → null */
+/** 是多少：數字，或打在格子裡算數字的（42、1,234、12.5%、2026/9/28，見 formula/typed.ts）；其他 → null */
 export function asNumber(v: unknown): number | null {
   if (typeof v === 'number') return Number.isFinite(v) ? v : null
-  if (typeof v === 'string' && NUMERIC_RE.test(v)) return Number(v)
-  return null
+  return typeof v === 'string' ? (readTyped(v)?.n ?? null) : null
 }
-
-/** 數字；手打的日期、時間（2026-09-28）在 Excel 裡也是數字，換成序號；其他 → null */
-const serialOf = (v: unknown): number | null => asNumber(v) ?? (typeof v === 'string' ? parseDateText(v) : null)
 
 /** Excel 的錯誤值 */
 export const ERROR_VALUES = ['#NULL!', '#DIV/0!', '#VALUE!', '#REF!', '#NAME?', '#NUM!', '#N/A'] as const
@@ -47,19 +44,11 @@ export type CellAlign = 'left' | 'center' | 'right'
  * ⚠️ 原本一律靠左 —— 一欄金額全部貼左邊，位數對不齊，是一眼就看得出
  *    「這不是 Excel」的地方。
  */
-export function generalAlign(v: unknown): CellAlign {
-  if (serialOf(v) !== null) return 'right'
+export function generalAlign(v: unknown, number: number | null = asNumber(v)): CellAlign {
+  if (number !== null) return 'right'
   if (isErrorValue(v) || isBooleanValue(v)) return 'center'
   return 'left'
 }
-
-/**
- * 公式最外層是日期函式時，沒有指定格式也顯示成日期（Excel 會自動幫這種儲存格套日期格式）。
- * ⚠️ 否則 =TODAY() 顯示成 46293，使用者以為壞掉了。
- */
-const DATE_FORMULA = /^=\s*(TODAY|DATE|EDATE|EOMONTH|WORKDAY|DATEVALUE)\s*\(/i
-const DATETIME_FORMULA = /^=\s*NOW\s*\(/i
-const TIME_FORMULA = /^=\s*(TIME|TIMEVALUE)\s*\(/i
 
 /**
  * 整條公式是不是「一個函式呼叫」：=DATE(2026,1,1) 是，=DATE(2026,1,1)-A1 不是
@@ -83,44 +72,19 @@ export function isSingleCall(raw: string): boolean {
   return false
 }
 
-export function impliedFormat(raw: unknown): string | undefined {
-  if (typeof raw !== 'string' || !isSingleCall(raw)) return undefined
-  if (DATE_FORMULA.test(raw)) return 'yyyy-mm-dd'
-  if (DATETIME_FORMULA.test(raw)) return 'yyyy-mm-dd hh:mm'
-  if (TIME_FORMULA.test(raw)) return 'hh:mm'
-  return undefined
+/** 套用數字、日期格式；非數字、看不懂的格式原樣回傳。資料裡的 0.30000000000000004 是 0.3 */
+export function formatValue(v: string | number, fmt: string | undefined): string | number {
+  const n = fmt ? asNumber(v) : null
+  if (!fmt || n === null) return typeof v === 'number' && !Number.isInteger(v) ? cleanNumber(v) : v
+  const kind = dateKind(fmt)
+  if (!kind) return formatNumber(n, fmt) ?? v
+  // 少了一個半小時是 -1:30；日期沒有負的
+  if (kind === 'time' && n < 0) return `-${formatSerial(-n, fmt)}`
+  return n < 0 || n >= MAX_SERIAL + 1 ? v : formatSerial(n, fmt)
 }
 
-/** 套用數字格式；非數字原樣回傳 */
-export function formatValue(v: string | number, fmt: string | undefined): string | number {
-  if (!fmt) return v
-  // 日期格式：數字（序號）或手打的日期文字都能套
-  if (isDateFormat(fmt)) {
-    const serial = serialOf(v)
-    if (serial === null || serial < 0 || serial > MAX_SERIAL + 1) return v
-    return formatSerial(serial, fmt)
-  }
-  const n = asNumber(v)
-  if (n === null) return v
-  switch (fmt) {
-    case '0':
-      return Math.round(n).toString()
-    case '0.0':
-      return n.toFixed(1)
-    case '0.00':
-      return n.toFixed(2)
-    case '#,##0':
-      return Math.round(n).toLocaleString('en-US')
-    case '#,##0.00':
-      return localeNumber(n, 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    case '0%':
-      return (n * 100).toFixed(0) + '%'
-    case '0.00%':
-      return (n * 100).toFixed(2) + '%'
-    default:
-      return v
-  }
-}
+/** 公式算出來的顯示什麼字：照那一格指定的格式，沒有指定的日期（=TODAY()、=A1+7）照日期。算出來是文字的（"5"）不套格式 */
+export const resultText = ({ value, number, format }: CellResult): string | number => (number === null ? value : formatValue(value, format))
 
 /** 排序時怎麼比：先看種類（升冪的順序），同一類再比大小。空白的是 null */
 type SortKey = readonly [kind: number, by: number | string] | null
@@ -132,7 +96,7 @@ type SortKey = readonly [kind: number, by: number | string] | null
  */
 export function sortKey(v: string | number): SortKey {
   if (v === '') return null
-  const n = serialOf(v)
+  const n = asNumber(v)
   if (n !== null) return [0, n]
   if (isErrorValue(v)) return [3, 0]
   if (isBooleanValue(v)) return [2, Number(/^true$/i.test(String(v)))]

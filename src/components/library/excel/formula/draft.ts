@@ -6,17 +6,7 @@
 import type { CellRange } from './cellRef'
 import { parseFormula } from './parser'
 import { mapRefs } from './refRewrite'
-
-/** 全形的英數字、標點和半形的差多少 */
-const WIDE = 0xfee0
-
-/** 全形的換成半形、彎引號換成直的：開著中文輸入法打的括號、逗號、等號。一個字換一個字，位置不變 */
-function half(text: string): string {
-  return text.replace(/[\u201c\u201d\u3000\uff01-\uff5e]/g, (ch) => {
-    if (ch === '\u3000') return ' '
-    return ch < '\u3000' ? '"' : String.fromCharCode(ch.charCodeAt(0) - WIDE)
-  })
-}
+import { half } from './typed'
 
 /** 字串、有引號的工作表名稱 */
 const QUOTED = /"[^"]*"|'[^']*'/g

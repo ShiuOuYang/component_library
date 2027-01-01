@@ -90,37 +90,43 @@ export function todaySerial(now: Date = new Date()): number {
   return Math.floor(nowSerial(now))
 }
 
-const DATE_TEXT = /^\s*(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?\s*$/
-const TIME_TEXT = /^\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*$/
+/** 8:30、08:30:15 */
+const CLOCK = String.raw`(\d{1,2}):([0-5]\d)(?::([0-5]\d))?`
+/** 2026-09-28、2026/9/28、2026.9.28，後面可以接時間 */
+const DATE_TEXT = new RegExp(String.raw`^\s*(\d{4})([-/.])(\d{1,2})([-/.])(\d{1,2})(?:([ T])${CLOCK})?\s*$`)
+/** 2026年9月28日，後面可以接時間。i18n-ignore：是打的資料，不是介面文字 */
+const WRITTEN_DATE = new RegExp(String.raw`^\s*(\d{4})\s*(\u5e74)\s*(\d{1,2})\s*(\u6708)\s*(\d{1,2})\s*\u65e5(?:(\s*)${CLOCK})?\s*$`)
+/** 8:30；超過一天的時數也是：40:00 */
+const TIME_TEXT = /^\s*(\d{1,4}):([0-5]\d)(?::([0-5]\d))?\s*$/
+
+const clock = (h: string, seconds: string | undefined): string => `${h.length > 1 ? 'hh' : 'h'}:mm${seconds === undefined ? '' : ':ss'}`
 
 /**
- * 日期 / 時間文字 → 序號（DATEVALUE 與運算中的自動轉型）。
- * 支援 2026-09-28、2026/9/28、2026.9.28，可接時間（2026-09-28 08:30），以及單純時間 08:30。
- * 月日不合法（2026-02-30）回傳 null —— 與 Excel 相同，那是 #VALUE!，不會滾到 3 月。
+ * 日期、時間的文字 → 序號，和照它顯示的格式：2026/2/1 是 46054、`yyyy/m/d`。
+ *
+ * 月日不合法（2026-02-30）、不是日期的是 null —— 與 Excel 相同，不會滾到 3 月。
  */
-export function parseDateText(text: string): number | null {
-  const m = text.match(DATE_TEXT)
+export function readDate(text: string): { n: number; format: string } | null {
+  const m = DATE_TEXT.exec(text) ?? WRITTEN_DATE.exec(text)
   if (m) {
-    const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
-    if (mo < 1 || mo > 12 || d < 1 || d > daysInMonth(y, mo)) return null
-    const serial = dateToSerial(y, mo, d)
-    if (serial === null) return null
-    if (m[4] === undefined) return serial
-    const h = Number(m[4])
-    const mi = Number(m[5])
-    const s = Number(m[6] ?? 0)
-    if (h > 23 || mi > 59 || s > 59) return null
-    return serial + timeToFraction(h, mi, s)
+    const [, year, a, month, b, day, gap, h, minute, second] = m
+    const [y, mo, d] = [Number(year), Number(month), Number(day)]
+    // Excel 的日期從 1900 年開始，更早的是文字
+    if (y < 1900 || mo < 1 || mo > 12 || d < 1 || d > daysInMonth(y, mo) || Number(h ?? 0) > 23) return null
+    // 2026/12/30 看不出有沒有補 0：用 - 的多半有，用 / 的沒有
+    const padded = month[0] === '0' || day[0] === '0' || (a === '-' && month.length + day.length === 4)
+    const [mm, dd] = padded ? ['mm', 'dd'] : ['m', 'd']
+    // i18n-ignore：照打的寫法
+    const date = a === '\u5e74' ? `yyyy"${a}"${mm}"${b}"${dd}"\u65e5"` : `yyyy${a}${mm}${b}${dd}`
+    const serial = dateToSerial(y, mo, d)!
+    if (h === undefined) return { n: serial, format: date }
+    return { n: serial + timeToFraction(Number(h), Number(minute), Number(second ?? 0)), format: `${date}${gap === 'T' ? '"T"' : gap}${clock(h, second)}` }
   }
-  const t = text.match(TIME_TEXT)
-  if (t) {
-    const h = Number(t[1])
-    const mi = Number(t[2])
-    const s = Number(t[3] ?? 0)
-    if (h > 23 || mi > 59 || s > 59) return null
-    return timeToFraction(h, mi, s)
-  }
-  return null
+  const t = TIME_TEXT.exec(text)
+  if (!t) return null
+  const [, h, minute, second] = t
+  const long = Number(h) > 23
+  return { n: (Number(h) * 3600 + Number(minute) * 60 + Number(second ?? 0)) / 86400, format: long ? `[h]:mm${second === undefined ? '' : ':ss'}` : clock(h, second) }
 }
 
 export function isLeapYear(y: number): boolean {
@@ -131,23 +137,23 @@ export function daysInMonth(y: number, m: number): number {
   return [31, isLeapYear(y) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]
 }
 
-/** 加減月份，日期超過該月天數時貼齊月底（EDATE(2026-01-31, 1) = 2026-02-28） */
-export function addMonths(serial: number, months: number): number | null {
+/**
+ * 幾個月後（負的是幾個月前）的那個月的哪一天。
+ * 🔧 1900 年以前的沒有：原本 1899 年當成 3799 年（DATE 才會這樣算），EDATE("1900/1/31",-1) 是 3799-12-31
+ */
+function inMonth(serial: number, months: number, pick: (last: number, day: number) => number): number | null {
   const p = serialToParts(serial)
   const total = p.year * 12 + (p.month - 1) + Math.trunc(months)
   const y = Math.floor(total / 12)
   const m = (total % 12) + 1
-  return dateToSerial(y, m, Math.min(p.day, daysInMonth(y, m)))
+  return y < 1900 ? null : dateToSerial(y, m, pick(daysInMonth(y, m), p.day))
 }
 
+/** 加減月份，日期超過該月天數時貼齊月底（EDATE(2026-01-31, 1) = 2026-02-28） */
+export const addMonths = (serial: number, months: number): number | null => inMonth(serial, months, Math.min)
+
 /** 月底（EOMONTH） */
-export function endOfMonth(serial: number, months: number): number | null {
-  const p = serialToParts(serial)
-  const total = p.year * 12 + (p.month - 1) + Math.trunc(months)
-  const y = Math.floor(total / 12)
-  const m = (total % 12) + 1
-  return dateToSerial(y, m, daysInMonth(y, m))
-}
+export const endOfMonth = (serial: number, months: number): number | null => inMonth(serial, months, (last) => last)
 
 // ---------------------------------------------------------------------------
 // 日期格式
@@ -155,8 +161,13 @@ export function endOfMonth(serial: number, months: number): number | null {
 
 /** 格式字串裡有日期 / 時間代碼（y、d、h、s，或 m 搭配前面幾種） */
 export function isDateFormat(fmt: string): boolean {
-  const bare = fmt.replace(/"[^"]*"|\\./g, '')
-  return /[yYdDhHsS]/.test(bare) || /^[mM]+$/.test(bare.trim())
+  return dateKind(fmt) !== null
+}
+
+/** 格式顯示的是哪一天，還是幾點、多久；一般的數字是 null。🔧 中括號裡的不看：原本 [Red]0 的 d 被當成日 */
+export function dateKind(fmt: string): 'day' | 'time' | null {
+  const bare = fmt.replace(/"[^"]*"|\\.|\[(?!(?:h+|m+|s+)\])[^\]]*\]/gi, '')
+  return /[yd]/i.test(bare) || /^m+$/i.test(bare.trim()) ? 'day' : /[hs]/i.test(bare) ? 'time' : null
 }
 
 const pad = (n: number, width = 2) => String(n).padStart(width, '0')
@@ -188,6 +199,12 @@ export function formatSerial(serial: number, fmt: string): string {
     if (all) {
       tokens.push({ t: all[1].toLowerCase(), all: true })
       i += all[0].length
+      continue
+    }
+    // 其他的中括號是顏色、哪一國的寫法（[$-404]），不顯示
+    const hidden = /^\[[^\]]*\]/.exec(fmt.slice(i))
+    if (hidden) {
+      i += hidden[0].length
       continue
     }
     const lower = ch.toLowerCase()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createResults, evaluateCell, evaluateFormula, type FormulaSheet } from '@/components/library/excel/formula/formulaEngine'
+import { createResults, evaluateCell, evaluateFormula, formulaResult, typedResult, type FormulaSheet } from '@/components/library/excel/formula/formulaEngine'
 import { parseFormula, FormulaSyntaxError } from '@/components/library/excel/formula/parser'
 
 /**
@@ -243,9 +243,9 @@ describe('一格接一格的公式（累計）', () => {
   it('幾千列都算得對，從哪一格開始算都一樣', () => {
     const s = running(5000)
     expect(ev('C5000', s)).toBe(sum(5000))
-    expect(evaluateCell(s, 5000, 3)).toBe(sum(5000))
+    expect(evaluateCell(s, 5000, 3)?.value).toBe(sum(5000))
     const results = createResults()
-    for (const r of [300, 1, 257, 4000, 5000, 2]) expect(evaluateCell(s, r, 3, { results }), `C${r}`).toBe(sum(r))
+    for (const r of [300, 1, 257, 4000, 5000, 2]) expect(evaluateCell(s, r, 3, { results })?.value, `C${r}`).toBe(sum(r))
   })
 
   it('每一格都參照前面全部、兩張表輪流參照', () => {
@@ -265,9 +265,9 @@ describe('一格接一格的公式（累計）', () => {
     const s = sheet(cells)
     for (const start of [1, 700, 2000]) {
       const results = createResults()
-      expect(evaluateCell(s, start, 1, { results }), `從 A${start} 開始`).toBe(0)
-      expect(evaluateCell(s, 1500, 1, { results })).toBe(0)
-      expect(evaluateCell(s, 1, 2, { results })).toBe(5)
+      expect(evaluateCell(s, start, 1, { results })?.value, `從 A${start} 開始`).toBe(0)
+      expect(evaluateCell(s, 1500, 1, { results })?.value).toBe(0)
+      expect(evaluateCell(s, 1, 2, { results })?.value).toBe(5)
     }
   })
 
@@ -276,7 +276,7 @@ describe('一格接一格的公式（累計）', () => {
     for (const [r, c] of [[1, 1], [1, 2], [1, 4]]) {
       const results = createResults()
       evaluateCell(s, r, c, { results })
-      expect([1, 2, 4].map((col) => evaluateCell(s, 1, col, { results })), `先算第 ${c} 欄`).toEqual([0, 0, 5])
+      expect([1, 2, 4].map((col) => evaluateCell(s, 1, col, { results })?.value), `先算第 ${c} 欄`).toEqual([0, 0, 5])
     }
   })
 })
@@ -284,12 +284,53 @@ describe('一格接一格的公式（累計）', () => {
 describe('一格的值（evaluateCell）', () => {
   it('不是公式的照原樣；寫錯的公式是 null，參照它的是 #NAME?', () => {
     const s = sheet({ A1: 3, A2: '=1+', A3: '=A2', A4: '=IF()', A5: '=A9', A6: '=A9&""' })
-    expect(evaluateCell(s, 1, 1)).toBe(3)
+    expect(evaluateCell(s, 1, 1)?.value).toBe(3)
     expect(evaluateCell(s, 2, 1)).toBeNull()
-    expect(evaluateCell(s, 3, 1)).toBe('#NAME?')
+    expect(evaluateCell(s, 3, 1)?.value).toBe('#NAME?')
     expect(evaluateCell(s, 4, 1)).toBeNull()
-    expect(evaluateCell(s, 5, 1)).toBe(0)
-    expect(evaluateCell(s, 6, 1)).toBe('')
+    expect(evaluateCell(s, 5, 1)?.value).toBe(0)
+    expect(evaluateCell(s, 6, 1)?.value).toBe('')
+  })
+
+  it('說得出是多少、照什麼格式顯示；文字、錯誤、TRUE 不是數字', () => {
+    const s = sheet({ A1: '2026/2/1', A2: '1,234', A3: '=A1+7', A4: '=A1', A5: '=A2*2', A6: '="5"', A7: '=1/0', A8: '=1=1' })
+    const at = (r: number) => evaluateCell(s, r, 1)
+    expect(at(1)).toEqual({ value: '2026/2/1', number: 46054, format: 'yyyy/m/d' })
+    expect(at(2)).toEqual({ value: '1,234', number: 1234, format: '#,##0' })
+    expect(at(3)).toEqual({ value: 46061, number: 46061, format: 'yyyy/m/d' })
+    // 直接帶過來的照打的，格式也一起
+    expect(at(4)).toEqual({ value: '2026/2/1', number: 46054, format: 'yyyy/m/d' })
+    expect(at(5)).toEqual({ value: 2468, number: 2468, format: '' })
+    expect([6, 7, 8].map((r) => at(r)?.number)).toEqual([null, null, null])
+    // 空的格子、不是公式的
+    expect([typedResult(undefined), typedResult({}), typedResult({ raw: 5 }), typedResult({ raw: '8:30' }), typedResult({ raw: '甲' })]).toEqual([
+      { value: '', number: null, format: '' },
+      { value: '', number: null, format: '' },
+      { value: 5, number: 5, format: '' },
+      { value: '8:30', number: 8.5 / 24, format: 'h:mm' },
+      { value: '甲', number: null, format: '' },
+    ])
+  })
+
+  it('格子指定的格式：日期格式的數字是日期，數字格式的日期是數字', () => {
+    const s: FormulaSheet = {
+      cells: {
+        A1: { raw: 46054, style: { numFmt: 'yyyy-mm-dd' } },
+        A2: { raw: '2026/2/1', style: { numFmt: '0' } },
+        B1: { raw: '=A1+1' },
+        B2: { raw: '=A2+1' },
+        B3: { raw: '=B1', style: { numFmt: 'm/d' } },
+        B4: { raw: '=B3+1' },
+      },
+    }
+    expect([1, 2, 3, 4].map((r) => evaluateCell(s, r, 2)?.format)).toEqual(['yyyy-mm-dd', '', 'm/d', 'm/d'])
+  })
+
+  it('同一格改了格式、內容就重新看', () => {
+    const cell: { raw: string; style?: { numFmt: string } } = { raw: '1,234' }
+    expect(typedResult(cell).number).toBe(1234)
+    cell.raw = '5%'
+    expect(typedResult(cell)).toMatchObject({ number: 0.05, format: '0%' })
   })
 
   it('給同一份結果：每一格公式只算一次；內容改了換一份新的就重算', () => {
@@ -301,12 +342,12 @@ describe('一格的值（evaluateCell）', () => {
     }
     const s = sheet({ A1: '=Data!A1*2', B1: '=A1+1', B2: '=A1+2', B3: '=SUM(B1:B2)' })
     const results = createResults()
-    expect([1, 2, 3].map((r) => evaluateCell(s, r, 2, { resolveSheet, results }))).toEqual([15, 16, 31])
+    expect([1, 2, 3].map((r) => evaluateCell(s, r, 2, { resolveSheet, results })?.value)).toEqual([15, 16, 31])
     expect(asked).toBe(1)
 
     s.cells.A1!.raw = '=Data!A1*3'
-    expect(evaluateCell(s, 3, 2, { resolveSheet, results })).toBe(31)
-    expect(evaluateCell(s, 3, 2, { resolveSheet, results: createResults() })).toBe(45)
+    expect(evaluateCell(s, 3, 2, { resolveSheet, results })?.value).toBe(31)
+    expect(evaluateCell(s, 3, 2, { resolveSheet, results: createResults() })?.value).toBe(45)
   })
 })
 
@@ -690,6 +731,8 @@ describe('文字', () => {
     expect(ev('TEXT(2.5,"0")')).toBe('3')
     expect(ev('TEXT(-1234,"#,##0")')).toBe('-1,234')
     expect(ev('TEXT(12,"$#,##0")')).toBe('$12')
+    // 帶顏色的：Red 的 d 不是日。原本是 [Re5]0
+    expect([ev('TEXT(5,"[Red]0")'), ev('TEXT(-1234,"#,##0;[Red]-#,##0")'), ev('TEXT(-1234,"#,##0_);(#,##0)")')]).toEqual(['5', '-1,234', '(1,234)'])
   })
 })
 
@@ -1059,5 +1102,66 @@ describe('解析器的其他語法', () => {
 
   it('函式名稱可以含點與數字', () => {
     expect(ev('STDEV.P(1,3)')).toBe(1)
+  })
+})
+
+describe('公式在哪一格、什麼時候算', () => {
+  /** ⚠️ 原本一定要給引數，=ROW()-1 顯示成打的那段字 */
+  it('ROW()、COLUMN() 沒有給的是公式自己那一格：=ROW()-1 是第幾筆', () => {
+    const s = sheet({ B5: '=ROW()-1', D2: '=COLUMN()', A1: '=B5+ROW()' })
+    expect([evaluateCell(s, 5, 2), evaluateCell(s, 2, 4), evaluateCell(s, 1, 1)].map((result) => result?.value)).toEqual([4, 4, 5])
+  })
+
+  it('不在格子裡的公式要說在哪一格', () => {
+    expect(formulaResult('ROW()*10+COLUMN()', EMPTY, { at: { r: 3, c: 4 } })?.value).toBe(34)
+    expect([ev('ROW()'), ev('COLUMN()')]).toEqual(['#VALUE!', '#VALUE!'])
+  })
+
+  it('NOW、TODAY 是什麼時候可以指定：同一次匯出的都是同一個時候', () => {
+    const now = new Date(2026, 1, 1, 12, 0, 0)
+    expect(evaluateFormula('TODAY()', EMPTY, { now })).toBe(46054)
+    expect(evaluateFormula('NOW()', EMPTY, { now })).toBe(46054.5)
+  })
+})
+
+describe('照文字看的格子', () => {
+  const s: FormulaSheet = { cells: { A1: { raw: '00123', text: true }, A2: { raw: '=1+1', text: true }, A3: { raw: '5', text: true }, A4: { raw: 7 } } }
+
+  it('不認數字、公式，跟 Excel 存成文字的一樣：加總不算，單獨拿去算會轉', () => {
+    expect([ev('A1&"-1"', s), ev('A2', s), ev('SUM(A1:A4)', s), ev('ISTEXT(A3)', s), ev('A3+1', s), ev('A1=123', s)]).toEqual(['00123-1', '=1+1', 7, 'TRUE', 6, 'FALSE'])
+    expect(evaluateCell(s, 2, 1)?.value).toBe('=1+1')
+  })
+})
+
+describe('範圍裡讀過的記著', () => {
+  /** 每一格讀了幾次 */
+  function watched(cells: Record<string, string | number>) {
+    let reads = 0
+    const target = sheet(cells).cells
+    return { s: { cells: new Proxy(target, { get: (from, key) => (reads++, Reflect.get(from, key)) }) }, reads: () => reads }
+  }
+
+  it('幾千條公式看同一欄，每一格只找一次；空白的不記', () => {
+    const { s, reads } = watched({ A1: 1, A2: 'x', A4: 3 })
+    const results = createResults()
+    const count = (formula: string) => {
+      const before = reads()
+      evaluateFormula(formula, s, { results })
+      return reads() - before
+    }
+    expect([count('SUM(A1:A4)'), count('COUNTIF(A1:A4,1)'), count('SUM(A2:A4)')]).toEqual([4, 1, 1])
+    // 內容改了就是新的一份
+    expect(evaluateFormula('SUM(A1:A4)', s, { results: createResults() })).toBe(4)
+  })
+
+  it('範圍繞回自己的，從哪一格開始算都一樣', () => {
+    const s = sheet({ A1: '=SUM(A2:A3)', A2: '=A1+1', A3: 5, A4: '=SUM(A1:A3)' })
+    const from = (order: number[]) => {
+      const results = createResults()
+      const seen = order.map((r) => [r, evaluateCell(s, r, 1, { results })?.value] as const)
+      return Object.fromEntries(seen)
+    }
+    expect(from([1, 2, 3, 4])).toEqual({ 1: 0, 2: 0, 3: 5, 4: 5 })
+    expect(from([4, 3, 2, 1])).toEqual(from([1, 2, 3, 4]))
   })
 })

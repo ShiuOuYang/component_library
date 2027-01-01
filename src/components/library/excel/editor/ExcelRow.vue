@@ -55,7 +55,6 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
 import { cellRef } from '../formula/cellRef'
-import { generalAlign } from '../values'
 import { AS_TYPED, vLive } from '../../shared/typing'
 import { EXCEL_GRID, ROW_HEIGHT } from './grid'
 
@@ -132,7 +131,7 @@ const cells = computed<Cell[]>(() => {
     const text = grid.textOf(sheet, r, c)
     const look: Record<string, string> = {}
     // 有指定對齊就照指定；沒有就用 Excel「通用」格式的規則（數字靠右）
-    if (text !== '') look.textAlign = own.align ?? generalAlign(grid.valueOf(sheet, r, c))
+    if (text !== '') look.textAlign = own.align ?? grid.alignOf(sheet, r, c)
     const style: Record<string, string> = {}
     // 一行字剛好是沒調過的列高，不用另外寫
     if (height !== ROW_HEIGHT) {

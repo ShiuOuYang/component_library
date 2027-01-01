@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { LIST_FUNCTIONS, SUMMARY, statsOf, type ExcelSummary, type Summary } from '@/components/library/excel/editor/summary'
 import { useSheets } from '@/components/library/excel/editor/sheets'
+import { cleanNumber } from '@/components/library/excel/formula/value'
 
 /** 選了好幾格時下面顯示的平均值、個數、加總 */
 
@@ -28,7 +29,7 @@ describe('算哪些', () => {
     book.put(sheet, 1, 1, { raw: '', style: { bold: true } })
     book.put(sheet, 2, 1, { style: { numFmt: '0%' } })
     book.put(sheet, 3, 1, { raw: 5 })
-    expect(book.summarize(sheet, { rs: 1, re: 3, cs: 1, ce: 1 })).toMatchObject({ count: 1, numbers: 1, numFmt: '' })
+    expect(book.summarize(sheet, { rs: 1, re: 3, cs: 1, ce: 1 })).toMatchObject({ count: 1, numbers: 1, formats: new Set(['?']) })
   })
 
   it('照給的順序；有內容的不到兩格就不顯示', () => {
@@ -49,6 +50,9 @@ describe('算哪些', () => {
 
   it.each([
     [['2026-09-28', '08:30', 1]],
+    [['2026-09-28', '2026-09-30', '']],
+    [['1,234', 'NT$500', '12.5%']],
+    [['00123', '123456789012345678', '(1,234)']],
     [['="5"', '5', 2]],
     [['=TEXT(5,"0")', '=2+3', '甲']],
     [['TRUE', '=1=1', 3]],
@@ -60,7 +64,7 @@ describe('算哪些', () => {
     const [sheet] = book.sheets
     ;[...typed, '=SUM(A1:A3)', '=COUNT(A1:A3)'].forEach((raw, i) => book.put(sheet, i + 1, 1, { raw }))
     const { sum, numbers } = book.summarize(sheet, { rs: 1, re: 3, cs: 1, ce: 1 })
-    expect([sum, numbers]).toEqual([book.valueOf(sheet, 4, 1), book.valueOf(sheet, 5, 1)])
+    expect([cleanNumber(sum), numbers]).toEqual([book.valueOf(sheet, 4, 1), book.valueOf(sheet, 5, 1)])
   })
 
   it('不算公式的，公式是文字', () => {
@@ -105,6 +109,38 @@ describe('怎麼寫', () => {
     expect(shown(['=DATE(2026,9,28)', '=DATE(2026,9,30)'], '', ALL)).toBe('average 2026-09-29｜count 2｜numbers 2｜min 2026-09-28｜max 2026-09-30')
   })
 
+  /** ⚠️ 原本手打的 1,234、NT$500、2026/9/28、8:30 都不算數字，下面只有個數 */
+  it('手打的千分位、百分比、貨幣：照打的樣子', () => {
+    expect(shown(['1,234', '5,678'])).toBe('average 3,456.00｜count 2｜sum 6,912')
+    expect(shown(['12%', '12.5%'])).toBe('average 12.3%｜count 2｜sum 24.5%')
+    expect(shown(['NT$500', 'NT$1,500'])).toBe('average NT$1,000.00｜count 2｜sum NT$2,000')
+    expect(shown(['1,234', '12%'], '', ['sum'])).toBe('sum 1,234.12')
+  })
+
+  it('一千以下的本來就不打逗號：跟 1,200 放在一起算同一種', () => {
+    expect(shown(['1,200', '800'])).toBe('average 1,000.00｜count 2｜sum 2,000')
+    expect(shown(['1,200.50', 799.5, 'NT$500'], '', ['sum'])).toBe('sum 2,500')
+    expect(shown(['1,200', '56.5'], '', ['sum', 'min'])).toBe('sum 1,256.5｜min 56.5')
+  })
+
+  it('手打的日期、時間：最早、最晚、平均；時數加總', () => {
+    expect(shown(['2026/9/28', '2026/9/30'], '', ALL)).toBe('average 2026/9/29｜count 2｜numbers 2｜min 2026/9/28｜max 2026/9/30')
+    expect(shown(['10:15', '8:30', '9:00'], '', ['average', 'sum'])).toBe('average 9:15｜sum 27:45')
+    expect(shown(['8:30', '9:00:30'], '', ['sum'])).toBe('sum 17:30:30')
+  })
+
+  /** 跟 =MAX(A1:A3) 一樣 */
+  it('有些日期是打的，有些是公式算的：都算', () => {
+    expect(shown(['2026/9/28', '=A1+2', '=A1+4'], '', ALL)).toBe('average 2026/9/30｜count 3｜numbers 3｜min 2026/9/28｜max 2026/10/2')
+    expect(shown(['2026/9/28', '=A1+2', 5], '', ['numbers', 'max'])).toBe('numbers 2｜max 46,295')
+  })
+
+  it('手打的日期跟數字選在一起：標題列的日期不加進去', () => {
+    expect(shown(['2026/9/28', 120, 80], '', ALL)).toBe('average 100｜count 3｜numbers 2｜min 80｜max 120｜sum 200')
+    // 套了數字格式的日期就是數字
+    expect(shown(['2026/9/28', 7], '0', ['sum'])).toBe('sum 46300')
+  })
+
   it('時間：加起來超過一天的照樣往上加，不是從 0 點重來', () => {
     expect(shown(['=TIME(8,30,0)', '=TIME(9,0,0)', '=TIME(10,0,0)'], 'hh:mm')).toBe('average 09:10｜count 3｜sum 27:30')
     expect(shown(['=TIME(8,30,0)', '=TIME(20,0,0)'], '[h]:mm', ['sum'])).toBe('sum 28:30')
@@ -128,11 +164,7 @@ describe('結果用什麼格式', () => {
     expect(format('SUM', '#,##0', '0%', '')).toEqual(['#,##0', '0%', ''])
     expect([...format('MIN', '#,##0', 'yyyy-mm-dd'), ...format('MAX', 'hh:mm')]).toEqual(['#,##0', 'yyyy-mm-dd', 'hh:mm'])
     expect(format('AVERAGE', '0', '#,##0', '0%', '0.00', 'yyyy-mm-dd', '')).toEqual(['0.00', '#,##0.00', '0.00%', '0.00', 'yyyy-mm-dd', ''])
-    expect(format('MEDIAN', '0')).toEqual(['0.00'])
+    expect(format('MEDIAN', '0', '"NT$"#,##0', '0" 件"', '00000', 'h:mm')).toEqual(['0.00', '"NT$"#,##0.00', '0.00" 件"', '00000.00', 'h:mm'])
     expect([...format('COUNT', '#,##0'), ...format('COUNTA', '0%')]).toEqual(['', ''])
-  })
-
-  it('時間加起來用累計時數；日期加起來不用', () => {
-    expect(format('SUM', 'hh:mm', 'h:mm:ss', '[h]:mm', 'yyyy-mm-dd', 'yyyy-mm-dd hh:mm')).toEqual(['[h]:mm', '[h]:mm:ss', '[h]:mm', '', ''])
   })
 })

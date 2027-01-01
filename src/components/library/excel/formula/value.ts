@@ -8,7 +8,8 @@
  *   - 錯誤會一路往外傳：#DIV/0! + 1 仍是 #DIV/0!
  */
 import type { ErrorCode } from './parser'
-import { parseDateText } from './dates'
+import { dateKind } from './dates'
+import { amountOf, half, readTyped } from './typed'
 
 export class FormulaError {
   constructor(readonly code: ErrorCode) {}
@@ -21,7 +22,28 @@ export const MAX_TEXT = 32_767
 export const BLANK = Symbol('blank')
 export type Blank = typeof BLANK
 
-export type Scalar = number | string | boolean | Blank | FormulaError
+/**
+ * 有自己樣子的數字：手打的 2026/2/1、1,234、00123，和公式算出來的日期、時間。
+ *
+ * 拿去算、拿去比的是 `n`；沒有指定格式的格子照 `format` 顯示；接成文字（&、LEFT）照打的。
+ */
+export class Looked {
+  /** 是哪一天、幾點或多久；其他的是 null */
+  readonly kind: 'day' | 'time' | null
+  /** 前面補 0 的編號（00123），照打的；不是的是 null */
+  readonly code: string | null
+  constructor(
+    readonly n: number,
+    readonly format: string,
+    /** 手打的內容；公式算出來的沒有 */
+    readonly typed?: string
+  ) {
+    this.kind = dateKind(format)
+    this.code = typed !== undefined && /^0+$/.test(format) ? half(typed).trim() : null
+  }
+}
+
+export type Scalar = number | string | boolean | Blank | FormulaError | Looked
 
 /** 一塊儲存格；values 依列展開（rows × cols） */
 export interface RangeValue {
@@ -64,23 +86,18 @@ export function toScalar(v: Value): Scalar {
   return err('#VALUE!')
 }
 
-/** 看起來像數字的文字（前後空白可忽略，與 Excel 在運算時的轉換一致） */
-const NUMERIC_TEXT = /^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$/
-const PERCENT_TEXT = /^\s*([+-]?(?:\d+\.?\d*|\.\d+))\s*%\s*$/
+/** 是數字的話，多少；文字、布林、空白、錯誤是 null */
+export function numberIn(v: Scalar): number | null {
+  return typeof v === 'number' ? v : v instanceof Looked ? v.n : null
+}
 
 /** 轉成數字；轉不了回傳錯誤 */
 export function toNumber(v: Scalar): number | FormulaError {
-  if (typeof v === 'number') return v
   if (typeof v === 'boolean') return v ? 1 : 0
   if (v === BLANK) return 0
   if (isError(v)) return v
-  if (NUMERIC_TEXT.test(v)) return Number(v)
-  const pct = v.match(PERCENT_TEXT)
-  if (pct) return Number(pct[1]) / 100
-  // 日期 / 時間文字轉成序號（Excel：="2026-09-28"+7 = 46300）
-  const date = parseDateText(v)
-  if (date !== null) return date
-  return err('#VALUE!')
+  // 文字照打在格子裡的看：" 42 "、"1,234"、"5%"、日期（Excel：="2026-09-28"+7 = 46300）
+  return numberIn(v) ?? amountOf(v as string) ?? err('#VALUE!')
 }
 
 /**
@@ -95,6 +112,8 @@ export function cleanNumber(n: number): number {
 export function toText(v: Scalar): string | FormulaError {
   if (typeof v === 'string') return v
   if (typeof v === 'number') return String(cleanNumber(v))
+  // 手打的照打的；公式算出來的日期跟 Excel 一樣是一個數字，要用 TEXT()
+  if (v instanceof Looked) return v.typed ?? String(cleanNumber(v.n))
   if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE'
   if (v === BLANK) return ''
   return v
@@ -105,49 +124,58 @@ export function toBoolean(v: Scalar): boolean | FormulaError {
   if (typeof v === 'number') return v !== 0
   if (v === BLANK) return false
   if (isError(v)) return v
+  if (v instanceof Looked) return v.n !== 0
   const upper = v.toUpperCase()
   if (upper === 'TRUE') return true
   if (upper === 'FALSE') return false
   return err('#VALUE!')
 }
 
-/** Excel 比較時的型別順位：數字 < 文字 < 布林 */
-function typeRank(v: number | string | boolean): number {
-  return typeof v === 'number' ? 0 : typeof v === 'string' ? 1 : 2
-}
+/** 可以比大小的：不是錯誤值 */
+export type Comparable = Exclude<Scalar, FormulaError>
 
 /**
- * Excel 的比較（=、<、> …）：
- *   - 不同型別不轉換，依「數字 < 文字 < 布林」比較（所以 "10">9 是 TRUE）
- *   - 文字不分大小寫
+ * 跟 other 比的時候是什麼。
  *   - 空白跟誰比就當成誰的「零值」：0、""、FALSE
- * 回傳負數 / 0 / 正數。
+ *   - 手打的跟文字比：=A1<"2026/3/1" 的文字也當成打在格子裡的；編號（00123）照打的比，"00123" 才對得到
  */
-export function compareValues(a: Exclude<Scalar, FormulaError>, b: Exclude<Scalar, FormulaError>): number {
-  const zeroLike = (other: Scalar) =>
-    typeof other === 'string' ? '' : typeof other === 'boolean' ? false : 0
-  const x = a === BLANK ? zeroLike(b) : a
-  const y = b === BLANK ? zeroLike(a) : b
-  const rx = typeRank(x)
-  const ry = typeRank(y)
-  if (rx !== ry) return rx - ry
-  if (typeof x === 'string') {
-    const lx = x.toLowerCase()
-    const ly = (y as string).toLowerCase()
-    return lx < ly ? -1 : lx > ly ? 1 : 0
-  }
-  return Number(x) - Number(y)
+function sideOf(v: Comparable, other: Comparable): number | string | boolean {
+  if (v === BLANK) return typeof other === 'string' ? '' : typeof other === 'boolean' ? false : 0
+  if (v instanceof Looked) return typeof other === 'string' ? (v.code ?? v.n) : v.n
+  if (typeof v !== 'string' || !(other instanceof Looked) || other.typed === undefined || other.code !== null) return v
+  const typed = readTyped(v)
+  return typed?.format ? typed.n : v
 }
+
+/** 同一種的比大小（文字不分大小寫）：負數 / 0 / 正數。數字跟文字這種不能比的是 null */
+export function compareAlike(a: Comparable, b: Comparable): number | null {
+  const x = sideOf(a, b)
+  const y = sideOf(b, a)
+  if (typeof x !== typeof y) return null
+  if (typeof x !== 'string') return Number(x) - Number(y)
+  const lx = x.toLowerCase()
+  const ly = (y as string).toLowerCase()
+  return lx < ly ? -1 : lx > ly ? 1 : 0
+}
+
+/** Excel 比較時的型別順位：數字 < 文字 < 布林 */
+const typeRank = (v: Comparable): number => (typeof v === 'string' ? 1 : typeof v === 'boolean' ? 2 : 0)
+
+/** Excel 的比較（=、<、> …）：不同種的不轉換，依「數字 < 文字 < 布林」（所以 "10">9 是 TRUE） */
+export const compareValues = (a: Comparable, b: Comparable): number => compareAlike(a, b) ?? typeRank(a) - typeRank(b)
 
 /**
  * 儲存格裡存的原始輸入 → 值。
- * 編輯器把使用者輸入存成字串，"42" 要當數字、"TRUE" 要當布林、"#N/A" 要當錯誤值，
+ * 編輯器把使用者輸入存成字串，"42"、"1,234"、"2026/2/1" 要當數字、"TRUE" 要當布林、"#N/A" 要當錯誤值，
  * 與 Excel 輸入時的判斷相同。
+ *
+ * 🔧 原本只認得 42 這種：交期 2026/2/1 是文字，文字都比數字大，=IF(A1<TODAY(),"逾期","") 永遠不會是逾期
  */
 export function literalValue(raw: string | number | undefined): Scalar {
   if (raw === undefined || raw === '') return BLANK
   if (typeof raw === 'number') return raw
-  if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw)) return Number(raw)
+  const typed = readTyped(raw)
+  if (typed) return typed.format ? new Looked(typed.n, typed.format, raw) : typed.n
   const upper = raw.toUpperCase()
   if (upper === 'TRUE') return true
   if (upper === 'FALSE') return false

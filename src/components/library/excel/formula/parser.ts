@@ -34,14 +34,20 @@ export interface RefEnd {
   c: number | null
 }
 
+/** 在公式的第幾個字到第幾個字之前：改寫公式時只換掉那一段，其他的照打的（見 forExcel.ts） */
+export interface Span {
+  from: number
+  to: number
+}
+
 export type Node =
   | { type: 'number'; value: number }
-  | { type: 'string'; value: string }
+  | ({ type: 'string'; value: string } & Span)
   | { type: 'boolean'; value: boolean }
   | { type: 'error'; code: ErrorCode }
-  | { type: 'ref'; sheet: string | null; start: RefEnd; end: RefEnd | null }
+  | ({ type: 'ref'; sheet: string | null; start: RefEnd; end: RefEnd | null } & Span)
   | { type: 'name'; name: string }
-  | { type: 'call'; name: string; args: Node[] }
+  | ({ type: 'call'; name: string; args: Node[] } & Span)
   | { type: 'missing' }
   | { type: 'unary'; op: '-' | '+'; operand: Node }
   | { type: 'percent'; operand: Node }
@@ -55,7 +61,8 @@ export class FormulaSyntaxError extends Error {}
 // Token
 // ---------------------------------------------------------------------------
 
-type Token =
+type Token = Span & TokenBody
+type TokenBody =
   | { type: 'number'; value: number }
   | { type: 'string'; value: string }
   | { type: 'error'; code: ErrorCode }
@@ -140,6 +147,11 @@ const OPERATORS = ['<>', '<=', '>=', '+', '-', '*', '/', '^', '&', '=', '<', '>'
 export function tokenize(input: string): Token[] {
   const tokens: Token[] = []
   let i = 0
+  /** 從這裡到 to 之前是一個 token，接著看後面 */
+  const push = (token: TokenBody, to: number) => {
+    tokens.push({ ...token, from: i, to })
+    i = to
+  }
   while (i < input.length) {
     const ch = input[i]
     const rest = input.slice(i)
@@ -166,8 +178,7 @@ export function tokenize(input: string): Token[] {
         }
         value += input[j++]
       }
-      tokens.push({ type: 'string', value })
-      i = j + 1
+      push({ type: 'string', value }, j + 1)
       continue
     }
 
@@ -175,8 +186,7 @@ export function tokenize(input: string): Token[] {
     if (ch === '#') {
       const code = ERROR_CODES.find((e) => rest.toUpperCase().startsWith(e))
       if (!code) throw new FormulaSyntaxError(`無法辨識的錯誤值：${rest}`)
-      tokens.push({ type: 'error', code })
-      i += code.length
+      push({ type: 'error', code }, i + code.length)
       continue
     }
 
@@ -199,8 +209,7 @@ export function tokenize(input: string): Token[] {
       if (input[j + 1] !== '!') throw new FormulaSyntaxError('工作表名稱後面要接 !')
       const ref = readRef(input.slice(j + 2))
       if (!ref) throw new FormulaSyntaxError('工作表名稱後面要接儲存格參照')
-      tokens.push({ type: 'ref', sheet: name, start: ref.start, end: ref.end })
-      i = j + 2 + ref.length
+      push({ type: 'ref', sheet: name, start: ref.start, end: ref.end }, j + 2 + ref.length)
       continue
     }
 
@@ -209,8 +218,7 @@ export function tokenize(input: string): Token[] {
     if (sheet) {
       const ref = readRef(rest.slice(sheet[0].length))
       if (!ref) throw new FormulaSyntaxError('工作表名稱後面要接儲存格參照')
-      tokens.push({ type: 'ref', sheet: sheet[1], start: ref.start, end: ref.end })
-      i += sheet[0].length + ref.length
+      push({ type: 'ref', sheet: sheet[1], start: ref.start, end: ref.end }, i + sheet[0].length + ref.length)
       continue
     }
 
@@ -218,8 +226,7 @@ export function tokenize(input: string): Token[] {
     if (/[$A-Za-z0-9]/.test(ch)) {
       const ref = readRef(rest)
       if (ref) {
-        tokens.push({ type: 'ref', sheet: null, start: ref.start, end: ref.end })
-        i += ref.length
+        push({ type: 'ref', sheet: null, start: ref.start, end: ref.end }, i + ref.length)
         continue
       }
     }
@@ -227,29 +234,25 @@ export function tokenize(input: string): Token[] {
     // 數字
     const num = rest.match(/^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/)
     if (num) {
-      tokens.push({ type: 'number', value: Number(num[0]) })
-      i += num[0].length
+      push({ type: 'number', value: Number(num[0]) }, i + num[0].length)
       continue
     }
 
     // 名稱 / 函式名（可含 . 與數字：STDEV.S、LOG10）
     const ident = rest.match(/^[A-Za-z_][A-Za-z0-9_.]*/)
     if (ident) {
-      tokens.push({ type: 'ident', name: ident[0] })
-      i += ident[0].length
+      push({ type: 'ident', name: ident[0] }, i + ident[0].length)
       continue
     }
 
     if (ch === '(' || ch === ')' || ch === ',') {
-      tokens.push({ type: ch })
-      i++
+      push({ type: ch }, i + 1)
       continue
     }
 
     const op = OPERATORS.find((o) => rest.startsWith(o))
     if (op) {
-      tokens.push({ type: 'op', value: op })
-      i += op.length
+      push({ type: 'op', value: op }, i + op.length)
       continue
     }
 
@@ -317,15 +320,16 @@ class Parser {
     const t = this.peek()
     if (!t) throw new FormulaSyntaxError('公式不完整')
     this.pos++
+    const { from, to } = t
     switch (t.type) {
       case 'number':
         return { type: 'number', value: t.value }
       case 'string':
-        return { type: 'string', value: t.value }
+        return { type: 'string', value: t.value, from, to }
       case 'error':
         return { type: 'error', code: t.code }
       case 'ref':
-        return { type: 'ref', sheet: t.sheet, start: t.start, end: t.end }
+        return { type: 'ref', sheet: t.sheet, start: t.start, end: t.end, from, to }
       case '(': {
         const inner = this.comparison()
         if (this.peek()?.type !== ')') throw new FormulaSyntaxError('括號沒有成對')
@@ -335,7 +339,8 @@ class Parser {
       case 'ident': {
         if (this.peek()?.type === '(') {
           this.pos++
-          return { type: 'call', name: t.name.toUpperCase(), args: this.args() }
+          const args = this.args()
+          return { type: 'call', name: t.name.toUpperCase(), args, from, to: this.tokens[this.pos - 1].to }
         }
         const upper = t.name.toUpperCase()
         if (upper === 'TRUE' || upper === 'FALSE') return { type: 'boolean', value: upper === 'TRUE' }
