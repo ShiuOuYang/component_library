@@ -2,7 +2,7 @@
   <div class="flex flex-col items-center gap-2" :class="{ 'relative z-10': variant === 'fancy' }">
     <!-- 控制選項 -->
     <div v-if="showControls" class="controls mb-2">
-      <label class="flex items-center gap-2 text-sm text-content-primary dark:text-neutral-300">
+      <label class="flex items-center gap-2 text-sm text-content-primary on-dark:text-content-secondary">
         <input
           type="checkbox"
           :checked="mode === 'system'"

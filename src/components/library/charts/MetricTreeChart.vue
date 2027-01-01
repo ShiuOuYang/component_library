@@ -12,7 +12,7 @@
     </div>
 
     <p v-if="!resolved" class="py-10 text-center text-sm text-content-tertiary">{{ props.emptyText ?? t.empty }}</p>
-    <div v-else v-scroll-region.hint class="chart-scroller grid grid-cols-1 overflow-auto rounded-lg border border-stroke-light bg-surface-secondary p-3">
+    <div v-else v-scroll-region.hint class="chart-scroller grid grid-cols-1 overflow-auto rounded-lg border border-stroke-light bg-surface-secondary text-content-primary p-3">
       <div class="relative" :style="{ width: `${size.w}px`, height: `${size.h}px` }" role="tree" :aria-labelledby="props.title ? `${uid}-title` : undefined" :aria-label="props.title ? undefined : t.title" @keydown="onKeydown">
         <!-- 連線與運算子 -->
         <svg :width="size.w" :height="size.h" class="pointer-events-none absolute inset-0" aria-hidden="true">
@@ -64,12 +64,12 @@
         </button>
       </div>
     </div>
-    <div v-if="simActive && simSummary" class="flex flex-wrap items-center gap-2 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs" data-sim-banner>
+    <div v-if="simActive && simSummary" class="flex flex-wrap items-center gap-2 rounded-md border border-stroke-light bg-surface-secondary text-content-primary px-3 py-1.5 text-xs" data-sim-banner>
       <span class="font-medium text-content-primary tabular-nums">{{ simSummary }}</span>
       <button type="button" class="mt-link ml-auto touch-target" data-export-ignore data-sim-clear @click="clearOverrides">{{ t.simClear }}</button>
     </div>
 
-    <div v-if="selectedNode" class="rounded-lg border border-stroke-light bg-surface-primary px-3 py-2 text-xs" data-metric-detail>
+    <div v-if="selectedNode" class="rounded-lg border border-stroke-light bg-surface-primary text-content-primary px-3 py-2 text-xs" data-metric-detail>
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 pointer-coarse:gap-y-2">
         <span class="font-semibold text-content-primary" data-detail-title>{{ selectedNode.label }}</span>
         <span class="tabular-nums text-content-secondary" data-detail-text>{{ detailText }}</span>

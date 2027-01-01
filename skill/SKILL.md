@@ -23,7 +23,7 @@ Vue 3 `<script setup lang="ts">`、Vite 5、Tailwind CSS 3、D3 7。元件庫在
    | 圖表 | `.agents/skills/component-library/assets/Chart.template.vue` |
    | 文件的一段或一頁 | `.agents/skills/component-library/assets/DocPage.template.vue` |
 
-4. **大檔案只搜尋、只讀要改的那一段**：`src/components/library/shared/locale.ts`、`src/components/library/shared/locales/enUS.ts`、`src/components/library/index.ts`、`src/components/library/ui/ChptTable.vue`、`src/components/library/excel/ChptExcelEditor.vue`、`src/layouts/DocLayout.vue`、`src/views/docs/components/` 的 `*Docs.vue`、`CHANGELOG.md`。
+4. **大檔案只搜尋、只讀要改的那一段**：`src/components/library/shared/locale.ts`、`src/components/library/shared/locales/enUS.ts`、`src/components/library/core.ts`、`src/components/library/ui/index.ts`、`src/components/library/charts/index.ts`、`src/components/library/ui/ChptTable.vue`、`src/components/library/excel/ChptExcelEditor.vue`、`src/layouts/DocLayout.vue`、`src/views/docs/components/` 的 `*Docs.vue`、`CHANGELOG.md`。
 
 ## 指令
 
@@ -43,12 +43,15 @@ npm run verify                                # CI 會跑的全部，十幾分�
 ## 目錄
 
 ```
-src/components/library/     元件庫：整包複製到別的專案也能用
+src/components/library/     元件庫：其他專案用 Git submodule 引用，直接打包這裡的原始碼
   ui/                       通用 UI 與製造現場的元件（Chpt*）
   charts/                   圖表；composables/ 是互動與版面，utils/ 是計算
   viewer/  excel/           Gerber / PCB 檢視器；Excel 編輯、匯出、匯入
   shared/                   composable、指令、計算、型別、文字（locale.ts、locales/enUS.ts）
-  index.ts                  正式入口 @/components/library
+  core.ts                   只需要 vue、d3 的：ui/、charts/ 全部，加上 shared/ 對外的函式與型別
+  date-picker.ts …          需要其他 npm 套件的元件，一種一個檔（rich-text、qrcode、camera）
+  index.ts                  正式入口 @/components/library：上面全部
+src/index.ts、excel.ts …    給其他專案用的入口（@ui、@ui/excel），需要的套件列在 src/entries.json
 src/examples/               流程專門的範例，不對外匯出
 src/views/docs/             文件頁；src/router/index.js 是路由，src/layouts/DocLayout.vue 是側邊欄
 src/design/tokens.js        顏色、間距等設計值，只改這裡
@@ -62,7 +65,7 @@ scripts/                    npm run check:* 的檢查
 1. 複製 `.agents/skills/component-library/assets/ChptComponent.template.vue` 到 `src/components/library/ui/`，檔名就是元件名稱，`Chpt` 開頭。
 2. 判斷、計算寫成純函式放 `src/components/library/shared/`，元件只管畫面。例如 `ui/ChptLineClearance.vue` 配 `shared/lineClearance.ts`：測試不用掛元件，後端也能用同一套規則。
 3. 介面文字加在 `shared/locale.ts`（型別 `ChptLocale` 與中文）和 `shared/locales/enUS.ts`（英文）。
-4. 匯出元件與型別：`ui/index.ts` 和 `src/components/library/index.ts` **兩個都要**。
+4. 匯出：元件和它的型別在 `ui/index.ts`，共用函式和型別在 `src/components/library/core.ts`。用到 `vue`、`d3` 以外的套件時不放這裡，放到自己的入口檔（照 `src/components/library/date-picker.ts`），不然每個引用組件庫的專案都要多裝一個。
 5. 測試放 `tests/ui/`，另外：
    - 有 `v-model` 的，在 `tests/ui/ownValueSamples.ts` 加一筆參數
    - 吃陣列的，在 `tests/ui/liveSamples.ts` 加一筆假資料
@@ -75,8 +78,9 @@ scripts/                    npm run check:* 的檢查
 
 | 漏了 | 擋下的檢查 |
 |---|---|
-| 在群別的 `index.ts` 匯出；清單沒更新 | `npm run check:inventory` |
-| 在總入口匯出元件、型別 | `tests/build/public-api.spec.js`、`tests/build/public-types.spec.js` |
+| 清單沒更新 | `npm run check:inventory` |
+| 匯出元件、型別 | `tests/build/public-api.spec.js`、`tests/build/public-types.spec.js` |
+| 主入口多用到一個 npm 套件 | `npm run check:entries` |
 | 文字寫死中文；中英文對不上 | `npm run check:i18n`；`tests/shared/locale.spec.ts` |
 | 測試樣本 | `tests/ui/ownValue.spec.ts`、`tests/ui/liveData.spec.ts`；圖表 `tests/charts/samples.spec.ts` |
 | API 表，或表裡少一個 prop、事件 | `npm run check:doc-api` |
@@ -89,7 +93,7 @@ scripts/                    npm run check:* 的檢查
 
 1. 複製 `.agents/skills/component-library/assets/Chart.template.vue` 到 `src/components/library/charts/`，名稱 `Chart` 結尾，不加 `Chpt`。
 2. 計算放 `charts/utils/`，測試檔 `tests/charts/名稱.utils.spec.ts`。
-3. 匯出：`charts/index.ts` 和 `src/components/library/index.ts`。已經對外匯出的名稱不要移除、不要改名，別的專案在用。
+3. 匯出：`charts/index.ts`。已經對外匯出的名稱不要移除、不要改名，別的專案在用。
 4. 在 `tests/charts/samples.ts` 加一筆最小但完整的資料。鍵盤、手機、窄畫面、資料定時更新、放進外框、匯出圖片這些跨圖表的測試會自動跑到它；自己的行為另外寫 `tests/charts/` 的測試。
 5. 文件獨立一頁，照 `src/views/docs/DotPlotChartDoc.vue`。
 
@@ -135,12 +139,13 @@ scripts/                    npm run check:* 的檢查
 
 | 情況 | 寫法 | 檢查 |
 |---|---|---|
-| 顏色 | 用主題角色：`text-content-primary`、`bg-surface-primary`、`border-stroke-default`、`bg-accent-solid`、`text-danger`、`bg-success-subtle`。不用 Tailwind 的色名（`gray-500`、`blue-500`）與色碼。角色自己會跟著深淺色換，不用寫 `dark:` | `check:theme`、`check:contrast` |
-| 自訂的 class | 寫完整的字串放在對照表；`` `text-${color}` `` 這種拼的不會產生樣式 | `tests/design/dynamicClasses.spec.ts` |
+| 顏色 | 用主題角色：`text-content-primary`、`bg-surface-primary`、`border-stroke-default`、`bg-accent-solid`、`text-danger`、`bg-success-subtle`。不用 Tailwind 的色名（`gray-500`、`blue-500`）與色碼。角色自己會跟著深淺色換；沒有對應角色的才寫 `on-dark:`，不用 `dark:` | `check:theme`、`check:contrast` |
+| 有自己底色的元素 | 同一個元素也寫字色，沒有特別的就用 `text-content-primary`；條件式的底色，每一種都要有。少寫時字色跟著網頁，放到深色底的頁面會變成白底白字 | `tests/design/surfaceText.spec.ts` |
+| 自訂的 class | 寫完整的字串放在對照表；`` `text-${color}` ``、`` `top-[${n}px]` `` 這種拼的不會產生樣式，算出來的位置、大小寫成 `:style` | `tests/design/dynamicClasses.spec.ts` |
 | 框線、自己寫的欄位 | 寫了 `border` 就寫框線顏色；`<input>`、`<select>` 要有底色 | `tests/design/borderColor.spec.ts`、`tests/design/nativeFields.spec.ts` |
 | 高度 | `h-control-xs`～`h-control-xl`（24、32、40、48、56px），跟旁邊的按鈕、欄位一樣高；不用 `py-*` 撐 | |
-| 圖示 | `<ChptIcon>check</ChptIcon>`，名稱放在裡面（Material Symbols） | `tests/build/icon-usage.spec.js` |
-| 兩個元件共用樣式 | 在 `<style scoped>` 裡 `@use`，不用 `<style src>` | `tests/build/no-style-src.spec.js` |
+| 圖示 | `<ChptIcon>check</ChptIcon>`，名稱放在裡面（Material Symbols）；`color` 只寫主題角色（`accent`、`content-tertiary`），跟著旁邊的字寫 `current` | `tests/build/icon-usage.spec.js`、`tests/design/dynamicClasses.spec.ts` |
+| 兩個元件共用樣式 | 在 `<style scoped>` 最前面 `@import` 一般的 CSS 檔（照 `charts/FacetedChart.vue`），不用 `<style src>` | `tests/build/no-style-src.spec.js` |
 
 ### 打字與值
 
@@ -206,7 +211,8 @@ scripts/                    npm run check:* 的檢查
 |---|---|---|
 | 介面文字 | `useLocale()`，不寫死中文；只給開發者看的 `console.warn` 可以 | `check:i18n` |
 | 元件庫裡的 import | 只用相對路徑，不用 `@/` | `check:boundary` |
-| 匯出的型別 | 兩個 `index.ts` 都要有；內部用的標 `@internal` | `tests/build/public-types.spec.js` |
+| 匯出的型別 | 跟元件、函式一起匯出；內部用的標 `@internal` | `tests/build/public-types.spec.js` |
+| 用到別的 npm 套件 | 新套件先問使用者。元件放到自己的入口檔，主入口只能用 `vue`、`d3`；`<style>` 用一般的 CSS，不用 SCSS：引用的專案不一定裝了編譯器 | `check:entries` |
 | 給螢幕閱讀器的表格 | `sr-only` 放外層 `<div>`；圖表用 `charts/ChartHiddenTable.vue` | `tests/build/sr-only-table.spec.js` |
 | 選填的 prop | `withDefaults` 裡都要有，沒有預設值的寫 `undefined` | `npm run lint` |
 
@@ -239,6 +245,7 @@ scripts/                    npm run check:* 的檢查
 | `check:docs` | 路由指到沒有的檔案、頁面沒有人連、側邊欄找不到 | 補路由，或 `navSections` |
 | `check:buttons` | `<button>` 沒有 `type` | 加 `type="button"` |
 | `check:boundary` | 元件庫用了 `@/` 或應用程式的檔案 | 改相對路徑；要用到登入、路由的，由使用端傳進來 |
+| `check:entries` | 主入口的元件用到別的套件；`src/entries.json` 跟實際用到的不一樣 | 元件搬到自己的入口檔；真的要多一個套件時才改 `src/entries.json`，並寫進 `CHANGELOG.md`「⚠️ 破壞性變更」 |
 | `tests/shared/*Rules.spec.ts` | 沒照「寫法」 | 訊息有檔案與行號；測試檔最上面的註解寫了原因 |
 | `tests/ui/ownValue.spec.ts` | 沒寫 `v-model` 時按了沒反應，或漏了樣本 | `useOwnValue()`；補樣本 |
 | `tests/ui/liveData.spec.ts` | 資料換一份一樣的，畫面卻重來了 | `:key` 用編號、`sameContent()` |

@@ -345,7 +345,7 @@ function onChange(event: Event): void {
 
 .chpt-slider__input:is(:disabled, [aria-disabled='true']) {
   cursor: not-allowed;
-  /* 軌道與滑塊自己畫，不用 base.css 給原生滑桿的灰色 */
+  /* 軌道與滑塊自己畫，不用 library.css 給原生滑桿的灰色 */
   opacity: 1;
   filter: none;
 }

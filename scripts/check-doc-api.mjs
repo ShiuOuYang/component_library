@@ -32,9 +32,9 @@
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { join, basename, relative, dirname } from 'node:path'
 import { parse, compileScript, babelParse } from '@vue/compiler-sfc'
+import { LIB, publicComponents } from './library-graph.mjs'
 import { COMPONENT_TEMPLATES, DOC_TEMPLATES } from './skill-templates.mjs'
 
-const LIB = 'src/components/library'
 const DOCS = 'src/views'
 const KIND_LABEL = { props: 'prop', emits: 'event', slots: '插槽', expose: '方法（ref）' }
 
@@ -386,12 +386,11 @@ for (const docFile of [...walk(DOCS, '.vue'), ...DOC_TEMPLATES]) {
 }
 
 // 公開元件都要有 API 表（沒有任何 props / events 的，例如 ChptToast、ChptConfirmHost 除外）
-const SUB_ENTRIES = { ui: true, charts: false, viewer: false, excel: true } // true = 只算 Chpt*
-for (const [sub, chptOnly] of Object.entries(SUB_ENTRIES)) {
-  const index = readFileSync(join(LIB, sub, 'index.ts'), 'utf8')
-  for (const m of index.matchAll(/export \{ default as (\w+) \} from '\.\/(\w+)\.vue'/g)) {
-    const component = m[2]
-    if (chptOnly && !m[1].startsWith('Chpt')) continue
+const FOLDERS = { ui: true, charts: false, viewer: false, excel: true } // true = 只算 Chpt*
+for (const [dir, chptOnly] of Object.entries(FOLDERS)) {
+  for (const [name, file] of publicComponents(dir)) {
+    const component = basename(file, '.vue')
+    if (chptOnly && !name.startsWith('Chpt')) continue
     if (documented.has(component)) continue
     const api = componentApi(component)
     if (api && (api.props.length || api.emits.length)) {

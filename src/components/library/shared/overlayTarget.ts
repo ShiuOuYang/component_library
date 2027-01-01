@@ -40,7 +40,7 @@ let host: HTMLElement | null = null
 const hosts = new Set<HTMLElement>()
 let isListening = false
 
-/** 看板放大的字、置中、不換行會傳給裡面的東西：這些照 `<body>` 的。顏色見 styles/base.css，切換深淺色時才會跟著變 */
+/** 看板放大的字、置中、不換行會傳給裡面的東西：這些照 `<body>` 的。顏色見 styles/library.css，切換深淺色時才會跟著變 */
 const INHERITED = ['font-family', 'font-size', 'font-style', 'font-weight', 'line-height', 'letter-spacing', 'text-align', 'text-transform', 'white-space', 'cursor', 'user-select', 'pointer-events']
 
 /** 整頁全螢幕的 `<body>` 本來就在裡面；其他的只畫自己的內容 */

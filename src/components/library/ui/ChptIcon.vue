@@ -35,8 +35,9 @@ interface ChptIconProps {
   /** 尺寸（px 數字或字級字串） */
   size?: number | string
   /**
-   * 顏色：主題色名（如 content-secondary / accent / danger / current），會組成 text-{color}。
-   * 主題色名一定有產生（tailwind.config.js 的 safelist）；帶數字的色階（primary-300）不保證
+   * 顏色：主題色名（如 content-secondary / accent / danger），會組成 text-{color}。
+   * 主題色名一定有產生（tailwind.config.js 的 safelist）；帶數字的色階（primary-300）不保證。
+   * current：跟著旁邊的文字，或跟著自己寫在 class 裡的字色
    */
   color?: string
   /** hover 顏色：同 color 的主題色名，組成 hover:text-{color} */
@@ -60,9 +61,13 @@ const props = withDefaults(defineProps<ChptIconProps>(), {
   opacity: '1',
 })
 
-/** 顏色類別計算 */
+/**
+ * 顏色類別計算
+ * 🔧 current 不加 class：字色本來就會跟著外層。以前加了 text-current，產生的順序在 text-accent、text-content-* 後面，
+ *    呼叫端寫的 class="text-content-tertiary" 會被它蓋掉（該是灰色的圖示變成黑的）
+ */
 const iconColorClass = computed(() => {
-  const classes = [`text-${props.color}`]
+  const classes = props.color && props.color !== 'current' ? [`text-${props.color}`] : []
   if (props.hoverColor) classes.push(`hover:text-${props.hoverColor}`)
   return classes
 })

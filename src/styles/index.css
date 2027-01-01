@@ -10,7 +10,7 @@
 @import '../assets/animations.css';
 @import './base.css';
 @import './components.css';
-@import './charts.css';
+@import './library.css';
 
 @tailwind base;
 @tailwind components;

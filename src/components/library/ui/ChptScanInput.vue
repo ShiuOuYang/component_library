@@ -25,7 +25,7 @@
             invalid || lastResult?.status === 'rejected'
               ? 'border-danger focus:border-danger focus:ring-danger'
               : 'border-stroke-default focus:border-stroke-focus focus:ring-stroke-focus',
-            props.disabled ? 'cursor-not-allowed bg-surface-tertiary text-content-disabled' : 'bg-surface-primary',
+            props.disabled ? 'cursor-not-allowed bg-surface-tertiary text-content-disabled' : 'bg-surface-primary text-content-primary',
           ]"
           @keydown="onKeydown"
           @input="onInput"

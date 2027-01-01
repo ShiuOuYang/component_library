@@ -1119,26 +1119,26 @@ defineExpose({
 });
 </script>
 
-<style lang="scss" scoped>
+<style scoped>
+@import './facetShared.css';
+
 /*
- * 分面圖共用樣式（共用圖例、預設 tooltip、重設縮放按鈕），由 Sass 內嵌到這個 scoped 區塊。
+ * 上面那一行：分面圖共用樣式（共用圖例、預設 tooltip、重設縮放按鈕），打包時內嵌進來，一樣是 scoped。
  * 🔧 原本用 <style scoped src="./facetShared.scss"> 引入：@vitejs/plugin-vue 處理共用的 src 樣式時，
  *    若 .scss 的請求先於 .vue 抵達（開發伺服器重啟、Windows 路徑大小寫不一致…），會退回只有
  *    styles[0] 的暫時描述，而這個區塊是第 2 個 → "Cannot read properties of undefined (reading 'scoped')"
+ *    之後改用 Sass 的 @use，但引用組件庫的專案要另外安裝 sass 才打包得過，所以是一般的 CSS。
  */
-@use './facetShared';
-
 .faceted-chart {
   position: relative;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
   background-color: rgb(var(--t-surface-secondary));
-  
-  &.auto-resize {
-    width: 100%;
-    height: 100%;
-    min-width: 200px;
-    min-height: 300px;
-  }
+}
+.faceted-chart.auto-resize {
+  width: 100%;
+  height: 100%;
+  min-width: 200px;
+  min-height: 300px;
 }
 
 .chart-title {
@@ -1158,65 +1158,57 @@ defineExpose({
 .facet-item {
   background-color: rgb(var(--t-surface-primary));
   border-bottom: 2px solid rgb(var(--t-stroke-default));
-  
-  &.is-last {
-    border-bottom: none;
-  }
-  
-  // 隱藏非最後分面的 X 軸
-  &:not(.is-last) :deep(.x-axis) {
-    visibility: hidden;
-  }
-  
-  // 確保 Y 軸顯示
-  :deep(.y-axis-left),
-  :deep(.y-axis-right) {
-    display: block;
-    opacity: 1;
-    
-    path.domain {
-      stroke: rgb(var(--t-stroke-dark));
-      stroke-width: 2;
-    }
-    
-    line {
-      stroke: rgb(var(--t-stroke-medium));
-      stroke-width: 1;
-    }
-    
-    text {
-      fill: rgb(var(--t-content-primary));
-      font-size: 11px;
-      font-weight: 500;
-    }
-  }
-  
-  // X 軸樣式（只在最後分面顯示）
-  &.is-last :deep(.x-axis) {
-    visibility: visible;
-    
-    path.domain {
-      stroke: rgb(var(--t-stroke-dark));
-      stroke-width: 2;
-    }
-    
-    line {
-      stroke: rgb(var(--t-stroke-medium));
-      stroke-width: 1;
-    }
-    
-    text {
-      fill: rgb(var(--t-content-primary));
-      font-size: 11px;
-      font-weight: 500;
-    }
-  }
-  
-  // 網格線
-  :deep(.grid-layer line) {
-    stroke: rgb(var(--t-stroke-light));
-    stroke-opacity: 0.6;
-  }
+}
+.facet-item.is-last {
+  border-bottom: none;
+}
+/* 隱藏非最後分面的 X 軸 */
+.facet-item:not(.is-last) :deep(.x-axis) {
+  visibility: hidden;
+}
+/* 確保 Y 軸顯示 */
+.facet-item :deep(.y-axis-left),
+.facet-item :deep(.y-axis-right) {
+  display: block;
+  opacity: 1;
+}
+.facet-item :deep(.y-axis-left) path.domain,
+.facet-item :deep(.y-axis-right) path.domain {
+  stroke: rgb(var(--t-stroke-dark));
+  stroke-width: 2;
+}
+.facet-item :deep(.y-axis-left) line,
+.facet-item :deep(.y-axis-right) line {
+  stroke: rgb(var(--t-stroke-medium));
+  stroke-width: 1;
+}
+.facet-item :deep(.y-axis-left) text,
+.facet-item :deep(.y-axis-right) text {
+  fill: rgb(var(--t-content-primary));
+  font-size: 11px;
+  font-weight: 500;
+}
+/* X 軸樣式（只在最後分面顯示） */
+.facet-item.is-last :deep(.x-axis) {
+  visibility: visible;
+}
+.facet-item.is-last :deep(.x-axis) path.domain {
+  stroke: rgb(var(--t-stroke-dark));
+  stroke-width: 2;
+}
+.facet-item.is-last :deep(.x-axis) line {
+  stroke: rgb(var(--t-stroke-medium));
+  stroke-width: 1;
+}
+.facet-item.is-last :deep(.x-axis) text {
+  fill: rgb(var(--t-content-primary));
+  font-size: 11px;
+  font-weight: 500;
+}
+/* 網格線 */
+.facet-item :deep(.grid-layer line) {
+  stroke: rgb(var(--t-stroke-light));
+  stroke-opacity: 0.6;
 }
 
 /*
@@ -1241,10 +1233,9 @@ defineExpose({
   font-weight: 600;
   color: rgb(var(--t-content-primary));
   z-index: 5;
-
-  &.is-top {
-    font-size: 0.8125rem;
-  }
+}
+.facet-label.is-top {
+  font-size: 0.8125rem;
 }
 
 /* expandable：標題本身就是放大的按鈕 */
@@ -1261,32 +1252,27 @@ defineExpose({
   background: transparent;
   pointer-events: auto;
   cursor: pointer;
-
-  .material-symbols-outlined {
-    flex: none;
-    font-size: 14px;
-    color: rgb(var(--t-content-tertiary));
+}
+.facet-label.is-button .material-symbols-outlined {
+  flex: none;
+  font-size: 14px;
+  color: rgb(var(--t-content-tertiary));
+}
+@media (hover: hover) and (pointer: fine) {
+  .facet-label.is-button:hover {
+    background-color: rgb(var(--t-surface-tertiary));
   }
-
-  @media (hover: hover) and (pointer: fine) {
-    &:hover {
-      background-color: rgb(var(--t-surface-tertiary));
-    }
-  }
-
-  &:focus-visible {
-    outline: 2px solid rgb(var(--t-stroke-focus));
-    outline-offset: 1px;
-  }
-
-  &[aria-pressed='true'] {
-    background-color: rgb(var(--t-accent-subtle));
-    color: rgb(var(--t-accent-on-subtle));
-
-    .material-symbols-outlined {
-      color: inherit;
-    }
-  }
+}
+.facet-label.is-button:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+.facet-label.is-button[aria-pressed='true'] {
+  background-color: rgb(var(--t-accent-subtle));
+  color: rgb(var(--t-accent-on-subtle));
+}
+.facet-label.is-button[aria-pressed='true'] .material-symbols-outlined {
+  color: inherit;
 }
 
 /* 標題在上方時釘選與事件的直線會從後面經過，要有底色才看得清楚 */
@@ -1300,12 +1286,11 @@ defineExpose({
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-
-  .facet-label:not(.is-top) & {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-  }
+}
+.facet-label:not(.is-top) .facet-label-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 /* 讀數：每個分面上緣的一行；放不下時換行，有底色，壓到圖上也看得清楚 */
@@ -1356,11 +1341,10 @@ defineExpose({
   border-left: 1px solid;
   opacity: 0.7;
   pointer-events: none;
-
-  &.is-selected {
-    border-left-width: 2px;
-    opacity: 1;
-  }
+}
+.event-line.is-selected {
+  border-left-width: 2px;
+  opacity: 1;
 }
 
 .event-pill {
@@ -1376,31 +1360,27 @@ defineExpose({
   line-height: 18px;
   text-align: center;
   cursor: pointer;
-
-  @media (hover: hover) and (pointer: fine) {
-    &:hover {
-      background-color: rgb(var(--t-surface-tertiary));
-    }
+}
+@media (hover: hover) and (pointer: fine) {
+  .event-pill:hover {
+    background-color: rgb(var(--t-surface-tertiary));
   }
-
-  &:focus-visible {
-    outline: 2px solid rgb(var(--t-stroke-focus));
-    outline-offset: 1px;
-  }
-
-  &[aria-pressed='true'] {
-    background-color: rgb(var(--t-accent-subtle));
-    color: rgb(var(--t-accent-on-subtle));
-    font-weight: 600;
-  }
-
-  &.is-dot {
-    z-index: 18;
-    height: 12px;
-    margin-top: 4px;
-    padding: 0;
-    background-color: var(--event-color);
-  }
+}
+.event-pill:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
+.event-pill[aria-pressed='true'] {
+  background-color: rgb(var(--t-accent-subtle));
+  color: rgb(var(--t-accent-on-subtle));
+  font-weight: 600;
+}
+.event-pill.is-dot {
+  z-index: 18;
+  height: 12px;
+  margin-top: 4px;
+  padding: 0;
+  background-color: var(--event-color);
 }
 
 .event-pill-text {
@@ -1416,25 +1396,23 @@ defineExpose({
   z-index: 13;
   background-color: rgb(var(--t-content-tertiary) / 0.1);
   pointer-events: none;
-
-  &.is-after {
-    background-color: rgb(var(--t-accent-solid) / 0.12);
-  }
+}
+.event-band.is-after {
+  background-color: rgb(var(--t-accent-solid) / 0.12);
 }
 
 .faceted-chart:focus-visible {
   outline: none;
-
   /* 畫在裡面：圖常常剛好塞滿有圓角的卡片，畫在外面會整圈被卡片切掉；疊在最上面，才不會被各分面的底色蓋住 */
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 35;
-    pointer-events: none;
-    outline: 2px solid rgb(var(--t-stroke-focus));
-    outline-offset: -2px;
-  }
+}
+.faceted-chart:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: -2px;
 }
 
 /* 共用圖例：左上角（標題在正中間）；外觀見 facetShared.scss */
@@ -1484,15 +1462,12 @@ defineExpose({
   color: rgb(var(--t-accent-on-solid));
   pointer-events: auto;
   cursor: pointer;
-
-  .material-symbols-outlined {
-    font-size: 13px;
-  }
-
-  &:focus-visible {
-    outline: 2px solid rgb(var(--t-stroke-focus));
-    outline-offset: 1px;
-  }
 }
-
+.crosshair-label.is-pin .material-symbols-outlined {
+  font-size: 13px;
+}
+.crosshair-label.is-pin:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
+}
 </style>

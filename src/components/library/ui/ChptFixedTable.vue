@@ -8,7 +8,7 @@
           v-live
           v-model="internalSearchText"
           :placeholder="t.common.searchEllipsis"
-          class="mb-4 text-sm p-2 border border-stroke-default rounded bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="mb-4 text-sm p-2 border border-stroke-default rounded bg-surface-primary text-content-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         />
       </div>
     </slot>
@@ -16,7 +16,7 @@
     <div class="relative rounded shadow-sm overflow-hidden">
       <div v-scroll-region="t.table.label" v-uncover-focus :style="tableContainerStyle" class="focus:outline-none" @scroll="handleScroll">
         <table :aria-rowcount="shown.long ? displayData.length + 1 : undefined">
-          <thead class="bg-surface-secondary shadow-sm">
+          <thead class="bg-surface-secondary text-content-primary shadow-sm">
             <tr :aria-rowindex="shown.long ? 1 : undefined">
               <th
                 class="py-[2px] px-[1px] bg-surface-primary border-b border-stroke-light"

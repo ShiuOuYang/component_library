@@ -14789,7 +14789,7 @@ export { enUS } from './locales/enUS'
 
 type Fn = (...args: never[]) => unknown
 
-/** 巢狀的 Partial：群組可以只給部分欄位；函式與陣列整個替換 */
+/** 巢狀的 Partial：群組可以只給部分欄位；函式與陣列整個替換。對外用 ChptLocaleInput @internal */
 export type DeepPartial<T> = {
   [K in keyof T]?: T[K] extends Fn ? T[K] : T[K] extends readonly unknown[] ? T[K] : T[K] extends object ? DeepPartial<T[K]> : T[K]
 }

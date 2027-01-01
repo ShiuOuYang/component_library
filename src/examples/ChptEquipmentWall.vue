@@ -58,7 +58,7 @@
           :role="clickable ? undefined : 'group'"
           :tabindex="item.id === activeId ? 0 : -1"
           :aria-label="clickable ? undefined : cardLabel(item)"
-          class="equipment-card relative flex flex-col gap-1 overflow-hidden rounded-md border border-stroke-light bg-surface-primary text-left shadow-sm outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          class="equipment-card relative flex flex-col gap-1 overflow-hidden rounded-md border border-stroke-light bg-surface-primary text-content-primary text-left shadow-sm outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-stroke-focus"
           :class="[props.density === 'compact' ? 'p-2 pl-3' : 'p-3 pl-4', clickable ? 'cursor-pointer hover:shadow-md' : '']"
           :style="cardStyle(item)"
           :data-status="item.status"

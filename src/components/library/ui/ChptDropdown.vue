@@ -73,8 +73,8 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
-import { onClickOutside } from '@vueuse/core'
 import ChptIcon from './ChptIcon.vue'
+import { onClickOutside } from '../shared/onClickOutside'
 import { vDisabled } from '../shared/disabled'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { vStayInView } from '../shared/stayInView'

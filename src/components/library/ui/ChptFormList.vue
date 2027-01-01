@@ -15,7 +15,7 @@
       <li
         v-for="(item, index) in items"
         :key="keys[index]"
-        class="chpt-form-list-item flex items-start gap-2 rounded-md border border-stroke-light bg-surface-primary p-2"
+        class="chpt-form-list-item flex items-start gap-2 rounded-md border border-stroke-light bg-surface-primary text-content-primary p-2"
       >
         <span v-if="props.showIndex" class="mt-1.5 w-6 shrink-0 text-right text-xs tabular-nums text-content-tertiary" aria-hidden="true">{{ index + 1 }}</span>
 

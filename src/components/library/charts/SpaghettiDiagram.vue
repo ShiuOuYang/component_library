@@ -170,7 +170,7 @@
       </ul>
 
       <!-- 已選站點：進出的路段 -->
-      <div v-if="stationPanel" class="rounded-md border border-stroke-light bg-surface-primary px-3 py-2 text-xs" data-station-panel>
+      <div v-if="stationPanel" class="rounded-md border border-stroke-light bg-surface-primary text-content-primary px-3 py-2 text-xs" data-station-panel>
         <div class="mb-1 flex flex-wrap items-baseline gap-x-3">
           <span class="font-semibold text-content-primary">{{ stationPanel.label }}</span>
           <span class="tabular-nums text-content-secondary" data-station-visits>{{ t.visits(stationPanel.flows.visits, stationPanel.flows.edges.length) }}</span>

@@ -12,7 +12,7 @@
         <thead class="bg-surface-tertiary">
           <tr>
             <th v-if="hasName" class="px-3 py-2 text-left font-semibold w-44">名稱</th>
-            <th class="px-3 py-2 text-left font-semibold">型別 / 參數</th>
+            <th class="px-3 py-2 text-left font-semibold">{{ typeTitle }}</th>
             <th v-if="hasDefault" class="px-3 py-2 text-left font-semibold w-32">預設</th>
             <!-- 手機上寧可左右捲，也不要一行只剩兩個字 -->
             <th class="min-w-56 px-3 py-2 text-left font-semibold">說明</th>
@@ -38,6 +38,8 @@ import { vScrollRegion } from '@/components/library/shared/scrollRegion'
 const props = defineProps({
   title: { type: String, default: '' },
   rows: { type: Array, default: () => [] },
+  // 中間那一欄的標題；不是元件 API 的表格才需要改
+  typeTitle: { type: String, default: '型別 / 參數' },
   // 這張表在說明哪個元件（空白分隔可列多個）；不是元件 API 的表格寫 '-'。
   // 不顯示在畫面上，給 scripts/check-doc-api.mjs 比對文件與元件實際的 props / events / slots / expose
   of: { type: String, default: '' },

@@ -1,6 +1,6 @@
 # AI 開發規則
 
-Vue 3 + TypeScript + Tailwind CSS 3 + D3 的組件庫，同時是文件站（`/docs`）。
+Vue 3 + TypeScript + Tailwind CSS 3 + D3 的組件庫，同時是文件站（`/docs`）。其他專案用 Git submodule 引用它，各自決定用哪一版。
 回覆、註解、文件與 commit 訊息用繁體中文。
 
 ## 開始前
@@ -16,7 +16,7 @@ Vue 3 + TypeScript + Tailwind CSS 3 + D3 的組件庫，同時是文件站（`/d
 以下檔案很大，不要整份讀取，也不要整檔重寫：
 
 - `src/components/library/shared/locale.ts`、`shared/locales/enUS.ts`
-- `src/components/library/index.ts`
+- `src/components/library/core.ts`、`ui/index.ts`、`charts/index.ts`
 - `src/components/library/ui/ChptTable.vue`、`excel/ChptExcelEditor.vue`、`charts/GanttChart.vue`
 - `src/layouts/DocLayout.vue`
 - `src/views/docs/components/` 底下的頁面
@@ -30,6 +30,7 @@ npm run dev                                   # http://localhost:4000
 npx vitest run tests/ui/ChptInput.spec.ts     # 開發中：只跑相關測試
 npm run typecheck                             # 開發中：型別檢查
 npm run verify                                # 完成前：完整檢查，與 CI 相同
+npm run release -- 0.2.0                      # 發版：只在使用者要求時執行，見 README.md「給其他專案用」
 ```
 
 `verify` 要十幾分鐘，開發中先跑相關測試和 `typecheck`。沒有實際跑過的檢查，不要說已通過。

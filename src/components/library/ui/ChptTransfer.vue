@@ -4,7 +4,7 @@
       v-for="side in sides"
       :key="side.key"
       :aria-labelledby="`${uid}-${side.key}-title`"
-      class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-stroke-default bg-surface-primary sm:w-64 sm:flex-none"
+      class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-stroke-default bg-surface-primary text-content-primary sm:w-64 sm:flex-none"
       :class="side.key === 'target' ? 'order-3' : 'order-1'"
     >
       <!-- 標頭：全選（三態）+ 標題 + 數量 -->

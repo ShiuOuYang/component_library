@@ -38,7 +38,7 @@
                 {{ tab.icon }}
               </ChptIcon>
               <span>{{ tab.label }}</span>
-              <ChptBadge v-if="tab.badge !== undefined" :count="tab.badge" status="danger" size="sm" />
+              <ChptBadge v-if="tab.badge !== undefined" :count="tab.badge" status="danger" />
             </span>
 
             <!-- 底線 indicator -->

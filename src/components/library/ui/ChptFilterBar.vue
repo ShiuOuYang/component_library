@@ -11,7 +11,7 @@
         :value="model[filter.key]"
         v-controlled
         @change="handleChange(filter.key, ($event.target as HTMLSelectElement).value)"
-        class="px-3 py-1.5 text-sm border border-stroke-default rounded-lg focus:outline-none focus:ring-2 focus:ring-stroke-focus focus:border-stroke-focus bg-surface-primary transition-all shadow-sm hover:border-primary-400"
+        class="px-3 py-1.5 text-sm border border-stroke-default rounded-lg focus:outline-none focus:ring-2 focus:ring-stroke-focus focus:border-stroke-focus bg-surface-primary text-content-primary transition-all shadow-sm hover:border-primary-400"
       >
         <option value="All">
           {{ filter.allLabel || t.common.all }}

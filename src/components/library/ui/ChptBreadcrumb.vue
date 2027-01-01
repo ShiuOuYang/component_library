@@ -17,16 +17,17 @@
         </slot>
       </span>
 
-      <!-- 可點擊項 -->
-      <router-link
-        v-else-if="item.to"
-        :to="item.to"
+      <!-- 可點擊項：沒有 vue-router 時是一般的連結 -->
+      <component
+        :is="link.tag"
+        v-else-if="item.to && link.to(item.to)"
+        v-bind="link.to(item.to)"
         class="touch-target text-content-tertiary hover:text-accent transition-colors text-sm cursor-pointer"
       >
         <slot :name="`item-${index}`" :item="item">
           {{ item.label }}
         </slot>
-      </router-link>
+      </component>
 
       <!-- 沒有 to 的項目：用 button（原本是 span，鍵盤到不了） -->
       <button
@@ -47,12 +48,13 @@
 import ChptIcon from './ChptIcon.vue'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRouterLink } from '../shared/useRouterLink'
 
 /**
  * ChptBreadcrumb（CHPT 主題） - 麵包屑導覽元件
  *
  * 特性：
- * - 支援 router-link 或點擊事件
+ * - 支援連結（有 vue-router 時是 router-link，沒有時是一般的 <a>）或點擊事件
  * - 可自訂分隔符與插槽
  * - 完整 Props / Emits 型別定義
  */
@@ -75,6 +77,7 @@ const props = withDefaults(defineProps<ChptBreadcrumbProps>(), {
 })
 
 const t = useLocale()
+const link = useRouterLink()
 const emit = defineEmits<{
   (e: 'select', item: BreadcrumbItem): void
 }>()

@@ -1,7 +1,7 @@
 <template>
   <div
     ref="containerRef"
-    class="chpt-excel-editor w-full rounded-xl border border-stroke-light bg-surface-primary shadow-sm overflow-hidden select-none"
+    class="chpt-excel-editor w-full rounded-xl border border-stroke-light bg-surface-primary text-content-primary shadow-sm overflow-hidden select-none"
     @pointerdown.capture="onPress"
     @mousedown="onGridMouseDown"
     @mouseup="onDocumentMouseUp"

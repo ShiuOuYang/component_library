@@ -14,7 +14,7 @@
       <label
         v-for="(option, i) in props.options"
         :key="String(option.value)"
-        class="relative flex min-w-0 gap-3 rounded-lg border-2 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stroke-focus has-[:focus-visible]:ring-offset-2"
+        class="relative flex min-w-0 gap-3 rounded-lg border-2 text-content-primary transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stroke-focus has-[:focus-visible]:ring-offset-2"
         :class="[
           props.size === 'sm' ? 'p-3' : 'p-4',
           isChecked(option) ? 'border-accent bg-accent-subtle' : 'border-stroke-light bg-surface-primary',

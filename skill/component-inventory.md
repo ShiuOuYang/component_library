@@ -7,6 +7,7 @@
 - 用關鍵字搜尋，不用整份讀完。
 - props、事件、插槽、方法：在 `src/views/docs` 搜尋 `of="元件名"`，是文件頁的 API 表（跟元件自動對過），同一頁也有範例。
 - 不是元件的（composable、計算函式）在 `shared-inventory.md`。
+- 別的專案引用組件庫時從 `@ui` 引入；段落開頭寫了入口、或名稱後面標了 `〔date-picker〕` 這類字的，要從 `@ui/date-picker` 引入並安裝它的套件（README「給其他專案用」）。
 
 ## 通用 UI 與製造現場（`ui/`，281 個）
 
@@ -33,7 +34,7 @@
 - `ChptBulkActionBar`：批次操作列
 - `ChptButton`：通用按鈕元件
 - `ChptCalendar`：月曆
-- `ChptCameraScanner`：用相機掃 QR Code / 條碼
+- `ChptCameraScanner`〔camera〕：用相機掃 QR Code / 條碼
 - `ChptCan`：依權限決定要不要渲染
 - `ChptCard`：卡片容器元件
 - `ChptCarousel`：輪播
@@ -65,7 +66,7 @@
 - `ChptDarkModeToggle`：深色模式切換元件
 - `ChptDashboardGrid`：可拖曳排列的儀表板格線
 - `ChptDataTooltip`：受控的資料型提示框
-- `ChptDatePicker`：日期選擇元件
+- `ChptDatePicker`〔date-picker〕：日期選擇元件
 - `ChptDescriptions`：描述清單
 - `ChptDiffViewer`：參數比對
 - `ChptDimWeight`：材積重量測
@@ -83,7 +84,7 @@
 - `ChptErrorBoundary`：錯誤邊界
 - `ChptErrorProofCheck`：防呆驗證
 - `ChptEsdCheck`：靜電點檢
-- `ChptExportMenu`：匯出選單
+- `ChptExportMenu`〔excel〕：匯出選單
 - `ChptExtinguisherCheck`：滅火器檢查
 - `ChptEyewashCheck`：緊急洗眼器／沖淋設備每週檢查
 - `ChptFallClearance`：墜落淨空距離
@@ -195,7 +196,7 @@
 - `ChptProgramCheck`：程式版本確認
 - `ChptProgress`：進度條元件
 - `ChptPutaway`：上架 / 揀貨確認
-- `ChptQRCode`：產生 QR Code（工單、序號標籤、登入連結）
+- `ChptQRCode`〔qrcode〕：產生 QR Code（工單、序號標籤、登入連結）
 - `ChptQualificationGate`：上崗資格檢查
 - `ChptQueryBuilder`：條件建構器 —— 讓使用者自己組查詢條件：AND / OR 群組可巢狀，欄位依型別給運算子與輸入
 - `ChptRadiationDose`：輻射劑量累積
@@ -208,7 +209,7 @@
 - `ChptRespiratorFit`：呼吸防護具密合度測試
 - `ChptResult`：結果頁
 - `ChptReworkLimit`：重工次數管控
-- `ChptRichTextEditor`：富文字編輯器（Tiptap）
+- `ChptRichTextEditor`〔rich-text〕：富文字編輯器（Tiptap）
 - `ChptRiggingCheck`：吊掛計算
 - `ChptRmaReceive`：客退品收貨
 - `ChptRouteInterlock`：過站檢查
@@ -221,7 +222,7 @@
 - `ChptScanInput`：條碼掃描輸入
 - `ChptScanSequence`：防錯掃描序列
 - `ChptScheduler`：週 / 日行事曆 —— 設備預約、會議室、保養排程
-- `ChptSchemaForm`：依設定檔產生表單
+- `ChptSchemaForm`〔date-picker〕：依設定檔產生表單
 - `ChptScrapLog`：報廢登錄
 - `ChptSearchInput`：搜尋框
 - `ChptSegmented`：分段控制器
@@ -381,12 +382,16 @@
 
 ## Excel（`excel/`，4 個）
 
+給其他專案用的入口：`excel`。
+
 - `ChptExcelEditor`：仿原生 Excel 試算表元件
 - `ChptExcelExporter`：匯出 Excel
 - `ChptExcelUploader`：匯入 Excel
 - `ChptImportWizard`：匯入精靈（CSV / Excel → 對應欄位 → 檢查 → 匯入）
 
 ## 檢視器（`viewer/`，2 個）
+
+給其他專案用的入口：`viewer`。
 
 - `GerberViewer`：PCB Gerber（RS-274X）、鑽孔檔的檢視器：圖層開關、縮放、平移
 - `PcbLayout`：PCB 佈局檢視器：吃整理好的資料（板框、走線、焊盤、零件），圖層開關、點選看內容、縮放、平移

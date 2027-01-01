@@ -1,15 +1,18 @@
 # 變更紀錄
 
-組件庫的對外行為變更都記在這裡。複製元件到其他專案、或同步更新時，先看「⚠️ 破壞性變更」。
+組件庫的對外行為變更都記在這裡。其他專案升級之前，先看「⚠️ 破壞性變更」與「需要的套件」。
 
 - 格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)：新增 / 變更 / 修正 / 移除
-- 版本號尚未啟用（`package.json` 為 `0.0.0`），先依日期分段；開始對外發布時再補版本號
+- 發版（`npm run release`）時，「未發布」變成那一版的段落，並列出每個入口需要的套件；版本號怎麼選見 README「發版」
+- 版本號啟用以前的，依日期分段
 - 改到 props、events、slots、對外型別或可觀察行為的 PR，都要在「未發布」補一筆
 
 ## 未發布
 
 ### ⚠️ 破壞性變更
 
+- **從 `@/components/library/ui` 引入這幾個元件的，改從 `@/components/library` 引入**：`ChptDatePicker`、`ChptSchemaForm`、`ChptRichTextEditor`、`ChptQRCode`、`ChptCameraScanner`、`ChptExportMenu`。
+  它們需要別的套件，搬到自己的入口（見下方「新增」的第一項）；原本就從 `@/components/library` 引入的不用改。直接引用檔案的：`exportXlsx` 在 `shared/exportXlsx`，`createDetector` 在 `shared/codeDetector`。
 - **`ParetoChart` 併起來的那一項依語系命名**：由固定的 `'Other'` 改成「其他」（英文語系仍是 `Other`），與 `EnterprisePareto` 一致。
   用名稱判斷的程式（`bar-click`、`v-model:selected`、`update:paretoData`）要跟著改，或指定 `other-label="Other"`。
 - **`GridFacetChart`、`FacetedChart` 在沒有固定高度的容器裡會變高**：開著 `autoResize`（`GridFacetChart` 預設開啟）時，原本縮在最小高度（約 300px），
@@ -66,6 +69,15 @@
 
 ### 新增
 
+- **其他專案可以用 Git submodule 引用組件庫，各自決定用哪一版**，直接打包這裡的原始碼，不用發佈成 npm 套件。步驟在 README「給其他專案用」：
+  - 加上 `vite.plugin.js`、`tailwind.preset.js` 兩個設定，就從 `@ui` 引入元件、圖表和共用函式。Tailwind 原有的 class 一個值都不變，專案原本的畫面照舊。
+  - 主入口只需要 `vue`、`d3`。Excel、Gerber、日期選擇器、富文字、QR Code、相機掃碼各有自己的入口（`@ui/excel`、`@ui/date-picker`…），有用到才要裝那個套件。
+  - 換版本用一個指令：看後來出了哪些版本、改了什麼；升級、退版以前先比對需要的套件有沒有裝，沒裝就先不換；`check` 列出專案的設定少了哪一行。
+  - 只載入用到的元件，打包也只留用到的；沒有 TypeScript 的專案也能用，有的讀得到每個 prop 的型別。
+- **`ChptTable` 可以只列出資料**：`:searchable="false"`、`:paginated="false"`、`:sortable="false"` 各自關掉搜尋框、分頁、排序，三個都關就只剩表格，適合取代專案原本的簡單表格。沒寫的照舊都有。
+  - 以前搜尋框和分頁一定會有，只有 7 筆也分成兩頁。關掉分頁時全選就是全部、合計也是全部。
+  - 只有某幾欄要排序：表格寫 `:sortable="false"`，那幾欄寫 `sortable: true`。
+- **四個元件的 Props 型別可以直接引入**：`ChptKanbanProps`、`ChptListProps`、`ChptVirtualListProps`、`ChptExportMenuProps`。
 - **`ChptExcelEditor` 整列、整欄插到別的列中間**：複製或剪下整列，到要插入的那一列按右鍵，選「在上方插入剪下的 3 列」，不用另外設定。原本的往下推，不會被蓋掉；剪下的，原本那幾列就拿掉。合計的範圍、別的公式都跟著，算一步。以前要先插入空的幾列、貼上，再回去刪掉原本的。
 - **`ChptExcelEditor` 的右鍵選單**：在格子、欄列標題、工作表頁籤上按右鍵，不用另外設定。以前是瀏覽器自己的選單：
   - 格子上是剪下、複製、貼上、只貼上值、插入、刪除、清除內容、清除格式、合併、凍結。按在選好的範圍裡，就是對整個範圍；按在外面的，先選過去。選了整欄只有欄的，選了整列只有列的，還可以插在右邊、下面，或把欄寬、列高恢復成照內容。
@@ -1288,6 +1300,10 @@
 
 ### 變更
 
+- **`useToast()`、`useConfirm()` 每次拿到的都是同一個物件**：寫測試時可以只換掉一個函式，`vi.spyOn(useConfirm(), 'confirm').mockResolvedValue(true)`。以前每次都是新的，換掉的是測試自己那一份，頁面用的還是原本的。
+- **元件的深色一律看 `<html>` 有沒有 `.dark`**，不用另外設定。以前按鈕、標籤、轉圈圈、分頁籤、深淺色切換、製程能力總表有幾個顏色用 Tailwind 的 `dark:`，專案的 `darkMode` 不是 `class` 時，會跟其他元件一深一淺。
+- **全域樣式分成兩份**：元件非有不可的在 `src/styles/library.css`（焦點框、停用的樣子、浮層、iPhone 上的輸入框），`src/styles/base.css` 只剩網頁本身的樣子（字型、連結、捲軸）。引入 `src/styles/index.css` 的不用改；自己只引入 `base.css` 的，再加上 `library.css`。
+- **圖示字型在 `src/styles/icons.css`**，跟組件庫放在一起，不用另外安裝 `material-symbols`。
 - **`ChptExcelEditor` 剪下再貼上是搬過去，公式不會算錯**，不用另外設定：
   - 搬走的公式不變，指向它的公式跟著過去，別張工作表的也是。以前當成複製：C3 的 `=B3*2` 剪下貼到 F9，變成 `=E9*2`，算出來是 0；指向 C3 的公式還指著空掉的 C3，也變成 0。
   - 貼上之前原本的還在，按 Esc 就不剪了。以前按下去就清掉，沒有貼上的話那幾格就空了。貼到 Excel 等別的程式時，這裡的也還在，跟 Excel 一樣。
@@ -1922,6 +1938,18 @@
 
 ### 修正
 
+- **元件放在深色底、白字的頁面上，字也看得到**，不用另外設定：以前 60 幾個元件（輸入框、下拉框、卡片、對話框、表格、圖表的提示框）有自己的底色，字色卻跟著網頁；
+  文件站的網頁剛好是同一個顏色，看不出來，放到深色底、白字的頁面就是白底白字。整個專案都是深色的，還是要在 `<html>` 加 `class="dark"`，元件才會換成深色的樣子。
+- **`ChptBadge` 的 `position`、`offset` 有作用了**：以前不管怎麼設都疊在內容的左上角。
+  - 裡面沒有放內容時，徽章跟旁邊的文字排在一起，不會疊在後面的字上。`ChptTabs` 頁籤上的數字也是，以前會蓋住關閉鈕。
+  - `is-dot` 同時給了 `count` 時，圓點看得到。
+- **圖示的顏色對了**：
+  - 搜尋框的放大鏡、下拉框的箭頭這類圖示是灰色的，選到的卡片、`color="accent"` 的 `ChptRate` 是主色；以前跟文字一樣黑。自己寫 `<ChptIcon color="current" class="text-accent">` 也有作用了。
+  - `ChptToast` 的成功、注意、提示圖示，`ChptEmpty` 的圖示有顏色；以前是黑的。
+- **`ChptTable` 靠左、靠右的欄，標題跟下面的內容對齊**：以前標題多縮進去 2px。
+- **沒有安裝 `vue-router` 的專案也用得了導覽元件**：`package.json` 寫著選用，但以前用到分頁籤、麵包屑、選單的頁面，沒裝就打包不過。
+  - `ChptTabNavigation` 沒有 router、由外面用 `active-path` 決定選哪一個時，點頁籤只送 `select`。以前瀏覽器會整頁換到那個網址。
+  - `ChptBreadcrumb` 沒有 router 時是一般的連結。以前點了沒有反應。
 - **`ChptExcelEditor` 貼上之後，沒有藏在合併格下面的數字**：以前兩格貼到一個合併的格子上，第二個在它底下，看不到，加總、匯出卻算進去。現在貼上的有幾格就看得到幾格；複製的裡面有合併的，貼過去也是合併的，以前只剩左上角那一格的內容。
 - **`ChptExcelEditor` 用手指點兩下不會蓋掉資料，標題點得到**：
   - 在格子右邊點兩下也是打字。以前靠右邊那一段（80px 寬的欄大約三成）算成點到填滿的把手，往下填滿，底下的資料整排被蓋掉。
@@ -2353,6 +2381,7 @@
 
 ### 移除
 
+- **不再需要 `@vueuse/core`**：只用到「點了外面就收起來」這一個函式，改成自己寫的，行為一樣。
 - 文件站外殼：`GlobalNotifications.vue` 與 `composables/useApi.js`（全域 API 狀態）。唯一會改變那份狀態的 `useApiCall()` 從來沒有人呼叫，
   通知元件永遠不會出現；`httpStatus.js` 只被它用到的四個分類函式一併移除。
 - `useAuth()` 的 `getAvatarUrl()` 與沒有人用的 `useUser()`：預設頭像會把使用者名稱送到第三方網站（ui-avatars.com）。
@@ -2364,6 +2393,8 @@
 
 ### 文件與工具
 
+- **發版指令 `npm run release -- 0.2.0`**：改版本號、把「未發布」改成那一版並列出需要的套件、產生型別檔（`types/`）與 class 清單（`tailwind.classes.txt`），最後印出要執行的 git 指令。有破壞性變更、版本號卻看不出來時會擋下。GitLab 上推 tag 時，再核對一次內容。
+- **新增 `npm run check:entries`**：主入口的元件多用到一個 npm 套件就擋下來。在這裡不會壞（套件本來就裝著），壞的是別的專案升級之後的打包。
 - **`ChptFixedTable` 的插槽寫進說明頁**：`td-{dataIndex}` 自己畫某一欄、`header` 換掉搜尋框那一排。本來就有，以前沒有列出來。
 - **資料很多時的寫法也有檢查了**：元件庫、範例與 AI 用的模板裡，排序、數字、時間要用 `shared/intl.ts`，很長的清單用 `useRowWindow()` 並標好每一列，由 `tests/shared/longListRules.spec.ts` 檢查。
   原因與寫法在 `docs/DESIGN_SYSTEM.md`「資料很多時」，AI 開發元件的說明（`.agents/skills/component-library/SKILL.md`）也加上了。

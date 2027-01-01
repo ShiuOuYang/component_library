@@ -53,6 +53,22 @@
       <ChptCodeBlock language="ts" :code="typeImportCode" />
     </section>
 
+    <!-- ============ 在其他專案使用 ============ -->
+    <section id="other-projects" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
+      <h2 class="text-2xl font-bold text-content-primary mb-2">在其他專案使用</h2>
+      <p class="text-sm text-content-secondary mb-4">
+        其他專案用 Git submodule 引用這個組件庫，要不要升級各自決定。要改哪些設定、怎麼升級與退版，步驟在 README 的「給其他專案用」。
+      </p>
+
+      <ChptCodeBlock language="bash" :code="otherProjectCode" />
+
+      <p class="text-sm text-content-secondary mt-4">
+        之後從 <code class="bg-surface-tertiary px-1 py-0.5 rounded">@ui</code> 引入。這個網站的範例寫
+        <code class="bg-surface-tertiary px-1 py-0.5 rounded">@/components/library</code> 的，換成下表的入口；套件有用到那個入口才要裝：
+      </p>
+      <ApiTable of="-" title="入口" type-title="專案要裝的套件" :rows="entryRows" />
+    </section>
+
     <!-- ============ 前置條件 ============ -->
     <section id="prerequisites" class="mb-12 bg-surface-primary rounded-xl shadow-md p-4 sm:p-8 border border-stroke-light scroll-mt-24">
       <h2 class="text-2xl font-bold text-content-primary mb-2">使用端要提供什麼</h2>
@@ -117,6 +133,7 @@
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ChptAlert, ChptButton, ChptCodeBlock, ChptInput, ChptSelect, useToast } from '@/components/library'
+import entries from '@/entries.json'
 import ApiTable from '../components/_ApiTable.vue'
 
 const toast = useToast()
@@ -139,7 +156,18 @@ function handleSave() {
 
 const installCode = `npm ci          # 依 lockfile 安裝（不要用 npm install）
 npm run dev     # 開發 / 文件站
-npm run verify  # typecheck → 邊界 → legacy → lint → build`
+npm run verify  # typecheck → 邊界 → 文件檢查 → lint → 測試 → build`
+
+const otherProjectCode = `git submodule add ../ui.git src/shared-ui                 # 引入，再換到要用的那一版
+node src/shared-ui/scripts/shared-ui.mjs v0.1.0
+node src/shared-ui/scripts/shared-ui.mjs check            # 專案的設定少了什麼，會寫出要加哪一行
+node src/shared-ui/scripts/shared-ui.mjs                  # 之後：出了哪些新版本、改了什麼`
+
+const entryRows = Object.entries(entries).map(([name, { about, packages }]) => ({
+  name: name === 'index' ? '@ui' : `@ui/${name}`,
+  type: packages.join('、'),
+  desc: about,
+}))
 
 const importCode = `<script setup>
 import { ChptButton, ChptInput, ChptTable } from '@/components/library'
@@ -178,7 +206,7 @@ type TableProps = InstanceType<typeof ChptTable>['$props']`
 
 const mainCode = `import { createApp } from 'vue'
 import '@/styles/index.css'
-import 'material-symbols/outlined.css'
+import '@/styles/icons.css'
 import { initDarkMode } from '@/components/library'
 import App from './App.vue'
 
@@ -192,6 +220,9 @@ const appCode = `<template>
 
   <!-- useToast() 的提示要有地方顯示 -->
   <ChptToast />
+
+  <!-- useConfirm() 的確認視窗要有地方顯示 -->
+  <ChptConfirmHost />
 
   <!-- 使用 ChptModal mode="window" 的最小化功能時需要 -->
   <ChptModalDock />
@@ -236,17 +267,22 @@ const prerequisites = [
   {
     name: 'vue-router ^4',
     type: 'peer dependency（選用）',
-    desc: '只有 ChptTabNavigation / ChptPageSwitcher 會用到；沒有安裝時它們會退回 activePath + @select 的受控模式',
+    desc: '選單、分頁籤、麵包屑、指令面板換頁時會用到；沒有安裝時改用事件通知使用端',
   },
   {
-    name: 'Material Symbols CSS',
-    type: "import 'material-symbols/outlined.css'",
+    name: '圖示字型',
+    type: "import '@/styles/icons.css'",
     desc: '用到 ChptIcon（以及任何內含圖示的元件）時必要',
   },
   {
     name: '<ChptToast />',
     type: '根元件掛載一次',
     desc: 'useToast() 的提示需要一個渲染容器；忘記掛載時呼叫 toast 不會有任何畫面',
+  },
+  {
+    name: '<ChptConfirmHost />',
+    type: '根元件掛載一次',
+    desc: 'useConfirm() 的確認視窗顯示在這裡；忘記掛載時不會跳出視窗，程式會一直等不到回答',
   },
   {
     name: '<ChptModalDock />',
@@ -261,7 +297,7 @@ const prerequisites = [
   {
     name: 'Tailwind + postcss-import',
     type: '建置設定',
-    desc: '設計令牌經 tailwind.config.js 的 tokensPlugin 注入；darkMode 必須設為 class；future.hoverOnlyWhenSupported 設為 true，手指點過的按鈕才不會卡在滑過的顏色',
+    desc: '設計令牌經 tailwind.config.js 的 tokensPlugin 注入；其他專案用 tailwind.preset.js。future.hoverOnlyWhenSupported 設為 true，手指點過的按鈕才不會卡在滑過的顏色',
   },
 ]
 

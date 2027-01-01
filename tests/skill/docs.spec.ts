@@ -44,7 +44,11 @@ const BUILT_IN = ['bind', 'for', 'if', 'model', 'show']
 /** 說明裡省略了前面的資料夾時，從這些地方找（套件的檔案在 node_modules） */
 const BASES = ['', 'node_modules/', 'src/', 'src/components/library/', 'src/components/library/charts/', 'src/components/library/ui/', 'src/views/docs/components/', 'tests/shared/', `${SKILL_ROOT}/`, `${SKILL_ROOT}/references/`]
 
+/** 這裡沒有、但是說明會寫到的：產生出來的資料夾、組件庫在其他專案裡的位置 */
+const NOT_HERE = ['dist/', 'types/', 'src/shared-ui']
+
 const found = (path: string): boolean => {
+  if (NOT_HERE.includes(path)) return true
   if (!path.includes('*')) return BASES.some((base) => existsSync(base + path))
   const like = new RegExp(`^(?:${BASES.join('|')})${path.replaceAll('.', '\\.').replaceAll('*', '[^/]*')}`)
   return [...TESTS, ...SOURCES].some((f) => like.test(f))
@@ -59,7 +63,7 @@ function missing(text: string): string[] {
 
   // npx vitest run 後面的可以只寫一部分，另外看
   for (const [path] of text.replaceAll(/npx vitest run.*/g, '').matchAll(/(?<![\w/.@-])(?:src|tests|scripts|docs|skill|\.agents)\/[\w./*-]*[\w*/]/g)) flag(found(path), path)
-  for (const word of words) if (isFile(word) || (/^[\w./-]+\/$/.test(word) && word !== 'dist/')) flag(found(word), word)
+  for (const word of words) if (isFile(word) || /^[\w./-]+\/$/.test(word)) flag(found(word), word)
 
   for (const [, name] of text.matchAll(/npm run ([\w-]+(?::[\w-]+)?)(?![\w*:])/g)) flag(name in scripts || name === 'check', `npm run ${name}`)
   for (const [name] of text.matchAll(/\bcheck:[a-z][\w-]*/g)) flag(name in scripts, name)

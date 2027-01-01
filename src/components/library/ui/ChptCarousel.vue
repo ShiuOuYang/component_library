@@ -2,7 +2,7 @@
   <section
     aria-roledescription="carousel"
     :aria-label="props.ariaLabel"
-    class="chpt-carousel relative overflow-hidden rounded-lg bg-surface-tertiary"
+    class="chpt-carousel relative overflow-hidden rounded-lg bg-surface-tertiary text-content-primary"
     :style="{ height: props.height }"
     @pointerenter="hovering = true"
     @pointerleave="hovering = false"

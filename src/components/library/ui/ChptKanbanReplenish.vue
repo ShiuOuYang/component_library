@@ -10,7 +10,7 @@
       <span v-if="summary.avgLeadMs !== null" class="ml-auto text-xs text-content-tertiary" data-replenish-avg>{{ t.avgLead(minutes(summary.avgLeadMs)) }}</span>
     </div>
 
-    <div class="flex items-start gap-2 rounded-lg border-2 p-4" :class="flashClass" role="status" data-replenish-panel>
+    <div class="flex items-start gap-2 rounded-lg border-2 p-4 text-content-primary" :class="flashClass" role="status" data-replenish-panel>
       <ChptIcon :size="28" :color="flash?.tone === 'danger' ? 'danger' : flash?.tone === 'warning' ? 'warning' : flash?.tone === 'success' ? 'success' : 'current'" class="shrink-0">
         {{ flash?.tone === 'danger' ? 'error' : flash?.tone === 'warning' ? 'schedule' : flash?.tone === 'success' ? 'check_circle' : 'qr_code_scanner' }}
       </ChptIcon>

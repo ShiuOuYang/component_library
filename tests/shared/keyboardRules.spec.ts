@@ -70,7 +70,7 @@ function sizedClasses(source: string): string[] {
   const css = [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n')
   return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , body]) => /(?:^|[;\s])font(?:-size)?\s*:|@apply[^;]*\stext-(?:xs|sm|base|\d?[lx]+|\[)/.test(body)).flatMap(([, selector]) => [...selector.matchAll(/\.([\w-]+)/g)].map((m) => m[1]))
 }
-/** 字級寫在 <style>、style 或 text-[13px] 的輸入框：styles/base.css 管不到，iPhone 一點就把整頁放大 */
+/** 字級寫在 <style>、style 或 text-[13px] 的輸入框：styles/library.css 管不到，iPhone 一點就把整頁放大 */
 function ownSize(source: string): string[] {
   const sized = sizedClasses(source)
   const found: string[] = []
@@ -142,10 +142,10 @@ describe('手機、平板的螢幕鍵盤', () => {
     expect(using.sort()).toEqual(Object.keys(INNER_HEIGHT).sort())
   })
 
-  it('iPhone：輸入框的字級寫成 class（text-sm、text-xs 或不寫），styles/base.css 才放大得到 16px', () => {
+  it('iPhone：輸入框的字級寫成 class（text-sm、text-xs 或不寫），styles/library.css 才放大得到 16px', () => {
     expectOnly(list((f) => ownSize(sources.get(f)!)), {})
     const guard: Rule[] = []
-    postcss.parse(readFileSync('src/styles/base.css', 'utf8')).walkAtRules('supports', (rule: AtRule) => {
+    postcss.parse(readFileSync('src/styles/library.css', 'utf8')).walkAtRules('supports', (rule: AtRule) => {
       if (rule.params === '(-webkit-touch-callout: none)') rule.walkRules((inner) => void guard.push(inner))
     })
     const sizes = (word: string) => guard.filter((rule) => rule.selector.includes(word) && !rule.selector.includes('::')).flatMap((rule) => rule.nodes).flatMap((n) => (n.type === 'decl' && n.prop === 'font-size' ? [n.value] : []))

@@ -1,0 +1,3 @@
+# 搜尋工具（ripgrep、VS Code、AI 工具）略過：發版時產生的，內容跟原始碼重複
+types/
+tailwind.classes.txt

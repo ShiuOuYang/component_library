@@ -2,7 +2,7 @@
   <div
     ref="rootEl"
     v-uncover-focus
-    class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-stroke-light bg-surface-primary px-4 py-3"
+    class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-stroke-light bg-surface-primary text-content-primary px-4 py-3"
     :class="props.sticky ? 'sticky bottom-0 z-10 shadow-[0_-4px_12px_-8px_rgb(0_0_0/0.25)]' : ''"
     data-form-footer
   >

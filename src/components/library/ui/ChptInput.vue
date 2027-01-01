@@ -38,7 +38,7 @@
           invalid
             ? 'border-danger focus:border-danger focus:ring-danger'
             : 'border-stroke-default focus:border-stroke-focus focus:ring-stroke-focus',
-          props.disabled ? 'bg-surface-tertiary cursor-not-allowed text-content-disabled' : 'bg-surface-primary',
+          props.disabled ? 'bg-surface-tertiary cursor-not-allowed text-content-disabled' : 'bg-surface-primary text-content-primary',
         ]"
         :style="padStyle"
       />

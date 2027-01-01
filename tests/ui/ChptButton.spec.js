@@ -9,7 +9,7 @@ describe('ChptButton', () => {
   })
 
   it('有可見的 focus 樣式，不只是 outline-none', () => {
-    // Bug：原本只寫 focus:outline-none，蓋掉 base.css 的全域 :focus-visible
+    // Bug：原本只寫 focus:outline-none，蓋掉 library.css 的全域 :focus-visible
     //      外框卻沒有替代樣式，鍵盤使用者完全看不到焦點。
     const classes = mount(ChptButton).find('button').classes()
     expect(classes).toContain('focus:outline-none')

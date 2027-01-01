@@ -1,5 +1,4 @@
-import { computed, inject, type ComputedRef } from 'vue'
-import { routeLocationKey, routerKey } from 'vue-router'
+import { computed, getCurrentInstance, shallowReactive, type ComputedRef } from 'vue'
 import type { RouteLocationNormalizedLoaded, Router } from 'vue-router'
 
 /**
@@ -10,12 +9,11 @@ import type { RouteLocationNormalizedLoaded, Router } from 'vue-router'
  * 而且在沒有 router 的情境（Storybook、單元測試、純表單頁）會拿到
  * undefined 後直接爆掉。
  *
- * 這裡改用 vue-router 的注入鍵搭配預設值 null：
  * - 有 router → 照常使用
  * - 沒有 router → router / route 為 null，元件改走 props + emit 的受控模式
  *
- * vue-router 是「可選的 peer dependency」（見 package.json 的
- * peerDependenciesMeta），只有用到導覽元件時才需要安裝。
+ * 從 app.use(router) 掛在應用程式上的 $router 拿，不從 vue-router 引入任何東西（型別除外）：
+ * 🔧 原本用它匯出的注入鍵，專案沒有安裝 vue-router 時，連打包都過不了，「可選」並不成立。
  */
 export function useOptionalRouter(): {
   router: Router | null
@@ -23,9 +21,10 @@ export function useOptionalRouter(): {
   hasRouter: ComputedRef<boolean>
   currentPath: ComputedRef<string>
 } {
-  // inject 帶預設值 null，沒有提供者時不會噴 Vue 的 injection not found 警告
-  const router = inject(routerKey, null)
-  const route = inject(routeLocationKey, null)
+  const app = getCurrentInstance()?.appContext.config.globalProperties
+  const router = (app?.$router as Router | undefined) ?? null
+  // 測試只假造 $route、$router 的一部分時，沒有 currentRoute 可以跟
+  const route = router?.currentRoute ? liveRoute(router) : ((app?.$route as RouteLocationNormalizedLoaded | undefined) ?? null)
 
   return {
     router,
@@ -33,6 +32,20 @@ export function useOptionalRouter(): {
     hasRouter: computed(() => router !== null),
     currentPath: computed(() => route?.path ?? ''),
   }
+}
+
+const ROUTE_KEYS = ['path', 'name', 'params', 'query', 'hash', 'fullPath', 'matched', 'meta', 'redirectedFrom'] as const
+const routes = new WeakMap<Router, RouteLocationNormalizedLoaded>()
+
+/** 目前的路由：同一個物件，讀到的永遠是現在這一頁的，也可以直接 watch（跟 useRoute() 拿到的一樣） */
+function liveRoute(router: Router): RouteLocationNormalizedLoaded {
+  const known = routes.get(router)
+  if (known) return known
+  const route = {} as RouteLocationNormalizedLoaded
+  for (const key of ROUTE_KEYS) Object.defineProperty(route, key, { enumerable: true, get: () => router.currentRoute.value[key] })
+  const live = shallowReactive(route)
+  routes.set(router, live)
+  return live
 }
 
 export default useOptionalRouter

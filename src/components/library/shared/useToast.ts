@@ -27,32 +27,35 @@ export interface ChptToastItem {
 const toasts = reactive<ChptToastItem[]>([])
 let idCounter = 0
 
+function show(type: ChptToastItem['type'], content: string, duration = 3000): void {
+  const id = ++idCounter
+  toasts.push({ id, type, content })
+  if (duration > 0) {
+    setTimeout(() => remove(id), duration)
+  }
+}
+
+function remove(id: number): void {
+  const index = toasts.findIndex((t) => t.id === id)
+  if (index !== -1) toasts.splice(index, 1)
+}
+
+function success(content: string, duration?: number): void {
+  show('success', content, duration)
+}
+function info(content: string, duration?: number): void {
+  show('info', content, duration)
+}
+function warning(content: string, duration?: number): void {
+  show('warning', content, duration)
+}
+function error(content: string, duration?: number): void {
+  show('danger', content, duration)
+}
+
+const toast = { toasts, show, remove, success, info, warning, error }
+
+/** 每次拿到的都是同一個物件，測試可以直接換掉其中一個：vi.spyOn(useToast(), 'success') */
 export function useToast() {
-  function show(type: ChptToastItem['type'], content: string, duration = 3000): void {
-    const id = ++idCounter
-    toasts.push({ id, type, content })
-    if (duration > 0) {
-      setTimeout(() => remove(id), duration)
-    }
-  }
-
-  function remove(id: number): void {
-    const index = toasts.findIndex((t) => t.id === id)
-    if (index !== -1) toasts.splice(index, 1)
-  }
-
-  function success(content: string, duration?: number): void {
-    show('success', content, duration)
-  }
-  function info(content: string, duration?: number): void {
-    show('info', content, duration)
-  }
-  function warning(content: string, duration?: number): void {
-    show('warning', content, duration)
-  }
-  function error(content: string, duration?: number): void {
-    show('danger', content, duration)
-  }
-
-  return { toasts, show, remove, success, info, warning, error }
+  return toast
 }

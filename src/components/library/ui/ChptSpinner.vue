@@ -79,7 +79,7 @@ const config = useConfig()
 /** 語意顏色對應的 class；其他字串直接當 class 用 */
 const COLORS: Record<string, string> = {
   primary: 'text-accent',
-  secondary: 'text-secondary-600 dark:text-secondary-200',
+  secondary: 'text-secondary-600 on-dark:text-secondary-200',
   success: 'text-success',
   warning: 'text-warning',
   danger: 'text-danger',

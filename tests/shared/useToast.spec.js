@@ -15,6 +15,15 @@ describe('useToast', () => {
     expect(b.toasts).toHaveLength(1)
   })
 
+  it('測試可以直接換掉其中一個：每次拿到的是同一個物件', () => {
+    const success = vi.spyOn(useToast(), 'success').mockImplementation(() => {})
+    const { success: inPage, toasts } = useToast()
+    inPage('已放行')
+    expect(success).toHaveBeenCalledWith('已放行')
+    expect(toasts).toHaveLength(0)
+    success.mockRestore()
+  })
+
   it('四種類型各自對應正確的 type', () => {
     const toast = useToast()
     toast.success('s')

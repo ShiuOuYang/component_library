@@ -22,7 +22,7 @@
           </dl>
         </div>
 
-        <svg viewBox="0 0 300 124" class="w-full" role="img" :aria-label="t.chart(chartReadings.length)" data-wd-chart>
+        <svg viewBox="0 0 300 124" class="w-full text-content-tertiary" role="img" :aria-label="t.chart(chartReadings.length)" data-wd-chart>
           <line x1="24" :y1="y(0)" x2="296" :y2="y(0)" class="text-content-tertiary" stroke="currentColor" stroke-width="0.5" />
           <g v-for="line in thresholdLines" :key="line.key" :class="line.cls" :data-wd-line="line.key">
             <line x1="24" :y1="y(line.v)" x2="296" :y2="y(line.v)" stroke="currentColor" stroke-width="0.8" :stroke-dasharray="line.dash" />

@@ -83,7 +83,7 @@
             </button>
           </li>
         </ul>
-        <div v-if="selectionSummary" class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-md bg-surface-secondary px-2 py-1 text-xs pointer-coarse:gap-y-2" data-selection-summary>
+        <div v-if="selectionSummary" class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-md bg-surface-secondary text-content-primary px-2 py-1 text-xs pointer-coarse:gap-y-2" data-selection-summary>
           <span class="font-medium tabular-nums text-content-primary" data-selection-total>{{ t.selectedTotal(selectionSummary.items.length, valueOf(selectionSummary.value), pct(selectionSummary.share)) }}</span>
           <span class="text-content-tertiary">{{ t.cells(selectionSummary.cells, cellCount) }}</span>
           <button type="button" class="wf-link ml-auto touch-target" data-export-ignore data-clear-selection @click="clearSelection">{{ t.clear }}</button>

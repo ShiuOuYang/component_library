@@ -38,7 +38,7 @@
             :aria-label="props.title ? undefined : (props.ariaLabel ?? t.modal.label)"
             :aria-labelledby="props.title ? titleId : undefined"
             tabindex="-1"
-            class="relative bg-surface-primary rounded-xl shadow-2xl flex flex-col max-h-[min(85vh,100%)] max-w-full focus:outline-none"
+            class="relative bg-surface-primary text-content-primary rounded-xl shadow-2xl flex flex-col max-h-[min(85vh,100%)] max-w-full focus:outline-none"
             :style="dialogBoxStyle"
           >
             <div
@@ -103,7 +103,7 @@
           :aria-label="props.title ? undefined : (props.ariaLabel ?? t.modal.label)"
           :aria-labelledby="props.title ? titleId : undefined"
           tabindex="-1"
-          class="relative flex flex-col bg-surface-primary overflow-hidden pointer-events-auto focus:outline-none"
+          class="relative flex flex-col bg-surface-primary text-content-primary overflow-hidden pointer-events-auto focus:outline-none"
           :class="[roundedClass, shadowClass, borderClass]"
           :style="windowStyle"
           @pointerdown="handleBringToFront"

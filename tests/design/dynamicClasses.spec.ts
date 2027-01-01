@@ -5,6 +5,8 @@ import postcss from 'postcss'
 import tailwindcss from 'tailwindcss'
 import config from '../../tailwind.config.js'
 import { themed } from '../../src/design/tokens.js'
+import { files, sources, treeOf, walk as visit } from '../shared/templates'
+import { classReader } from '../shared/classes'
 
 /**
  * 「組出來的 class」：元件把 prop 的色名 / 尺寸接成 class（text-${color}），
@@ -77,4 +79,41 @@ describe('組出來的 class', () => {
     const unexpected = found.filter((f) => !ALLOWED.some((a) => f.startsWith(a)))
     expect(unexpected).toEqual([])
   })
+
+  it('沒有把數字接進方括號（top-[-${n}px]）：Tailwind 掃不到，不會有樣式，要寫成行內樣式', () => {
+    const found = walk(join(ROOT, 'src/components/library')).flatMap((file) =>
+      readFileSync(file, 'utf-8')
+        .split('\n')
+        .filter((line) => /[a-z]-\[[^\]\s'"]*\$\{/.test(line) && !/^\s*(?:\*|\/\/)/.test(line))
+        .map((line) => `${relative(ROOT, file)}: ${line.trim()}`),
+    )
+    expect(found).toEqual([])
+  })
+
+  /** 接成 text-{color}：主題色名在每個專案都有；其他的（success-500、primary）要剛好有別的地方寫過才有，文件站看不出來 */
+  it('圖示的 color、hover-color 都是主題色名', () => {
+    const roles = new Set([...Object.keys(themed), 'current', ''])
+    const colors = (source: string): string[] => {
+      const read = classReader(source)
+      const all: string[] = []
+      visit(treeOf(source), (node) => {
+        if (node.tag !== 'ChptIcon') return
+        for (const name of ['color', 'hover-color']) {
+          const { fixed, parts } = read(node, name)
+          for (const { text } of [fixed, ...parts.flat(2)]) all.push(`${node.loc.start.line} ${text}`)
+        }
+      })
+      return all
+    }
+    const others = (source: string) => colors(source).filter((found) => !roles.has(found.slice(found.indexOf(' ') + 1)))
+    expect(files.flatMap((file) => others(sources.get(file)!).map((found) => `${file}:${found}`))).toEqual([])
+    // 看得懂條件式和對照表；「是 idle 就用灰色，不是就照原本的」不會是 idle
+    const sample = `<template><ChptIcon color="primary" /><ChptIcon :color="ok ? 'success' : 'neutral-300'" /><ChptIcon :color="LOOK[state].icon" /><ChptIcon :color="iconColor" /></template>
+<script setup lang="ts">
+const LOOK = { on: { icon: 'accent' }, off: { icon: 'info-500' } }
+const tone = computed(() => (broken.value ? 'danger' : 'idle'))
+const iconColor = computed(() => (tone.value === 'idle' ? 'content-tertiary' : tone.value))
+</script>`
+    expect(others(sample)).toEqual(['1 primary', '1 neutral-300', '1 info-500'])
+  }, 20_000)
 })

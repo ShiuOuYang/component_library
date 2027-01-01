@@ -62,7 +62,7 @@
       </nav>
 
       <!-- 目前步驟 -->
-      <section :key="active" :aria-labelledby="`${uid}-h`" class="flex min-w-0 flex-col gap-4 rounded-lg border border-stroke-light bg-surface-primary p-4">
+      <section :key="active" :aria-labelledby="`${uid}-h`" class="flex min-w-0 flex-col gap-4 rounded-lg border border-stroke-light bg-surface-primary text-content-primary p-4">
         <header>
           <h3 :id="`${uid}-h`" ref="headingRef" tabindex="-1" class="text-base font-semibold text-content-primary focus:outline-none">{{ t.eightD.steps[active] }}</h3>
           <p class="mt-0.5 text-xs text-content-secondary">{{ t.eightD.hints[active] }}</p>

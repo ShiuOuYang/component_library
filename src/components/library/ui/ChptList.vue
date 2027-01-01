@@ -1,6 +1,6 @@
 <template>
   <div
-    class="chpt-list rounded-lg bg-surface-primary sr-only-parent"
+    class="chpt-list rounded-lg bg-surface-primary text-content-primary sr-only-parent"
     :class="props.bordered ? 'border border-stroke-light' : ''"
     :aria-busy="props.loading || undefined"
   >
@@ -112,7 +112,7 @@ import { useRowKeys } from '../shared/useRowKeys'
  *
  * 上萬筆請用 ChptVirtualList；這個元件會把所有項目都畫出來。
  */
-interface ChptListProps {
+export interface ChptListProps<T> {
   items?: T[]
   /** 每筆的唯一鍵欄位（預設用 id，沒有時用索引） */
   itemKey?: string
@@ -137,7 +137,7 @@ interface ChptListProps {
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
 const t = useLocale()
-const props = withDefaults(defineProps<ChptListProps>(), {
+const props = withDefaults(defineProps<ChptListProps<T>>(), {
   items: () => [],
   itemKey: 'id',
   header: '',

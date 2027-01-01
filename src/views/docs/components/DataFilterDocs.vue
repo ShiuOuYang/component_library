@@ -37,6 +37,26 @@
         <ChptCodeBlock :code="tableSample" />
       </div>
 
+      <!-- 只列出資料 -->
+      <h3 class="mt-10 mb-2 text-lg font-semibold text-content-primary">只列出資料</h3>
+      <p class="text-sm text-content-secondary mb-3">
+        頁面自己有查詢條件，或資料只有幾筆時，搜尋、分頁、排序可以各自關掉；三個都關就只剩表格，上面那一排也不佔位置。只有某幾欄要排序的，在那一欄寫 <code>sortable: true</code>。
+      </p>
+      <ChptTable
+        :columns="plainColumns"
+        :data="tableData"
+        :searchable="false"
+        :paginated="false"
+        :sortable="false"
+        aria-label="員工清單（只列出資料）"
+      />
+      <p class="text-sm text-content-secondary">
+        關掉分頁會把每一列都畫出來：資料有幾百筆以上時留著分頁，或改用下面的虛擬捲動。
+      </p>
+      <div class="mt-4">
+        <ChptCodeBlock :code="plainSample" />
+      </div>
+
       <!-- 多層表頭 -->
       <h3 class="mt-10 mb-2 text-lg font-semibold text-content-primary">多層表頭</h3>
       <p class="text-sm text-content-secondary mb-3">
@@ -230,7 +250,7 @@
       <ApiTable of="ChptTable" title="方法（ref）" :rows="tableMethods" />
 
       <p class="text-sm text-content-secondary mt-4">
-        <strong>注意：</strong>欄位可設 <code>sortable</code>＋<code>sortType</code>（string/number）啟用排序；
+        <strong>注意：</strong>有 <code>key</code> 的欄位預設都能排序，不要的在那一欄寫 <code>sortable: false</code>；怎麼比由資料判斷，也可以用 <code>sortType</code>（string/number/date）指定。
         分頁位置以 <code>paginationPosition</code>（top/bottom/both）控制；可自訂樣式的 class prop 皆接受 Tailwind class。
       </p>
     </section>
@@ -638,6 +658,7 @@ const tableColumns = [
   { key: 'position', title: '職稱' },
   { key: 'status', title: '狀態' },
 ]
+const plainColumns = tableColumns.map(({ key, title }) => ({ key, title, align: 'start' }))
 const tableData = [
   { id: 1, name: '張三', department: '研發部', position: '前端工程師', status: '啟用' },
   { id: 2, name: '李四', department: '品保部', position: '測試工程師', status: '啟用' },
@@ -1069,6 +1090,14 @@ const tableSample = `<ChptTable
   @search="onSearch"
 />`
 
+const plainSample = `<ChptTable
+  :columns="[{ key: 'name', title: '姓名', align: 'start' }]"
+  :data="rows"
+  :searchable="false"
+  :paginated="false"
+  :sortable="false"
+/>`
+
 const fixedTableSample = `<ChptFixedTable
   :columns="[{ title: 'ID', dataIndex: 'id', width: 80, defaultFixed: true }]"
   :data="rows"
@@ -1108,6 +1137,9 @@ const tableProps = [
   { name: 'columns[].editor / columns[].editOptions', type: "'text' | 'number' | 'select' / { label, value }[]", def: "'text' / —", desc: '編輯器；下拉時的選項（格子顯示選項的 label，送出選項原本的值）。數字欄清空得到 null' },
   { name: 'columns[].validate', type: '(value, row) => string | boolean | void', def: '—', desc: '送出前檢查：回傳錯誤訊息或 false 時不送出，留在編輯狀態並顯示訊息' },
   { name: 'editTrigger', type: "'dblclick' | 'click'", def: "'dblclick'", desc: '可編輯的格子怎麼開始編輯；鍵盤一律是 Enter / F2' },
+  { name: 'searchable', type: 'boolean', def: 'true', desc: '搜尋框；頁面自己有查詢條件時設 false。打字篩選到一半關掉，會回到全部的資料' },
+  { name: 'paginated', type: 'boolean', def: 'true', desc: '分頁；false 時一次列出全部，也不顯示總筆數，全選就是全部。資料多時不要關，或改用 virtual' },
+  { name: 'sortable', type: 'boolean', def: 'true', desc: '點欄名排序；欄位自己有寫 sortable 的照欄位的' },
   { name: 'searchPlaceholder', type: 'string', def: "'輸入關鍵字搜尋...'", desc: '搜尋框提示；本地模式邊打邊篩並回到第 1 頁，停止輸入後報讀符合筆數，有關鍵字時出現清除鈕' },
   { name: 'ariaLabel', type: 'string', def: 'undefined', desc: '表格的無障礙名稱，也用來命名可捲動的區域（內容超出時可用 Tab 聚焦、方向鍵捲動）。一頁多個表格時請給' },
   { name: 'noDataText', type: 'string', def: "'無資料'", desc: '空資料文字' },

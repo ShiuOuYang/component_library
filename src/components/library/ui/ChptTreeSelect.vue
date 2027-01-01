@@ -21,7 +21,7 @@
           invalid
             ? 'border-danger focus:border-danger focus:ring-danger'
             : 'border-stroke-default focus:border-stroke-focus focus:ring-stroke-focus',
-          props.disabled ? 'cursor-not-allowed bg-surface-tertiary text-content-disabled' : 'bg-surface-primary',
+          props.disabled ? 'cursor-not-allowed bg-surface-tertiary text-content-disabled' : 'bg-surface-primary text-content-primary',
         ]"
         @pointerdown="onTriggerDown"
         @click="toggle"
@@ -41,7 +41,7 @@
         </span>
       </button>
       <span class="pointer-events-none absolute right-2 inline-flex text-content-tertiary" aria-hidden="true">
-        <ChptIcon v-if="!showClear" :size="16" color="current" class="transition-transform" :class="isOpen ? 'rotate-180' : ''">expand_more</ChptIcon>
+        <ChptIcon v-if="!showClear" :size="16" :color="props.disabled ? 'current' : 'content-tertiary'" class="transition-transform" :class="isOpen ? 'rotate-180' : ''">expand_more</ChptIcon>
       </span>
       <button
         v-if="showClear"
@@ -108,9 +108,9 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
-import { onClickOutside } from '@vueuse/core'
 import ChptIcon from './ChptIcon.vue'
 import ChptTree, { type TreeNode } from './ChptTree.vue'
+import { onClickOutside } from '../shared/onClickOutside'
 import { vDisabled } from '../shared/disabled'
 import { AS_TYPED, isImeKey, isShortcut, vLive } from '../shared/typing'
 import { useFormField } from '../shared/formContext'

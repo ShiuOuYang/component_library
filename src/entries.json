@@ -1,0 +1,9 @@
+{
+  "index": { "about": "通用 UI、製造現場的元件、圖表、共用函式", "packages": ["d3"] },
+  "excel": { "about": "Excel 編輯器、匯入、匯出選單", "packages": ["xlsx", "xlsx-js-style"] },
+  "viewer": { "about": "Gerber、PCB 檢視器", "packages": ["@tracespace/parser", "@tracespace/plotter", "d3"] },
+  "date-picker": { "about": "日期選擇器、表單產生器", "packages": ["@vuepic/vue-datepicker"] },
+  "rich-text": { "about": "富文字編輯器", "packages": ["@tiptap/vue-3", "@tiptap/starter-kit", "@tiptap/extension-placeholder"] },
+  "qrcode": { "about": "QR Code", "packages": ["qrcode-generator"] },
+  "camera": { "about": "用相機掃條碼", "packages": ["jsqr"] }
+}

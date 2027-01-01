@@ -97,7 +97,7 @@
     </label>
 
     <!-- 說明與下次執行 -->
-    <div :id="`${uid}-desc`" class="flex flex-col gap-1.5 rounded-md border px-3 py-2" :class="error ? 'border-danger bg-danger-subtle text-danger-on-subtle' : 'border-stroke-light bg-surface-secondary'" aria-live="polite">
+    <div :id="`${uid}-desc`" class="flex flex-col gap-1.5 rounded-md border px-3 py-2" :class="error ? 'border-danger bg-danger-subtle text-danger-on-subtle' : 'border-stroke-light bg-surface-secondary text-content-primary'" aria-live="polite">
       <template v-if="error">
         <span class="inline-flex items-center gap-1 font-medium"><span class="material-symbols-outlined text-base" aria-hidden="true">error</span>{{ errorText }}</span>
       </template>
