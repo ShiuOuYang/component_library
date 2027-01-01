@@ -4878,6 +4878,7 @@ export const enUS: ChptLocale = {
       XLOOKUP: 'Lookup',
       INDEX: 'Value at a position',
       MATCH: 'Position of a value',
+      ROW: 'Row number; =ROW()-1 numbers the records',
       ROUND: 'Round',
       ROUNDUP: 'Round up',
       ROUNDDOWN: 'Round down',

@@ -12350,6 +12350,7 @@ export const zhTW: ChptLocale = {
       XLOOKUP: '查閱',
       INDEX: '依位置取值',
       MATCH: '找出位置',
+      ROW: '第幾列；=ROW()-1 是第幾筆',
       ROUND: '四捨五入',
       ROUNDUP: '無條件進位',
       ROUNDDOWN: '無條件捨去',

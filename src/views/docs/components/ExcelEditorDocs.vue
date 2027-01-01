@@ -85,6 +85,13 @@
               輸入 <code>=</code> 自動完成函式、<code>(</code> 後顯示<strong>參數提示</strong>，或點「fx」開啟函式面板。打的比格子長時，編輯框往右長，看得到整條公式。
             </p>
           </div>
+          <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light" data-excel-typed-card>
+            <p class="font-semibold text-content-primary mb-1">🔢 打什麼就認得什麼</p>
+            <p class="text-xs text-content-secondary">
+              <code>1,234</code>、<code>12.5%</code>、<code>NT$500</code>、<code>2026/2/1</code>、<code>8:30</code> 都是數字：算得出來、比得出大小，顯示照打的。<code>00123</code> 拿去加總是 123，接成文字、帶到別格還是 <code>00123</code>。超過 15 位的條碼照文字比，一位都不會變。<code>3/4</code>、<code>100元</code> 這種是文字。
+              第一列打著日期的欄，加總、取最大時不算那個日期（Excel 會把它當成四萬多加進去）。
+            </p>
+          </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">➕ 一鍵加總</p>
             <p class="text-xs text-content-secondary">
@@ -148,7 +155,7 @@
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">🖱️ 範圍選取／拖曳多選</p>
-            <p class="text-xs text-content-secondary">拖曳多選矩形範圍，拖到邊緣會自己捲；拖曳右下角綠色把手往四個方向填滿，雙擊它就往下填到旁邊那一欄的最後一筆。點列／欄標題選取整列欄，拖過去、按著 <code>Shift</code> 點別的標題連著選好幾欄。用手指時直接滑是捲動，按住一下再拖是選取範圍，拖綠色把手是填滿。</p>
+            <p class="text-xs text-content-secondary">拖曳多選矩形範圍，拖到邊緣會自己捲；拖曳右下角綠色把手往四個方向填滿，雙擊它就往下填到旁邊那一欄的最後一筆：日期一天一天，跨月、跨年都對；選了兩格照它們的間隔，月底接月底；條碼一號一號，金額只選一格是照抄。點列／欄標題選取整列欄，拖過去、按著 <code>Shift</code> 點別的標題連著選好幾欄。用手指時直接滑是捲動，按住一下再拖是選取範圍，拖綠色把手是填滿。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">📋 複製選取範圍</p>
@@ -162,8 +169,8 @@
             <p class="font-semibold text-content-primary mb-1">📅 日期與時間</p>
             <p class="text-xs text-content-secondary">
               <code>TODAY</code>／<code>NOW</code>／<code>DATE</code>／<code>EDATE</code>／<code>EOMONTH</code>／<code>DATEDIF</code>／<code>NETWORKDAYS</code>／<code>WORKDAY</code>／<code>WEEKDAY</code>…
-              日期是 Excel 序號（與 .xlsx 互通），<code>=B1-A1</code> 就是相差天數；手打 <code>2026-09-28</code> 可直接運算。
-              <code>=TODAY()</code> 這類儲存格自動顯示成日期，數字格式選單也有日期、時間格式；加起來超過一天的用「累計時數」，40 小時才不會變成 16:00。
+              手打的 <code>2026/2/1</code>、<code>2026-02-01</code>、<code>2026年2月1日</code> 就是日期：<code>=IF(A2&lt;TODAY(),"逾期","")</code>、<code>=A2+7</code>、<code>=MAX(A:A)</code> 直接用，結果照打的寫法顯示；<code>=B1-A1</code> 就是相差天數。
+              時間也是：下班減上班是 <code>9:15</code>，加起來超過一天的是 <code>40:00</code>，乘 24 是幾小時。數字格式選單也有日期、時間格式；自己套格式時，加起來超過一天的用「累計時數」，40 小時才不會變成 16:00。
             </p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
@@ -175,7 +182,7 @@
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">📤 匯出 .xlsx</p>
-            <p class="text-xs text-content-secondary">保留樣式、合併儲存格、欄寬，多工作表一次匯出。</p>
+            <p class="text-xs text-content-secondary">檔案裡的跟畫面上一樣：<code>1,234</code>、<code>2026/2/1</code> 是真的數字、日期，可以接著算；<code>00123</code>、條碼不會變成別的；公式也在，改了數字會重算。樣式、合併儲存格、欄寬、列高都保留，多工作表一次匯出。</p>
           </div>
           <div class="bg-surface-secondary rounded-lg p-4 border border-stroke-light">
             <p class="font-semibold text-content-primary mb-1">📏 上千列</p>
@@ -399,7 +406,7 @@ const importExpose = [
 ]
 
 const editorProps = [
-  { name: 'modelValue', type: 'Record<string, unknown>[]', def: '[]', desc: '目前工作表的值（v-model）。依列位置對應：第 i 個元素就是第 i+1 列，中間的空白列是 {}；每列以欄名 A、B… 為鍵（不是欄名的鍵不會顯示），公式為計算結果。父層換成新資料或傳 [] 時，編輯器會跟著換並清空復原紀錄；把編輯器送出的值原樣（或同內容的複本）傳回則不會重載。公式、格式、合併儲存格、其他工作表不在這裡，要完整保存請用匯出' },
+  { name: 'modelValue', type: 'Record<string, unknown>[]', def: '[]', desc: '目前工作表的值（v-model）。依列位置對應：第 i 個元素就是第 i+1 列，中間的空白列是 {}；每列以欄名 A、B… 為鍵（不是欄名的鍵不會顯示）。手打的是照打的文字（1,234、2026/2/1），公式是計算結果，算出來的日期是 Excel 的序號（46054 是 2026/2/1）。父層換成新資料或傳 [] 時，編輯器會跟著換並清空復原紀錄；把編輯器送出的值原樣（或同內容的複本）傳回則不會重載。公式、格式、合併儲存格、其他工作表不在這裡，要完整保存請用匯出' },
   { name: 'showToolbar', type: 'boolean', def: 'true', desc: '顯示格式化工具列' },
   { name: 'showSheetTabs', type: 'boolean', def: 'true', desc: '顯示工作表頁籤' },
   { name: 'rowCount / colCount', type: 'number', def: '25 / 26', desc: '至少幾列、幾欄。資料比較多、貼上或填充超出去時自己變多' },

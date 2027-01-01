@@ -12,17 +12,21 @@
  *   - 彙總函式（SUM、AVERAGE…）對「範圍」只取數字，略過文字、布林與空白；
  *     直接寫在引數裡的值則會轉型："3" 算 3、TRUE 算 1、"abc" 是 #VALUE!
  *   - 範圍裡有錯誤值時，彙總結果就是那個錯誤
+ *
+ * 日期、時間算出來還是日期、時間（最晚的交期、總共幾小時），連格式一起傳回去，見 value.ts 的 Looked。
  */
+import type { CellPos } from './cellRef'
 import type { Node } from './parser'
 import {
   addMonths,
+  dateKind,
   dateToSerial,
   endOfMonth,
   formatSerial,
   isDateFormat,
   MAX_SERIAL,
   nowSerial,
-  parseDateText,
+  readDate,
   serialToParts,
   timeToFraction,
   todaySerial,
@@ -30,26 +34,34 @@ import {
 import {
   BLANK,
   cleanNumber,
-  compareValues,
+  compareAlike,
   err,
   isError,
   isRange,
+  Looked,
   MAX_TEXT,
+  numberIn,
   rangeItems,
   rangeOf,
   toBoolean,
   toNumber,
   toText,
+  type Comparable,
   type FormulaError,
   type RangeValue,
   type Scalar,
   type Value,
 } from './value'
-import { localeNumber } from '../../shared/intl'
+import { commonFormat, formatNumber, roundHalfAway } from './numberFormat'
+import { half, readTyped } from './typed'
 
 export interface FunctionContext {
   evaluate: (node: Node) => Value
   scalar: (node: Node) => Scalar
+  /** NOW、TODAY 是什麼時候；沒給是現在 */
+  now?: Date
+  /** 公式在哪一格；不在格子裡的沒有 */
+  at?: CellPos
 }
 
 export interface FunctionDef {
@@ -97,13 +109,42 @@ function firstError(...vs: unknown[]): FormulaError | null {
   return null
 }
 
+/** 彙總函式看到的數字；日期、時間連樣子一起 */
+type Figure = number | Looked
+const sizeOf = (figure: Figure): number => (typeof figure === 'number' ? figure : figure.n)
+const isDay = (v: Scalar): boolean => v instanceof Looked && v.kind === 'day'
+/** 手打的日期 */
+const isTypedDay = (v: Scalar): boolean => isDay(v) && (v as Looked).typed !== undefined
+
+/**
+ * 一塊範圍裡的數字放進 out，文字、空白不算；手打的日期另外放在 days。傳回第一個錯誤值。
+ */
+function gather(items: Iterable<Scalar>, out: Figure[], days: Figure[]): FormulaError | null {
+  let error: FormulaError | null = null
+  for (const item of items) {
+    if (typeof item === 'number') out.push(item)
+    else if (isError(item)) error ??= item
+    else if (item instanceof Looked) (isTypedDay(item) ? days : out).push(item)
+  }
+  return error
+}
+
+/**
+ * 範圍裡手打的日期，跟數字混在一起時不算：第一列打著日期的那一欄加總、取最大，要的是下面的數字。
+ * 全部都是日期的才算（最早、最晚的交期）。
+ *
+ * ⚠️ 這裡跟 Excel 不一樣：Excel 會把 2026/2/1 當成 46054 加進去
+ */
+const withDays = (out: Figure[], days: Figure[]): Figure[] => (days.length && out.every(isDay) ? [...out, ...days] : out)
+
 /**
  * 彙總函式的數字收集（SUM、AVERAGE、MIN、MAX、PRODUCT…）
- *   範圍：只取數字，錯誤值往外傳
+ *   範圍、格子：只取數字，錯誤值往外傳
  *   直接的值：轉成數字，轉不了是 #VALUE!
  */
-function collectNumbers(args: Node[], ctx: FunctionContext): number[] | FormulaError {
-  const out: number[] = []
+function figuresIn(args: Node[], ctx: FunctionContext): Figure[] | FormulaError {
+  const out: Figure[] = []
+  const days: Figure[] = []
   for (const arg of args) {
     if (arg.type === 'missing') {
       out.push(0)
@@ -111,27 +152,52 @@ function collectNumbers(args: Node[], ctx: FunctionContext): number[] | FormulaE
     }
     const v = ctx.evaluate(arg)
     if (isRange(v)) {
-      for (const item of rangeItems(v)) {
-        if (isError(item)) return item
-        if (typeof item === 'number') out.push(item)
-      }
-    } else {
-      const n = toNumber(v)
-      if (isError(n)) return n
-      out.push(n)
+      const error = gather(rangeItems(v), out, days)
+      if (error) return error
+      continue
     }
+    if (isError(v)) return v
+    // 🔧 指著一格的跟範圍一樣，文字略過（Excel 也是）：原本 =SUM(A1,B1) 的 A1 是「缺料」時整條是 #VALUE!
+    const n = arg.type === 'ref' ? numberIn(v) : toNumber(v)
+    if (isError(n)) return n
+    if (n !== null) out.push(v instanceof Looked ? v : n)
   }
-  return out
+  return withDays(out, days)
 }
 
 const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0)
 
-function aggregate(fn: (ns: number[]) => number | FormulaError): FunctionDef {
+/** 一串日期或時間算出來的，照什麼樣子顯示。`format` 是它們共同的樣子，日期、時間混在一起的是空的 */
+type Manner = (n: number, format: string, dated: Looked[]) => Scalar
+/** 跟原本的一樣：平均 */
+const alike: Manner = (n, format) => (format ? new Looked(n, format) : n)
+/** 就是其中一個：最大、最小 */
+const oneOf: Manner = (n, format, dated) => dated.find((one) => one.n === n) ?? alike(n, format, dated)
+/** 時數加起來多半超過一天；日期加起來沒有意義，就是一個數字 */
+const total: Manner = (n, format) => (dateKind(format) === 'time' ? new Looked(n, format.includes('s') ? '[h]:mm:ss' : '[h]:mm') : n)
+
+const isDated = (figure: Figure): figure is Looked => typeof figure !== 'number' && figure.kind !== null
+
+/** 算那一串數字 */
+function computed(figures: Figure[], fn: (ns: number[]) => number | FormulaError, manner?: Manner): Scalar {
+  const n = fn(figures.map(sizeOf))
+  if (!manner || isError(n) || !figures.every(isDated)) return n
+  return manner(n, commonFormat(figures.map((one) => one.format)), figures)
+}
+
+/** ROW、COLUMN：那一格在第幾列、第幾欄。🔧 沒有給的是公式自己那一格：=ROW()-1 是第幾筆 */
+const placeOf = (axis: 'r' | 'c'): FunctionDef => ({
+  min: 0,
+  max: 1,
+  call: ([ref], { at }) => (ref ? ref.type === 'ref' && ref.start[axis] : at?.[axis]) || err('#VALUE!'),
+})
+
+function aggregate(fn: (ns: number[]) => number | FormulaError, manner?: Manner): FunctionDef {
   return {
     min: 1,
     call: (args, ctx) => {
-      const ns = collectNumbers(args, ctx)
-      return isError(ns) ? ns : fn(ns)
+      const figures = figuresIn(args, ctx)
+      return isError(figures) ? figures : computed(figures, fn, manner)
     },
   }
 }
@@ -160,45 +226,65 @@ function wildcardRegExp(pattern: string): RegExp {
 
 const hasWildcard = (s: string) => /[*?~]/.test(s)
 
+/** 照樣式比看得到的字：文字、手打的日期。數字、空白沒有字，"*" 也對不到 */
+function matches(re: RegExp, v: Scalar): boolean {
+  const words = v instanceof Looked ? v.typed : v
+  return typeof words === 'string' && re.test(words)
+}
+
+/** 2000 年到 2099 年的序號：條件裡的數字是日期（"<"&TODAY() 是 "<46386"） */
+const looksLikeDay = (n: number): boolean => n >= 36526 && n < 73051
+
+/**
+ * 數字的條件。手打的日期只跟日期比：">100" 不會算進標題列的 2026/2/1。
+ * 等於、不等於的時候，看起來是那個數字的文字也算：=LEFT(A1,3) 是 "001"，COUNTIF(B:B,1) 數得到（跟 Excel 一樣）
+ */
+function sized(op: string, n: number, day: boolean): (cell: Scalar) => boolean {
+  const same = op === '' || op === '=' || op === '<>'
+  const seen = (cell: Scalar): number | null => {
+    if (typeof cell === 'string') return same ? (readTyped(cell)?.n ?? null) : null
+    return isTypedDay(cell) && !day && !looksLikeDay(n) ? null : numberIn(cell)
+  }
+  if (op === '<>') return (cell) => seen(cell) !== n
+  return (cell) => {
+    const own = seen(cell)
+    if (own === null) return false
+    switch (op) {
+      case '<':
+        return own < n
+      case '>':
+        return own > n
+      case '<=':
+        return own <= n
+      case '>=':
+        return own >= n
+      default:
+        return own === n
+    }
+  }
+}
+
 /**
  * 把條件（">5"、"<>完成"、"蘋果*"、5）轉成判斷函式。
  * 規則照 Excel：
- *   - 數字條件只比對數字格
- *   - 文字條件不分大小寫、支援萬用字元
+ *   - 數字條件只比對數字格；">50%"、"<2026/3/1" 也是數字
+ *   - 文字條件不分大小寫、支援萬用字元（手打的日期照打的看："2026/2*"）
  *   - ""   比對空白格；"<>" 比對非空白格
  */
 function criterion(c: Scalar): ((cell: Scalar) => boolean) | FormulaError {
   if (isError(c)) return c
-  if (typeof c === 'number') return (cell) => typeof cell === 'number' && cell === c
+  const n = numberIn(c)
+  if (n !== null) return sized('=', n, isDay(c))
   if (typeof c === 'boolean') return (cell) => cell === c
-  if (c === BLANK) return (cell) => cell === BLANK || cell === ''
+  if (typeof c !== 'string') return (cell) => cell === BLANK || cell === ''
 
   const m = c.match(/^(<=|>=|<>|<|>|=)?([\s\S]*)$/)!
   const op = m[1] ?? ''
   const operand = m[2]
-  const asNum = operand.trim() !== '' && !Number.isNaN(Number(operand)) ? Number(operand) : null
+  const typed = readTyped(operand)
   const upper = operand.toUpperCase()
 
-  if (asNum !== null) {
-    const test = (cell: Scalar) => {
-      if (typeof cell !== 'number') return null
-      const d = cell - asNum
-      switch (op) {
-        case '<':
-          return d < 0
-        case '>':
-          return d > 0
-        case '<=':
-          return d <= 0
-        case '>=':
-          return d >= 0
-        default:
-          return d === 0
-      }
-    }
-    if (op === '<>') return (cell) => !(typeof cell === 'number' && cell === asNum)
-    return (cell) => test(cell) === true
-  }
+  if (typed) return sized(op, typed.n, dateKind(typed.format) === 'day')
 
   if (upper === 'TRUE' || upper === 'FALSE') {
     const b = upper === 'TRUE'
@@ -214,8 +300,7 @@ function criterion(c: Scalar): ((cell: Scalar) => boolean) | FormulaError {
 
   if (op === '' || op === '=' || op === '<>') {
     const re = wildcardRegExp(operand)
-    const match = (cell: Scalar) => typeof cell === 'string' && re.test(cell)
-    return op === '<>' ? (cell) => !match(cell) : match
+    return op === '<>' ? (cell) => !matches(re, cell) : (cell) => matches(re, cell)
   }
 
   // 文字的大小比較
@@ -274,8 +359,15 @@ function pairsFrom(args: Node[], start: number): [Node, Node][] | FormulaError {
   return pairs
 }
 
+/** 算符合條件的那幾格 */
+function ofItems(items: Scalar[], fn: (ns: number[]) => number | FormulaError, manner: Manner): Scalar {
+  const out: Figure[] = []
+  const days: Figure[] = []
+  return gather(items, out, days) ?? computed(withDays(out, days), fn, manner)
+}
+
 /** SUMIFS / AVERAGEIFS / MAXIFS / MINIFS：第一個引數是要彙總的範圍 */
-function conditionalOver(fn: (ns: number[]) => number | FormulaError): FunctionDef {
+function conditionalOver(fn: (ns: number[]) => number | FormulaError, manner: Manner): FunctionDef {
   return {
     min: 3,
     call: (args, ctx) => {
@@ -285,19 +377,13 @@ function conditionalOver(fn: (ns: number[]) => number | FormulaError): FunctionD
       if (isError(pairs)) return pairs
       const hit = matchingIndexes(pairs, ctx, target)
       if (isError(hit)) return hit
-      const ns: number[] = []
-      for (const idx of hit.indexes) {
-        const v = target.at(Math.floor(idx / hit.cols), idx % hit.cols)
-        if (isError(v)) return v
-        if (typeof v === 'number') ns.push(v)
-      }
-      return fn(ns)
+      return ofItems(hit.indexes.map((idx) => target.at(Math.floor(idx / hit.cols), idx % hit.cols)), fn, manner)
     },
   }
 }
 
 /** SUMIF / AVERAGEIF：(條件範圍, 條件, [要彙總的範圍]) */
-function conditionalSingle(fn: (ns: number[]) => number | FormulaError): FunctionDef {
+function conditionalSingle(fn: (ns: number[]) => number | FormulaError, manner: Manner): FunctionDef {
   return {
     min: 2,
     max: 3,
@@ -308,35 +394,33 @@ function conditionalSingle(fn: (ns: number[]) => number | FormulaError): Functio
       if (isError(target)) return target
       const test = criterion(ctx.scalar(args[1]))
       if (isError(test)) return test
-      const ns: number[] = []
+      const hits: Scalar[] = []
       for (let i = 0; i < range.rows; i++) {
-        for (let j = 0; j < range.cols; j++) {
-          if (!test(range.at(i, j))) continue
-          // 要彙總的範圍依條件範圍的大小對齊左上角（Excel 的行為）
-          const v = target.at(i, j)
-          if (isError(v)) return v
-          if (typeof v === 'number') ns.push(v)
-        }
+        // 要彙總的範圍依條件範圍的大小對齊左上角（Excel 的行為）
+        for (let j = 0; j < range.cols; j++) if (test(range.at(i, j))) hits.push(target.at(i, j))
       }
-      return fn(ns)
+      return ofItems(hits, fn, manner)
     },
   }
 }
 
 const average = (ns: number[]) => (ns.length ? sum(ns) / ns.length : err('#DIV/0!'))
+const least = (ns: number[]) => (ns.length ? Math.min(...ns) : 0)
+const most = (ns: number[]) => (ns.length ? Math.max(...ns) : 0)
 
 // ---------------------------------------------------------------------------
 // 查閱
 // ---------------------------------------------------------------------------
 
-/** 精確比對：型別要相同（5 不等於 "5"），文字不分大小寫，可選擇支援萬用字元 */
-function exactMatch(target: Scalar, cell: Scalar, wildcard: boolean): boolean {
-  if (cell === BLANK || isError(cell) || isError(target)) return false
-  if (wildcard && typeof target === 'string' && typeof cell === 'string' && hasWildcard(target)) {
-    return wildcardRegExp(target).test(cell)
-  }
-  if (typeof target !== typeof cell) return false
-  return compareValues(target as Exclude<Scalar, FormulaError>, cell) === 0
+/** 比 target 大是正數，小是負數，一樣是 0；空白、錯誤值、不同種的（5 跟 "5"）不能比，是 null */
+const distance = (cell: Scalar, target: Comparable): number | null =>
+  cell === BLANK || target === BLANK || isError(cell) ? null : compareAlike(cell, target)
+
+/** 精確比對：文字不分大小寫，可選擇支援萬用字元 */
+function matcher(target: Comparable, wildcard: boolean): (cell: Scalar) => boolean {
+  if (!wildcard || typeof target !== 'string' || !hasWildcard(target)) return (cell) => distance(cell, target) === 0
+  const re = wildcardRegExp(target)
+  return (cell) => matches(re, cell)
 }
 
 /**
@@ -345,13 +429,12 @@ function exactMatch(target: Scalar, cell: Scalar, wildcard: boolean): boolean {
  *   mode  1：精確，否則小於它的最大值（序列需遞增，與 Excel 的 MATCH / VLOOKUP 近似比對相同）
  *   mode -1：精確，否則大於它的最小值（序列需遞減）
  */
-function findIndex(target: Scalar, items: Scalar[], mode: 0 | 1 | -1): number {
-  if (mode === 0) return items.findIndex((cell) => exactMatch(target, cell, true))
+function findIndex(target: Comparable, items: Scalar[], mode: 0 | 1 | -1): number {
+  if (mode === 0) return items.findIndex(matcher(target, true))
   let found = -1
   for (let i = 0; i < items.length; i++) {
-    const cell = items[i]
-    if (cell === BLANK || isError(cell) || typeof cell !== typeof target) continue
-    const d = compareValues(cell, target as Exclude<Scalar, FormulaError>)
+    const d = distance(items[i], target)
+    if (d === null) continue
     if (mode === 1) {
       if (d <= 0) found = i
       else break
@@ -398,12 +481,38 @@ function vector(range: RangeValue): Scalar[] | FormulaError {
 // 日期引數
 // ---------------------------------------------------------------------------
 
-/** 日期引數：數字（序號）或日期文字；超出 Excel 日期範圍是 #NUM! */
-function dateArg(ctx: FunctionContext, node: Node | undefined): number | FormulaError {
-  const n = num(ctx, node)
+/** 沒有別的樣子可以照的日期、時間這樣顯示 */
+const DAY = 'yyyy-mm-dd'
+const TIME = 'hh:mm'
+
+/** 是哪一天：數字（序號）或日期文字；超出 Excel 日期範圍是 #NUM! */
+function serialIn(v: Scalar): number | FormulaError {
+  const n = toNumber(v)
   if (isError(n)) return n
-  if (n < 0 || n > MAX_SERIAL + 1) return err('#NUM!')
-  return n
+  return n < 0 || n >= MAX_SERIAL + 1 ? err('#NUM!') : n
+}
+
+const dateArg = (ctx: FunctionContext, node: Node): number | FormulaError => serialIn(ctx.scalar(node))
+
+/** 算出來的日期；從哪一天算的，就照那一天的樣子 */
+function asDay(serial: number | null, from?: Scalar): Scalar {
+  if (serial === null) return err('#NUM!')
+  return new Looked(serial, from instanceof Looked && from.kind === 'day' ? dayOnly(from.format) : DAY)
+}
+
+/** EDATE、EOMONTH：幾個月後的哪一天 */
+function monthsFrom(shift: (serial: number, months: number) => number | null): FunctionDef {
+  return {
+    min: 2,
+    max: 2,
+    call: (args, ctx) => {
+      const from = ctx.scalar(args[0])
+      const d = serialIn(from)
+      const months = num(ctx, args[1])
+      if (isError(d)) return d
+      return isError(months) ? months : asDay(shift(d, months), from)
+    },
+  }
 }
 
 function datePart(pick: (p: ReturnType<typeof serialToParts>) => number): FunctionDef {
@@ -439,38 +548,27 @@ function isWorkday(serial: number, holidays: Set<number>): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// 數字格式（TEXT）
+// 進位、捨去
 // ---------------------------------------------------------------------------
 
+/** 有幾點的日期只留日期：yyyy/m/d hh:mm → yyyy/m/d */
+const dayOnly = (format: string): string => format.replace(/(?:"T"|\s*)h.*$/, '')
+
 /**
- * TEXT 的數字格式：支援 0、#、千分位逗號、小數位數與百分比（"0.00"、"#,##0"、"0.0%"）。
- * 日期格式（yyyy、mm、dd、hh、ss…）走 dates.ts 的 formatSerial。
+ * 日期、時間進位、捨去以後還是日期、時間：工時算到 15 分鐘。
+ * 算到整天的只剩日期：INT(NOW()) 是今天；時數算到整天是幾天，就是一個數字。
  */
-function formatNumber(n: number, fmt: string): string {
-  const m = fmt.match(/^([^0#,.%]*)([#0,]*)(?:\.(0+|#+))?(%?)([^0#,.%]*)$/)
-  if (!m || (m[2] === '' && !m[3])) return String(cleanNumber(n))
-  const [, prefix, intPart, decimals = '', percent, suffix] = m
-  let v = percent ? n * 100 : n
-  const digits = decimals.length
-  v = roundHalfAway(v, digits)
-  const grouping = intPart.includes(',')
-  const minInt = (intPart.match(/0/g) ?? []).length
-  let s = localeNumber(Math.abs(v), 'en-US', {
-    minimumFractionDigits: decimals.startsWith('#') ? 0 : digits,
-    maximumFractionDigits: digits,
-    useGrouping: grouping,
-    minimumIntegerDigits: Math.max(1, minInt),
-  })
-  if (minInt === 0 && s.startsWith('0.')) s = s.slice(1)
-  if (minInt === 0 && s === '0') s = ''
-  return (v < 0 ? '-' : '') + prefix + s + percent + suffix
+function rounded(v: Scalar, n: number, whole: boolean): Scalar {
+  if (!(v instanceof Looked) || !v.kind || (whole && v.kind === 'time')) return n
+  return new Looked(n, whole ? dayOnly(v.format) : v.format)
 }
 
-/** Excel 的四捨五入：遠離零（-2.5 → -3），並避開 1.005 這種二進位誤差 */
-function roundHalfAway(n: number, digits: number): number {
+/** 進位、捨去到第幾位 */
+function roundTo(mode: 'round' | 'up' | 'down', n: number, digits: number): number {
+  if (mode === 'round') return roundHalfAway(n, digits)
   const f = 10 ** digits
   const scaled = Number((Math.abs(n) * f).toPrecision(15))
-  return (Math.sign(n) * Math.round(scaled)) / f
+  return (Math.sign(n) * (mode === 'up' ? Math.ceil(scaled) : Math.floor(scaled))) / f
 }
 
 function roundWith(mode: 'round' | 'up' | 'down'): FunctionDef {
@@ -478,16 +576,29 @@ function roundWith(mode: 'round' | 'up' | 'down'): FunctionDef {
     min: 1,
     max: 2,
     call: (args, ctx) => {
-      const n = num(ctx, args[0])
+      const v = ctx.scalar(args[0])
+      const n = toNumber(v)
       const d = num(ctx, args[1])
       if (isError(n)) return n
       if (isError(d)) return d
       const digits = Math.trunc(d)
-      if (mode === 'round') return roundHalfAway(n, digits)
-      const f = 10 ** digits
-      const scaled = Number((Math.abs(n) * f).toPrecision(15))
-      const r = mode === 'up' ? Math.ceil(scaled) : Math.floor(scaled)
-      return (Math.sign(n) * r) / f
+      return rounded(v, roundTo(mode, n, digits), digits < 1)
+    },
+  }
+}
+
+/** CEILING、FLOOR：進位、捨去到 step 的倍數 */
+function stepWith(round: (n: number) => number, byZero: Scalar): FunctionDef {
+  return {
+    min: 1,
+    max: 2,
+    call: (args, ctx) => {
+      const v = ctx.scalar(args[0])
+      const n = toNumber(v)
+      const step = num(ctx, args[1], 1)
+      if (isError(n)) return n
+      if (isError(step)) return step
+      return step === 0 ? byZero : rounded(v, round(cleanNumber(n / step)) * step, Number.isInteger(step))
     },
   }
 }
@@ -496,13 +607,15 @@ function roundWith(mode: 'round' | 'up' | 'down'): FunctionDef {
 // 小工具
 // ---------------------------------------------------------------------------
 
-function unaryNumber(fn: (n: number) => Scalar): FunctionDef {
+/** fn 也拿得到原本的值：日期、時間要照原本的樣子 */
+function unaryNumber(fn: (n: number, v: Scalar) => Scalar): FunctionDef {
   return {
     min: 1,
     max: 1,
     call: (args, ctx) => {
-      const n = num(ctx, args[0])
-      return isError(n) ? n : fn(n)
+      const v = ctx.scalar(args[0])
+      const n = toNumber(v)
+      return isError(n) ? n : fn(n, v)
     },
   }
 }
@@ -538,14 +651,13 @@ function nth(pick: 'large' | 'small'): FunctionDef {
     min: 2,
     max: 2,
     call: (args, ctx) => {
-      const ns = collectNumbers([args[0]], ctx)
-      if (isError(ns)) return ns
+      const figures = figuresIn([args[0]], ctx)
+      if (isError(figures)) return figures
       const k = num(ctx, args[1])
       if (isError(k)) return k
       const idx = Math.ceil(k) - 1
-      if (idx < 0 || idx >= ns.length) return err('#NUM!')
-      const sorted = [...ns].sort((a, b) => (pick === 'large' ? b - a : a - b))
-      return sorted[idx]
+      if (idx < 0 || idx >= figures.length) return err('#NUM!')
+      return computed(figures, (ns) => ns.sort((a, b) => (pick === 'large' ? b - a : a - b))[idx], oneOf)
     },
   }
 }
@@ -556,10 +668,11 @@ const rank: FunctionDef = {
   call: (args, ctx) => {
     const n = num(ctx, args[0])
     if (isError(n)) return n
-    const ns = collectNumbers([args[1]], ctx)
-    if (isError(ns)) return ns
+    const figures = figuresIn([args[1]], ctx)
+    if (isError(figures)) return figures
     const order = num(ctx, args[2])
     if (isError(order)) return order
+    const ns = figures.map(sizeOf)
     if (!ns.includes(n)) return err('#N/A')
     return 1 + ns.filter((x) => (order ? x < n : x > n)).length
   },
@@ -571,19 +684,19 @@ const rank: FunctionDef = {
 
 export const FUNCTIONS: Record<string, FunctionDef> = {
   // ---- 數學與統計 ----
-  SUM: aggregate(sum),
-  AVERAGE: aggregate(average),
+  SUM: aggregate(sum, total),
+  AVERAGE: aggregate(average, alike),
   /** 這個編輯器的舊別名；匯出時轉成 AVERAGE */
-  AVG: aggregate(average),
-  MIN: aggregate((ns) => (ns.length ? Math.min(...ns) : 0)),
-  MAX: aggregate((ns) => (ns.length ? Math.max(...ns) : 0)),
+  AVG: aggregate(average, alike),
+  MIN: aggregate(least, oneOf),
+  MAX: aggregate(most, oneOf),
   PRODUCT: aggregate((ns) => (ns.length ? ns.reduce((a, b) => a * b, 1) : 0)),
   MEDIAN: aggregate((ns) => {
     if (!ns.length) return err('#NUM!')
     const s = [...ns].sort((a, b) => a - b)
     const mid = s.length >> 1
     return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2
-  }),
+  }, oneOf),
   'STDEV.S': aggregate((ns) => sqrtOf(variance(ns, true))),
   STDEV: aggregate((ns) => sqrtOf(variance(ns, true))),
   'STDEV.P': aggregate((ns) => sqrtOf(variance(ns, false))),
@@ -595,19 +708,20 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
   RANK: rank,
   'RANK.EQ': rank,
 
-  /** COUNT：範圍裡的數字；直接的值則是「轉得成數字的」（錯誤不算、不往外傳） */
+  /** COUNT：範圍、格子裡的數字；直接的值則是「轉得成數字的」（錯誤不算、不往外傳） */
   COUNT: {
     min: 1,
     call: (args, ctx) => {
-      let n = 0
+      const out: Figure[] = []
+      const days: Figure[] = []
       for (const arg of args) {
         if (arg.type === 'missing') continue
         const v = ctx.evaluate(arg)
-        if (isRange(v)) {
-          for (const item of rangeItems(v)) if (typeof item === 'number') n++
-        } else if (!isError(toNumber(v)) && v !== BLANK) n++
+        if (isRange(v)) gather(rangeItems(v), out, days)
+        else if (v instanceof Looked) out.push(v)
+        else if (typeof v === 'number' || (arg.type !== 'ref' && v !== BLANK && !isError(toNumber(v)))) out.push(0)
       }
-      return n
+      return withDays(out, days).length
     },
   },
   COUNTA: {
@@ -650,12 +764,12 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
       return isError(hit) ? hit : hit.indexes.length
     },
   },
-  SUMIF: conditionalSingle(sum),
-  AVERAGEIF: conditionalSingle(average),
-  SUMIFS: conditionalOver(sum),
-  AVERAGEIFS: conditionalOver(average),
-  MAXIFS: conditionalOver((ns) => (ns.length ? Math.max(...ns) : 0)),
-  MINIFS: conditionalOver((ns) => (ns.length ? Math.min(...ns) : 0)),
+  SUMIF: conditionalSingle(sum, total),
+  AVERAGEIF: conditionalSingle(average, alike),
+  SUMIFS: conditionalOver(sum, total),
+  AVERAGEIFS: conditionalOver(average, alike),
+  MAXIFS: conditionalOver(most, oneOf),
+  MINIFS: conditionalOver(least, oneOf),
   SUMPRODUCT: {
     min: 1,
     call: (args, ctx) => {
@@ -669,7 +783,7 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
           for (const r of ranges) {
             const v = r.at(i, j)
             if (isError(v)) return v
-            p *= typeof v === 'number' ? v : 0
+            p *= numberIn(v) ?? 0
           }
           total += p
         }
@@ -681,23 +795,30 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
   ROUND: roundWith('round'),
   ROUNDUP: roundWith('up'),
   ROUNDDOWN: roundWith('down'),
-  INT: unaryNumber(Math.floor),
+  INT: unaryNumber((n, v) => rounded(v, Math.floor(n), true)),
   TRUNC: roundWith('down'),
-  ABS: unaryNumber(Math.abs),
-  SIGN: unaryNumber(Math.sign),
+  ABS: unaryNumber((n, v) => rounded(v, Math.abs(n), false)),
+  SIGN: unaryNumber((n) => Math.sign(n)),
   SQRT: unaryNumber((n) => (n < 0 ? err('#NUM!') : Math.sqrt(n))),
   PI: { min: 0, max: 0, call: () => Math.PI },
-  /** MOD 的結果與除數同號（Excel）：MOD(-3,2) = 1，JavaScript 的 % 是 -1 */
+  /**
+   * MOD 的結果與除數同號（Excel）：MOD(-3,2) = 1，JavaScript 的 % 是 -1。
+   * 跨過半夜的班：=MOD(B2-A2,1) 是 8:00；日期時間取 1 的餘數是幾點
+   */
   MOD: {
     min: 2,
     max: 2,
     call: (args, ctx) => {
-      const n = num(ctx, args[0])
+      const v = ctx.scalar(args[0])
+      const n = toNumber(v)
       const d = num(ctx, args[1])
-      const e = firstError(n, d)
-      if (e) return e
+      if (isError(n)) return n
+      if (isError(d)) return d
       if (d === 0) return err('#DIV/0!')
-      return (n as number) - (d as number) * Math.floor((n as number) / (d as number))
+      const rest = n - d * Math.floor(n / d)
+      if (!(v instanceof Looked) || !v.kind) return rest
+      if (v.kind === 'time') return new Looked(rest, v.format)
+      return d === 1 && v.format.includes('h') ? new Looked(rest, v.format.includes('s') ? 'hh:mm:ss' : 'hh:mm') : rest
     },
   },
   POWER: {
@@ -712,30 +833,8 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
       return Number.isFinite(r) ? r : err('#NUM!')
     },
   },
-  CEILING: {
-    min: 1,
-    max: 2,
-    call: (args, ctx) => {
-      const n = num(ctx, args[0])
-      const s = num(ctx, args[1], 1)
-      const e = firstError(n, s)
-      if (e) return e
-      if (s === 0) return 0
-      return Math.ceil(cleanNumber((n as number) / (s as number))) * (s as number)
-    },
-  },
-  FLOOR: {
-    min: 1,
-    max: 2,
-    call: (args, ctx) => {
-      const n = num(ctx, args[0])
-      const s = num(ctx, args[1], 1)
-      const e = firstError(n, s)
-      if (e) return e
-      if (s === 0) return err('#DIV/0!')
-      return Math.floor(cleanNumber((n as number) / (s as number))) * (s as number)
-    },
-  },
+  CEILING: stepWith(Math.ceil, 0),
+  FLOOR: stepWith(Math.floor, err('#DIV/0!')),
 
   // ---- 邏輯 ----
   IF: {
@@ -768,11 +867,9 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
     call: (args, ctx) => {
       const target = ctx.scalar(args[0])
       if (isError(target)) return target
+      const same = matcher(target, false)
       let i = 1
-      for (; i + 1 < args.length; i += 2) {
-        const v = ctx.scalar(args[i])
-        if (!isError(v) && exactMatch(target, v, false)) return ctx.evaluate(args[i + 1])
-      }
+      for (; i + 1 < args.length; i += 2) if (same(ctx.scalar(args[i]))) return ctx.evaluate(args[i + 1])
       return i < args.length ? ctx.evaluate(args[i]) : err('#N/A')
     },
   },
@@ -882,26 +979,14 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
 
       const order = Array.from({ length: items.length }, (_, i) => i)
       if ((searchMode as number) < 0) order.reverse()
-      let hit = -1
-      for (const i of order) {
-        if (exactMatch(target, items[i], matchMode === 2)) {
-          hit = i
-          break
-        }
-      }
+      const same = matcher(target, matchMode === 2)
+      let hit = order.find((i) => same(items[i])) ?? -1
       // -1：找不到就取比它小的最大值；1：比它大的最小值
       if (hit === -1 && (matchMode === -1 || matchMode === 1)) {
         for (const i of order) {
-          const cell = items[i]
-          if (cell === BLANK || isError(cell) || typeof cell !== typeof target) continue
-          const d = compareValues(cell, target as Exclude<Scalar, FormulaError>)
-          if (matchMode === -1 ? d > 0 : d < 0) continue
-          if (hit === -1) {
-            hit = i
-            continue
-          }
-          const best = compareValues(cell, items[hit] as Exclude<Scalar, FormulaError>)
-          if (matchMode === -1 ? best > 0 : best < 0) hit = i
+          const d = distance(items[i], target)
+          if (d === null || d * matchMode < 0) continue
+          if (hit === -1 || (distance(items[i], items[hit] as Comparable) ?? 0) * matchMode < 0) hit = i
         }
       }
       if (hit === -1) return isMissing(args[3]) ? err('#N/A') : ctx.evaluate(args[3])
@@ -916,16 +1001,8 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
   },
   ROWS: { min: 1, max: 1, call: (args, ctx) => asRange(ctx.evaluate(args[0])).rows },
   COLUMNS: { min: 1, max: 1, call: (args, ctx) => asRange(ctx.evaluate(args[0])).cols },
-  ROW: {
-    min: 1,
-    max: 1,
-    call: (args) => (args[0].type === 'ref' && args[0].start.r !== null ? args[0].start.r : err('#VALUE!')),
-  },
-  COLUMN: {
-    min: 1,
-    max: 1,
-    call: (args) => (args[0].type === 'ref' && args[0].start.c !== null ? args[0].start.c : err('#VALUE!')),
-  },
+  ROW: placeOf('r'),
+  COLUMN: placeOf('c'),
 
   // ---- 文字 ----
   LEN: unaryText((s) => [...s].length),
@@ -1082,16 +1159,16 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
       if (isError(n) || typeof v === 'boolean') return toText(v)
       // 日期格式（"yyyy-mm-dd"、"hh:mm"）：原本不支援，TEXT(TODAY(),"yyyy/mm/dd") 只會吐出數字
       if (isDateFormat(fmt)) {
-        if (n < 0 || n > MAX_SERIAL + 1) return err('#VALUE!')
+        if (n < 0 || n >= MAX_SERIAL + 1) return err('#VALUE!')
         return formatSerial(n, fmt)
       }
-      return formatNumber(n, fmt)
+      return formatNumber(n, fmt) ?? String(cleanNumber(n))
     },
   },
 
   // ---- 日期與時間（值是 Excel 日期序號，見 dates.ts） ----
-  TODAY: { min: 0, max: 0, call: () => todaySerial() },
-  NOW: { min: 0, max: 0, call: () => nowSerial() },
+  TODAY: { min: 0, max: 0, call: (_, { now }) => new Looked(todaySerial(now), DAY) },
+  NOW: { min: 0, max: 0, call: (_, { now }) => new Looked(nowSerial(now), `${DAY} ${TIME}`) },
   DATE: {
     min: 3,
     max: 3,
@@ -1099,7 +1176,7 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
       const [y, m, d] = [num(ctx, args[0]), num(ctx, args[1]), num(ctx, args[2])]
       const e = firstError(y, m, d)
       if (e) return e
-      return dateToSerial(y as number, m as number, d as number) ?? err('#NUM!')
+      return asDay(dateToSerial(y as number, m as number, d as number))
     },
   },
   TIME: {
@@ -1110,7 +1187,7 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
       const e = firstError(h, m, s)
       if (e) return e
       if ((h as number) < 0 || (m as number) < 0 || (s as number) < 0) return err('#NUM!')
-      return timeToFraction(h as number, m as number, s as number)
+      return new Looked(timeToFraction(h as number, m as number, s as number), TIME)
     },
   },
   DATEVALUE: {
@@ -1119,8 +1196,8 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
     call: (args, ctx) => {
       const t = text(ctx, args[0])
       if (isError(t)) return t
-      const serial = parseDateText(t)
-      return serial === null ? err('#VALUE!') : Math.floor(serial)
+      const date = readDate(half(t))
+      return date ? new Looked(Math.floor(date.n), DAY) : err('#VALUE!')
     },
   },
   TIMEVALUE: {
@@ -1129,8 +1206,11 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
     call: (args, ctx) => {
       const t = text(ctx, args[0])
       if (isError(t)) return t
-      const serial = parseDateText(t)
-      return serial === null ? err('#VALUE!') : serial - Math.floor(serial)
+      const date = readDate(half(t))
+      if (!date) return err('#VALUE!')
+      // 不用減的：46266.27 減掉 46266 會多出一點尾巴，=TIMEVALUE("2026/9/1 6:30")*24 不是剛好 6.5
+      const { hour, minute, second } = serialToParts(date.n)
+      return new Looked(timeToFraction(hour, minute, second), TIME)
     },
   },
   YEAR: datePart((p) => p.year),
@@ -1173,28 +1253,8 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
       return Math.floor((Math.floor(d as number) - jan1 + offset) / 7) + 1
     },
   },
-  EDATE: {
-    min: 2,
-    max: 2,
-    call: (args, ctx) => {
-      const d = dateArg(ctx, args[0])
-      const m = num(ctx, args[1])
-      const e = firstError(d, m)
-      if (e) return e
-      return addMonths(d as number, m as number) ?? err('#NUM!')
-    },
-  },
-  EOMONTH: {
-    min: 2,
-    max: 2,
-    call: (args, ctx) => {
-      const d = dateArg(ctx, args[0])
-      const m = num(ctx, args[1])
-      const e = firstError(d, m)
-      if (e) return e
-      return endOfMonth(d as number, m as number) ?? err('#NUM!')
-    },
-  },
+  EDATE: monthsFrom(addMonths),
+  EOMONTH: monthsFrom(endOfMonth),
   DAYS: {
     min: 2,
     max: 2,
@@ -1267,7 +1327,8 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
     min: 2,
     max: 3,
     call: (args, ctx) => {
-      const start = dateArg(ctx, args[0])
+      const from = ctx.scalar(args[0])
+      const start = serialIn(from)
       const days = num(ctx, args[1])
       const holidays = holidayArg(ctx, args[2])
       const e = firstError(start, days, holidays)
@@ -1280,13 +1341,13 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
         if (d < 1 || d > MAX_SERIAL) return err('#NUM!')
         if (isWorkday(d, holidays as Set<number>)) left -= step
       }
-      return d
+      return asDay(d, from)
     },
   },
 
   // ---- 資訊 ----
   ISBLANK: isFn((v) => v === BLANK),
-  ISNUMBER: isFn((v) => typeof v === 'number'),
+  ISNUMBER: isFn((v) => numberIn(v) !== null),
   ISTEXT: isFn((v) => typeof v === 'string'),
   ISNONTEXT: isFn((v) => typeof v !== 'string'),
   ISLOGICAL: isFn((v) => typeof v === 'boolean'),
@@ -1308,8 +1369,9 @@ function logical(fn: (vs: boolean[]) => boolean): FunctionDef {
           // 範圍裡的文字與空白略過
           for (const item of rangeItems(v)) {
             if (isError(item)) return item
+            const n = numberIn(item)
             if (typeof item === 'boolean') vs.push(item)
-            else if (typeof item === 'number') vs.push(item !== 0)
+            else if (n !== null) vs.push(n !== 0)
           }
         } else {
           const b = toBoolean(v)

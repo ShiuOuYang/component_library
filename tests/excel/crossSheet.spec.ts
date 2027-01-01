@@ -100,6 +100,9 @@ describe('工作表改名 / 刪除', () => {
     expect(quoteSheetName('Sheet2')).toBe('Sheet2')
     expect(quoteSheetName('銷售')).toBe('銷售')
     expect(quoteSheetName('2026 Q1')).toBe("'2026 Q1'")
+    // 位址也可以寫成 R1C1：整列 R、整欄 C
+    expect(['R1C1', 'RC', 'R', 'C', 'R2', 'q1'].map(quoteSheetName)).toEqual(["'R1C1'", "'RC'", "'R'", "'C'", "'R2'", "'q1'"])
+    expect(['Row', 'Cost', 'RD', 'R_1'].map(quoteSheetName)).toEqual(['Row', 'Cost', 'RD', 'R_1'])
   })
 })
 

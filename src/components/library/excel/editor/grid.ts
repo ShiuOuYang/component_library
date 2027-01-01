@@ -1,5 +1,6 @@
 import type { ComputedRef, InjectionKey, ObjectDirective, Ref } from 'vue'
 import type { MergeRange } from '../sheetOps'
+import type { CellAlign } from '../values'
 import type { SheetData } from './sheets'
 
 /** 表格交給每一列用的。都不會換掉：換一格時只有前後兩列的 props 變，其他列不用重畫 */
@@ -11,8 +12,8 @@ export interface ExcelGrid {
   editable: () => boolean
   /** 有沒有在算公式 */
   formulas: () => boolean
-  valueOf: (sheet: SheetData, r: number, c: number) => string | number
   textOf: (sheet: SheetData, r: number, c: number) => string | number
+  alignOf: (sheet: SheetData, r: number, c: number) => CellAlign
   /** (r, c) 所在的合併範圍 */
   mergeContaining: (r: number, c: number) => MergeRange | undefined
   /** 凍結的欄、列停在離邊多遠（px） */
@@ -37,3 +38,5 @@ export const EXCEL_GRID: InjectionKey<ExcelGrid> = Symbol('excel-grid')
 /** 沒有調過的欄寬、列高（px） */
 export const COL_WIDTH = 80
 export const ROW_HEIGHT = 24
+/** 格子裡的字左右留白加格線多寬（px） */
+export const CELL_GAP = 13

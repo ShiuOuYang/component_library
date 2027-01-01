@@ -292,7 +292,9 @@ import { ref, reactive, computed, nextTick, watch, onMounted, onBeforeUnmount, o
 // 座標工具與公式引擎都是純運算，抽到 formula/ 之下獨立測試
 // （公式引擎原本整包寫在這個檔案裡，而且是用 new Function 求值）
 import { cellRef, colName, overlaps, rangeRef, type CellPos, type CellRange } from './formula/cellRef'
+import { isDateFormat } from './formula/dates'
 import { isFormula, refOf, refsIn, tidyFormula } from './formula/draft'
+import { commonFormat } from './formula/numberFormat'
 import { quoteSheetName, sameSheet } from './formula/refRewrite'
 import { parseTSV, toTSV } from './clipboard'
 import { buildWorkbook } from './xlsxExport'
@@ -1324,7 +1326,7 @@ function fillLine(line: { r: number; c: number }[], count: number, dir: 1 | -1, 
   const n = line.length
   const src = line.map((p) => getCell(p.r, p.c))
   const values = src.map((cell) => cell?.raw ?? '')
-  const series = extendSeries(values, count, dir)
+  const series = extendSeries(values, count, dir, src.map((cell) => cell?.style?.numFmt))
   const anchor = dir === 1 ? line[n - 1] : line[0]
 
   for (let k = 0; k < count; k++) {
@@ -1433,13 +1435,12 @@ const tidied = (text: string): string => (props.enableFormula ? tidyFormula(text
 function formatFor(sheet: SheetData, text: string): string {
   const format = LIST_FUNCTIONS[/^=\s*(\w+)/.exec(text)?.[1].toUpperCase() ?? '']
   if (!props.enableFormula || !format || !isSingleCall(text)) return ''
-  const formats = new Set(
-    refsIn(text).map(({ sheet: name, range }) => {
-      const from = name === null ? sheet : sheets.find((one) => sameSheet(one.name, name))
-      return from ? book.summarize(from, range).numFmt : ''
-    })
-  )
-  return formats.size === 1 ? format([...formats][0]) : ''
+  const formats = refsIn(text).flatMap(({ sheet: name, range }) => {
+    const from = name === null ? sheet : sheets.find((one) => sameSheet(one.name, name))
+    return from ? [...book.summarize(from, range).formats] : []
+  })
+  const numFmt = commonFormat(formats)
+  return isDateFormat(numFmt) ? '' : format(numFmt)
 }
 /** 把打的寫進一格；沒有變就不算一步。清空只清內容，格式留著（與 Excel 相同） */
 function writeCell(sheet: SheetData, r: number, c: number, typed: string) {
@@ -1871,6 +1872,7 @@ const FUNCTION_LIST: FunctionDef[] = [
   { name: 'XLOOKUP', args: 'lookup_value, lookup_array, return_array, [if_not_found], [match_mode], [search_mode]' },
   { name: 'INDEX', args: 'array, row_num, [column_num]' },
   { name: 'MATCH', args: 'lookup_value, lookup_array, [match_type]' },
+  { name: 'ROW', args: '[reference]' },
   { name: 'ROUND', args: 'number, num_digits' },
   { name: 'ROUNDUP', args: 'number, num_digits' },
   { name: 'ROUNDDOWN', args: 'number, num_digits' },
@@ -2084,7 +2086,7 @@ const look: Look = {
   kind(r, c) {
     const o = mergeOrigin(r, c)
     const covered = o.r !== r || o.c !== c
-    if (book.addendOf(activeSheet.value, o.r, o.c) !== null) return covered ? 'empty' : 'number'
+    if (book.isAddend(activeSheet.value, o.r, o.c)) return covered ? 'empty' : 'number'
     if (getCellValue(o.r, o.c) !== '') return 'text'
     return covered || hasContent(r, c) ? 'empty' : 'blank'
   },
@@ -2865,7 +2867,7 @@ async function performExport(): Promise<void> {
     emit('export-start')
     // xlsx-js-style 約 640 KB：按下匯出才載入（原本開啟編輯器就整包下載）
     const XLSX = await import('xlsx-js-style')
-    const wb = buildWorkbook(sheets, props.enableFormula)
+    const wb = buildWorkbook(sheets.map((sheet) => toRaw(sheet)), props.enableFormula, meter.value ?? undefined)
     const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '')
     const filename = `${props.defaultFilename}_${timestamp}.xlsx`
     try {
@@ -3207,8 +3209,8 @@ provide(EXCEL_GRID, {
   cols: colTotal,
   editable: () => props.editable,
   formulas: () => props.enableFormula,
-  valueOf,
   textOf,
+  alignOf: book.alignOf,
   mergeContaining,
   frozenLeft,
   frozenTop,

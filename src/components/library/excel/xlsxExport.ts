@@ -1,26 +1,30 @@
 /**
- * 把編輯器的工作表轉成 SheetJS 的 WorkSheet（純函式，不碰 DOM）。
+ * 把編輯器的工作表轉成 SheetJS 的 WorkBook（純函式，不碰 DOM）。
  *
- * ⚠️ 原本的匯出有三個問題（都在真實 Excel 檔案上驗證過）：
+ * 檔案裡的要跟畫面上的一樣，在 Excel 裡重新計算之後（打開檔案就會）也一樣。
+ * 每一格是多少、什麼格式、公式怎麼寫在 stored.ts。
+ *
+ * ⚠️ 原本的匯出有這些問題（都在真實的 Excel 檔案上驗證過）：
  *
  *   1. 公式全部遺失 —— 寫出的是計算後的值。=SUM(A1:A3) 在 Excel 裡
  *      打開變成寫死的 6，改了 A1 也不會重算。
- *        原本： { t: 'n', v: 84 }
- *        現在： { t: 'n', v: 84, f: 'A1*2' }
  *
- *   2. 使用者輸入的數字被寫成文字 —— 編輯器把輸入存成字串 "42"，
- *      原封不動寫出就是 { t: 's', v: '42' }。在 Excel 裡是
+ *   2. 手打的 42、1,234、2026/2/1 被寫成文字 —— 在 Excel 裡是
  *      「以文字形式儲存的數字」（左上角綠色三角形），SUM 會略過它。
  *
- *   3. 整個網格都寫出去 —— 只填了 A1:A4，!ref 卻是 A1:Z25，
+ *   3. 條碼、00123 被寫成數字 —— 變成 1.23457E+17、123。
+ *
+ *   4. 整個網格都寫出去 —— 只填了 A1:A4，!ref 卻是 A1:Z25，
  *      每個空格都是一個空字串儲存格。在 Excel 裡 Ctrl+End 跳到 Z25、
  *      COUNTA 會把它們算進去。
  */
 // 只用型別：真正的 xlsx-js-style（約 640 KB）在按下匯出時才由呼叫端動態載入
 import type * as XLSX from 'xlsx-js-style'
+import { textWidth } from '../shared/textClip'
+import type { TextMeter } from '../shared/useTextMeter'
+import { CELL_GAP, COL_WIDTH } from './editor/grid'
 import { cellRef, parseRef } from './formula/cellRef'
-import { createResults, evaluateFormula, type EvaluateOptions } from './formula/formulaEngine'
-import { asNumber } from './values'
+import { storeCells, type StoredCell, type StoredSheet } from './stored'
 
 export interface ExportCellStyle {
   bold?: boolean
@@ -54,86 +58,59 @@ const ERROR_CODES: Record<string, number> = {
   '#N/A': 0x2a,
 }
 
+function cellObject({ raw, text, formula }: StoredCell): XLSX.CellObject {
+  const f = formula === undefined ? {} : { f: formula }
+  if (typeof raw === 'number') return { t: 'n', v: raw, ...f }
+  // 引擎還不認得的函式：不寫算好的值，讓 Excel 打開時自己算
+  if (formula !== undefined && raw === '#NAME?') return { t: 's', v: '', ...f }
+  if (!text && raw in ERROR_CODES) return { t: 'e', v: ERROR_CODES[raw], w: raw, ...f }
+  if (!text) return { t: 'b', v: raw === 'TRUE', ...f }
+  return { t: 's', v: raw, ...f }
+}
+
+const rgb = (color: string) => ({ rgb: color.replace('#', '') })
+
+/** 沒有要指定的是 undefined */
+function styleObject({ bold, italic, underline, color, bg, align }: ExportCellStyle, numFmt: string): XLSX.CellStyle | undefined {
+  const style: Record<string, unknown> = {}
+  if (bold || italic || underline || color) style.font = { bold, italic, underline, color: color && rgb(color) }
+  if (bg) style.fill = { patternType: 'solid', fgColor: rgb(bg) }
+  if (align) style.alignment = { horizontal: align }
+  // 只有 0 的格式（00000）會被 SheetJS 當成格式的編號：寫成正、負兩段
+  if (numFmt) style.numFmt = /^0{2,}$/.test(numFmt) ? `${numFmt};-${numFmt}` : numFmt
+  return Object.keys(style).length ? style : undefined
+}
+
+/** Excel 預設的字型（Calibri 11）一個數字 7px，欄寬以它為單位；最寬 255 個字 */
+const DIGIT = 7
+const MAX_WIDTH = 255
+/** 格子左右的留白至少要多寬，數字才不會變成一整格的 # */
+const NUMBER_GAP = 5
 
 /**
- * 引擎接受但 Excel 不認得的函式名。
- * AVG 是這個編輯器的別名，Excel 只有 AVERAGE —— 原樣寫出去會變成 #NAME?。
+ * 每一欄多寬（px）。跟畫面上一樣：沒有調過寬度的照最寬的內容，至少 80。
+ *
+ * ⚠️ 原本沒有調過的不寫，Excel 用預設的 64px：日期、金額都是 ########。
+ *    調得比數字還窄的，畫面上只是切掉一點，在 Excel 裡一樣是 ####，所以寬到放得下
  */
-const FUNCTION_ALIASES: Record<string, string> = { AVG: 'AVERAGE' }
-
-/** 把公式轉成 Excel 認得的寫法（目前只有函式別名需要處理） */
-export function toExcelFormula(body: string): string {
-  let out = ''
-  let last = 0
-  const re = /\b([A-Za-z]+)\s*\(/g
-  let m: RegExpExecArray | null
-  // 先把字串常值遮成等長空白，避免改到 "AVG(" 這種字串內容；
-  // 長度不變，所以在 masked 上找到的索引可以直接拿回 body 切
-  const masked = body.replace(/"(?:[^"]|"")*"/g, (s) => ' '.repeat(s.length))
-  while ((m = re.exec(masked))) {
-    const alias = FUNCTION_ALIASES[m[1].toUpperCase()]
-    if (!alias) continue
-    out += body.slice(last, m.index) + alias
-    last = m.index + m[1].length
+function widthsOf({ cells, colWidths, merges }: ExportSheet, stored: StoredSheet, meter: TextMeter): number[] {
+  const widths: number[] = []
+  const widen = (c: number, px: number) => (widths[c] = Math.max(widths[c] ?? colWidths[c] ?? COL_WIDTH, px))
+  for (const c in colWidths) widen(Number(c), 0)
+  for (const key in stored.cells) {
+    const { c } = parseRef(key)
+    const { raw, shown } = stored.cells[key]
+    const width = merges[key]?.cols > 1 ? 0 : meter(shown, cells[key].style?.bold)
+    widen(c, colWidths[c] ? (typeof raw === 'number' ? width + NUMBER_GAP : 0) : width + CELL_GAP)
   }
-  return out + body.slice(last)
-}
-
-/** 單一儲存格 → SheetJS 的 CellObject */
-export function toCellObject(
-  raw: string | number | undefined,
-  sheet: Pick<ExportSheet, 'cells'>,
-  enableFormula: boolean,
-  options: EvaluateOptions = {}
-): XLSX.CellObject | null {
-  if (raw === undefined || raw === '') return null
-
-  if (typeof raw === 'number') return { t: 'n', v: raw }
-
-  if (raw.startsWith('=') && enableFormula) {
-    const body = raw.slice(1)
-    const value = evaluateFormula(body, sheet, options)
-    const f = toExcelFormula(body)
-    // 算不出來（語法錯誤），或是引擎還不認得的函式（#NAME?）：
-    // 仍然寫出公式、不寫快取值，讓 Excel 打開時自己算
-    if (value === null || value === '#NAME?') return { t: 's', v: '', f }
-    if (typeof value === 'number') return { t: 'n', v: value, f }
-    if (value === 'TRUE' || value === 'FALSE') return { t: 'b', v: value === 'TRUE', f }
-    if (value in ERROR_CODES) return { t: 'e', v: ERROR_CODES[value], w: value, f }
-    return { t: 's', v: value, f }
-  }
-
-  if (raw in ERROR_CODES) return { t: 'e', v: ERROR_CODES[raw], w: raw }
-  if (/^(TRUE|FALSE)$/i.test(raw)) return { t: 'b', v: raw.toUpperCase() === 'TRUE' }
-  const n = asNumber(raw)
-  if (n !== null) return { t: 'n', v: n }
-  return { t: 's', v: raw }
-}
-
-function toStyle(st: ExportCellStyle): Record<string, unknown> {
-  const s: Record<string, unknown> = {
-    font: {
-      bold: st.bold || false,
-      italic: st.italic || false,
-      underline: st.underline ? true : undefined,
-      color: st.color ? { rgb: st.color.replace('#', '') } : undefined,
-    },
-  }
-  if (st.bg) s.fill = { patternType: 'solid', fgColor: { rgb: st.bg.replace('#', '') } }
-  if (st.align) s.alignment = { horizontal: st.align }
-  if (st.numFmt) s.numFmt = st.numFmt
-  return s
+  return widths
 }
 
 /**
  * 工作表 → SheetJS WorkSheet。
  * 只寫有內容或有格式的儲存格；!ref 依實際使用範圍計算。
  */
-export function sheetToWorksheet(
-  sheet: ExportSheet,
-  enableFormula = true,
-  options: EvaluateOptions = {}
-): XLSX.WorkSheet {
+function worksheet(sheet: ExportSheet, stored: StoredSheet, meter: TextMeter): XLSX.WorkSheet {
   const ws: XLSX.WorkSheet = {}
   let maxR = 0
   let maxC = 0
@@ -143,14 +120,13 @@ export function sheetToWorksheet(
   }
 
   for (const key in sheet.cells) {
-    const cell = sheet.cells[key]
-    const obj = toCellObject(cell.raw, sheet, enableFormula, options)
-    const style = cell.style && Object.keys(cell.style).length ? toStyle(cell.style) : null
-    if (!obj && !style) continue
+    const cell = stored.cells[key]
+    const style = styleObject(sheet.cells[key].style ?? {}, cell?.style.numFmt ?? sheet.cells[key].style?.numFmt ?? '')
+    if (!cell && !style) continue
 
     const { r, c } = parseRef(key)
-    const out: XLSX.CellObject = obj ?? { t: 'z' }
-    if (style) out.s = style as XLSX.CellStyle
+    const out: XLSX.CellObject = cell ? cellObject(cell) : { t: 'z' }
+    if (style) out.s = style
     ws[cellRef(r, c)] = out
     extend(r, c)
   }
@@ -166,36 +142,32 @@ export function sheetToWorksheet(
 
   ws['!ref'] = maxR && maxC ? `A1:${cellRef(maxR, maxC)}` : 'A1'
 
-  // 欄寬：像素 → 字元寬（Excel 預設字型下約 7px 一個字元）
-  const widthCols = Object.keys(sheet.colWidths).map(Number)
-  if (widthCols.length) {
-    const cols: XLSX.ColInfo[] = []
-    for (const c of widthCols) cols[c - 1] = { wpx: sheet.colWidths[c] }
-    ws['!cols'] = cols
-  }
+  const widths = widthsOf(sheet, stored, meter)
+  ws['!cols'] = Array.from({ length: Math.max(maxC, widths.length - 1) }, (_, i) => ({ width: Math.min(MAX_WIDTH, (widths[i + 1] ?? COL_WIDTH) / DIGIT) }))
 
-  // 列高：原本完全沒有匯出
+  // 列高：檔案裡的單位是點（1px = 0.75 點）。🔧 原本給 SheetJS 的是 hpx，它沒有換算，在 Excel 裡高了三分之一
   const heightRows = Object.keys(sheet.rowHeights).map(Number)
   if (heightRows.length) {
     const rows: XLSX.RowInfo[] = []
-    for (const r of heightRows) rows[r - 1] = { hpx: sheet.rowHeights[r] }
+    for (const r of heightRows) rows[r - 1] = { hpt: sheet.rowHeights[r] * 0.75 }
     ws['!rows'] = rows
   }
 
   return ws
 }
 
-/** 多張工作表 → WorkBook */
-export function buildWorkbook(sheets: ExportSheet[], enableFormula = true): XLSX.WorkBook {
+/**
+ * 多張工作表 → WorkBook。
+ *
+ * `enableFormula`：有沒有在算公式；`meter`：量文字多寬（見 useTextMeter），沒有給的用估的
+ */
+export function buildWorkbook(sheets: readonly ExportSheet[], enableFormula = true, meter: TextMeter = (text) => textWidth(text, 14)): XLSX.WorkBook {
   // 等同 XLSX.utils.book_new() + book_append_sheet()；自己組物件，這個模組就不必在執行期載入 xlsx
   const wb: XLSX.WorkBook = { SheetNames: [], Sheets: {} }
-  // 跨工作表參照（Sheet2!A1）的快取值也要算得出來
-  const resolveSheet = (name: string) => sheets.find((s) => s.name.toLowerCase() === name.toLowerCase())
-  // ✅ 每條公式只算一次：幾千列的累計，每一格都從頭加的話要等好幾秒
-  const results = createResults()
-  for (const sheet of sheets) {
+  const stored = storeCells(sheets, enableFormula)
+  sheets.forEach((sheet, i) => {
     wb.SheetNames.push(sheet.name)
-    wb.Sheets[sheet.name] = sheetToWorksheet(sheet, enableFormula, { resolveSheet, results })
-  }
+    wb.Sheets[sheet.name] = worksheet(sheet, stored[i], meter)
+  })
   return wb
 }

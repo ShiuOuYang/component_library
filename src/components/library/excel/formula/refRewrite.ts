@@ -99,8 +99,8 @@ const FORMS: [RegExp, (m: RegExpExecArray) => Pick<ParsedRef, 'start' | 'end'>][
 /** 無引號的工作表前綴（與 parser 的 UNQUOTED_SHEET 相同） */
 const UNQUOTED_SHEET_AT = /([A-Za-z_\u00C0-\uFFFF][A-Za-z0-9_.\u00C0-\uFFFF]*)!/y
 const PLAIN_SHEET_NAME = /^[A-Za-z_\u00C0-\uFFFF][A-Za-z0-9_.\u00C0-\uFFFF]*$/
-/** 看起來像儲存格位址的名稱（AB12）不加引號會被當成參照 */
-const LOOKS_LIKE_CELL = /^[A-Za-z]{1,3}\d+$/
+/** 看起來像儲存格位址的名稱（AB12，和另一種寫法的 R1C1、R、C）不加引號會被當成參照 */
+const LOOKS_LIKE_CELL = /^(?:[A-Z]{1,3}\d+|R\d*(?:C\d*)?|C)$/i
 
 /** 工作表名稱寫進公式時的樣子：需要時加引號，單引號寫成兩個 */
 export function quoteSheetName(name: string): string {

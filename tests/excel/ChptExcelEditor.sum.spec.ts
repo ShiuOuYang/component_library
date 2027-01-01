@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { api, bar, cell, clear, click, drag, framed, head, heard, inBar, key, layOut, now, release, select, selected, show, start, tab, tabName, text, typed, w } from '../shared/excelEditor'
 import { type } from '../shared/ime'
 import { settle } from '../shared/pressKey'
+import { SUPPORTED_FUNCTIONS } from '@/components/library/excel/formula/formulaEngine'
 
 /** 選好幾格時下面的平均值、個數、加總；Σ 一鍵加總；算出來的照那些數字的格式顯示 */
 
@@ -418,6 +419,14 @@ describe('Σ 自動加總', () => {
 })
 
 describe('fx 選函式', () => {
+  it('列出來的都算得出來，沒有重複；項次用的 ROW 也在', async () => {
+    await show()
+    await click(w.get('[data-fx][aria-expanded]').element)
+    const names = w.get('div[data-fx]').findAll('button .font-mono').map((el) => el.text())
+    expect(names.filter((name, i) => !SUPPORTED_FUNCTIONS.includes(name) || names.indexOf(name) !== i)).toEqual([])
+    expect(names).toContain('ROW')
+  })
+
   const pick = async (name: string) => {
     await click(w.get('[data-fx][aria-expanded]').element)
     await click(w.get('div[data-fx]').findAll('button').find((b) => b.text().startsWith(name))!.element)
@@ -475,11 +484,11 @@ describe('照那些數字的格式顯示', () => {
     expect([text(6, 1), text(6, 2)]).toEqual(['3,500.00', '5'])
   })
 
-  it('不是整條一個函式、格式不一樣、算個數的：照一般的寫', async () => {
+  it('不是整條一個函式、格式不一樣、算個數的：照一般的寫；=A1 跟 A1 一樣', async () => {
     await show({ modelValue: [{ A: 1000, B: 0.5 }, { A: 2500, B: 0.25 }] })
     await format([1, 1], [2, 1], '#,##0')
     await format([1, 2], [2, 2], '0%')
-    for (const [formula, shown] of [['=SUM(A1:A2)+1', '3501'], ['=SUM(A1:B2)', '3500.75'], ['=SUM(A1,B1)', '1000.5'], ['=COUNT(A1:A2)', '2'], ['=A1', '1000'], ['=SUM(A1:A2)', '3,500'], ['=AVERAGE(B1:B2)', '37.50%']]) {
+    for (const [formula, shown] of [['=SUM(A1:A2)+1', '3501'], ['=SUM(A1:B2)', '3500.75'], ['=SUM(A1,B1)', '1000.5'], ['=COUNT(A1:A2)', '2'], ['=A1', '1,000'], ['=SUM(A1:A2)', '3,500'], ['=AVERAGE(B1:B2)', '37.50%']]) {
       await start(4, 4, formula)
       await key('Enter')
       expect([formula, text(4, 4)]).toEqual([formula, shown])
