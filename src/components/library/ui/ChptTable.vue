@@ -29,8 +29,6 @@
           >
             <span class="material-symbols-outlined text-sm" aria-hidden="true">close</span>
           </button>
-          <!-- 本地搜尋邊打邊篩：停下來後報讀符合筆數（遠端模式由父層決定何時查詢，不報讀） -->
-          <span class="sr-only" aria-live="polite">{{ searchAnnouncement }}</span>
         </div>
 
         <!-- 勾選狀態：有勾才出現，數字變動時禮貌報讀 -->
@@ -109,8 +107,21 @@
       </div>
     </div>
 
+    <!-- 正在篩選的欄位：捲到右邊、藏起來的欄位也看得到，可以一個一個取消。面板開著時先不多出這一排 -->
+    <div
+      v-if="props.filterSummary && hasFilters"
+      ref="chipsEl"
+      :class="[props.controlBgColor, { 'px-3 py-1.5': held ? held.chips : chips.length }]"
+      :style="held ? { height: `${held.chips}px`, overflow: 'hidden' } : undefined"
+      data-table-filters
+    >
+      <ChptActiveFilters size="sm" :items="chips" :return-focus="filterHome" @remove="setFilter($event.key, undefined)" @clear="clearFilters" />
+    </div>
+
     <!-- 表格內容：外層放載入遮罩，內層是捲動容器（虛擬捲動時固定高度、可上下捲） -->
     <div class="relative w-full mb-0 border-t border-b border-stroke-light">
+    <!-- 本地搜尋、篩選馬上看得到結果：停下來後報讀符合筆數（遠端模式由父層決定何時查詢，不報讀） -->
+    <span class="sr-only" aria-live="polite" data-table-live>{{ searchAnnouncement }}</span>
     <!--
       內容超出、出現捲軸時捲動區要能用鍵盤聚焦（方向鍵捲動），並且要有名稱 ——
       手機上寬表格只能左右捲，原本鍵盤與螢幕閱讀器使用者捲不到右邊的欄位
@@ -120,7 +131,7 @@
       v-uncover-focus
       class="relative w-full overflow-x-auto focus:outline-none"
       :class="{ 'overflow-y-auto [overflow-anchor:none]': props.virtual }"
-      :style="props.virtual ? { height: props.height } : undefined"
+      :style="props.virtual ? { height: props.height } : held ? { minHeight: `${held.height}px` } : undefined"
       :tabindex="scrollable ? 0 : undefined"
       :role="scrollable ? 'group' : undefined"
       :aria-label="scrollable ? tableLabel : undefined"
@@ -129,7 +140,7 @@
       <table
         ref="tableEl"
         class="w-full border-collapse text-xs whitespace-nowrap min-w-max text-content-primary"
-        :class="{ 'table-fixed': props.resizable }"
+        :class="{ 'table-fixed': props.resizable || held }"
         :aria-label="props.ariaLabel"
         :aria-busy="props.loading || undefined"
         :aria-rowcount="ariaRowCount"
@@ -143,6 +154,9 @@
           <col v-for="n in leadCount" :key="`lead-${n}`" style="width: 2.5rem" />
           <col v-for="column in displayColumns" :key="colId(column)" :style="{ width: `${currentWidthOf(column)}px` }" />
           <col />
+        </colgroup>
+        <colgroup v-else-if="held">
+          <col v-for="(width, i) in held.widths" :key="i" :style="{ width: `${width}px` }" />
         </colgroup>
 
         <!--
@@ -199,9 +213,10 @@
                 :style="[cell.column.style, fixedStyleOf(cell.column, true)]"
               >{{ cell.column.title }}</th>
 
-              <!-- 葉欄：可排序、可調整欄寬 -->
+              <!-- 葉欄：可排序、可調整欄寬。有篩選時名稱只唸標題，不連按鈕、打開的面板一起唸 -->
               <th
                 v-else
+                :aria-label="isFilterable(cell.column) ? cell.column.title : undefined"
                 v-bind="cell.column.headerProps"
                 scope="col"
                 :rowspan="cell.rowspan > 1 ? cell.rowspan : undefined"
@@ -244,6 +259,15 @@
                       <path class="arrow-down" d="M1 8.5 4 11.5 7 8.5" />
                     </svg>
                   </span>
+                  <ColumnFilter
+                    v-if="isFilterable(cell.column)"
+                    :column="cell.column"
+                    :filter="innerFilters[cell.column.key!]"
+                    :source="filterSource"
+                    :class="props.resizable ? 'pointer-coarse:mr-2' : ''"
+                    @change="setFilter(cell.column.key!, $event)"
+                    @toggle="holdLayout(cell.column.key!, $event)"
+                  />
                 </div>
 
                 <!-- 欄寬拖曳把手：WAI-ARIA window splitter（可聚焦、左右鍵調整） -->
@@ -279,7 +303,7 @@
         </thead>
         <tbody>
           <tr v-if="paginatedData.length === 0">
-            <td :colspan="totalColumnCount" class="py-5 text-center text-content-tertiary italic bg-surface-secondary">{{ props.loading ? '' : (props.noDataText ?? locale.noData) }}</td>
+            <td :colspan="totalColumnCount" class="py-5 text-center text-content-tertiary italic bg-surface-secondary">{{ props.loading ? '' : noMatch ? t.table.noMatch : (props.noDataText ?? locale.noData) }}</td>
           </tr>
           <!--
             ⚠️ 原本資料列「只」能透過 table-row 插槽畫出來，沒有預設內容 ——
@@ -540,9 +564,13 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, shallowReactive, shallowRef, useSlots, onMounted, onBeforeUnmount, onBeforeUpdate, onUpdated, getCurrentInstance, useId, nextTick } from 'vue'
+import ChptActiveFilters, { type ActiveFilterItem } from './ChptActiveFilters.vue'
 import ChptPagination from './ChptPagination.vue'
 import ChptSpinner from './ChptSpinner.vue'
 import ChptPopover from './ChptPopover.vue'
+import ColumnFilter from './table/ColumnFilter.vue'
+import { useHeldLayout } from './table/useHeldLayout'
+import { boundsOf, choicesOf, isFiltering, nameOf, testOf, type ColumnFilter as Filter, type ColumnFilters, type FilterKind, type FilterSource } from './table/columnFilters'
 import { vDisabled } from '../shared/disabled'
 import { AS_TYPED, isImeKey, isShortcut, vLive, vValue } from '../shared/typing'
 import { useConfig, useLocale } from '../shared/config'
@@ -555,6 +583,8 @@ import { useSteadyPlace } from '../shared/useSteadyPlace'
 import { vUncoverFocus } from '../shared/uncoverFocus'
 import { vControlled } from '../shared/controlled'
 import { localeNumber } from '../shared/intl'
+import { compareKeys, isNothing, orderKey, orderTypeOf, readDate, type OrderType } from '../shared/columnOrder'
+import type { SelectOption } from '../shared/types/ui.types'
 
 /**
  * ChptTable - 資料表格：排序、篩選、分頁、勾選、展開列、樹狀、合計、欄位設定、編輯儲存格、虛擬捲動、伺服器端模式
@@ -571,7 +601,7 @@ export interface Column {
   style?: string | Record<string, string>
   /** 初始欄寬（px）；resizable 時為拖曳起點 */
   width?: number
-  /** 拖曳時的最小欄寬（px，預設 48） */
+  /** 拖曳時的最小欄寬（px，預設 48，有篩選鈕的 72） */
   minWidth?: number
   /** resizable 開啟時，個別欄位可設 false 不給拖 */
   resizable?: boolean
@@ -599,6 +629,13 @@ export interface Column {
    * 設在最上層欄位（含群組）；固定在左的自動排到最前面、右的排到最後面
    */
   fixed?: ColumnFixed
+  /**
+   * 欄名旁的篩選；沒寫的看整張表的 filterable。true 照內容決定：文字給勾選清單，數字、日期給範圍；
+   * 也可以指定 'list'（勾選清單）、'range'（從～到）、'text'（包含哪些字）
+   */
+  filterable?: boolean | FilterKind
+  /** 勾選清單的選項：要用別的名稱、固定順序，或 remote 時列出全部（前端只有這一頁的資料） */
+  filterOptions?: (SelectOption<string | number | boolean> | string | number)[]
   /** 合計列：這一欄的彙總方式；有任何欄位設定時，表格底部出現合計列 */
   summary?: SummaryType | ((values: unknown[], rows: DataRow[]) => unknown)
   /** 合計值的顯示格式；不給時數字依語系加千分位、最多 2 位小數 */
@@ -665,8 +702,10 @@ export interface ChangeEvent {
   pageSize: number
   sortColumns: SortItem[]
   query: string
+  /** 每一欄的篩選：欄位的 key 對應勾選的值（沒有資料的是 null）、包含的字，或 { from, to } */
+  filters: ColumnFilters
   /** 這次是因為什麼而變動 */
-  reason: 'page' | 'pageSize' | 'sort' | 'search'
+  reason: 'page' | 'pageSize' | 'sort' | 'search' | 'filter'
 }
 
 export interface SortEvent {
@@ -774,6 +813,14 @@ const props = withDefaults(defineProps<{
   /** virtual 時距離底部多少 px 送出 reach-bottom（無限捲動載入下一批） */
   reachBottomThreshold?: number
 
+  // ===== 每一欄的篩選 =====
+  /** 欄名旁顯示篩選鈕（需要 key）；個別欄位另外用 column.filterable 決定 */
+  filterable?: boolean
+  /** 每一欄的篩選（v-model:filters），例如 { status: ['異常', null], qty: { from: 100 }, name: '馬達' } */
+  filters?: ColumnFilters
+  /** 正在篩選的欄位列在表格上方，可以一個一個取消；自己用 ChptActiveFilters 列出來時關掉 */
+  filterSummary?: boolean
+
   // ===== 欄位設定 =====
   /** 右上角顯示「欄位」按鈕，讓使用者勾選要顯示的欄位 */
   columnSettings?: boolean
@@ -855,6 +902,9 @@ const props = withDefaults(defineProps<{
   reachBottomThreshold: 120,
   summaryLabel: undefined,
   summaryScope: 'all',
+  filterable: false,
+  filters: undefined,
+  filterSummary: true,
   columnSettings: false,
   hiddenColumns: undefined,
   persistKey: undefined,
@@ -897,6 +947,8 @@ const emit = defineEmits<{
   'reach-bottom': []
   /** 樹節點展開 / 收合 */
   'update:treeExpandedKeys': [keys: RowKey[]]
+  /** 使用者改了某一欄的篩選 */
+  'update:filters': [filters: ColumnFilters]
   /** 使用者在欄位設定裡顯示 / 隱藏欄位 */
   'update:hiddenColumns': [keys: string[]]
   /** 行內編輯送出（值有變才送）；表格不會自己改資料 */
@@ -1209,53 +1261,6 @@ function isColumnClickable(column: Column): boolean {
   return true
 }
 
-// 自動檢測欄位的排序類型
-function detectSortType(column: Column, data: DataRow[]): 'string' | 'number' | 'date' {
-  // 如果已經指定了排序類型，直接使用
-  if (column.sortType) {
-    return column.sortType
-  }
-  
-  // 如果沒有數據，返回預設類型
-  if (!data || data.length === 0 || !column.key) {
-    return 'string'
-  }
-  
-  // 檢查前幾個非空值來判斷類型
-  const colKey = column.key as string
-  const sampleValues = data
-    .slice(0, Math.min(10, data.length))
-    .map(item => item[colKey])
-    .filter(val => val != null && val !== '')
-  
-  if (sampleValues.length === 0) {
-    return 'string'
-  }
-  
-  // 檢查是否為數字
-  const isAllNumbers = sampleValues.every(val => {
-    const num = parseFloat(String(val))
-    return !isNaN(num) && isFinite(num)
-  })
-  
-  if (isAllNumbers) {
-    return 'number'
-  }
-  
-  // 檢查是否為日期
-  const isAllDates = sampleValues.every(val => {
-    const date = new Date(String(val))
-    return date instanceof Date && !isNaN(date.getTime())
-  })
-  
-  if (isAllDates) {
-    return 'date'
-  }
-  
-  // 預設為字符串
-  return 'string'
-}
-
 // 處理表頭點擊 - 支援多欄排序，依照點擊順序決定優先級
 function handleHeaderClick(column: Column): void {
   // 1) 守門：不可排序的欄位直接 return
@@ -1298,89 +1303,56 @@ function handleHeaderClick(column: Column): void {
   emitChange('sort')
 }
 
-// 比較單一欄位的值
-function compareValues(a: unknown, b: unknown, sortType: 'string' | 'number' | 'date', direction: 'asc' | 'desc'): number {
-  let valueA = a
-  let valueB = b
-  
-  // 處理空值
-  if (valueA == null && valueB == null) return 0
-  if (valueA == null) return direction === 'asc' ? 1 : -1
-  if (valueB == null) return direction === 'asc' ? -1 : 1
-  
-  // 根據檢測到的類型進行排序
-  switch (sortType) {
-    case 'number':
-      valueA = parseFloat(valueA as string) || 0
-      valueB = parseFloat(valueB as string) || 0
-      break
-    case 'date':
-      valueA = new Date(valueA as string)
-      valueB = new Date(valueB as string)
-      break
-    default:
-      valueA = String(valueA).toLowerCase()
-      valueB = String(valueB).toLowerCase()
+/** 一欄的全部資料（樹狀連子列），不管有沒有被篩掉：篩選前後才會是同一種比法 */
+function* valuesIn(key: string, rows: DataRow[] = props.data): Generator<unknown> {
+  for (const row of rows) {
+    yield row[key]
+    if (props.tree) yield* valuesIn(key, childrenOf(row))
   }
-  
-  let result = 0
-  if ((valueA as number | string | Date) < (valueB as number | string | Date)) result = -1
-  else if ((valueA as number | string | Date) > (valueB as number | string | Date)) result = 1
-  
-  return direction === 'desc' ? -result : result
 }
 
-// 排序函數 - 支援多欄排序
-function sortData(data: DataRow[]): DataRow[] {
-  if (sortColumns.value.length === 0 || !data || data.length === 0) {
-    return data
-  }
-  
-  // Step 1: 預先解析每個排序欄位的 column config 和 sortType
-  const sortConfigs = sortColumns.value
-    .map(sc => {
-      const col = displayColumns.value.find(c => c.key === sc.key)
-      if (!col) return null
-      return {
-        key: sc.key,
-        direction: sc.direction,
-        sortType: detectSortType(col, data) // 'string' | 'number' | 'date'
-      }
-    })
-    .filter(Boolean) as { key: string; direction: 'asc' | 'desc'; sortType: 'string' | 'number' | 'date' }[]
-  
-  if (sortConfigs.length === 0) return data
-  
-  // Step 2: 用 Array.sort 做多欄排序
-  return [...data].sort((a, b) => {
-    for (const config of sortConfigs) {
-      const result = compareValues(
-        a[config.key], b[config.key],
-        config.sortType, config.direction
-      )
-      if (result !== 0) return result  // 這欄分出勝負了，直接回傳
-      // result === 0 → 這欄相同，繼續比下一欄
-    }
-    return 0  // 所有欄都相同
+/** 排序中的每一欄怎麼比：欄位自己沒指定的，看整欄的內容是數字、日期還是文字 */
+const sortRules = computed(() => {
+  const columns = leavesOf(props.columns)
+  return sortColumns.value.map(({ key, direction }) => {
+    const told = columns.find((c) => c.key === key)?.sortType
+    return { key, direction, type: told ?? orderTypeOf(valuesIn(key)), told: !!told }
   })
+})
+
+/** 照排序中的欄位排，前面的欄位一樣才比下一欄 */
+function sortData(data: DataRow[]): DataRow[] {
+  const rules = sortRules.value
+  if (!rules.length || data.length < 2) return data
+  return data
+    .map((row) => ({ row, keys: rules.map(({ key, type, told }) => orderKey(row[key], type, told)) }))
+    .sort((a, b) => {
+      for (let i = 0; i < rules.length; i++) {
+        const result = compareKeys(a.keys[i], b.keys[i], rules[i].direction)
+        if (result) return result
+      }
+      return 0
+    })
+    .map(({ row }) => row)
 }
+
+const searchText = computed(() => searchQuery.value.toLowerCase().trim())
+
+/** 符合搜尋的列；樹狀的連子列一起看，在 treeMatches */
+const searchedData = computed(() => {
+  if (props.customFilter) return props.customFilter(props.data, searchQuery.value)
+  return !searchText.value || props.tree ? props.data : props.data.filter((item) => rowMatches(item, searchText.value))
+})
 
 // 過濾後的數據
 const filteredData = computed(() => {
   // 伺服器端模式：資料已經是 API 過濾、排序、分頁後的當頁結果
   if (props.remote) return props.data
-  if (props.customFilter) {
-    return props.customFilter(props.data, searchQuery.value)
-  }
-  
-  if (!searchQuery.value.trim()) {
-    return props.data
-  }
-  
-  const query = searchQuery.value.toLowerCase().trim()
+  const rows = searchedData.value
+  if (!props.tree) return columnTests.value.length ? rows.filter((row) => passes(row)) : rows
   // 樹狀：保留符合的列與它的所有上層（不複製資料列 —— 勾選拿到的仍是原本的物件）
-  if (props.tree) return props.data.filter((row) => treeMatches.value.has(row))
-  return props.data.filter(item => rowMatches(item, query))
+  const kept = treeMatches.value?.kept
+  return !kept || (props.customFilter && !columnTests.value.length) ? rows : rows.filter((row) => kept.has(row))
 })
 
 /** 這一列的某個值（子列陣列除外）包含關鍵字 */
@@ -1400,20 +1372,158 @@ function childrenOf(row: DataRow): DataRow[] {
   return Array.isArray(c) ? (c as DataRow[]) : []
 }
 
-/** 搜尋時要留下的列：符合的列與它的上層（沒有搜尋時為空集合） */
+/** 搜尋、篩選時要留下的列：符合的列與它的上層；`count` 是符合的有幾列。沒有搜尋、篩選時是 null */
 const treeMatches = computed(() => {
-  const set = new Set<DataRow>()
-  const query = searchQuery.value.toLowerCase().trim()
-  if (!props.tree || !query) return set
+  if (!props.tree || (!searchText.value && !columnTests.value.length)) return null
+  const kept = new Set<DataRow>()
+  let count = 0
   const visit = (row: DataRow): boolean => {
-    let keep = rowMatches(row, query)
+    let keep = isFound(row) && passes(row)
+    if (keep) count++
     for (const child of childrenOf(row)) if (visit(child)) keep = true
-    if (keep) set.add(row)
+    if (keep) kept.add(row)
     return keep
   }
   props.data.forEach(visit)
-  return set
+  return { kept, count }
 })
+
+/** 樹狀的這一列符合搜尋；有 customFilter 又有篩選時，搜尋由它決定，這裡只看篩選 */
+const isFound = (row: DataRow): boolean =>
+  !searchText.value || (!!props.customFilter && columnTests.value.length > 0) || rowMatches(row, searchText.value)
+
+// ===== 每一欄的篩選 =====
+const innerFilters = shallowRef<ColumnFilters>(props.filters ?? {})
+watch(() => props.filters, (now, before) => {
+  // 外面直接改同一個物件的，已經跟著變了；每次畫面更新都給內容一樣的新物件，不算改過
+  if (!now || (now !== before && sameContent(now, innerFilters.value))) return
+  innerFilters.value = now
+  currentPage.value = 1
+}, { deep: true })
+
+/** 有在篩的欄位，格子裡的內容符不符合；伺服器端模式由 API 篩 */
+const columnTests = computed(() => {
+  if (props.remote) return []
+  const columns = leavesOf(props.columns)
+  return Object.entries(innerFilters.value).flatMap(([key, filter]) =>
+    isFiltering(filter) ? [{ key, test: testOf(filter, columns.find((c) => c.key === key)?.sortType) }] : []
+  )
+})
+/** 符合每一欄的篩選；`except` 那一欄不看 */
+function passes(row: DataRow, except?: string): boolean {
+  return columnTests.value.every(({ key, test }) => key === except || test(row[key]))
+}
+
+function isFilterable(column: Column): boolean {
+  return !!column.key && !isGroup(column) && !!(column.filterable ?? props.filterable)
+}
+/** 有篩選鈕，或外面給了篩選 */
+const hasFilters = computed(() => chips.value.length > 0 || displayColumns.value.some(isFilterable))
+
+function applyFilters(next: ColumnFilters): void {
+  innerFilters.value = next
+  if (!props.remote && currentPage.value !== 1) emit('update:page', 1)
+  currentPage.value = 1
+  emit('update:filters', next)
+  emitChange('filter')
+}
+function setFilter(key: string, filter: Filter | undefined): void {
+  applyFilters(isFiltering(filter) ? { ...innerFilters.value, [key]: filter } : Object.fromEntries(Object.entries(innerFilters.value).filter(([k]) => k !== key)))
+}
+const clearFilters = (): void => applyFilters({})
+
+/** 這一欄的內容，只看符合搜尋、其他欄篩選的列：選了就一定有資料（跟 Excel 一樣） */
+function* optionsIn(key: string, rows: DataRow[] = searchedData.value): Generator<unknown> {
+  for (const row of rows) {
+    if ((!props.tree || isFound(row)) && passes(row, key)) yield row[key]
+    if (props.tree) yield* optionsIn(key, childrenOf(row))
+  }
+}
+
+/** 伺服器端查到沒有資料時，照上一次看到的：數量欄的面板才不會從填範圍變成打字 */
+const lastRows = shallowRef(props.data)
+watch(() => props.data, (rows) => {
+  if (props.remote && rows.length) lastRows.value = rows
+})
+const typeOf = (column: Column): OrderType =>
+  column.sortType ?? orderTypeOf(valuesIn(column.key!, props.data.length ? props.data : lastRows.value))
+
+/** 提醒過的欄位：面板開著時每次更新都會再算一次，說一次就好 */
+const warned = new Set<string>()
+function kindOf(column: Column, type: OrderType): FilterKind {
+  const now = innerFilters.value[column.key!]
+  const told = typeof column.filterable === 'string' ? column.filterable : null
+  const given = !!column.filterOptions || (column.editor === 'select' && !!column.editOptions)
+  if (told && (told !== 'list' || given || !props.remote)) return told
+  if (told && import.meta.env.DEV && !warned.has(column.key!)) {
+    warned.add(column.key!)
+    console.warn(`[ChptTable] 欄位「${column.title}」：伺服器端模式看不到全部的資料，勾選清單要給 filterOptions；先改成打字篩選`)
+  }
+  // 已經在篩的照它的寫法開，不然看不到現在是什麼條件；只看空白的哪一種都有
+  if (Array.isArray(now) && now.some((value) => !isNothing(value))) return given || !props.remote ? 'list' : 'text'
+  if (isFiltering(now) && !Array.isArray(now)) return typeof now === 'string' ? 'text' : 'range'
+  return given ? 'list' : type !== 'string' ? 'range' : props.remote ? 'text' : 'list'
+}
+
+/** 篩選面板要的內容，打開了才算 */
+function filterSource(column: { key?: string; title: string }): FilterSource {
+  const { key, filterOptions, editOptions, editor } = column as Column
+  const type = typeOf(column)
+  const now = innerFilters.value[key!]
+  return {
+    kind: kindOf(column, type),
+    type,
+    total: treeMatches.value?.count ?? totalItems.value,
+    lazy: props.remote,
+    choices: () =>
+      choicesOf({
+        values: props.remote ? [] : optionsIn(key!),
+        type,
+        given: filterOptions ?? (editor === 'select' ? editOptions : undefined),
+        picked: Array.isArray(now) ? now : [],
+        counted: !props.remote,
+      }),
+    bounds: () => (props.remote ? null : boundsOf(optionsIn(key!), type, !!(column as Column).sortType)),
+    blanks: () => (props.remote ? 0 : [...optionsIn(key!)].filter(testOf([null])).length),
+  }
+}
+
+/** 列在表格上方的條件 */
+const chips = computed<ActiveFilterItem[]>(() =>
+  Object.entries(innerFilters.value).flatMap(([key, filter]) =>
+    isFiltering(filter) ? [{ key, label: settingLeaves.value.find((leaf) => leaf.id === key)?.label ?? key, value: filterText(key, filter) }] : []
+  )
+)
+function filterText(key: string, filter: Filter): string {
+  const words = t.value.table.filter
+  if (typeof filter === 'string') return words.including(filter.trim())
+  if (Array.isArray(filter)) {
+    const column = leavesOf(props.columns).find((c) => c.key === key)
+    const options = column?.filterOptions ?? (column?.editor === 'select' ? column.editOptions : undefined) ?? []
+    const names = filter.map((value) => {
+      const option = options.find((o) => nameOf(typeof o === 'object' ? o.value : o) === nameOf(value))
+      return typeof option === 'object' ? option.label : nameOf(value) || words.blank
+    })
+    return names.length > 3 ? words.picked(names.length) : words.joined(names)
+  }
+  const [from, to] = [filter.from, filter.to].map((edge) =>
+    isNothing(edge) ? '' : typeof edge === 'number' ? localeNumber(edge, locale.value.code, { maximumFractionDigits: 10 }) : String(edge)
+  )
+  if (from && to) return words.between(from, to)
+  const isDate = readDate(filter.from ?? filter.to) !== null
+  if (from) return isDate ? words.since(from) : words.atLeast(from)
+  return isDate ? words.until(to) : words.atMost(to)
+}
+/** 條件都取消之後，焦點放回篩選鈕 */
+const filterHome = (): HTMLElement | null => thead.value?.querySelector<HTMLElement>('[data-filter-toggle]') ?? searchInput.value
+
+/** 有資料，只是都不符合條件 */
+const noMatch = computed(() => (props.remote ? !!searchText.value || chips.value.length > 0 : props.data.length > 0 && !filteredData.value.length))
+
+/** 篩選面板開著時，欄寬、高度、上面那一排先不變；欄位多了、少了、換位置就不留（內容一樣的新陣列不算） */
+const chipsEl = ref<HTMLElement | null>(null)
+const { held, hold: holdLayout, drop: dropLayout } = useHeldLayout({ head: () => thead.value, box: () => scroller.value, chips: () => chipsEl.value })
+watch(() => displayColumns.value.map(colId).join('\n'), dropLayout)
 
 /** 所有有子列的節點鍵（defaultExpandAll 用） */
 function allParentKeys(rows: DataRow[], out: RowKey[] = []): RowKey[] {
@@ -1480,12 +1590,13 @@ const displayRows = computed<DataRow[]>(() => {
   }
   const out: DataRow[] = []
   const meta = new WeakMap<DataRow, TreeMeta>()
-  const searching = treeMatches.value.size > 0
+  const kept = treeMatches.value?.kept
+  const searching = !!kept?.size
   const walk = (rows: DataRow[], level: number) => {
     rows.forEach((row) => {
       // 與 template 的 index + renderStart 一致（沒有 rowKey 時退回的列序才對得上）
       const index = out.length + startIndex.value
-      const kids = childrenOf(row).filter((c) => !searching || treeMatches.value.has(c))
+      const kids = childrenOf(row).filter((c) => !searching || kept.has(c))
       const expanded = kids.length > 0 && (searching || treeExpandedSet.value.has(keyOf(row, index)))
       meta.set(row, { level, hasChildren: kids.length > 0, expanded, index })
       out.push(row)
@@ -1539,6 +1650,7 @@ function emitChange(reason: ChangeEvent['reason']): void {
     pageSize: pageSize.value,
     sortColumns: [...sortColumns.value],
     query: searchQuery.value,
+    filters: { ...innerFilters.value },
     reason,
   })
 }
@@ -1572,17 +1684,19 @@ function clearSearch(): void {
   searchInput.value?.focus()
 }
 
-/** 報讀符合筆數：停止輸入 500ms 後才更新，不會每打一個字就念一次 */
+/** 報讀符合筆數：停止輸入、改篩選 500ms 後才更新，不會每打一個字就念一次 */
 const searchAnnouncement = ref('')
 let announceTimer: ReturnType<typeof setTimeout> | undefined
-watch([searchQuery, () => totalItems.value], ([query]) => {
-  clearTimeout(announceTimer)
-  if (props.remote || !query.trim()) {
+watch([searchQuery, innerFilters, () => totalItems.value], ([query, filters], [asked, before]) => {
+  if (props.remote || (!query.trim() && filters === before)) {
+    // 篩選一直開著、資料定時更新時不用每次都唸；剛改完篩選、還沒唸的照樣唸
+    if (query !== asked) clearTimeout(announceTimer)
     searchAnnouncement.value = ''
     return
   }
+  clearTimeout(announceTimer)
   announceTimer = setTimeout(() => {
-    searchAnnouncement.value = t.value.table.searchResults(totalItems.value)
+    searchAnnouncement.value = t.value.table.searchResults(treeMatches.value?.count ?? totalItems.value)
   }, 500)
 })
 onBeforeUnmount(() => clearTimeout(announceTimer))
@@ -1920,6 +2034,8 @@ function onEditTriggerKeydown(event: KeyboardEvent, item: DataRow, index: number
 
 // ----- 欄寬 -----
 const DEFAULT_MIN_WIDTH = 48
+/** 有篩選鈕的：欄名至少留一個字 */
+const FILTERABLE_MIN_WIDTH = 72
 const colWidths = ref<Record<string, number>>(
   persisted.widths && typeof persisted.widths === 'object' ? { ...persisted.widths } : {}
 )
@@ -1934,7 +2050,7 @@ function colId(column: Column): string {
 }
 
 function minWidthOf(column: Column): number {
-  return column.minWidth ?? DEFAULT_MIN_WIDTH
+  return column.minWidth ?? (isFilterable(column) ? FILTERABLE_MIN_WIDTH : DEFAULT_MIN_WIDTH)
 }
 
 function currentWidthOf(column: Column): number {
@@ -2175,9 +2291,9 @@ function summarize(column: Column, rows: DataRow[]): unknown {
     case 'avg':
       return nums.reduce((a, b) => a + b, 0) / nums.length
     case 'min':
-      return Math.min(...nums)
+      return nums.reduce((a, b) => Math.min(a, b))
     case 'max':
-      return Math.max(...nums)
+      return nums.reduce((a, b) => Math.max(a, b))
   }
 }
 
@@ -2328,7 +2444,7 @@ function onScroll(): void {
 watch(() => displayRows.value.length, () => (reachArmed = true))
 
 // 上面多了幾筆、少了幾筆：看到的還是同樣那幾列；正在編輯的那一列留在原位
-const arrangement = () => JSON.stringify([searchQuery.value, sortColumns.value])
+const arrangement = () => JSON.stringify([searchQuery.value, sortColumns.value, innerFilters.value])
 let arranged = arrangement()
 watch(displayRows, () => (arranged = arrangement()), { flush: 'post' })
 useRowAnchor({
@@ -2341,7 +2457,7 @@ useRowAnchor({
   },
   scrollTop,
   hold: () => editing.value?.row,
-  // 自己搜尋、排序的從頭看
+  // 自己搜尋、篩選、排序的從頭看
   skip: () => arranged !== arrangement(),
 })
 
@@ -2363,8 +2479,8 @@ function scrollToKey(key: RowKey): boolean {
   return true
 }
 
-// 搜尋、排序後從頭看（同分頁模式回第 1 頁）
-watch([searchQuery, sortColumns], () => {
+// 搜尋、篩選、排序後從頭看（同分頁模式回第 1 頁）
+watch([searchQuery, sortColumns, innerFilters], () => {
   if (props.virtual && scroller.value) {
     scroller.value.scrollTop = 0
     scrollTop.value = 0
@@ -2451,6 +2567,8 @@ defineExpose({
   resetSort: () => { 
     sortColumns.value = []
   },
+  /** 取消每一欄的篩選 */
+  clearFilters,
   clearEnabledSort: () => {
     enabledSortColumns.value.clear()
   },

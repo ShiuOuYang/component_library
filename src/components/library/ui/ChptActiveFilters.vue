@@ -89,7 +89,7 @@ import { computed, nextTick, ref, useId } from 'vue'
 import { vTapGuard } from '../shared/tapGuard'
 import { useLocale } from '../shared/config'
 import type { ComponentSize } from '../shared/types/ui.types'
-import { useKeepFocus } from '../shared/useKeepFocus'
+import { giveFocus, useKeepFocus } from '../shared/useKeepFocus'
 
 defineOptions({ name: 'ChptActiveFilters' })
 
@@ -194,7 +194,7 @@ function focusLost(): boolean {
 function focusFallback(): void {
   const target = resolveReturnFocus()
   if (target) {
-    target.focus()
+    giveFocus(target)
     return
   }
   // 沒有指定：焦點留在元件上（不要掉回頁面最上面）
@@ -202,12 +202,24 @@ function focusFallback(): void {
   void nextTick(() => rootEl.value?.focus())
 }
 
+/**
+ * 都取消了：馬上把焦點放到 returnFocus
+ *
+ * 🔧 放在表格這些元件裡面時，外層的 useKeepFocus 再過一輪就會把不見的焦點交給旁邊的（欄名），再按一次 Enter 變成排序
+ */
+async function settledFirst(): Promise<boolean> {
+  await nextTick()
+  if (removable.value.length || !focusLost() || !resolveReturnFocus()) return false
+  focusFallback()
+  return true
+}
+
 async function remove(item: ActiveFilterItem, index: number): Promise<void> {
   const rest = props.items.filter((it) => it.key !== item.key)
   emit('remove', item)
   emit('update:items', rest)
   announce(t.value.removed(chipText(item)))
-  await nextTick()
+  if (await settledFirst()) return
   await nextTick()
   if (!focusLost()) return
   const buttons = [...(rootEl.value?.querySelectorAll<HTMLElement>('[data-active-filter-remove]') ?? [])]
@@ -224,7 +236,7 @@ async function clearAll(): Promise<void> {
   emit('update:items', rest)
   expanded.value = false
   announce(t.value.cleared)
-  await nextTick()
+  if (await settledFirst()) return
   await nextTick()
   if (!focusLost()) return
   focusFallback()

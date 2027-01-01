@@ -579,6 +579,15 @@ export function markPlace(): () => void {
   }
 }
 
+/**
+ * 元件自己決定把焦點交給誰（條件都取消了，回到搜尋框）：剛交過去時按著不放的 Enter 一樣不算
+ * @internal
+ */
+export function giveFocus(el: HTMLElement): void {
+  el.focus()
+  if (acted) settle(el)
+}
+
 const EVENTS = ['blur', 'focusout', 'focus', 'focusin']
 
 /**

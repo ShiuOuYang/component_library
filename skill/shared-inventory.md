@@ -6,9 +6,9 @@
 
 - 元件庫裡面用相對路徑引用；頁面從 `@/components/library` 引入。
 - 標「內部用」的沒有對外匯出，只有元件庫裡面可以用。
-- 子資料夾（`charts/composables/dualAxis/`、`charts/composables/faceChart/`、`excel/editor/`、`excel/formula/`、`ui/fixedTable/`、`ui/masterDetail/`、`ui/muster/`、`ui/timeline/`、`viewer/gerber/`、`viewer/pcb/`）是單一元件拆開的一部分，不在這裡。
+- 子資料夾（`charts/composables/dualAxis/`、`charts/composables/faceChart/`、`excel/editor/`、`excel/formula/`、`ui/fixedTable/`、`ui/masterDetail/`、`ui/muster/`、`ui/table/`、`ui/timeline/`、`viewer/gerber/`、`viewer/pcb/`）是單一元件拆開的一部分，不在這裡。
 
-## 通用（`shared/`，243 個檔案）
+## 通用（`shared/`，244 個檔案）
 
 - `airLeak.ts`：壓縮空氣洩漏成本：以等效孔徑與管路壓力估算洩漏的自由空氣量，再換算空壓機耗電與每年成本。`AIR_LEAK_DEFAULTS`、`airLeakFlow`、`airLeakCost`、`airLeakOf`、`airLeakTotals`、`checkAirLeak`、`nextAirLeakTag`
 - `aql.ts`：AQL 抽樣檢驗（ANSI/ASQ Z1.4 / ISO 2859-1，單次抽樣、正常檢驗）。`AQL_LEVELS`、`AQL_VALUES`、`aqlVerdict`；內部用：`CODE_LETTERS`、`codeLetter`、`sampleSizeOf`、`normalPlan`、`switchingAdvice`
@@ -24,6 +24,7 @@
 - `chemStorage.ts`：化學品相容存放：放入儲櫃前檢查危害類別相容性、櫃子允許的類別與容量。`CHEM_CLASSES`、`DEFAULT_CHEM_INCOMPATIBLE`、`findChemical`、`chemConflicts`、`chemCabinetLoad`、`checkChemPlacement`、`suggestChemCabinets`、`chemOnHand`、`nextChemStockId`、`checkChemRemoval`
 - `clipBox.ts`：看得到的範圍：外面每一層會切掉內容的框，在視窗裡露出哪一塊。內部用：`innerBox`、`cross`、`isHeld`、`clipsFrom`
 - `coldStress.ts`：寒冷作業：以加拿大環境部公式算風寒溫度，依 ACGIH 寒冷作業作息表（4 小時班）決定每段最長作業時間與暖身休息次數。`windChill`、`coldRisk`、`coldSchedule`、`coldInside`、`coldLastExit`、`coldWarmupLeft`、`checkColdEnter`、`nextColdId`
+- `columnOrder.ts`：表格的一欄怎麼排先後，照看到的內容。內部用：`isNothing`、`readNumber`、`readDate`、`orderTypeOf`、`orderKey`、`compareKeys`
 - `columnSettings.ts`：欄位設定（顯示 / 順序 / 固定）的狀態與套用。`defaultColumnSettings`、`normalizeColumnSettings`、`sameColumnSettings`、`orderedColumnKeys`、`applyColumnSettings`
 - `commandSearch.ts`：指令面板的搜尋與快捷鍵：純函式，不碰 DOM。`fuzzyMatch`、`scoreCommand`、`highlightParts`、`parseHotkey`、`matchHotkey`、`formatHotkey`；內部用：`isMac`
 - `commentThread.ts`：留言串（ChptCommentThread）的資料操作與相對時間。`countComments`、`addComment`、`updateComment`、`removeComment`；內部用：`toMs`、`relativeTime`、`findComment`、`sortComments`、`formatBytes`、`commentId`
@@ -208,7 +209,7 @@
 - `useHotkey.ts`：註冊鍵盤快捷鍵。`isEditableTarget`、`useHotkey`、`useHotkeyList`
 - `useIdle.ts`：偵測使用者閒置（可跨分頁同步）。`IDLE_DEFAULT_EVENTS`、`useIdle`
 - `useInfiniteScroll.ts`：分頁載入（捲到底載下一頁）的狀態。`useInfiniteScroll`
-- `useKeepFocus.ts`：用鍵盤操作時，焦點不會不見。`useKeepFocus`；內部用：`markPlace`、`holdFocus`
+- `useKeepFocus.ts`：用鍵盤操作時，焦點不會不見。`useKeepFocus`；內部用：`markPlace`、`giveFocus`、`holdFocus`
 - `useKioskMode.ts`：現場平板模式。`useKioskMode`
 - `useMediaQuery.ts`：在 script 裡判斷螢幕寬度與使用者偏好。`evaluateWidthQuery`、`useMediaQuery`、`usePrefersReducedMotion`、`usePrefersDark`、`TAILWIND_BREAKPOINTS`、`useBreakpoints`；內部用：`activeMediaQueryCount`
 - `useModalManager.ts`：對話框的上下層順序與最小化清單（ChptModal、ChptModalDock 用）。`generateModalId`、`useModalManager`
