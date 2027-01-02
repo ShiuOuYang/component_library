@@ -10,7 +10,7 @@
     <div class="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
       <div class="flex items-center gap-4">
         <p v-if="showSummary" class="text-sm text-content-primary">
-          {{ t.range(startItem, endItem, totalItems) }}
+          {{ givenPages === null ? t.range(startItem, endItem, totalItems) : t.total(totalItems) }}
         </p>
         <div v-if="showPageSize" class="flex items-center gap-2">
           <select :value="perPage" v-controlled :aria-label="t.perPageLabel" @change="updateItemsPerPage" class="block w-full rounded-md border-0 bg-surface-primary py-1 pl-2 pr-8 text-content-primary ring-1 ring-inset ring-stroke-default focus:ring-2 focus:ring-stroke-focus sm:text-sm sm:leading-6 cursor-pointer">
@@ -103,6 +103,8 @@ interface ChptPaginationProps {
   itemsPerPage?: number
   /** 總資料數 */
   totalItems?: number
+  /** 總頁數；每頁不是剛好 itemsPerPage 筆時自己給（ChptTable 分組時，收合的組只算一列） */
+  pageCount?: number
   /** full 模式：每頁筆數選項 */
   pageSizeOptions?: number[]
   /** 是否顯示總數摘要 */
@@ -119,6 +121,7 @@ const props = withDefaults(defineProps<ChptPaginationProps>(), {
   currentPage: 1,
   itemsPerPage: 20,
   totalItems: 0,
+  pageCount: undefined,
   pageSizeOptions: () => [10, 20, 50, 100, 200],
   showSummary: true,
   showPageSize: true,
@@ -159,8 +162,12 @@ const effectivePageSize = computed(() => {
   return Math.min(size, MAX_PAGE_SIZE)
 })
 
+/** 另外給的總頁數；沒給、算不出來的是 null */
+const givenPages = computed(() => (Number.isFinite(props.pageCount) ? Math.max(0, Math.ceil(props.pageCount!)) : null))
+
 /** 總頁數 */
 const totalPages = computed(() => {
+  if (givenPages.value !== null) return givenPages.value
   if (props.totalItems <= 0) return 0
   return Math.ceil(props.totalItems / effectivePageSize.value)
 })

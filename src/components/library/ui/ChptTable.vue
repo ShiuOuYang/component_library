@@ -72,10 +72,23 @@
           :current-page="currentPage"
           :items-per-page="pageSize"
           :total-items="totalItems"
+          :page-count="groups ? totalPages : undefined"
           bg-color="bg-surface-secondary"
           @update:current-page="handlePageChange"
           @update:items-per-page="handlePageSizeChange"
         />
+
+        <!-- 分組：一次收合、打開每一組 -->
+        <button
+          v-if="grouping"
+          type="button"
+          class="inline-flex h-7 items-center gap-1 rounded border border-stroke-default bg-surface-primary px-2 text-xs text-content-primary hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          data-fold-all
+          @click="foldAll(!allFolded)"
+        >
+          <span class="material-symbols-outlined text-base" aria-hidden="true">{{ allFolded ? 'unfold_more' : 'unfold_less' }}</span>
+          {{ allFolded ? t.table.group.expandAll : t.table.group.collapseAll }}
+        </button>
 
         <!-- 欄位設定：勾選要顯示的欄位（persistKey 時記在瀏覽器） -->
         <ChptPopover v-if="props.columnSettings" placement="bottom-end" :title="t.table.columnSettings" width="16rem">
@@ -321,7 +334,7 @@
             ></th>
           </tr>
         </thead>
-        <tbody v-bind="rangeCheck.bind">
+        <tbody v-bind="rangeCheck.bind" :class="{ 'is-held-inside': sizing }">
           <tr v-if="paginatedData.length === 0">
             <td :colspan="totalColumnCount" class="py-5 text-center text-content-tertiary italic bg-surface-secondary">{{ props.loading ? '' : noMatch ? t.table.noMatch : (props.noDataText ?? locale.noData) }}</td>
           </tr>
@@ -337,42 +350,119 @@
               parity 空白列讓資料列在 DOM 裡的奇偶跟絕對列序一致，斑馬紋才不會隨捲動閃動
             -->
             <template v-if="props.virtual">
-              <tr class="virtual-spacer" aria-hidden="true"><td :colspan="totalColumnCount" :style="{ height: `${windowRange.padTop}px` }"></td></tr>
-              <tr v-if="windowRange.start % 2 === 0" class="virtual-spacer" aria-hidden="true"><td :colspan="totalColumnCount"></td></tr>
+              <tr class="virtual-spacer" aria-hidden="true"><td :colspan="totalColumnCount" :style="{ height: `${windowRange.padTop - (pinnedHead ? rowHeightPx : 0)}px` }"></td></tr>
+              <tr v-if="(windowRange.start - (pinnedHead ? 1 : 0)) % 2 === 0" class="virtual-spacer" aria-hidden="true"><td :colspan="totalColumnCount"></td></tr>
             </template>
-            <template v-for="(item, index) in drawn.rows" :key="drawn.keys[index]">
-              <slot name="table-row" :item="item" :index="index + renderStart">
+            <template v-for="({ row: item, at, line, key, block }, index) in drawn" :key="key">
+              <!-- 分組：組名、幾筆，有合計的欄位寫這一組的小計 -->
+              <tr
+                v-if="block"
+                class="group-row"
+                :class="{ 'is-sticky': sizing }"
+                :aria-rowindex="ariaRowCount ? headerDepth + line + 1 : undefined"
+                :style="props.virtual ? { height: `${rowHeightPx}px` } : undefined"
+                :data-group="block.group.name"
+              >
+                <td v-if="expandEnabled" class="lead-col group-cell" :class="{ 'is-fixed': hasFixedStart }" :style="leadFixedStyle(0)"></td>
+                <td v-if="selectionEnabled" class="lead-col group-cell" :class="{ 'is-fixed': hasFixedStart }" :style="leadFixedStyle(expandEnabled ? 1 : 0)">
+                  <label v-if="!singleSelect" class="check-hit">
+                    <input
+                      type="checkbox"
+                      class="table-check"
+                      :checked="groupChecks.get(block.group) === 'all'"
+                      v-controlled
+                      :indeterminate="groupChecks.get(block.group) === 'some'"
+                      v-disabled="!groupKeys.get(block.group)?.length"
+                      :aria-label="t.table.group.select(groupLabel(block.group))"
+                      @change="toggleGroupCheck(block.group)"
+                    />
+                  </label>
+                </td>
+                <th
+                  scope="row"
+                  :colspan="groupLabelSpan"
+                  class="group-cell group-label"
+                  :class="fixedClassOf(displayColumns[groupLabelSpan - 1])"
+                  :style="fixedStyleOf(displayColumns[0])"
+                >
+                  <div class="group-title">
+                    <button
+                      type="button"
+                      class="group-toggle touch-target-sm"
+                      :aria-expanded="!block.folded"
+                      :aria-label="slots.group ? groupLabel(block.group) : undefined"
+                      data-group-toggle
+                      @click="toggleGroup(block.group)"
+                    >
+                      <span class="material-symbols-outlined text-base transition-transform duration-150" :class="{ 'rotate-90': !block.folded }" aria-hidden="true">chevron_right</span>
+                      <template v-if="!slots.group">
+                        <span v-if="grouping?.column" class="group-field">{{ grouping.column.title }}</span>
+                        <span class="group-name">{{ groupLabel(block.group) }}</span>
+                        <span v-if="!props.remote" class="group-note">{{ t.table.group.count(block.group.rows.length) }}</span>
+                        <span v-if="block.continued" class="group-note">{{ t.table.group.continued }}</span>
+                      </template>
+                    </button>
+                    <slot
+                      name="group"
+                      :value="block.group.value"
+                      :label="groupLabel(block.group)"
+                      :rows="block.group.rows"
+                      :column="grouping?.column"
+                      :collapsed="block.folded"
+                      :continued="block.continued"
+                    ></slot>
+                  </div>
+                </th>
+                <td
+                  v-for="(column, i) in displayColumns.slice(groupLabelSpan)"
+                  :key="column.key ?? column.title"
+                  class="group-cell"
+                  :class="fixedClassOf(column)"
+                  :style="[widthStyle(column), alignStyle(column), fixedStyleOf(column)]"
+                >
+                  <slot
+                    v-if="column.summary && !props.remote"
+                    name="summary-cell"
+                    :column="column"
+                    :value="groupSums.get(block.group)?.[i + groupLabelSpan]"
+                    :rows="block.group.rows"
+                    :group="block.group.value"
+                  >{{ formatSummary(column, groupSums.get(block.group)?.[i + groupLabelSpan]) }}</slot>
+                </td>
+                <td v-if="props.resizable" role="presentation" class="filler-col group-cell"></td>
+              </tr>
+              <slot v-else name="table-row" :item="item" :index="at">
                 <tr
                   class="data-row"
                   :class="[
-                    rowClassOf(item, index + renderStart),
+                    rowClassOf(item, at),
                     {
-                      'is-selected': selectedKeySet.has(keyOf(item, index + renderStart)),
+                      'is-selected': selectedKeySet.has(keyOf(item, at)),
                       'is-clickable': hasRowClickListener,
                     },
                   ]"
-                  :aria-selected="selectionEnabled ? selectedKeySet.has(keyOf(item, index + renderStart)) : undefined"
-                  :aria-rowindex="ariaRowCount ? headerDepth + index + renderStart + 1 : undefined"
+                  :aria-selected="selectionEnabled ? selectedKeySet.has(keyOf(item, at)) : undefined"
+                  :aria-rowindex="ariaRowCount ? headerDepth + line + 1 : undefined"
                   :aria-level="props.tree ? (metaOf(item)?.level ?? 0) + 1 : undefined"
                   :aria-expanded="props.tree && metaOf(item)?.hasChildren ? metaOf(item)!.expanded : undefined"
                   :style="props.virtual ? { height: `${rowHeightPx}px` } : undefined"
                   :tabindex="hasRowClickListener ? 0 : undefined"
-                  @click="onRowClick(item, index + renderStart, $event)"
-                  @keydown.enter.self="onRowClick(item, index + renderStart, $event)"
+                  @click="onRowClick(item, at, $event)"
+                  @keydown.enter.self="onRowClick(item, at, $event)"
                 >
                   <td v-if="expandEnabled" class="lead-col" :class="{ 'is-fixed': hasFixedStart }" :style="leadFixedStyle(0)">
                     <button
                       v-if="canExpandRow(item)"
                       type="button"
                       class="expand-toggle"
-                      :aria-expanded="expandedKeySet.has(keyOf(item, index + renderStart))"
-                      :aria-controls="expandIdOf(item, index + renderStart)"
-                      :aria-label="expandedKeySet.has(keyOf(item, index + renderStart)) ? locale.collapseRow : locale.expandRow"
-                      @click.stop="toggleExpand(item, index + renderStart)"
+                      :aria-expanded="expandedKeySet.has(keyOf(item, at))"
+                      :aria-controls="expandIdOf(item, at)"
+                      :aria-label="expandedKeySet.has(keyOf(item, at)) ? locale.collapseRow : locale.expandRow"
+                      @click.stop="toggleExpand(item, at)"
                     >
                       <span
                         class="material-symbols-outlined text-base transition-transform duration-150"
-                        :class="{ 'rotate-90': expandedKeySet.has(keyOf(item, index + renderStart)) }"
+                        :class="{ 'rotate-90': expandedKeySet.has(keyOf(item, at)) }"
                         aria-hidden="true"
                       >chevron_right</span>
                     </button>
@@ -384,24 +474,25 @@
                         :type="singleSelect ? 'radio' : 'checkbox'"
                         class="table-check"
                         :name="singleSelect ? `${uid}-select` : undefined"
-                        :checked="selectedKeySet.has(keyOf(item, index + renderStart))"
+                        :checked="selectedKeySet.has(keyOf(item, at))"
                         v-controlled
                         v-disabled="!canSelectRow(item)"
-                        :aria-label="t.table.selectRow(rowLabelOf(item, index + renderStart))"
-                        @change="toggleRow(item, index + renderStart)"
+                        :aria-label="t.table.selectRow(rowLabelOf(item, at))"
+                        @change="toggleRow(item, at)"
                       />
                     </label>
                   </td>
                   <td
-                    v-for="(column, ci) in displayColumns"
+                    v-for="{ column, span, merging } in mergedCells?.[index] ?? plainCells"
                     :key="column.key ?? column.title"
-                    v-bind="cellPropsOf(column, item, index + renderStart)"
-                    :class="[toneOf(column) ? `tone-cell-${toneOf(column)}` : undefined, fixedClassOf(column)]"
+                    :rowspan="span > 1 ? span : undefined"
+                    v-bind="cellPropsOf(column, item, at)"
+                    :class="[toneOf(column) ? `tone-cell-${toneOf(column)}` : undefined, fixedClassOf(column), { 'is-merging': merging }]"
                     :style="[column.style, widthStyle(column), alignStyle(column), fixedStyleOf(column)]"
                   >
                     <!-- 樹狀：第一欄依層級縮排，有子列時前面是展開 / 收合鈕 -->
                     <span
-                      v-if="props.tree && ci === 0"
+                      v-if="props.tree && column === displayColumns[0]"
                       class="tree-cell"
                       :style="{ paddingLeft: `${(metaOf(item)?.level ?? 0) * props.treeIndent}px` }"
                     >
@@ -411,7 +502,7 @@
                         class="tree-toggle touch-target-sm"
                         :aria-expanded="metaOf(item)?.expanded"
                         :aria-label="metaOf(item)?.expanded ? locale.collapseRow : locale.expandRow"
-                        @click.stop="toggleTreeRow(item, index + renderStart)"
+                        @click.stop="toggleTreeRow(item, at)"
                       >
                         <span
                           class="material-symbols-outlined text-base transition-transform duration-150"
@@ -422,7 +513,7 @@
                       <span v-else class="tree-toggle-spacer" aria-hidden="true"></span>
                     </span>
                     <!-- 行內編輯：編輯中換成輸入框 / 下拉；可編輯的格子是一顆按鈕（Enter / F2 / 雙擊開始編輯） -->
-                    <span v-if="isEditingCell(item, index + renderStart, column)" class="cell-editor" @click.stop @dblclick.stop>
+                    <span v-if="isEditingCell(item, at, column)" class="cell-editor" @click.stop @dblclick.stop>
                       <span class="cell-editor-box">
                         <!-- 原本的內容留著（只是看不見）撐住格子，欄寬、列高才不會一編輯就跳 -->
                         <span class="cell-edit-trigger invisible" aria-hidden="true">
@@ -471,11 +562,11 @@
                       v-else-if="canEditCell(column, item)"
                       type="button"
                       class="cell-edit-trigger"
-                      :data-edit-cell="editCellId(item, index + renderStart, column)"
+                      :data-edit-cell="editCellId(item, at, column)"
                       :aria-label="t.table.editCell(column.title, displayText(item, column))"
-                      @click="props.editTrigger === 'click' && startEdit(item, index + renderStart, column)"
-                      @dblclick="startEdit(item, index + renderStart, column)"
-                      @keydown="onEditTriggerKeydown($event, item, index + renderStart, column)"
+                      @click="props.editTrigger === 'click' && startEdit(item, at, column)"
+                      @dblclick="startEdit(item, at, column)"
+                      @keydown="onEditTriggerKeydown($event, item, at, column)"
                     >
                       <slot
                         name="cell"
@@ -484,6 +575,15 @@
                         :value="column.key ? item[column.key] : undefined"
                       >{{ displayText(item, column) }}</slot>
                     </button>
+                    <!-- 合併的格子可能比畫面還高：在表格裡捲的時候，字留在看得到的地方 -->
+                    <div v-else-if="span > 1" class="merged-text">
+                      <slot
+                        name="cell"
+                        :item="item"
+                        :column="column"
+                        :value="column.key ? item[column.key] : undefined"
+                      >{{ column.key ? item[column.key] : '' }}</slot>
+                    </div>
                     <slot
                       v-else
                       name="cell"
@@ -495,13 +595,13 @@
                   <td v-if="props.resizable" role="presentation" class="filler-col"></td>
                 </tr>
                 <tr
-                  v-if="expandEnabled && expandedKeySet.has(keyOf(item, index + renderStart))"
-                  :id="expandIdOf(item, index + renderStart)"
-                  :ref="(el) => observeExpandRow(el as Element | null, keyOf(item, index + renderStart))"
+                  v-if="expandEnabled && expandedKeySet.has(keyOf(item, at))"
+                  :id="expandIdOf(item, at)"
+                  :ref="(el) => observeExpandRow(el as Element | null, keyOf(item, at))"
                   class="expand-row"
                 >
                   <td :colspan="totalColumnCount">
-                    <slot name="expand" :item="item" :index="index + renderStart"></slot>
+                    <slot name="expand" :item="item" :index="at"></slot>
                   </td>
                 </tr>
               </slot>
@@ -568,6 +668,7 @@
           :current-page="currentPage"
           :items-per-page="pageSize"
           :total-items="totalItems"
+          :page-count="groups ? totalPages : undefined"
           bg-color="bg-surface-primary"
           @update:current-page="handlePageChange"
           @update:items-per-page="handlePageSizeChange"
@@ -592,6 +693,8 @@ import ColumnFilter from './table/ColumnFilter.vue'
 import { useHeldLayout } from './table/useHeldLayout'
 import { boundsOf, choicesOf, isFiltering, nameOf, testOf, type ColumnFilter as Filter, type ColumnFilters, type FilterKind, type FilterSource } from './table/columnFilters'
 import { compareKeys, isNothing, orderKey, orderTypeOf, readDate, type OrderType } from './table/columnOrder'
+import { mergeSpans } from './table/mergeCells'
+import { blocksOf, GroupHead, groupRows, linesOf, sizeOfGroups, type GroupBlock, type RowGroup } from './table/rowGroups'
 import { vDisabled } from '../shared/disabled'
 import { AS_TYPED, isImeKey, isShortcut, vLive, vValue } from '../shared/typing'
 import { useConfig, useLocale } from '../shared/config'
@@ -608,7 +711,7 @@ import { localeNumber } from '../shared/intl'
 import type { SelectOption } from '../shared/types/ui.types'
 
 /**
- * ChptTable - 資料表格：排序、篩選、分頁、勾選、展開列、樹狀、合計、欄位設定、編輯儲存格、虛擬捲動、伺服器端模式
+ * ChptTable - 資料表格：排序、篩選、分頁、分組、勾選、展開列、樹狀、合計、合併儲存格、欄位設定、編輯儲存格、虛擬捲動、伺服器端模式
  */
 
 // === 型別定義 ===
@@ -657,7 +760,12 @@ export interface Column {
   filterable?: boolean | FilterKind
   /** 勾選清單的選項：要用別的名稱、固定順序，或 remote 時列出全部（前端只有這一頁的資料） */
   filterOptions?: (SelectOption<string | number | boolean> | string | number)[]
-  /** 合計列：這一欄的彙總方式；有任何欄位設定時，表格底部出現合計列 */
+  /**
+   * 上下相同的格子合併成一格。左邊合併的欄位不一樣時，右邊就算一樣也分開；可以編輯的格子不合併。
+   * 給函式時，回傳的值一樣才合併（例如同一張工單才合併機台）。樹狀資料不合併
+   */
+  merge?: boolean | ((item: DataRow) => unknown)
+  /** 合計列：這一欄的彙總方式；有任何欄位設定時，表格底部出現合計列，分組時每一組也有小計 */
   summary?: SummaryType | ((values: unknown[], rows: DataRow[]) => unknown)
   /** 合計值的顯示格式；不給時數字依語系加千分位、最多 2 位小數 */
   summaryFormat?: (value: unknown) => string
@@ -831,6 +939,17 @@ const props = withDefaults(defineProps<{
    */
   maxHeight?: number | string
 
+  // ===== 分組 =====
+  /**
+   * 依這一欄（欄位的 key）分組：同一組的排在一起，前面一列寫組名、幾筆，有 summary 的欄位寫小計，可以收合。
+   * 要算的（依月份、依班別）給函式。樹狀資料不分組
+   */
+  groupBy?: string | ((row: DataRow) => unknown)
+  /** 收合的組：那一欄的值，沒有資料的是 null（v-model:collapsed-groups） */
+  collapsedGroups?: (string | number | boolean | null)[]
+  /** 一開始全部收合，之後才出現的組也是；綁了 collapsedGroups 時照它的 */
+  defaultCollapseAll?: boolean
+
   // ===== 虛擬捲動 =====
   /**
    * 虛擬捲動：不分頁，表身固定高度可上下捲，只畫看得到的列（上萬筆也順）。
@@ -932,6 +1051,9 @@ const props = withDefaults(defineProps<{
   resizable: false,
   rowClass: undefined,
   maxHeight: undefined,
+  groupBy: undefined,
+  collapsedGroups: undefined,
+  defaultCollapseAll: false,
   virtual: false,
   height: '28rem',
   rowHeight: 32,
@@ -984,6 +1106,8 @@ const emit = defineEmits<{
   'reach-bottom': []
   /** 樹節點展開 / 收合 */
   'update:treeExpandedKeys': [keys: RowKey[]]
+  /** 使用者收合、打開了某一組 */
+  'update:collapsedGroups': [groups: (string | number | boolean | null)[]]
   /** 使用者改了某一欄的篩選 */
   'update:filters': [filters: ColumnFilters]
   /** 使用者在欄位設定裡顯示 / 隱藏欄位 */
@@ -1514,6 +1638,11 @@ function kindOf(column: Column, type: OrderType): FilterKind {
   return given ? 'list' : type !== 'string' ? 'range' : props.remote ? 'text' : 'list'
 }
 
+/** 欄位給的選項：篩選的清單，沒有就用編輯的下拉 */
+function optionsOf(column: Column | undefined): NonNullable<Column['filterOptions']> {
+  return column?.filterOptions ?? (column?.editor === 'select' ? column.editOptions : undefined) ?? []
+}
+
 /** 篩選面板要的內容，打開了才算 */
 function filterSource(column: { key?: string; title: string }): FilterSource {
   const { key, filterOptions, editOptions, editor } = column as Column
@@ -1548,7 +1677,7 @@ function filterText(key: string, filter: Filter): string {
   if (typeof filter === 'string') return words.including(filter.trim())
   if (Array.isArray(filter)) {
     const column = leavesOf(props.columns).find((c) => c.key === key)
-    const options = column?.filterOptions ?? (column?.editor === 'select' ? column.editOptions : undefined) ?? []
+    const options = optionsOf(column)
     const names = filter.map((value) => {
       const option = options.find((o) => nameOf(typeof o === 'object' ? o.value : o) === nameOf(value))
       return typeof option === 'object' ? option.label : nameOf(value) || words.blank
@@ -1602,8 +1731,51 @@ interface TreeMeta { level: number; hasChildren: boolean; expanded: boolean; ind
 let treeMetaStore = new WeakMap<DataRow, TreeMeta>()
 const metaOf = (row: DataRow): TreeMeta | undefined => treeMetaStore.get(row)
 
-// 排序和過濾後的數據
+// ===== 分組 =====
+/** 依什麼分組 */
+const grouping = computed(() => {
+  const by = props.groupBy
+  if (!by || props.tree) return null
+  if (typeof by === 'function') return { read: by, column: undefined }
+  return { read: (row: DataRow): unknown => row[by], column: leavesOf(props.columns).find((c) => c.key === by) }
+})
+
+/** 每一組和它的列，照目前的搜尋、篩選、排序；沒有分組是 null */
+const groups = computed<RowGroup<DataRow>[] | null>(() => {
+  const by = grouping.value
+  if (!by) return null
+  // 伺服器端手上只有這一頁：照它給的順序
+  if (props.remote) return groupRows(props.data, by.read)
+  const { read, column } = by
+  return groupRows(sortData(filteredData.value), read, {
+    type: column?.sortType ?? orderTypeOf(props.data.map(read)),
+    told: !!column?.sortType,
+    // 按了那一欄的排序，是組跟著換先後
+    direction: sortColumns.value.find((s) => s.key === props.groupBy)?.direction ?? 'asc',
+    given: optionsOf(column).map((option) => (typeof option === 'object' ? option.value : option)),
+  })
+})
+
+/** 收合了哪幾組。all 是沒有另外按過的也收合，之後才出現的組一樣；except 是跟它相反的那幾組 */
+interface Folding { all: boolean; except: ReadonlySet<string> }
+/** 沒綁 collapsedGroups 時自己記著 */
+const ownFolding = shallowRef<Folding>({ all: props.defaultCollapseAll, except: new Set() })
+// 換一欄分組：重新開始（給函式的每次更新都可能是新的一個，不能當成換了）
+watch(() => (typeof props.groupBy === 'function' ? '' : props.groupBy), () => (ownFolding.value = { all: props.defaultCollapseAll, except: new Set() }))
+/** 搜尋時找到的都要看得到：先全部打開，另外記；清掉搜尋就回到原本的 */
+const searchFolding = shallowRef<Folding | null>(null)
+watch(() => !!searchText.value, (on) => (searchFolding.value = on ? { all: false, except: new Set() } : null))
+const folding = computed<Folding>(
+  () => searchFolding.value ?? (props.collapsedGroups ? { all: false, except: new Set(props.collapsedGroups.map(nameOf)) } : ownFolding.value)
+)
+const foldedIn = ({ all, except }: Folding) => (group: RowGroup<DataRow>): boolean => all !== except.has(group.name)
+const isFolded = computed(() => foldedIn(folding.value))
+/** 還沒有資料時照預設的 */
+const allFolded = computed(() => (groups.value?.length ? groups.value.every(isFolded.value) : folding.value.all))
+
+// 排序和過濾後的數據（分組時一組一組排好）
 const sortedAndFilteredData = computed(() => {
+  if (groups.value) return groups.value.flatMap((group) => group.rows)
   return props.remote ? filteredData.value : sortData(filteredData.value)
 })
 
@@ -1615,29 +1787,49 @@ const totalItems = computed(() =>
 /** 有沒有在分頁。虛擬捲動、關掉分頁時「本頁」就是篩選、排序後的全部資料（全選、勾選狀態、合計都以此為準） */
 const paged = computed(() => props.paginated && !props.virtual)
 
-// 計算總頁數
+// 計算總頁數（分組時收合的組只佔一列，後面的往前補）
 const totalPages = computed(() => {
-  return Math.ceil(totalItems.value / pageSize.value) || 1
+  const size = groups.value && !props.remote ? sizeOfGroups(groups.value, isFolded.value) : totalItems.value
+  return Math.ceil(size / pageSize.value) || 1
 })
 
 // 分頁後的數據
 const startIndex = computed(() => (paged.value ? (currentPage.value - 1) * pageSize.value : 0))
 const endIndex = computed(() => startIndex.value + pageSize.value)
 
+/** 這一頁有哪幾組、每一組的哪幾列 */
+const blocks = computed(() => {
+  if (!groups.value) return null
+  return paged.value && !props.remote ? blocksOf(groups.value, isFolded.value, startIndex.value, endIndex.value) : blocksOf(groups.value, isFolded.value)
+})
+
 const paginatedData = computed(() => {
+  // 收合的組在這一頁，它的列就算這一頁的
+  if (blocks.value) return blocks.value.flatMap((block) => (block.folded ? block.group.rows : block.rows))
   if (props.remote) return props.data
   if (!paged.value) return sortedAndFilteredData.value
   return sortedAndFilteredData.value.slice(startIndex.value, endIndex.value)
 })
 
+/** 分組時畫面上的每一列，組名也是一列 */
+const groupLines = computed(() => (blocks.value ? linesOf(blocks.value, props.remote ? startIndex.value : 0) : null))
+/** 是組名那一列的話，是哪一組 */
+function blockOf(row: DataRow): GroupBlock<DataRow> | undefined {
+  return row instanceof GroupHead ? row.block : undefined
+}
+/** displayRows 的第 line 列是資料的第幾筆 */
+function atOf(line: number): number {
+  return groupLines.value ? groupLines.value.at[line] : line + startIndex.value
+}
+
 /**
- * 實際畫出來的列：一般模式就是 paginatedData；樹狀模式把展開的子列攤平插在父列下方
+ * 實際畫出來的列：一般模式就是 paginatedData；分組時多了組名；樹狀模式把展開的子列攤平插在父列下方
  * （子列同樣依目前的排序，在兄弟之間排）。搜尋中自動展開到符合的列
  */
 const displayRows = computed<DataRow[]>(() => {
   if (!props.tree) {
     treeMetaStore = new WeakMap()
-    return paginatedData.value
+    return groupLines.value?.rows ?? paginatedData.value
   }
   const out: DataRow[] = []
   const meta = new WeakMap<DataRow, TreeMeta>()
@@ -1645,7 +1837,7 @@ const displayRows = computed<DataRow[]>(() => {
   const searching = !!kept?.size
   const walk = (rows: DataRow[], level: number) => {
     rows.forEach((row) => {
-      // 與 template 的 index + renderStart 一致（沒有 rowKey 時退回的列序才對得上）
+      // 與 drawn 的 at 一致（沒有 rowKey 時退回的列序才對得上）
       const index = out.length + startIndex.value
       const kids = childrenOf(row).filter((c) => !searching || kept.has(c))
       const expanded = kids.length > 0 && (searching || treeExpandedSet.value.has(keyOf(row, index)))
@@ -1658,6 +1850,99 @@ const displayRows = computed<DataRow[]>(() => {
   treeMetaStore = meta
   return out
 })
+
+function setFolding(next: Folding): void {
+  if (searchFolding.value) {
+    searchFolding.value = next
+    return
+  }
+  ownFolding.value = next
+  // 現在被篩掉的組、資料裡已經沒有的組也算
+  const everyGroup = grouping.value ? groupRows(props.data, grouping.value.read).map((group) => group.value) : []
+  const known = new Map([...(props.collapsedGroups ?? []), ...everyGroup].map((value) => [nameOf(value), value]))
+  emit('update:collapsedGroups', [...known].flatMap(([name, value]) => (next.all !== next.except.has(name) ? [value] : [])))
+}
+
+/** 只改這一組 */
+function flipped(group: RowGroup<DataRow>): Folding {
+  const except = new Set(folding.value.except)
+  if (!except.delete(group.name)) except.add(group.name)
+  return { all: folding.value.all, except }
+}
+
+/**
+ * 收合、打開之後看得到 group：它可能換到前面的頁，或組名停在表頭下面、其實早就捲過去了。
+ * was 是之前捲到哪裡，組名留在原位；沒給的放到最上面
+ */
+function fold(next: Folding, group: RowGroup<DataRow> | undefined, was?: number): void {
+  setFolding(next)
+  if (!group) return
+  const page = pageOf(group.from, next)
+  // 一起換頁：分兩次的話組名會先不見，焦點就跑到別組
+  if (paged.value && !props.remote && page !== currentPage.value) {
+    currentPage.value = page
+    emit('update:page', page)
+  }
+  void nextTick(() => keepHead(group, was))
+}
+
+/** 全部收合、打開；看的還是現在最上面那一組 */
+function foldAll(on: boolean): void {
+  fold({ all: on, except: new Set() }, groupAtTop())
+}
+
+/** 按了組名：組名還在原位，再按一次是同一組 */
+function toggleGroup(group: RowGroup<DataRow>): void {
+  fold(flipped(group), group, scroller.value?.scrollTop ?? 0)
+}
+
+/** 畫面上組名那幾列，由上到下 */
+const headRows = (): HTMLElement[] => [...(tableEl.value?.querySelectorAll<HTMLElement>(':scope > tbody > tr.group-row') ?? [])]
+/** 組名捲到最上面時，捲動區捲了多少 */
+function headOffset(line: number): number {
+  if (props.virtual) return offsetOf(line)
+  const nth = displayRows.value.slice(0, line).filter((row) => row instanceof GroupHead).length
+  return (headRows()[nth]?.offsetTop ?? 0) - headHeight.value
+}
+
+/** 正在看的最上面那一組 */
+function groupAtTop(): RowGroup<DataRow> | undefined {
+  const now = blocks.value ?? []
+  const el = sizing.value ? scroller.value : null
+  if (!el) return now[0]?.group
+  const lines = groupLines.value
+  if (props.virtual) return lines ? blockOf(lines.rows[lines.head[indexAt(el.scrollTop)]])?.group : undefined
+  return now[Math.max(0, headRows().filter((row) => row.offsetTop - headHeight.value <= el.scrollTop + 1).length - 1)]?.group
+}
+
+function keepHead(group: RowGroup<DataRow>, was?: number): void {
+  const el = scroller.value
+  // 資料照原樣又給了一次的話，組是新的
+  const now = groups.value?.includes(group) ? group : groups.value?.find((one) => one.name === group.name)
+  const line = displayRows.value.findIndex((row) => !!now && blockOf(row)?.group === now)
+  if (!el || !sizing.value || line < 0) return
+  // 🔧 多了、少了好幾列時，瀏覽器會自己捲動，讓下面的內容看起來不動：就算位置沒變也要再設一次
+  el.scrollTop = Math.min(was ?? Infinity, headOffset(line))
+  scrollTop.value = el.scrollTop
+}
+
+/** 第 at 筆在哪一組 */
+const groupAt = (at: number): RowGroup<DataRow> | undefined => groups.value?.find((group) => at < group.from + group.rows.length)
+
+/** 第 at 筆在收合的組裡：打開它。回傳有沒有打開，本來就看得到的是 false */
+function openAt(at: number): boolean {
+  const group = groupAt(at)
+  if (!group || !isFolded.value(group)) return false
+  setFolding(flipped(group))
+  return true
+}
+
+/** 第 at 筆在第幾頁 */
+function pageOf(at: number, state = folding.value): number {
+  const group = groupAt(at)
+  const before = group ? sizeOfGroups(groups.value!.slice(0, groups.value!.indexOf(group)), foldedIn(state)) + at - group.from : at
+  return Math.floor(before / pageSize.value) + 1
+}
 
 // 處理頁面變化
 function handlePageChange(page: number): void {
@@ -1763,6 +2048,7 @@ const instance = getCurrentInstance()
 
 /** 列自己的鍵；沒有 rowKey 欄位時是 undefined */
 function ownKeyOf(row: DataRow): RowKey | undefined {
+  if (row instanceof GroupHead) return `\u0000${row.id}`
   if (typeof props.rowKey === 'function') return props.rowKey(row)
   const v = row[props.rowKey]
   return typeof v === 'string' || typeof v === 'number' ? v : undefined
@@ -1856,20 +2142,38 @@ function toggleRow(row: DataRow, index: number): void {
   checkRows(keys, on)
 }
 
-/** 本頁可勾的列鍵 */
-const selectablePageKeys = computed(() =>
-  displayRows.value
-    .map((row, i) => (canSelectRow(row) ? keyOf(row, i + startIndex.value) : null))
-    .filter((k): k is RowKey => k !== null)
+/** 分組時每一組可以勾的，連同在別頁的 */
+const groupKeys = computed(() => {
+  const first = props.remote ? startIndex.value : 0
+  return new Map(
+    (groups.value ?? []).map((group) => [group, group.rows.flatMap((row, i) => (canSelectRow(row) ? [keyOf(row, first + group.from + i)] : []))] as const)
+  )
+})
+
+/** 本頁可勾的列鍵；收合的組在這一頁，它的列就算這一頁的 */
+const selectablePageKeys = computed<RowKey[]>(() =>
+  displayRows.value.flatMap((row, i) => {
+    const block = blockOf(row)
+    if (block) return block.folded ? (groupKeys.value.get(block.group) ?? []) : []
+    return canSelectRow(row) ? [keyOf(row, atOf(i))] : []
+  })
 )
 
-/** 表頭全選框的狀態：本頁全勾 / 部分 / 都沒勾 */
-const pageSelectionState = computed<'all' | 'some' | 'none'>(() => {
-  const keys = selectablePageKeys.value
+/** 全勾 / 部分 / 都沒勾 */
+function checkStateOf(keys: readonly RowKey[]): 'all' | 'some' | 'none' {
   const picked = keys.filter((k) => selectedKeySet.value.has(k)).length
   if (picked === 0) return 'none'
   return picked === keys.length ? 'all' : 'some'
-})
+}
+/** 表頭全選框的狀態 */
+const pageSelectionState = computed(() => checkStateOf(selectablePageKeys.value))
+
+/** 每一組的勾選框。先算好：虛擬捲動每捲一格都會重畫 */
+const groupChecks = computed(() => new Map([...groupKeys.value].map(([group, keys]) => [group, checkStateOf(keys)] as const)))
+/** 勾整組；已經都勾了就整組取消 */
+function toggleGroupCheck(group: RowGroup<DataRow>): void {
+  checkRows(groupKeys.value.get(group) ?? [], groupChecks.value.get(group) !== 'all')
+}
 
 /** 全選本頁；已全選時取消本頁（其他頁的勾選保留） */
 function togglePageSelection(): void {
@@ -1982,8 +2286,8 @@ function cellEl(selector: string, id?: string): HTMLElement | null {
 
 /** 正在編輯的那一格現在是哪一筆：資料更新後是新的物件，也可能換了位置；不在了是 null */
 function editedRow({ id, column }: EditingCell): { item: DataRow; index: number } | null {
-  const i = displayRows.value.findIndex((row, i) => editCellId(row, i + startIndex.value, column) === id)
-  return i < 0 ? null : { item: displayRows.value[i], index: i + startIndex.value }
+  const i = displayRows.value.findIndex((row, i) => editCellId(row, atOf(i), column) === id)
+  return i < 0 ? null : { item: displayRows.value[i], index: atOf(i) }
 }
 
 /** 還沒打字的整格選起來，一打就換掉 */
@@ -2061,9 +2365,11 @@ watch(
     }
     const moved = at < 0 ? { id: '' } : { id: editCellId(now[at], first + at, cur.column), row: identityOf(now[at]), index: first + at }
     if (!sameContent({ ...cur, ...moved }, cur)) editing.value = { ...cur, ...moved }
-    // 前面多了幾筆，被擠到下一頁：正在打字的話跟過去
-    const page = Math.floor(at / pageSize.value) + 1
-    if (at < 0 || props.remote || !paged.value || page === currentPage.value || cellEl('[data-cell-editor]') !== document.activeElement) return
+    // 正在打字的話跟過去：前面多了幾筆被擠到下一頁的換頁，換到收合的組就打開
+    if (at < 0 || cellEl('[data-cell-editor]') !== document.activeElement) return
+    openAt(at)
+    const page = pageOf(at)
+    if (props.remote || !paged.value || page === currentPage.value) return
     currentPage.value = page
     emit('update:page', page)
   }
@@ -2373,6 +2679,23 @@ function summarize(column: Column, rows: DataRow[]): unknown {
 /** 合計值（依葉欄順序；沒有設定 summary 的欄位為 undefined） */
 const summaryValues = computed(() => displayColumns.value.map((c) => summarize(c, summaryRows.value)))
 
+/** 分組時每一組每一欄的小計 */
+const groupSums = computed(() => new Map((groups.value ?? []).map((group) => [group, displayColumns.value.map((c) => summarize(c, group.rows))] as const)))
+
+/** 選項有另外的名稱時用它的 */
+const groupNames = computed(
+  () => new Map(optionsOf(grouping.value?.column).flatMap((option) => (typeof option === 'object' ? [[nameOf(option.value), option.label] as const] : [])))
+)
+const groupLabel = (group: RowGroup<DataRow>): string => groupNames.value.get(group.name) ?? (group.name || t.value.table.filter.blank)
+
+/** 組名佔前面幾欄：到第一個有小計的欄位為止；左邊有固定欄時只佔固定的，才能跟著固定 */
+const groupLabelSpan = computed(() => {
+  const columns = displayColumns.value
+  const sideOf = (column: Column) => fixedSideMap.value.get(column)
+  const end = columns.findIndex((column, i) => i > 0 && ((column.summary && !props.remote) || sideOf(column) !== sideOf(columns[0])))
+  return end < 0 ? columns.length : end
+})
+
 function formatSummary(column: Column, value: unknown): string {
   if (column.summaryFormat) return column.summaryFormat(value)
   if (value === null || value === undefined) return '—'
@@ -2445,7 +2768,7 @@ const rowOffsets = computed<Float64Array | null>(() => {
   const h = rowHeightPx.value
   const out = new Float64Array(rows.length + 1)
   for (let i = 0; i < rows.length; i++) {
-    const key = keyOf(rows[i], i)
+    const key = keyOf(rows[i], atOf(i))
     const extra = expandedKeySet.value.has(key) ? (expandHeights.get(key) ?? EXPAND_ESTIMATE) : 0
     out[i + 1] = out[i] + h + extra
   }
@@ -2488,13 +2811,57 @@ const windowRange = computed(() => {
 const renderedData = computed(() =>
   props.virtual ? displayRows.value.slice(windowRange.value.start, windowRange.value.end) : displayRows.value
 )
-const renderStart = computed(() => (props.virtual ? windowRange.value.start : startIndex.value))
 /** 沒有 rowKey 的列：畫面上的元素（焦點、儲存格裡的輸入框）跟著內容走。展開記的是第幾列，有明細時照列序 */
 const rowKeys = useRowKeys(() => (expandEnabled.value || renderedData.value.every((row) => ownKeyOf(row) !== undefined) ? [] : renderedData.value))
-const drawn = computed(() => ({
-  rows: renderedData.value,
-  keys: renderedData.value.map((row, i) => rowKeys.value[i] ?? keyOf(row, i + renderStart.value)),
-}))
+interface DrawnRow {
+  row: DataRow
+  key: RowKey
+  /** 資料的第幾筆 */
+  at: number
+  /** displayRows 的第幾列 */
+  line: number
+  /** 是組名的話，是哪一組 */
+  block?: GroupBlock<DataRow>
+}
+/** 虛擬捲動：正在看的那一組，組名捲出去了也要畫，才能停在表頭下面 */
+const pinnedHead = computed<DrawnRow | null>(() => {
+  const now = groupLines.value
+  const line = now?.head[windowRange.value.start]
+  if (!props.virtual || !now || line === undefined || line === windowRange.value.start) return null
+  const row = now.rows[line]
+  return { row, key: keyOf(row, now.at[line]), at: now.at[line], line, block: blockOf(row) }
+})
+/** 實際畫出來的列 */
+const drawn = computed<DrawnRow[]>(() => {
+  const first = windowRange.value.start
+  const lines = renderedData.value.map((row, i) => ({ row, key: rowKeys.value[i] ?? keyOf(row, atOf(first + i)), at: atOf(first + i), line: first + i, block: blockOf(row) }))
+  return pinnedHead.value ? [pinnedHead.value, ...lines] : lines
+})
+
+/** 一列要畫的格子，各跨幾列 */
+interface BodyCell { column: Column; span: number; merging: boolean }
+const plainCells = computed<BodyCell[]>(() => displayColumns.value.map((column) => ({ column, span: 1, merging: false })))
+/** 有要合併的欄位時，每一列畫哪幾格：併進上面那一格的不畫 */
+const mergedCells = computed<BodyCell[][] | null>(() => {
+  const merging = props.tree ? [] : displayColumns.value.filter((column) => column.merge)
+  if (!merging.length) return null
+  const lines = drawn.value
+  const names = merging.map((column) => (i: number): unknown => {
+    const { row } = lines[i]
+    // 可以改的一格一格留著：合併之後看不出改的是哪一列
+    if (canEditCell(column, row)) return lines[i]
+    return typeof column.merge === 'function' ? column.merge(row) : nameOf(column.key ? row[column.key] : undefined)
+  })
+  const opened = ({ row, at }: DrawnRow) => expandEnabled.value && expandedKeySet.value.has(keyOf(row, at))
+  const spans = mergeSpans(lines.length, names, (i) => !!lines[i].block || !!lines[i - 1].block || opened(lines[i - 1]))
+  return spans.map((row) =>
+    displayColumns.value.flatMap((column) => {
+      const i = merging.indexOf(column)
+      const span = i < 0 ? 1 : row[i]
+      return span ? [{ column, span, merging: i >= 0 }] : []
+    })
+  )
+})
 
 /**
  * 只畫部分列時告訴螢幕閱讀器總列數，每列帶 aria-rowindex：讀到「第 1,234 列，共 10,001 列」。
@@ -2554,15 +2921,24 @@ useRowAnchor({
 function scrollToIndex(index: number): void {
   const el = scroller.value
   if (!props.virtual || !el) return
-  const n = displayRows.value.length
+  const n = groups.value ? sortedAndFilteredData.value.length : displayRows.value.length
   const i = Math.min(Math.max(0, Math.floor(index)), Math.max(0, n - 1))
-  el.scrollTop = offsetOf(i)
-  scrollTop.value = el.scrollTop
+  const show = () => {
+    const now = groupLines.value
+    // 組名也佔一列，捲到之後又停在表頭下面：多留一列給它
+    const line = now ? now.rows.findIndex((row, l) => now.at[l] === i && !(row instanceof GroupHead)) : i
+    if (line < 0) return
+    el.scrollTop = offsetOf(line) - (now ? rowHeightPx.value : 0)
+    scrollTop.value = el.scrollTop
+  }
+  // 在收合的組裡：先打開
+  if (openAt(i)) void nextTick(show)
+  else show()
 }
 
 /** 捲到某個列鍵；找不到時回傳 false */
 function scrollToKey(key: RowKey): boolean {
-  const i = displayRows.value.findIndex((row, idx) => keyOf(row, idx) === key)
+  const i = (groups.value ? sortedAndFilteredData.value : displayRows.value).findIndex((row, idx) => keyOf(row, idx) === key)
   if (i < 0) return false
   scrollToIndex(i)
   return true
@@ -2616,6 +2992,19 @@ watch(renderedData, () => {
   }
 }, { flush: 'post' })
 
+// 組名、合併的字捲到上面時停在表頭下緣：要知道表頭多高（虛擬捲動的在下面一起量）
+watch([thead, () => !!sizing.value && !props.virtual && (!!groups.value || !!mergedCells.value)], ([el, on], _before, onCleanup) => {
+  if (!el || !on) return
+  measure()
+  if (typeof ResizeObserver === 'undefined') return
+  const observer = new ResizeObserver(() => measure())
+  observer.observe(el)
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post' })
+const headTop = computed(() => `${headHeight.value}px`)
+/** 合併的字還要讓開組名 */
+const textTop = computed(() => `calc(${headHeight.value}px + ${!groups.value ? '0px' : props.virtual ? `${rowHeightPx.value}px` : '2rem'} + 0.375rem)`)
+
 let viewportObserver: ResizeObserver | null = null
 onMounted(() => {
   if (!props.virtual) return
@@ -2637,6 +3026,9 @@ defineExpose({
   clearSelection,
   /** 勾選符合搜尋、篩選的全部（跨頁）；remote 時只有這一頁 */
   selectAll,
+  /** 分組：全部收合、全部打開 */
+  collapseAllGroups: () => foldAll(true),
+  expandAllGroups: () => foldAll(false),
   /** virtual 時捲到第 index 列（篩選、排序後的順序） */
   scrollToIndex,
   /** virtual 時捲到某個列鍵；找不到回傳 false */
@@ -3232,14 +3624,131 @@ td.is-fixed-end-first {
   overflow-clip-margin: 10px;
 }
 
+/* ===== 分組：組名那一列 =====
+ * 自己的底色，不跟斑馬紋、hover 走（選擇器要比固定欄的那幾條重）
+ */
+tbody tr.group-row {
+  height: 2rem;
+}
+
+tbody tr.group-row > .group-cell.group-cell {
+  padding: 0 0.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background-color: rgb(var(--t-surface-tertiary));
+  border-bottom: 1px solid rgb(var(--t-stroke-light));
+}
+
+tbody tr.group-row > .group-label.group-label {
+  max-width: none;
+  text-align: left;
+}
+
+/* 左右捲的時候，組名留在看得到的地方 */
+.group-title {
+  position: sticky;
+  left: 0.375rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: max-content;
+  max-width: 100%;
+}
+
+.group-toggle {
+  position: relative;
+  display: inline-flex;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding-right: 0.25rem;
+  border-radius: 0.25rem;
+  color: rgb(var(--t-content-primary));
+}
+
+.group-toggle:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group-toggle:hover {
+    color: rgb(var(--t-accent));
+  }
+}
+
+.group-field,
+.group-name,
+.group-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 固定欄很窄、放不下時先縮欄名，再縮筆數，組名留到最後 */
+.group-field,
+.group-note {
+  flex-shrink: 10;
+  font-weight: 400;
+  color: rgb(var(--t-content-secondary));
+}
+
+.group-field {
+  flex-shrink: 1000;
+}
+
+/* 在表格裡上下捲時：組名停在表頭下面，看得出現在是哪一組。線畫在格子裡面，理由同表頭 */
+@media screen {
+  tbody tr.group-row.is-sticky > .group-cell.group-cell {
+    position: sticky;
+    top: v-bind(headTop);
+    z-index: 3;
+    border-bottom: 0;
+    box-shadow: inset 0 -1px 0 rgb(var(--t-stroke-light));
+  }
+  tbody tr.group-row.is-sticky > .group-label.group-label,
+  tbody tr.group-row.is-sticky > .group-cell.is-fixed {
+    z-index: 4;
+  }
+}
+
+/* ===== 合併的欄位 =====
+ * 一格跨好幾列：不跟著其中一列的斑馬紋、hover、勾選變色，右邊畫線才看得出範圍
+ */
+:deep(tbody tr > td.is-merging.is-merging) {
+  overflow: visible;
+  vertical-align: top;
+  background-color: rgb(var(--t-surface-primary));
+  border-right: 1px solid rgb(var(--t-stroke-light));
+}
+
+.merged-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media screen {
+  .is-held-inside .merged-text {
+    position: sticky;
+    top: v-bind(textTop);
+  }
+}
+
+:deep(tbody tr > td.is-merging[class*='tone-cell-']) {
+  background-image: linear-gradient(var(--tone), var(--tone));
+}
+
 /* ===== 合計列 ===== */
 :deep(tfoot tr.summary-row > td),
 :deep(tfoot tr.summary-row > th) {
   padding: 0.5rem 0.375rem;
+  font-size: 0.75rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   background-color: rgb(var(--t-surface-secondary));
   border-top: 2px solid rgb(var(--t-stroke-default));
+  border-bottom: 1px solid rgb(var(--t-stroke-light));
   white-space: nowrap;
 }
 
@@ -3251,7 +3760,7 @@ td.is-fixed-end-first {
 tfoot.is-sticky-foot {
   position: sticky;
   bottom: 0;
-  z-index: 3;
+  z-index: 5;
   background-color: rgb(var(--t-surface-secondary));
 }
 

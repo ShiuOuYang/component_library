@@ -213,6 +213,60 @@
         <ChptCodeBlock :code="tableFixedSample" />
       </div>
 
+      <!-- 進階：分組 -->
+      <h3 id="group-by" class="mt-10 mb-2 scroll-mt-24 text-lg font-semibold text-content-primary">分組與小計</h3>
+      <p class="text-sm text-content-secondary mb-3">
+        <code>group-by</code> 給欄位的 key，同一組的列排在一起，前面多一列寫組名和幾筆，按一下收合；有設 <code>summary</code> 的欄位，每一組都有小計。搜尋、篩選、排序、勾選、編輯照常可用。
+      </p>
+      <ul class="mb-3 list-disc space-y-1 pl-5 text-sm text-content-secondary">
+        <li>組照名稱的先後排，欄位有給 <code>filterOptions</code> 的照選項的順序和名稱，沒有資料的在最後。點那一欄的排序，是組換先後；點別的欄位，是列在自己那一組裡排。</li>
+        <li>要照月份、級距這種資料裡沒有的分，<code>group-by</code> 給函式（下面的「交期月份」）。分組的那一欄每一列都一樣，可以用 <code>hidden-columns</code> 藏起來。</li>
+        <li>分頁時收合的組只佔一列，後面的往前補；一組跨兩頁的，下一頁再寫一次組名。在表格裡捲動（<code>max-height</code>、<code>virtual</code>）時，正在看的組名停在表頭下面。</li>
+        <li>右上角可以全部收合；頁面自己放按鈕時呼叫 <code>ref.collapseAllGroups()</code>。搜尋時先全部打開，清掉搜尋就回到原本的。</li>
+        <li><code>remote</code> 時手上只有這一頁：組照伺服器給的順序，不寫幾筆和小計，查詢請先照分組的欄位排序。</li>
+      </ul>
+      <ChptSegmented v-model="groupMode" :options="groupModes" aria-label="分組方式" size="sm" class="mb-3" />
+      <ChptTable
+        aria-label="分組的工單"
+        pagination-label="分組的工單分頁"
+        :columns="groupColumns"
+        :data="pickRows"
+        :group-by="groupMode === 'month' ? monthOf : groupMode"
+        :hidden-columns="groupHidden"
+        :default-page-size="12"
+        selectable
+      >
+        <template #cell="{ column, value }">
+          <ChptTag v-if="column.key === 'status'" size="xs" :color="PICK_STATUS[value].color">{{ PICK_STATUS[value].label }}</ChptTag>
+          <template v-else>{{ value ?? '—' }}</template>
+        </template>
+      </ChptTable>
+      <div class="mt-4">
+        <ChptCodeBlock :code="tableGroupSample" />
+      </div>
+
+      <!-- 進階：合併相同的格子 -->
+      <h3 id="merge-cells" class="mt-10 mb-2 scroll-mt-24 text-lg font-semibold text-content-primary">合併相同的格子</h3>
+      <p class="text-sm text-content-secondary mb-3">
+        欄位設 <code>merge: true</code>，上下相同的格子合併成一格，像 Excel 做的日報表。左邊合併的欄位不一樣時，右邊就算一樣也分開：兩條產線的「早班」是兩格。
+      </p>
+      <ul class="mb-3 list-disc space-y-1 pl-5 text-sm text-content-secondary">
+        <li>只合併上下相鄰的，資料要先照這幾欄排好。</li>
+        <li><code>merge</code> 也可以給函式，回傳的一樣才合併：同一張工單的才合併客戶，寫 <code>merge: (row) => row.wo</code>。</li>
+        <li>可以編輯的格子、樹狀資料不合併；換頁、展開的明細、組名會把它分開。</li>
+      </ul>
+      <ChptTable
+        aria-label="各線日報（合併相同的格子）"
+        :columns="mergeColumns"
+        :data="mergeRows"
+        :searchable="false"
+        :paginated="false"
+        :sortable="false"
+      />
+      <div class="mt-4">
+        <ChptCodeBlock :code="tableMergeSample" />
+      </div>
+
       <!-- 進階：固定表頭 -->
       <h3 id="max-height" class="mt-10 mb-2 scroll-mt-24 text-lg font-semibold text-content-primary">表頭留在上面</h3>
       <p class="text-sm text-content-secondary mb-3">
@@ -644,7 +698,7 @@
 <script setup>
 import DocLazy from './_DocLazy.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { ChptTable, ChptSwitch, parseLogLine, ChptButton, ChptTag, ChptFilterBar, ChptCodeBlock, applyColumnSettings } from '@/components/library'
+import { ChptTable, ChptSwitch, parseLogLine, ChptButton, ChptSegmented, ChptTag, ChptFilterBar, ChptCodeBlock, applyColumnSettings } from '@/components/library'
 import { ChptActiveFilters, ChptSearchInput } from '@/components/library'
 import ApiTable from './_ApiTable.vue'
 import { useToast } from '@/components/library'
@@ -988,6 +1042,75 @@ const pickRows = Array.from({ length: 64 }, (_, i) => ({
 }))
 const pickFilters = ref({})
 
+// ===== ChptTable 進階：分組（跟上面同一批工單） =====
+const groupModes = [
+  { label: '產線', value: 'line' },
+  { label: '狀態', value: 'status' },
+  { label: '交期月份', value: 'month' },
+]
+const groupMode = ref('line')
+/** 2026/9/12 → 2026/09；還沒排交期的自己一組 */
+function monthOf(row) {
+  const [year, month] = row.due?.split('/') ?? []
+  return month ? `${year}/${month.padStart(2, '0')}` : null
+}
+const groupColumns = pickColumns.map((column) => ({ ...column, filterable: false, summary: column.key === 'qty' ? 'sum' : undefined }))
+// 組名已經寫了那一欄，就不用再列一次
+const groupHidden = computed(() => [groupMode.value])
+const tableGroupSample = `const columns = [
+  { key: 'no', title: '工單' },
+  { key: 'line', title: '產線' },
+  // 有給選項的：照選項的順序分組，組名寫 label
+  { key: 'status', title: '狀態', filterOptions: [{ value: 'run', label: '生產中' }, { value: 'hold', label: '待料' }] },
+  // 有 summary 的：每一組都有小計
+  { key: 'qty', title: '數量', align: 'end', summary: 'sum' },
+]
+
+<ChptTable :columns="columns" :data="rows" group-by="line" :hidden-columns="['line']" />
+
+<!-- 資料裡沒有的，給函式 -->
+<ChptTable :columns="columns" :data="rows" :group-by="(row) => row.due?.slice(0, 7)" />
+
+<!-- 一開始全部收合；要記住收合了哪幾組，改綁 v-model:collapsed-groups="collapsed"（['SMT-1', null]，null 是沒有資料的那一組） -->
+<ChptTable :columns="columns" :data="rows" group-by="line" default-collapse-all />
+
+<!-- 自己畫組名那一列 -->
+<ChptTable :columns="columns" :data="rows" group-by="line">
+  <template #group="{ label, rows }">
+    {{ label }}：{{ rows.length }} 張，{{ rows.filter((row) => row.status === 'hold').length }} 張待料
+  </template>
+</ChptTable>`
+
+// ===== ChptTable 進階：合併相同的格子 =====
+const mergeColumns = [
+  { key: 'line', title: '產線', merge: true },
+  { key: 'shift', title: '班別', merge: true },
+  { key: 'part', title: '產品' },
+  { key: 'plan', title: '計畫', align: 'end', summary: 'sum' },
+  { key: 'done', title: '實際', align: 'end', summary: 'sum' },
+  { key: 'rate', title: '達成率', align: 'end' },
+]
+const mergeRows = [
+  ['SMT-1', '早班', 'MB-100', 480, 470],
+  ['SMT-1', '早班', 'MB-120', 120, 120],
+  ['SMT-1', '早班', 'PS-220', 200, 184],
+  ['SMT-1', '晚班', 'PS-220', 560, 531],
+  ['SMT-1', '晚班', 'CS-300', 160, 160],
+  ['SMT-2', '晚班', 'CS-300', 640, 602],
+  ['SMT-2', '晚班', 'MB-100', 80, 76],
+  ['DIP-1', '早班', 'PS-220', 300, 288],
+  ['DIP-1', '晚班', 'PS-220', 260, 260],
+].map(([line, shift, part, plan, done], i) => ({ id: i + 1, line, shift, part, plan, done, rate: `${((done / plan) * 100).toFixed(1)}%` }))
+const tableMergeSample = `const columns = [
+  { key: 'line', title: '產線', merge: true },
+  { key: 'shift', title: '班別', merge: true },
+  { key: 'part', title: '產品' },
+  { key: 'plan', title: '計畫', align: 'end', summary: 'sum' },
+  { key: 'done', title: '實際', align: 'end', summary: 'sum' },
+]
+
+<ChptTable :columns="columns" :data="rows" :searchable="false" :paginated="false" :sortable="false" />`
+
 // ===== ChptTable 進階：伺服器端（以 setTimeout 模擬 API） =====
 const remoteColumns = [
   { key: 'sn', title: '序號' },
@@ -1091,13 +1214,15 @@ const tableMethods = [
   { name: 'selectedRows', type: 'DataRow[]', desc: '目前勾選的列（含 remote 模式其他頁勾選的列）' },
   { name: 'resetColumnSettings()', type: '() => void', desc: '欄位設定還原：全部顯示、預設欄寬' },
   { name: 'expandAllTree() / collapseAllTree()', type: '() => void', desc: '樹狀：全部展開 / 全部收合' },
-  { name: 'scrollToIndex(index)', type: '(index: number) => void', desc: 'virtual 時捲到第 index 列（篩選、排序後的順序；超出範圍夾到兩端）' },
+  { name: 'expandAllGroups() / collapseAllGroups()', type: '() => void', desc: '分組：全部展開 / 全部收合' },
+  { name: 'scrollToIndex(index)', type: '(index: number) => void', desc: 'virtual 時捲到第 index 列（篩選、排序後的順序；超出範圍夾到兩端）；在收合的組裡會先打開' },
   { name: 'scrollToKey(key)', type: '(key) => boolean', desc: 'virtual 時捲到某個列鍵；找不到回傳 false' },
 ]
 
 const tableSlots = [
   { name: 'cell', params: '{ item, column, value }', desc: '自訂單一格內容（其他格照 columns 預設顯示）' },
-  { name: 'summary-cell', params: '{ column, value, rows }', desc: '自訂合計列某一格（有設定 summary 的欄位）' },
+  { name: 'summary-cell', params: '{ column, value, rows, group? }', desc: '自訂合計列、每一組小計的某一格（有設定 summary 的欄位）；是小計時 group 是那一組的值' },
+  { name: 'group', params: '{ value, label, rows, column, collapsed, continued }', desc: '自己畫組名那一列，前面的收合鈕、後面的小計照舊。value 是那一組的值（沒有資料的是 null）、label 是組名、rows 是整組的每一列、continued 是接著前一頁的' },
   { name: 'expand', params: '{ item, index }', desc: '展開明細；提供時自動多一個展開欄' },
   { name: 'selection-actions', params: '{ keys, rows, clear }', desc: '有勾選時出現在「已選 N 筆」旁的批次動作' },
   { name: 'table-row', params: '{ item, index }', desc: '整列自訂（需自行輸出 <tr>）；不提供時依 columns 畫出每一格。用它時勾選、展開、row-click 要自己處理' },
@@ -1277,9 +1402,10 @@ const filterBarSample = `<ChptFilterBar
 // ---- API 資料（與元件 props/emits 對齊） ----
 const tableProps = [
   { name: 'data', type: 'DataRow[]', def: '[]', desc: '資料列（每列為物件）；更新時保留目前頁碼（頁數變少時拉回最後一頁），搜尋與排序才回到第 1 頁' },
-  { name: 'columns', type: 'Column[]', def: '[]', desc: "欄位（參考 Vuetify 的 headers）：{ key, title, sortable?, sortType?, align?: 'start' | 'center' | 'end', width?, minWidth?, resizable?, children?, color?, headerProps?, cellProps?, fixed?: 'start' | 'end', summary?, summaryFormat?, filterable?, filterOptions? }。有 children 的是群組欄（多層表頭，可巢狀），本身不排序、不顯示資料；color（'accent' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'）讓整欄的表頭與儲存格一起變色，設在群組上時底下的欄位沿用；headerProps 綁到這一欄的 <th>（class 或 style 有顏色時取代表格預設的表頭顏色）；cellProps 綁到每個 <td>，可以是物件或 ({ item, value, column, index }) => 屬性；fixed 讓欄位在橫向捲動時固定在左（start）或右（end），設在最上層欄位，左固定排到最前、右固定排到最後，容器太窄、留給其他欄位不到 100px 時暫時放開；summary 為合計列的彙總方式（'sum' | 'avg' | 'min' | 'max' | 'count' 或 (values, rows) => 值），summaryFormat 為顯示格式；行內編輯見下方 editable / editor / editOptions / validate" },
+  { name: 'columns', type: 'Column[]', def: '[]', desc: "欄位（參考 Vuetify 的 headers）：{ key, title, sortable?, sortType?, align?: 'start' | 'center' | 'end', width?, minWidth?, resizable?, children?, color?, headerProps?, cellProps?, fixed?: 'start' | 'end', summary?, summaryFormat?, filterable?, filterOptions?, merge? }。有 children 的是群組欄（多層表頭，可巢狀），本身不排序、不顯示資料；color（'accent' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'）讓整欄的表頭與儲存格一起變色，設在群組上時底下的欄位沿用；headerProps 綁到這一欄的 <th>（class 或 style 有顏色時取代表格預設的表頭顏色）；cellProps 綁到每個 <td>，可以是物件或 ({ item, value, column, index }) => 屬性；fixed 讓欄位在橫向捲動時固定在左（start）或右（end），設在最上層欄位，左固定排到最前、右固定排到最後，容器太窄、留給其他欄位不到 100px 時暫時放開；summary 為合計列的彙總方式（'sum' | 'avg' | 'min' | 'max' | 'count' 或 (values, rows) => 值），summaryFormat 為顯示格式；行內編輯見下方 editable / editor / editOptions / validate" },
   { name: 'columns[].filterable', type: "boolean | 'list' | 'range' | 'text'", def: '—', desc: '這一欄要不要篩選鈕（需要 key），沒寫的看 filterable。true 時看內容：文字用勾選清單，數字、日期用範圍；也可以指定勾選清單、範圍、包含哪些字' },
   { name: 'columns[].filterOptions', type: '({ value, label } | string | number)[]', def: '—', desc: '勾選清單列哪些、照什麼順序、叫什麼名字；沒給的列現有的每一個值，下拉編輯的欄位用 editOptions。remote 時要給才列得出全部' },
+  { name: 'columns[].merge', type: 'boolean | (row) => unknown', def: '—', desc: '上下相同的格子合併成一格；給函式時，回傳的一樣才合併。左邊合併的欄位不一樣、換頁、隔著明細或組名就分開，可以編輯的格子和 tree 不合併' },
   { name: 'columns[].editable', type: 'boolean | (row) => boolean', def: '—', desc: '行內編輯：這一欄的格子可以直接改（需要 key）；給函式時依那一列決定' },
   { name: 'columns[].editor / columns[].editOptions', type: "'text' | 'number' | 'select' / { label, value }[]", def: "'text' / —", desc: '編輯器；下拉時的選項（格子顯示選項的 label，送出選項原本的值）。數字欄清空得到 null' },
   { name: 'columns[].validate', type: '(value, row) => string | boolean | void', def: '—', desc: '送出前檢查：回傳錯誤訊息或 false 時不送出，留在編輯狀態並顯示訊息' },
@@ -1310,6 +1436,9 @@ const tableProps = [
   { name: 'resizable', type: 'boolean', def: 'false', desc: '可拖曳欄寬（欄位可設 width / minWidth / resizable:false）；開啟後沒設 width 的欄位是 140px，最窄 48px，有篩選鈕的 72px' },
   { name: 'rowClass', type: 'string | (row, index) => class', def: '—', desc: '每列額外的 class（例如內建的 warning-row）' },
   { name: 'summaryLabel / summaryScope', type: "string / 'all' | 'page'", def: "語系（繁中「合計」）/ 'all'", desc: "合計列的標籤；合計範圍（篩選後的全部資料或這一頁）。欄位設 summary（'sum' | 'avg' | 'min' | 'max' | 'count' | (values, rows) => 值）與 summaryFormat 時出現合計列" },
+  { name: 'groupBy', type: 'string | (row) => unknown', def: '—', desc: '分組：欄位的 key，或給函式自己決定。同一組排在一起，前面一列寫組名、幾筆、小計（有 summary 的欄位），可以收合。remote 時組照伺服器給的順序，不寫幾筆和小計；不能跟 tree 一起用' },
+  { name: 'collapsedGroups', type: '(string | number | boolean | null)[]', def: '—', desc: '收合的組（v-model:collapsed-groups），寫那一組的值，沒有資料的是 null；沒綁時自己記著' },
+  { name: 'defaultCollapseAll', type: 'boolean', def: 'false', desc: '一開始全部收合，之後才出現的組也是（沒綁 collapsedGroups 時）' },
   { name: 'columnSettings', type: 'boolean', def: 'false', desc: '右上角「欄位」按鈕：使用者勾選要顯示的欄位（至少留一欄；群組底下全部隱藏時群組表頭也拿掉）' },
   { name: 'hiddenColumns', type: 'string[]', def: '—', desc: '隱藏的欄位（欄位 key，沒有 key 時用 title；v-model:hidden-columns）' },
   { name: 'filterable', type: 'boolean', def: 'false', desc: '欄名旁顯示篩選鈕；個別欄位用 columns[].filterable 決定' },
@@ -1338,6 +1467,7 @@ const tableEvents = [
   { name: 'row-click', params: '(row, index, event)', desc: '點列或列聚焦時按 Enter；點列內按鈕 / 核取方塊不算。有監聽時列才可聚焦' },
   { name: 'column-resize', params: '({ key, width })', desc: '欄寬調整完成（可存到使用者偏好）' },
   { name: 'update:treeExpandedKeys', params: '(keys)', desc: '樹節點展開 / 收合' },
+  { name: 'update:collapsedGroups', params: '(values)', desc: '組收合 / 展開；搜尋時先全部打開，那時候的收合不送' },
   { name: 'update:hiddenColumns', params: '(keys)', desc: '使用者在欄位設定裡顯示 / 隱藏欄位' },
   { name: 'reach-bottom', params: '—', desc: 'virtual 時捲到接近底部（無限捲動載入下一批；loading 時不送，資料變多前只送一次）' },
   { name: 'cell-change', params: '({ item, key, value, oldValue, column, index })', desc: '行內編輯送出（值有變才送）；表格不會自己改資料，請在這裡更新。編輯到一半資料更新了，item 是現在的那一筆' },
@@ -1373,6 +1503,7 @@ const paginationProps = [
   { name: 'currentPage', type: 'number', def: '1', desc: '目前頁碼（v-model:current-page）。不綁時元件自己記著，資料變少、那一頁不見了會退到最後一頁' },
   { name: 'itemsPerPage', type: 'number', def: '—', desc: '每頁筆數（v-model:items-per-page）' },
   { name: 'totalItems', type: 'number', def: '0', desc: '總資料筆數' },
+  { name: 'pageCount', type: 'number', def: '—', desc: '總頁數；每頁不是剛好 itemsPerPage 筆時自己給，沒給的用筆數算。給了之後摘要只寫共幾筆' },
   { name: 'variant', type: "'full'|'compact'", def: "'full'", desc: '完整或精簡樣式' },
   { name: 'pageSizeOptions', type: 'number[]', def: '—', desc: '可選每頁筆數' },
   { name: 'showSummary', type: 'boolean', def: 'false', desc: '顯示總數摘要' },

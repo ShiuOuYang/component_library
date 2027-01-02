@@ -65,6 +65,21 @@ describe('ChptPagination', () => {
       const wrapper = mountPagination({ totalItems: 100000, itemsPerPage: 99999 })
       expect(pageIndicator(wrapper)).toBe('/100')
     })
+
+    it('pageCount：每頁不是剛好那麼多筆時自己給；算不出來的照舊用筆數算', async () => {
+      const wrapper = mountPagination({ totalItems: 100, itemsPerPage: 20, pageCount: 3, currentPage: 3 })
+      expect(pageIndicator(wrapper)).toBe('/3')
+      expect(wrapper.find('button[aria-label="下一頁"]').element.matches(':disabled, [aria-disabled="true"]')).toBe(true)
+      // 直接給除出來的也可以：不滿一頁的也是一頁
+      await wrapper.setProps({ pageCount: 2.1 })
+      expect(pageIndicator(wrapper)).toBe('/3')
+      await wrapper.setProps({ pageCount: Number.NaN })
+      expect(pageIndicator(wrapper)).toBe('/5')
+      // 第幾筆到第幾筆算不出來：只寫共幾筆
+      const full = mountPagination({ variant: 'full', totalItems: 100, itemsPerPage: 20, pageCount: 2 })
+      expect(full.find('p').text()).toBe('共 100 筆')
+      expect(full.findAll('nav button[aria-label^="第"]')).toHaveLength(2)
+    })
   })
 
   describe('顯示範圍（full 模式）', () => {

@@ -4376,6 +4376,7 @@ export const enUS: ChptLocale = {
   table: { expand: 'Expand', row: (n) => `Row ${n}`, resize: (title) => `Resize column "${title}"`, selectRow: (label) => `Select ${label}`, summary: 'Total', columns: 'Columns', columnSettings: 'Visible columns', resetColumns: 'Reset', label: 'Data table', clearSearch: 'Clear search', searchResults: (n) => `${n} ${n === 1 ? 'result' : 'results'}`,
     editCell: (title, value) => `Edit ${title}: ${value}`, invalidNumber: 'Enter a number', invalidValue: 'Invalid value',
     noMatch: 'No matching data',
+    group: { count: (n) => (n === 1 ? '1 row' : `${n} rows`), continued: '(continued)', select: (name) => `Select all in ${name}`, collapseAll: 'Collapse all', expandAll: 'Expand all' },
     filter: {
       open: (title, active) => `Filter ${title}${active ? ' (active)' : ''}`,
       search: 'Search options',

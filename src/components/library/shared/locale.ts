@@ -4540,6 +4540,15 @@ export interface ChptLocale {
     invalidValue: string
     /** 有資料，但都不符合搜尋、篩選 */
     noMatch: string
+    /** 分組 */
+    group: {
+      count: (n: number) => string
+      /** 從上一頁接下來的 */
+      continued: string
+      select: (name: string) => string
+      collapseAll: string
+      expandAll: string
+    }
     /** 欄名旁的篩選 */
     filter: {
       open: (title: string, active: boolean) => string
@@ -11879,6 +11888,7 @@ export const zhTW: ChptLocale = {
   table: { expand: '展開', row: (n) => `第 ${n} 列`, resize: (title) => `調整「${title}」欄寬`, selectRow: (label) => `選取 ${label}`, summary: '合計', columns: '欄位', columnSettings: '顯示的欄位', resetColumns: '重設', label: '資料表', clearSearch: '清除搜尋', searchResults: (n) => `符合 ${n} 筆`,
     editCell: (title, value) => `編輯${title}：${value}`, invalidNumber: '請輸入數字', invalidValue: '值不正確',
     noMatch: '沒有符合條件的資料',
+    group: { count: (n) => `${n} 筆`, continued: '（續）', select: (name) => `選取「${name}」整組`, collapseAll: '全部收合', expandAll: '全部展開' },
     filter: {
       open: (title, active) => `篩選「${title}」${active ? '（已套用）' : ''}`,
       search: '搜尋選項',
