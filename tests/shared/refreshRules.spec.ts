@@ -66,8 +66,8 @@ function keysByPlace(tree: Node | undefined): string[] {
   return found
 }
 
-/** 位置固定的（第幾格、第幾欄、左邊右邊本來就是它的身分）；ChptTable 沒有 id 的列，展開也是照順序記的 */
-const FIXED_REFS = ['ChptPinInput', 'ChptTable', 'ChptTimePicker', 'ChptTransfer']
+/** 位置固定的（第幾格、第幾欄、左邊右邊本來就是它的身分） */
+const FIXED_REFS = ['ChptPinInput', 'ChptTimePicker', 'ChptTransfer']
 const FIXED: Record<string, string> = {
   ChptAuditTrail: '一筆紀錄裡的第幾項，寫好就不會變',
   ChptBreadcrumb: '層級，第幾層就是它的身分',

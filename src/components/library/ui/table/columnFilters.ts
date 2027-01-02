@@ -98,7 +98,8 @@ export interface FilterChoice {
   count?: number
 }
 
-const plain = (value: unknown): FilterValue =>
+/** 條件裡記的值：沒有資料的是 null，日期這類物件換成文字 */
+export const plain = (value: unknown): FilterValue =>
   isNothing(value) ? null : typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value : String(value)
 
 export interface ChoiceSource {
