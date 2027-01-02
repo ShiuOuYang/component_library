@@ -374,6 +374,7 @@ export type {
   SummaryType as TableSummaryType,
   CellChangeEvent as TableCellChangeEvent,
 } from './ChptTable.vue'
+export type { ColumnFilter as TableColumnFilter, ColumnFilters as TableColumnFilters } from './table/columnFilters'
 export type { TimelineItem } from './ChptTimeline.vue'
 export type { TourStep } from './ChptTour.vue'
 export type { ScanResult, ScanStatus, ScanRejectReason, ChptScanInputProps } from './ChptScanInput.vue'

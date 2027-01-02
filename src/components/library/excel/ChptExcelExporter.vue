@@ -88,7 +88,7 @@
           <span class="material-symbols-outlined align-middle text-[1.1em] text-content-tertiary mr-1" aria-hidden="true">view_column</span>
           {{ i18n.excelExporter.columns }}
         </label>
-        <div class="space-y-2 max-h-40 overflow-y-auto border border-stroke-light rounded-lg p-3 bg-surface-secondary">
+        <div class="space-y-2 max-h-40 overflow-y-auto border border-stroke-light rounded-lg p-3 bg-surface-secondary" v-bind="range.bind">
           <div class="flex items-center justify-between mb-2 pb-2 border-b border-stroke-light">
             <button type="button"
               @click="toggleAllColumns"
@@ -108,8 +108,10 @@
           >
             <input
               type="checkbox"
-              v-model="exportOptions.selectedColumns"
               :value="column.key"
+              :checked="exportOptions.selectedColumns.includes(column.key)"
+              v-controlled
+              @change="toggleColumn(column.key)"
               class="rounded border-stroke-default text-success focus:ring-success transition-colors duration-200"
             />
             <span class="text-content-primary">{{ column.title }}</span>
@@ -142,12 +144,14 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import type * as XLSXTypes from 'xlsx-js-style'
 import ChptModal from '../ui/ChptModal.vue'
+import { vControlled } from '../shared/controlled'
 import { vDisabled } from '../shared/disabled'
 import { AS_TYPED, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { downloadBlob } from '../shared/download'
 import { safeSheetName } from '../shared/exportData'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRangeCheck } from '../shared/useRangeCheck'
 
 /**
  * ChptExcelExporter（CHPT 主題）- 匯出 Excel
@@ -329,6 +333,19 @@ function initializeExportOptions(): void {
 
 function formatColumnTitle(key: string): string {
   return key.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())
+}
+
+/** 按住 Shift 勾：從上一次勾的到這一欄一起改 */
+const range = useRangeCheck<string>(() => availableColumns.value.map((col) => col.key))
+function toggleColumn(key: string): void {
+  const now = new Set(exportOptions.value.selectedColumns)
+  const { keys, on } = range.pick(key, (k) => now.has(k))
+  for (const k of keys) {
+    if (on) now.add(k)
+    else now.delete(k)
+  }
+  // 🔧 照欄位原本的順序記：欄寬是照這裡的順序給的，以前取消再勾回來會排到最後，匯出的欄寬就對到別欄
+  exportOptions.value.selectedColumns = availableColumns.value.map((col) => col.key).filter((k) => now.has(k))
 }
 
 function toggleAllColumns(): void {

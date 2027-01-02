@@ -35,6 +35,18 @@ describe('useSelection', () => {
     expect(onChange).toHaveBeenCalled()
   })
 
+  it('toggle 模式：整段本來就都是那樣時，當成只點了這一項，按下去一定有反應', () => {
+    const items = rows(5)
+    const s = useSelection(items, { key: 'id' })
+    s.toggle(items[0])
+    s.toggle(items[3], { shiftKey: true })
+    s.toggle(items[2], { shiftKey: true })
+    expect(s.selectedKeys.value).toEqual(['R0', 'R1', 'R3'])
+    // 它變成新的起點：接著取消到 R3
+    s.toggle(items[3], { shiftKey: true })
+    expect(s.selectedKeys.value).toEqual(['R0', 'R1'])
+  })
+
   it('replace 模式（檔案總管）：點選只選一個，Ctrl / ⌘ 加選，Shift 取代範圍，Ctrl+Shift 加上範圍', () => {
     const items = rows(8)
     const s = useSelection(items, { key: (r) => r.id, clickBehavior: 'replace' })

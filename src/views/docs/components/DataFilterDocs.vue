@@ -80,7 +80,10 @@
       <!-- 進階：勾選 / 展開 / 點列 / 欄寬 -->
       <h3 class="mt-10 mb-2 text-lg font-semibold text-content-primary">勾選、展開明細、點列、拖曳欄寬</h3>
       <p class="text-sm text-content-secondary mb-3">
-        勾選跨頁保留（全選只選本頁）、已結案的工單不能勾；點 ▸ 展開明細；點整列開啟；拖曳表頭右緣（或 Tab 到把手按 ← →）調整欄寬、雙擊還原。
+        勾選跨頁保留、已結案的工單不能勾；點 ▸ 展開明細；點整列開啟；拖曳表頭右緣（或 Tab 到把手按 ← →）調整欄寬、雙擊還原。
+      </p>
+      <p class="text-sm text-content-secondary mb-3">
+        按住 <kbd>Shift</kbd> 勾，從上一次勾的到這一列一起勾（上一次是取消的就一起取消）。表頭的全選只勾這一頁；勾滿之後，「已選 N 筆」旁邊多一個「全選 N 筆」，一次勾起其他頁符合搜尋、篩選的。
       </p>
       <ChptTable
         v-model:selected-keys="selectedOrders"
@@ -130,7 +133,7 @@
         打開 <code>filterable</code>，欄名旁多一個漏斗，按了篩那一欄：文字列出現有的每一個值讓人勾（超過 8 個可以搜尋），數字填最小和最大，日期填從哪天到哪天。勾了、打了馬上看得到結果，不用按確定；正在篩的條件列在表格上方，可以一個一個取消。
       </p>
       <ul class="mb-3 list-disc space-y-1 pl-5 text-sm text-content-secondary">
-        <li>清單只列其他條件篩剩的值，旁邊是有幾列；代碼要顯示成別的名稱、要固定順序時給 <code>filterOptions</code>（下面的「狀態」）。</li>
+        <li>清單只列其他條件篩剩的值，旁邊是有幾列，按住 <kbd>Shift</kbd> 可以一次勾一段；代碼要顯示成別的名稱、要固定順序時給 <code>filterOptions</code>（下面的「狀態」）。</li>
         <li>想換一種，在欄位寫 <code>filterable: 'list'</code>、<code>'range'</code> 或 <code>'text'</code>（包含哪些字，下面的「工單」）；不要的寫 <code>false</code>。</li>
         <li>用 <code>v-model:filters</code> 拿到條件、從外面設定，或存起來下次再用；<code>persist-key</code> 只記欄位和欄寬，不記篩選。</li>
       </ul>
@@ -210,6 +213,43 @@
         <ChptCodeBlock :code="tableFixedSample" />
       </div>
 
+      <!-- 進階：固定表頭 -->
+      <h3 id="max-height" class="mt-10 mb-2 scroll-mt-24 text-lg font-semibold text-content-primary">表頭留在上面</h3>
+      <p class="text-sm text-content-secondary mb-3">
+        一頁列很多筆時，往下捲就看不到欄名。給 <code>max-height</code>，表格最高到那裡，超過的在裡面捲，表頭和合計列留著；資料少時跟著變矮。換頁、排序、搜尋、篩選之後回到最上面。
+      </p>
+      <ul class="mb-3 list-disc space-y-1 pl-5 text-sm text-content-secondary">
+        <li>數字是 px，也可以寫 <code>'60vh'</code> 這類 CSS 值。</li>
+        <li>要剛好填滿外層（分割的面板、儀表板的格子、彈窗）時寫 <code>'100%'</code>：工具列、分頁照原本的高度，中間的表格用剩下的空間。外層要有固定的高度，拖大拖小時跟著變。</li>
+        <li>資料有幾千筆、不想分頁時用下面的虛擬捲動，一樣可以給 <code>max-height</code>。</li>
+      </ul>
+      <ChptTable
+        :columns="tallColumns"
+        :data="allSerials"
+        :default-page-size="50"
+        :max-height="280"
+        summary-label="平均"
+        aria-label="測試紀錄"
+        pagination-label="測試紀錄分頁"
+      />
+      <h4 class="mt-6 mb-2 text-sm font-semibold text-content-primary">填滿外層（拖曳右下角改大小）</h4>
+      <div class="h-80 min-h-52 resize-y overflow-hidden rounded-lg border border-stroke-default">
+        <ChptTable
+          :columns="tallColumns"
+          :data="allSerials"
+          :default-page-size="50"
+          max-height="100%"
+          summary-label="平均"
+          container-shadow="shadow-none"
+          pagination-position="bottom"
+          aria-label="測試紀錄（填滿外層）"
+          pagination-label="測試紀錄（填滿外層）分頁"
+        />
+      </div>
+      <div class="mt-4">
+        <ChptCodeBlock :code="tableHeightSample" />
+      </div>
+
       <!-- 進階：樹狀資料 -->
       <h3 class="mt-10 mb-2 text-lg font-semibold text-content-primary">樹狀資料（BOM）</h3>
       <p class="text-sm text-content-secondary mb-3">
@@ -263,7 +303,7 @@
       <!-- 進階：虛擬捲動 -->
       <h3 class="mt-10 mb-2 text-lg font-semibold text-content-primary">虛擬捲動（大量資料）</h3>
       <p class="text-sm text-content-secondary mb-3">
-        <code>virtual</code> 開啟後不分頁，表身固定高度（<code>height</code>）上下捲，只畫看得到的列 ——
+        <code>virtual</code> 開啟後不分頁，表格固定高度（<code>height</code>；資料少時要跟著變矮就給 <code>max-height</code>）上下捲，只畫看得到的列 ——
         下面是 {{ virtualRows.length.toLocaleString() }} 筆，捲起來一樣順。每列固定 <code>rowHeight</code> 高（預設 32px），
         這是能直接算出捲動位置的前提；展開的明細列高度會自動量測。排序、搜尋、勾選（全選是全部資料）、展開都照常可用；
         搭配 <code>remote</code> 時監聽 <code>reach-bottom</code> 做無限捲動。
@@ -303,7 +343,7 @@
           <strong>使用時機：</strong>欄位很多的清單（工單、出貨、品檢紀錄），每個人關心的欄位不同。
           勾選要顯示的欄位、拖曳把手（或鍵盤：空白鍵拿起、方向鍵移動、空白鍵放下）調整順序、固定在左 / 右側，按「重設」回到預設。
           設定只記欄位的 key，用 <code>applyColumnSettings</code> 套到 ChptTable、ChptFixedTable 或自己的表格；
-          給 <code>persist-key</code> 會記在瀏覽器。ChptTable 內建的 <code>column-settings</code> 只有勾選顯示，需要排序、固定時改用這個。
+          給 <code>persist-key</code> 會記在瀏覽器。按住 <kbd>Shift</kbd> 勾，從上一次勾的到這一欄一起改。ChptTable 內建的 <code>column-settings</code> 只有勾選顯示，需要排序、固定時改用這個。
         </p>
         <p class="text-sm text-content-secondary mb-4">
           <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { ChptColumnSettings, applyColumnSettings } from '@/components/library'</code>
@@ -479,6 +519,9 @@
           <strong>注意：</strong><code>type="select"</code> 的 modelValue 為單一值；<code>dropdown</code>／
           <code>tag</code> 為陣列。選項可傳 primitive 或 <code>{ label, value }</code>，並以 <code>valueKey</code>／
           <code>labelKey</code> 指定鍵名。送出來的是選項原本的值，數字還是數字。
+        </p>
+        <p class="text-sm text-content-secondary mt-2">
+          <strong>一次選一段（dropdown、tag）：</strong>按住 <kbd>Shift</kbd> 選，從上一次選的到這一個一起選；上一次是取消的就一起取消。
         </p>
         <p class="text-sm text-content-secondary mt-2">
           <strong>鍵盤（dropdown）：</strong>↓ 打開並移到第一項，↑ ↓ 換項、空白鍵勾選，Esc 收起、焦點回到按鈕。焦點移到別的欄位時自己收起來。
@@ -892,6 +935,18 @@ const virtualRows = Array.from({ length: 50_000 }, (_, i) => ({
   result: i % 23 === 0 ? 'NG' : 'PASS',
   ct: (30 + ((i * 53) % 400) / 10).toFixed(1),
 }))
+const tallColumns = [
+  { key: 'sn', title: '序號' },
+  { key: 'station', title: '站別' },
+  { key: 'result', title: '結果' },
+  { key: 'ct', title: 'CT (s)', align: 'end', summary: 'avg' },
+]
+const tableHeightSample = `<ChptTable :columns="columns" :data="rows" :default-page-size="50" max-height="60vh" />
+
+<!-- 填滿外層：外層要有固定高度 -->
+<div class="h-full">
+  <ChptTable :columns="columns" :data="rows" max-height="100%" />
+</div>`
 const tableVirtualSample = `<ChptTable
   ref="table"
   virtual
@@ -1031,6 +1086,7 @@ const barFilters = [
 const tableMethods = [
   { name: 'resetPage()', type: '() => void', desc: '回到第 1 頁；父層換了一批不相干的資料、要從頭看時呼叫' },
   { name: 'clearSelection()', type: '() => void', desc: '清除勾選' },
+  { name: 'selectAll()', type: '() => void', desc: '勾選符合搜尋、篩選，而且可以勾的全部（其他頁、樹狀收合的都算）；remote 時只有這一頁' },
   { name: 'clearFilters()', type: '() => void', desc: '取消每一欄的篩選' },
   { name: 'selectedRows', type: 'DataRow[]', desc: '目前勾選的列（含 remote 模式其他頁勾選的列）' },
   { name: 'resetColumnSettings()', type: '() => void', desc: '欄位設定還原：全部顯示、預設欄寬' },
@@ -1244,10 +1300,10 @@ const tableProps = [
   { name: 'evenRowBgColor / hoverRowBgColor', type: 'string', def: 'rgb(var(--t-surface-secondary)) / rgb(var(--t-accent-subtle))', desc: '偶數列／hover 列底色（CSS 色值；用主題變數才會跟著深色模式）' },
   { name: 'fontSize', type: 'string', def: "'text-xs'", desc: '字級 class' },
   { name: 'rowKey', type: "string | (row) => key", def: "'id'", desc: '每列唯一鍵；勾選、展開跨頁保留，資料更新後還在編輯同一筆，都靠它（沒有時看內容與列序推測，不穩定）' },
-  { name: 'selectable', type: "boolean | 'single'", def: 'false', desc: '勾選列：多選（含全選本頁）或單選' },
+  { name: 'selectable', type: "boolean | 'single'", def: 'false', desc: '勾選列：多選或單選。多選時按住 Shift 勾一整段；表頭的全選只勾這一頁' },
   { name: 'selectedKeys', type: 'key[]', def: '—', desc: '已勾選的鍵（v-model:selected-keys）' },
   { name: 'isRowSelectable', type: '(row) => boolean', def: '—', desc: '哪些列可以勾' },
-  { name: 'selectionSummary', type: 'boolean', def: 'true', desc: '上方的「已選 N 筆 / 清除」摘要；搭配 ChptBulkActionBar 時設 false' },
+  { name: 'selectionSummary', type: 'boolean', def: 'true', desc: '上方的「已選 N 筆 / 全選 N 筆 / 清除」摘要，全選在勾滿這一頁、別頁還有時才出現；搭配 ChptBulkActionBar 時設 false' },
   { name: 'expandedKeys / isRowExpandable', type: 'key[] / (row) => boolean', def: '—', desc: '已展開的列（v-model:expanded-keys）；需提供 #expand 插槽' },
   { name: 'remote / total', type: 'boolean / number', def: 'false / —', desc: '伺服器端模式：不在前端過濾排序分頁，送 change 事件' },
   { name: 'loading / loadingText', type: 'boolean / string', def: "false / '載入中'", desc: '半透明遮罩＋Spinner，table 設 aria-busy' },
@@ -1257,13 +1313,14 @@ const tableProps = [
   { name: 'columnSettings', type: 'boolean', def: 'false', desc: '右上角「欄位」按鈕：使用者勾選要顯示的欄位（至少留一欄；群組底下全部隱藏時群組表頭也拿掉）' },
   { name: 'hiddenColumns', type: 'string[]', def: '—', desc: '隱藏的欄位（欄位 key，沒有 key 時用 title；v-model:hidden-columns）' },
   { name: 'filterable', type: 'boolean', def: 'false', desc: '欄名旁顯示篩選鈕；個別欄位用 columns[].filterable 決定' },
-  { name: 'filters', type: "TableChangeEvent['filters']", def: '—', desc: "每一欄的篩選（v-model:filters），欄位的 key 對應條件：勾選的值 ['異常', null]（null 是沒有資料的）、包含的字 '馬達'、範圍 { from, to }（頭尾都算，可以只給一邊；日期寫 '2026-10-01'）。沒打開 filterable 也能從外面篩" },
+  { name: 'filters', type: 'TableColumnFilters', def: '—', desc: "每一欄的篩選（v-model:filters），欄位的 key 對應條件：勾選的值 ['異常', null]（null 是沒有資料的）、包含的字 '馬達'、範圍 { from, to }（頭尾都算，可以只給一邊；日期寫 '2026-10-01'）。沒打開 filterable 也能從外面篩" },
   { name: 'filterSummary', type: 'boolean', def: 'true', desc: '正在篩的條件列在表格上方，可以一個一個取消，藏起來的欄位也看得到；自己用 ChptActiveFilters 列出來時設 false' },
   { name: 'persistKey', type: 'string', def: '—', desc: '把隱藏的欄位與欄寬記在 localStorage（鍵為 chpt-table:{persistKey}），重新整理後還在；每張表格給不同的值' },
   { name: 'tree / childrenKey', type: 'boolean / string', def: "false / 'children'", desc: '樹狀資料：子列縮排顯示在父列下方；排序在兄弟之間、搜尋保留上層並自動展開、分頁以最上層計算。請給 rowKey' },
   { name: 'treeExpandedKeys / defaultExpandAll / treeIndent', type: 'key[] / boolean / number', def: '— / false / 16', desc: '已展開的節點（v-model:tree-expanded-keys）、一開始全部展開、每層縮排（px）' },
-  { name: 'virtual', type: 'boolean', def: 'false', desc: '虛擬捲動：不分頁，表身固定高度上下捲，只畫看得到的列；全選是全部資料' },
-  { name: 'height', type: 'string', def: "'28rem'", desc: 'virtual 時表格（含表頭）的高度（CSS 值）' },
+  { name: 'maxHeight', type: 'number | string', def: '—', desc: "表格（含表頭）最高到哪裡，超過就在裡面上下捲，表頭與合計列留著；資料少時跟著變矮。數字是 px，也可以給 CSS 值；百分比算整個元件（含工具列、分頁），'100%' 是最高填滿外層，外層要有固定高度" },
+  { name: 'virtual', type: 'boolean', def: 'false', desc: '虛擬捲動：不分頁，表格固定高度上下捲，只畫看得到的列；全選是全部資料' },
+  { name: 'height', type: 'string', def: "'28rem'", desc: "virtual 時表格（含表頭）的高度（CSS 值）；百分比算整個元件，'100%' 是填滿外層。資料少時要跟著變矮，改給 maxHeight" },
   { name: 'rowHeight', type: 'number', def: '32', desc: 'virtual 時每列的高度（px）。儲存格內容比它高會撐高列、捲動位置偏移，請配合內容設定' },
   { name: 'overscan', type: 'number', def: '8', desc: 'virtual 時可視範圍上下各多畫幾列' },
   { name: 'reachBottomThreshold', type: 'number', def: '120', desc: 'virtual 時距離底部多少 px 送出 reach-bottom' },

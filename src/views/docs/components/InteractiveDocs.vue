@@ -431,7 +431,7 @@
           勾選數變動時禮貌報讀「已選 N 筆」，取消時報讀「已取消選取」；報讀區不跟著操作列消失，所以最後一句也讀得到。
           Esc 取消選取：輸入框裡打字、選單或對話框已處理掉的 Esc 不算。焦點在操作列上時列消失（例如按了 ×），
           焦點回到進來之前的位置（通常是表格的勾選框），不會掉到頁面最上方。搭配 ChptTable 時設 <code>:selection-summary="false"</code>，
-          避免表格上方的摘要重複顯示與報讀。
+          避免表格上方的摘要重複顯示與報讀；<code>select-all</code> 可以直接呼叫表格的 <code>selectAll()</code>，只勾符合搜尋、篩選的。
         </p>
       </DocLazy>
     </section>
@@ -452,7 +452,7 @@
         <ChptCodeBlock class="mt-6" :code="selectionSample" />
         <ApiTable of="-" title="useSelection(items, options)" :rows="selectionOptions" />
         <ApiTable of="-" title="回傳值" :rows="selectionReturn" />
-        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>預設 <code>clickBehavior: 'toggle'</code>（勾選清單）：點一下切換，Shift 範圍會套用起點的狀態（起點是勾的就整段勾、取消的就整段取消）。
+        <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>預設 <code>clickBehavior: 'toggle'</code>（勾選清單）：點一下切換，Shift 範圍會套用起點的狀態（起點是勾的就整段勾、取消的就整段取消；整段本來就都是那樣時，當成只點了這一項）。
           伺服器分頁要跨頁保留時加 <code>keepMissing</code>，<code>selectedKeys</code> 會包含不在本頁的鍵。畫面上記得用 <code>aria-selected</code>（listbox）或勾選框讓螢幕閱讀器知道選取狀態。</p>
       </DocLazy>
     </section>

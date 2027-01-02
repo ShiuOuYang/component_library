@@ -87,6 +87,8 @@ export const enUS: ChptLocale = {
     noMatch: 'No matching options',
     selected: (label) => `${label} selected`,
     deselected: (label) => `${label} deselected`,
+    selectedMany: (n) => `${n} options selected`,
+    deselectedMany: (n) => `${n} options deselected`,
     cleared: 'Selection cleared',
     results: (n) => `${n} options`,
     maxReached: (n) => `You can select up to ${n}`,

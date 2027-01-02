@@ -12,7 +12,8 @@
  * ```
  *
  * - clickBehavior 'toggle'（預設，勾選清單）：點一下切換這一項；'replace'（檔案總管）：點一下只選這一項，Ctrl / ⌘ 才是加選
- * - Shift + 點選：從上一次點的項目（錨點）選到這一項；Ctrl + Shift 時加到既有的選取上
+ * - Shift + 點選：從上一次點的項目（錨點）選到這一項；Ctrl + Shift 時加到既有的選取上。
+ *   勾選清單是整段改成跟錨點一樣，本來就都一樣時當成只點了這一項
  * - handleKey：Space 切換（Shift + Space 範圍）、Ctrl / ⌘ + A 全選、Esc 清除；放在列裡的輸入框、按鈕按鍵照常是它們的
  * - isSelectable：停用的項目不會被選到（範圍、全選都會跳過）
  * - max：最多選幾個
@@ -138,16 +139,19 @@ export function useSelection<T>(items: MaybeRefOrGetter<readonly T[]>, options: 
       // 勾選清單：範圍套用錨點的狀態（錨點是勾的就全勾，取消的就全取消）；檔案總管：範圍取代選取，Ctrl 時加上去
       if (options.clickBehavior === 'replace') {
         commit(new Set(additive ? [...selected.value, ...range] : range))
-      } else {
+        return // 錨點不變，可以連續調整範圍
+      }
+      const on = selected.value.has(anchor as SelectionKey)
+      if (range.some((r) => selected.value.has(r) !== on)) {
         const next = new Set(selected.value)
-        const on = selected.value.has(anchor as SelectionKey)
         for (const r of range) {
           if (on) next.add(r)
           else next.delete(r)
         }
         commit(next)
+        return
       }
-      return // 錨點不變，可以連續調整範圍
+      // 整段本來就都是這樣：當成只點了這一項，按下去才有反應
     }
     anchor = k
     if (options.clickBehavior === 'replace' && !additive) {

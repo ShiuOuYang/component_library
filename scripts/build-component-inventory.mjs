@@ -154,7 +154,7 @@ const sharedInventory = `# 共用函式清單
 - 元件庫裡面用相對路徑引用；頁面從 \`@/components/library\` 引入。
 - 標「內部用」的沒有對外匯出，只有元件庫裡面可以用。
 - 別的專案引用組件庫時從 \`@ui\` 引入；段落開頭寫了入口、或名稱後面標了 \`〔camera〕\` 這類字的，要從 \`@ui/camera\` 引入並安裝它的套件。
-- 子資料夾（\`charts/composables/dualAxis/\`、\`charts/composables/faceChart/\`、\`excel/editor/\`、\`excel/formula/\`、\`ui/fixedTable/\`、\`ui/masterDetail/\`、\`ui/muster/\`、\`ui/timeline/\`、\`viewer/gerber/\`、\`viewer/pcb/\`）是單一元件拆開的一部分，不在這裡。
+- 子資料夾（\`charts/composables/dualAxis/\`、\`charts/composables/faceChart/\`、\`excel/editor/\`、\`excel/formula/\`、\`ui/fixedTable/\`、\`ui/masterDetail/\`、\`ui/muster/\`、\`ui/table/\`、\`ui/timeline/\`、\`viewer/gerber/\`、\`viewer/pcb/\`）是單一元件拆開的一部分，不在這裡。
 
 ${folders.join('\n\n')}
 `

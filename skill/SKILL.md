@@ -156,6 +156,7 @@ scripts/                    npm run check:* 的檢查
 | 編號、代碼、搜尋字 | `v-bind="AS_TYPED"`（`ChptInput` 加 `code`）；自己處理 Enter 的寫 `enterkeyhint` | `keyboardRules.spec.ts` |
 | 可以不寫的 `v-model` | `useOwnValue()`，畫面讀它，不直接讀 `props` | `tests/ui/ownValue.spec.ts` |
 | 原生勾選框、單選、下拉、滑桿 | 綁 `:checked`、`:value` 時加 `v-controlled` | `controlledRules.spec.ts` |
+| 一排可以勾很多個的勾選框 | `useRangeCheck()`：外層 `v-bind="range.bind"`，勾的時候改 `range.pick()` 給的那幾個。按住 Shift 才能一次勾一段 | `rangeRules.spec.ts` |
 
 ### 焦點與鍵盤
 

@@ -200,7 +200,7 @@
         <h2 class="text-2xl font-bold text-content-primary mb-2">ChptExcelExporter / ChptExcelUploader</h2>
         <p class="text-sm text-content-secondary mb-4">
           不需要編輯器、只要「把表格資料匯出成 .xlsx」或「讓使用者上傳 Excel 讀成資料」時，用這兩顆按鈕。
-          上傳器在解析前會檢查檔案簽章：把 .txt 改名成 .xlsx 會送出 error，而不是一份空資料。
+          匯出前可以勾要哪些欄位，按住 Shift 勾一整段。上傳器在解析前會檢查檔案簽章：把 .txt 改名成 .xlsx 會送出 error，而不是一份空資料。
         </p>
         <ApiTable of="ChptExcelExporter" title="ChptExcelExporter Props" :rows="exporterProps" />
         <ApiTable of="ChptExcelExporter" title="ChptExcelExporter Events" :rows="exporterEvents" />

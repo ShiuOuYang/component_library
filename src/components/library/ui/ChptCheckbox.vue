@@ -4,7 +4,7 @@
     單一根節點（註解要放在裡面，放外面也算一個根節點）：原本群組、上限提示、錯誤訊息是三個並列的根節點，
     使用端加的 class / style / data-* 沒有地方掛，會被丟掉並印出警告（例如 <ChptCheckbox class="mt-2"> 沒有效果）
   -->
-  <div ref="groupEl" class="flex gap-4" :class="directionClass" role="group" :aria-label="props.ariaLabel || undefined" :aria-describedby="describedBy">
+  <div ref="groupEl" class="flex gap-4" :class="directionClass" role="group" :aria-label="props.ariaLabel || undefined" :aria-describedby="describedBy" v-bind="range.bind">
     <!-- 全選：部分勾選時是半選（indeterminate） -->
     <label v-if="props.checkAll && props.items.length" class="flex items-center gap-2 cursor-pointer font-medium" :class="[props.labelSize, props.labelColor]" data-check-all>
       <span class="relative flex shrink-0 items-center justify-center rounded border-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stroke-focus has-[:focus-visible]:ring-offset-1" :class="boxClass(allState !== 'none')" :style="boxStyle">
@@ -88,6 +88,7 @@ import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
 import type { Direction } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRangeCheck } from '../shared/useRangeCheck'
 import { useOwnValue } from '../shared/useOwnValue'
 import { useRowWindow, WINDOW_OVER } from '../shared/useRowWindow'
 import { useTextMeter, widestAt } from '../shared/useTextMeter'
@@ -185,13 +186,19 @@ const describedBy = computed(() => [limitHint.value ? hintId : '', props.errors?
 /** 目前勾的；沒綁 v-model 時自己記著 */
 const model = useOwnValue<Array<string | number | boolean>>(() => props.modelValue, (v) => emit('update:modelValue', v))
 
+/** 按住 Shift 勾：從上一次勾的到這一個一起改 */
+const range = useRangeCheck<ChptCheckboxItem['value']>(() => togglable.value.map((i) => i.value))
+
 /** 照畫面上勾著沒決定要勾還是取消，不看原生勾選框：外面沒收下時，它可能還停在按下去的樣子 */
 function toggle(item: ChptCheckboxItem): void {
-  const others = model.value.filter((v) => v !== item.value)
-  const next = isChecked(item) ? others : [...others, item.value]
-  model.value = next
+  const { keys, on } = range.pick(item.value, (v) => ticked.value.has(v))
+  // 一次勾一整段時一樣不超過 max、不少於 min
+  const room = on ? (props.max > 0 ? props.max - count.value : Infinity) : props.min > 0 ? count.value - props.min : Infinity
+  const changed = new Set(keys.filter((v) => ticked.value.has(v) !== on).slice(0, Math.max(0, room)))
+  const next = on ? [...model.value, ...changed] : model.value.filter((v) => !changed.has(v))
+  if (changed.size) model.value = next
   emit('click', item)
-  emit('change', next, item)
+  if (changed.size) emit('change', next, item)
 }
 
 /**

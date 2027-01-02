@@ -7,9 +7,9 @@
 - 元件庫裡面用相對路徑引用；頁面從 `@/components/library` 引入。
 - 標「內部用」的沒有對外匯出，只有元件庫裡面可以用。
 - 別的專案引用組件庫時從 `@ui` 引入；段落開頭寫了入口、或名稱後面標了 `〔camera〕` 這類字的，要從 `@ui/camera` 引入並安裝它的套件。
-- 子資料夾（`charts/composables/dualAxis/`、`charts/composables/faceChart/`、`excel/editor/`、`excel/formula/`、`ui/fixedTable/`、`ui/masterDetail/`、`ui/muster/`、`ui/timeline/`、`viewer/gerber/`、`viewer/pcb/`）是單一元件拆開的一部分，不在這裡。
+- 子資料夾（`charts/composables/dualAxis/`、`charts/composables/faceChart/`、`excel/editor/`、`excel/formula/`、`ui/fixedTable/`、`ui/masterDetail/`、`ui/muster/`、`ui/table/`、`ui/timeline/`、`viewer/gerber/`、`viewer/pcb/`）是單一元件拆開的一部分，不在這裡。
 
-## 通用（`shared/`，247 個檔案）
+## 通用（`shared/`，248 個檔案）
 
 - `airLeak.ts`：壓縮空氣洩漏成本：以等效孔徑與管路壓力估算洩漏的自由空氣量，再換算空壓機耗電與每年成本。`AIR_LEAK_DEFAULTS`、`airLeakFlow`、`airLeakCost`、`airLeakOf`、`airLeakTotals`、`checkAirLeak`、`nextAirLeakTag`
 - `aql.ts`：AQL 抽樣檢驗（ANSI/ASQ Z1.4 / ISO 2859-1，單次抽樣、正常檢驗）。`AQL_LEVELS`、`AQL_VALUES`、`aqlCodeLetter`（檔案裡叫 `codeLetter`）、`aqlNormalPlan`（檔案裡叫 `normalPlan`）、`aqlVerdict`、`aqlSwitchingAdvice`（檔案裡叫 `switchingAdvice`）；內部用：`CODE_LETTERS`、`sampleSizeOf`
@@ -228,6 +228,7 @@
 - `usePermission.ts`：權限控制。`matchPermission`、`createPermission`、`providePermission`、`usePermission`；內部用：`resolvePermission`
 - `usePolling.ts`：定時重新抓資料（看板自動更新）。`backoffDelay`、`usePolling`
 - `usePrint.ts`：只印畫面上的某一塊。`printPageCss`（檔案裡叫 `pageCss`）、`usePrint`；內部用：`pageNumberContent`
+- `useRangeCheck.ts`：勾選清單按住 Shift 勾，從上一次勾的到這一個一起改。內部用：`useRangeCheck`
 - `useRouterLink.ts`：站內連結用什麼標籤：有 vue-router 時是 RouterLink，沒有時是一般的 <a>。內部用：`useRouterLink`
 - `useRowAnchor.ts`：虛擬捲動的清單：上面多了幾筆、少了幾筆，看到的還是同樣那幾筆。內部用：`useRowAnchor`
 - `useRowKeys.ts`：沒有編號的列也有穩定的 key。內部用：`useRowKeys`、`matchRows`

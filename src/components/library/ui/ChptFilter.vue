@@ -66,7 +66,7 @@
               <span class="ml-2 text-xs font-medium text-content-primary">{{ t.common.all }}</span>
             </label>
           </div>
-          <div ref="listRef" class="min-h-0 overflow-auto py-1">
+          <div ref="listRef" class="min-h-0 overflow-auto py-1" v-bind="range.bind">
             <template v-for="{ key, gap, row: option, index } in shown.items" :key="key">
             <div v-if="gap" v-bind="gap"></div>
             <label v-else :data-window-row="shown.long ? index : undefined" class="flex items-center px-2 py-1 pointer-coarse:py-2 hover:bg-surface-secondary cursor-pointer">
@@ -100,7 +100,7 @@
       <input v-live v-model="searchText" type="text" v-bind="AS_TYPED" v-disabled="disabled" :placeholder="placeholder ?? t.common.search" :aria-label="t.common.search" class="block w-full px-2 py-1 text-xs border border-stroke-default rounded bg-surface-primary focus:outline-none focus:ring-1 focus:ring-stroke-focus focus:border-stroke-focus disabled:cursor-not-allowed disabled:bg-surface-tertiary aria-disabled:cursor-not-allowed aria-disabled:bg-surface-tertiary">
     </div>
     <div class="px-2 py-1">
-      <div ref="listRef" class="space-y-0.5 max-h-60 overflow-y-auto">
+      <div ref="listRef" class="space-y-0.5 max-h-60 overflow-y-auto" v-bind="range.bind">
         <!-- 選項是可切換的按鈕（原本是 div，鍵盤到不了） -->
         <template v-for="{ key, gap, row: option, index } in shown.items" :key="key">
         <div v-if="gap" v-bind="gap"></div>
@@ -145,6 +145,7 @@ import type { ComponentSize } from '../shared/types/ui.types'
 import type { Recordable, SelectOption } from '../shared/types/ui.types'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRangeCheck } from '../shared/useRangeCheck'
 import { useOwnValue } from '../shared/useOwnValue'
 import { useRowWindow } from '../shared/useRowWindow'
 import { vControlled } from '../shared/controlled'
@@ -321,12 +322,12 @@ const isIndeterminate = computed(
   () => arrayValue.value.length > 0 && arrayValue.value.length < allOptionValues.value.length
 )
 
+/** 按住 Shift 選：從上一次選的到這一個一起改，只算搜尋後看得到的 */
+const range = useRangeCheck<SelectOption['value']>(() => listed.value.map(getOptionValue))
 function toggleOption(value: SelectOption['value']): void {
-  const now = [...arrayValue.value]
-  const index = now.indexOf(value)
-  if (index > -1) now.splice(index, 1)
-  else now.push(value)
-  model.value = now
+  const { keys, on } = range.pick(value, (v) => chosen.value.has(v))
+  const changed = new Set(keys.filter((v) => chosen.value.has(v) !== on))
+  if (changed.size) model.value = on ? [...arrayValue.value, ...changed] : arrayValue.value.filter((v) => !changed.has(v))
 }
 
 function toggleAll(): void {

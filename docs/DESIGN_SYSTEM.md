@@ -323,6 +323,26 @@ selection.transition().duration(duration.chartUpdate)
 - 要按著 Shift 才有的功能，寫在畫面上或 `aria-label` 裡，沒寫就沒有人知道（`tests/charts/keyBox.spec.ts` 會檢查）。
 - SVG 裡自己畫焦點框的，用 `isKeyboardFocus(event)` 判斷是不是鍵盤停過來的，`blur` 時清掉。
 
+### 一排可以勾很多個的
+
+按住 Shift 勾，從上一次勾的到這一個一起改；上一次是取消的就一起取消。滑鼠、鍵盤、點標籤的文字，都由 `useRangeCheck()` 接好：
+
+```ts
+const range = useRangeCheck(() => shownKeys.value) // 現在看得到、可以勾的，照畫面上的順序
+// 清單外層：<ul v-bind="range.bind">
+function toggle(key: string) {
+  const { keys, on } = range.pick(key, (k) => picked.has(k)) // 這一次要改哪幾個，勾還是取消
+  …
+}
+```
+
+- 停用的、被搜尋濾掉的不要放進 `shownKeys`；最多、最少選幾個由元件自己擋。
+- 一次送一個事件，不要一項一項送。
+- 每一項都要自己確認的（雙人覆核、點檢）不接。
+- 檔案總管、信箱都是這樣按，不用寫在畫面上。自己畫的清單、卡片牆要能點選時，用 `useSelection()`。
+
+由 `tests/shared/rangeRules.spec.ts` 檢查。
+
 ### 瀏覽器的快捷鍵
 
 按著 Ctrl、⌘ 或 Alt 的是瀏覽器的，不要攔：

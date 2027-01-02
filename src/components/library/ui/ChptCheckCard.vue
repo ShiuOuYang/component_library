@@ -10,7 +10,7 @@
     <legend v-if="props.label" class="mb-2 p-0 text-sm font-medium text-content-primary">{{ props.label }}</legend>
     <p v-if="limitText" :id="limitId" class="-mt-1 mb-2 text-xs text-content-secondary" data-check-card-limit>{{ limitText }}</p>
 
-    <div class="grid gap-3" :style="{ gridTemplateColumns: `repeat(auto-fill, minmax(min(${props.minWidth}, 100%), 1fr))` }">
+    <div class="grid gap-3" :style="{ gridTemplateColumns: `repeat(auto-fill, minmax(min(${props.minWidth}, 100%), 1fr))` }" v-bind="range.bind">
       <label
         v-for="(option, i) in props.options"
         :key="String(option.value)"
@@ -82,6 +82,7 @@ import { vDisabled } from '../shared/disabled'
 import { FORM_ITEM_KEY, useFormField } from '../shared/formContext'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRangeCheck } from '../shared/useRangeCheck'
 import { useOwnValue } from '../shared/useOwnValue'
 import { vControlled } from '../shared/controlled'
 
@@ -170,13 +171,19 @@ function optionDescribedBy(option: CheckCardOption, i: number): string | undefin
   return ids.filter(Boolean).join(' ') || undefined
 }
 
+/** 按住 Shift 勾：從上一次勾的到這一張一起改，一樣不超過 max */
+const range = useRangeCheck<CheckCardOption['value']>(() => props.options.filter((o) => !o.disabled).map((o) => o.value))
+
 function toggle(option: CheckCardOption): void {
   if (isDisabled(option)) return
   let next: CheckCardValue
   if (props.multiple) {
     const set = new Set(selected.value)
-    if (set.has(option.value)) set.delete(option.value)
-    else set.add(option.value)
+    const { keys, on } = range.pick(option.value, (v) => set.has(v))
+    for (const v of keys) {
+      if (!on) set.delete(v)
+      else if (!(props.max > 0) || set.size < props.max) set.add(v)
+    }
     // 照選項順序排，不照點的順序：存檔、比對都比較穩定
     next = props.options.filter((o) => set.has(o.value)).map((o) => o.value)
   } else {

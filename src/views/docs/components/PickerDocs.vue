@@ -88,7 +88,7 @@
           <ApiTable of="ChptTransfer" title="Props" :rows="transferProps" />
           <ApiTable of="ChptTransfer" title="Events" :rows="transferEvents" />
           <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>刻意用原生 checkbox 與按鈕組成，鍵盤與螢幕閱讀器不需要學新的操作方式；
-            全選只作用在「搜尋結果中未停用」的項目，移動後以 live region 報讀移了幾項。窄螢幕時左右清單改為上下排列。</p>
+            全選、按住 <kbd>Shift</kbd> 勾一整段（從上一次勾的到這一項），只作用在「搜尋結果中未停用」的項目，移動後以 live region 報讀移了幾項。窄螢幕時左右清單改為上下排列。</p>
           <p class="text-sm text-content-secondary mt-2"><strong>項目很多：</strong>上千項直接給就好，兩邊都只畫看得到的附近，見<RouterLink class="text-accent underline" to="/docs/guide/best-practices#long-lists">最佳實踐：清單、選單很長時</RouterLink>。</p>
         </DocLazy>
       </section>
