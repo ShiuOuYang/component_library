@@ -9,6 +9,24 @@
 
 ## 未發布
 
+## v0.1.0（2027-01-02）
+
+### 需要的套件
+
+有用到那個入口才需要。
+
+| 入口 | 套件 |
+|---|---|
+| `@ui` | `vue` ^3.5.0、`d3` ^7.9.0 |
+| `@ui/excel` | `vue` ^3.5.0、`xlsx` ^0.18.5、`xlsx-js-style` ^1.2.0 |
+| `@ui/viewer` | `vue` ^3.5.0、`@tracespace/parser` 5.0.0-alpha.0、`@tracespace/plotter` ^5.0.0-alpha.0、`d3` ^7.9.0 |
+| `@ui/date-picker` | `vue` ^3.5.0、`@vuepic/vue-datepicker` ^11.0.2 |
+| `@ui/rich-text` | `vue` ^3.5.0、`@tiptap/vue-3` ^3.4.5、`@tiptap/starter-kit` ^3.4.5、`@tiptap/extension-placeholder` ^3.4.5 |
+| `@ui/qrcode` | `vue` ^3.5.0、`qrcode-generator` ^2.0.4 |
+| `@ui/camera` | `vue` ^3.5.0、`jsqr` ^1.4.0 |
+
+樣式需要 `tailwindcss` ^3.4.19。
+
 ### ⚠️ 破壞性變更
 
 - **從 `@/components/library/ui` 引入這幾個元件的，改從 `@/components/library` 引入**：`ChptDatePicker`、`ChptSchemaForm`、`ChptRichTextEditor`、`ChptQRCode`、`ChptCameraScanner`、`ChptExportMenu`。
