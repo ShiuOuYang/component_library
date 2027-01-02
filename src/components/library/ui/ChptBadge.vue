@@ -5,13 +5,10 @@
     <!-- 圓點 / 計數徽章 -->
     <span
       v-if="showBadge"
-      class="absolute inline-flex items-center justify-center rounded-full font-medium text-white"
-      :class="[
-        positionClass,
-        sizeClass,
-        colorClass,
-        props.isDot && props.count === undefined ? 'w-2.5 h-2.5' : '',
-      ]"
+      class="inline-flex items-center justify-center rounded-full font-medium text-white"
+      :class="[$slots.default ? 'absolute' : '', sizeClass, colorClass]"
+      :style="$slots.default ? cornerStyle : undefined"
+      data-badge
     >
       <template v-if="!props.isDot">{{ displayCount }}</template>
     </span>
@@ -25,7 +22,7 @@ import { computed } from 'vue'
  * ChptBadge（CHPT 主題） - 徽章 / 角標元件
  *
  * 特性：
- * - 環繞內容右下角顯示徽章
+ * - 疊在內容的角落（預設右上角）；沒有放內容時，跟旁邊的文字排在一起
  * - 支援計數、圓點、溢出上限
  * - 可自訂顏色、位置
  * - 完整 Props 型別定義
@@ -44,9 +41,9 @@ interface ChptBadgeProps {
   showZero?: boolean
   /** 狀態色 */
   status?: BadgeStatus
-  /** 位置：右上角 */
+  /** 疊在內容的哪個角落 */
   position?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left'
-  /** 偏移量（px） */
+  /** 往外移多少（px） */
   offset?: number
   /** 自訂背景色 */
   color?: string
@@ -76,22 +73,18 @@ const displayCount = computed(() => {
   return count > props.max ? `${props.max}+` : String(count)
 })
 
-/** 位置 class */
-const positionClass = computed(() => {
-  const map: Record<string, string> = {
-    'top-right': `top-[-${props.offset}px] right-[-${props.offset}px]`,
-    'top-left': `top-[-${props.offset}px] left-[-${props.offset}px]`,
-    'bottom-right': `bottom-[-${props.offset}px] right-[-${props.offset}px]`,
-    'bottom-left': `bottom-[-${props.offset}px] left-[-${props.offset}px]`,
-  }
-  return map[props.position]
+/**
+ * 貼在哪兩邊
+ * 🔧 寫成行內樣式：接出來的 class（top-[-${n}px]）Tailwind 掃不到，不會有樣式，徽章會一直停在左上角
+ */
+const cornerStyle = computed(() => {
+  const [vertical, horizontal] = props.position.split('-')
+  const outwards = `${-props.offset}px`
+  return { [vertical]: outwards, [horizontal]: outwards }
 })
 
-/** 尺寸（非圓點時） */
-const sizeClass = computed(() => {
-  if (props.isDot) return ''
-  return 'min-w-[16px] h-[16px] px-1 text-[10px] leading-none'
-})
+/** 尺寸 */
+const sizeClass = computed(() => (props.isDot ? 'h-2.5 w-2.5' : 'min-w-[16px] h-[16px] px-1 text-[10px] leading-none'))
 
 /** 顏色 */
 const colorClass = computed(() => {

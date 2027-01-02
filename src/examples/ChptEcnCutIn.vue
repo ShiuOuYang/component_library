@@ -100,7 +100,7 @@
 
     <!-- 各期 -->
     <div v-if="props.periods.length" v-scroll-region v-uncover-focus class="relative overflow-x-auto rounded-lg border border-stroke-light focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus">
-      <table class="min-w-full border-collapse text-xs tabular-nums">
+      <table class="min-w-full border-collapse text-xs tabular-nums text-content-primary">
         <caption class="sr-only">{{ t.timeline }}</caption>
         <thead class="bg-surface-secondary text-content-secondary">
           <tr>

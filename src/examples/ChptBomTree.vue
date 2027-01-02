@@ -93,7 +93,7 @@
             :aria-selected="hits.has(r.key) || undefined"
             class="focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus"
             :class="[
-              r.removed ? 'bg-danger-subtle text-content-tertiary line-through' : hits.has(r.key) ? 'bg-accent-subtle' : 'bg-surface-primary',
+              r.removed ? 'bg-danger-subtle text-content-tertiary line-through' : hits.has(r.key) ? 'bg-accent-subtle text-content-primary' : 'bg-surface-primary text-content-primary',
               r.level === 0 ? 'font-semibold' : '',
             ]"
             @click="onRowClick(r, i)"

@@ -67,7 +67,7 @@
 
       <div class="grid gap-4" :style="{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }">
         <template v-for="(pk, at) in shownPanels" :key="pk">
-          <figure class="relative m-0 rounded-md border border-stroke-light bg-surface-primary p-2" :data-panel="pk">
+          <figure class="relative m-0 rounded-md border border-stroke-light bg-surface-primary text-content-primary p-2" :data-panel="pk">
             <figcaption class="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-content-primary">
               {{ t.panels[pk] }}
               <span v-if="pk === 'components'" class="flex flex-wrap gap-2 font-normal text-content-secondary">
@@ -226,7 +226,7 @@
           </figure>
 
           <!-- 已選零件：各作業員的量測值與偏差；接在點的那張圖下面，圖才不會往下掉 -->
-          <div v-if="partDetail && at === detailAfter" class="col-span-full rounded-md border border-stroke-light bg-surface-primary p-2 text-xs" data-part-detail>
+          <div v-if="partDetail && at === detailAfter" class="col-span-full rounded-md border border-stroke-light bg-surface-primary text-content-primary p-2 text-xs" data-part-detail>
             <div class="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 pointer-coarse:gap-y-2">
               <span class="font-semibold text-content-primary">{{ t.partDetail(partDetail.part) }}</span>
               <span class="tabular-nums text-content-secondary">{{ t.clauses([`${t.mean} ${fmtFine(partDetail.mean)}`, t.between(fmtFine(partDetail.min), fmtFine(partDetail.max))]) }}</span>

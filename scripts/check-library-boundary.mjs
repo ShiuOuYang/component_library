@@ -2,14 +2,13 @@
 /**
  * 組件庫邊界檢查
  *
- * src/components/library/ 必須能被整包複製到另一個專案而不需要修改。
+ * 別的專案用 Git submodule 引用 src/components/library/，直接打包這裡的原始碼，
  * 因此它只能相依：
- *   - node_modules 的套件（vue / d3 / @vueuse/core …）
+ *   - node_modules 的套件（哪個入口可以用哪些，由 check-entries.mjs 檢查）
  *   - library 內部，而且**只能用相對路徑**（'../shared/config'）
  *
  * 不允許任何 `@/` 別名，包括 @/components/library 自己：
- * 組件庫要打包成套件給其他 repo 安裝，在使用端的專案裡 `@` 指向的是
- * 對方的 src，`@/components/library/…` 會整批解析失敗。
+ * 在使用端的專案裡 `@` 指向的是對方的 src，`@/components/library/…` 會整批解析失敗。
  *
  * 任何指向 @/composables、@/stores、@/api、@/utils、@/views、@/router 的 import
  * 則會讓組件庫綁死在這個應用上 —— 這支腳本就是為了擋住它們再長回來。

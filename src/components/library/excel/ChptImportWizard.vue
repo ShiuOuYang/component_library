@@ -1,5 +1,5 @@
 <template>
-  <div ref="rootEl" class="rounded-lg border border-stroke-light bg-surface-primary" data-import-wizard>
+  <div ref="rootEl" class="rounded-lg border border-stroke-light bg-surface-primary text-content-primary" data-import-wizard>
     <div class="border-b border-stroke-light px-4 py-3">
       <!-- 窄的時候只留圓點（目前步驟的名稱在下面的標題） -->
       <ChptSteps :steps="stepItems" :show-label="!narrow" />

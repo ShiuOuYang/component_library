@@ -20,7 +20,7 @@
     </div>
 
     <!-- 圖形檢視 -->
-    <div v-if="view === 'graph'" class="relative max-w-full overflow-auto rounded-md border border-stroke-light bg-surface-secondary">
+    <div v-if="view === 'graph'" class="relative max-w-full overflow-auto rounded-md border border-stroke-light bg-surface-secondary text-content-primary">
       <svg
         :width="layout.width + PAD * 2"
         :height="layout.height + PAD * 2"

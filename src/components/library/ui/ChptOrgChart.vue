@@ -56,7 +56,7 @@
     <!-- 畫布 -->
     <div
       ref="frame"
-      class="relative select-none overflow-hidden rounded-md border border-stroke-light bg-surface-secondary"
+      class="relative select-none overflow-hidden rounded-md border border-stroke-light bg-surface-secondary text-content-primary"
       :class="gestures.dragging.value ? 'cursor-grabbing' : 'cursor-grab'"
       :style="{ height: `${props.height}px`, touchAction: userMoved ? 'none' : 'pan-y' }"
       @pointerdown="gestures.down"

@@ -52,6 +52,10 @@ jobs:
       - name: Library boundary
         run: npm run check:boundary
 
+      # 其他專案直接打包這裡的原始碼：入口多用到一個套件，他們升級之後就打包不過
+      - name: Entry packages
+        run: npm run check:entries
+
       # 文件站不得出現佔位頁、斷掉的元件引用或沒人連得到的孤兒頁
       - name: Docs routes
         run: npm run check:docs

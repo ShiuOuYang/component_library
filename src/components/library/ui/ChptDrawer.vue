@@ -41,7 +41,7 @@
             :aria-label="props.title ? undefined : (props.ariaLabel ?? t.drawer.label)"
             :aria-labelledby="props.title ? titleId : undefined"
             tabindex="-1"
-            class="absolute bg-surface-primary shadow-2xl flex flex-col max-w-full max-h-full focus:outline-none"
+            class="absolute bg-surface-primary text-content-primary shadow-2xl flex flex-col max-w-full max-h-full focus:outline-none"
             :class="[panelClasses]"
             :style="panelStyle"
           >

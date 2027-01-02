@@ -1,11 +1,11 @@
 <template>
-  <div class="w-full font-sans mb-5 flex flex-col" :class="[props.containerBgColor, props.containerRounded, props.containerShadow, props.fontSize]">
+  <div class="w-full font-sans mb-5 flex flex-col text-content-primary" :class="[props.containerBgColor, props.containerRounded, props.containerShadow, props.fontSize, { 'overflow-clip': onlyTable() }]">
     <!-- 搜尋和分頁控制區 -->
     <!-- flex-wrap：窄螢幕（手機、平板直式）時工具列換行，不會把分頁與欄位設定推到表格外面 -->
-    <div class="flex flex-wrap justify-between items-center gap-2 px-3 py-2 border-b border-stroke-light" :class="props.controlBgColor">
+    <div v-if="hasToolbar()" class="flex flex-wrap justify-between items-center gap-2 px-3 py-2 border-b border-stroke-light" :class="props.controlBgColor">
       <div class="flex flex-wrap items-center gap-2.5">
         <!-- 搜尋容器 -->
-        <div class="relative flex items-center">
+        <div v-if="props.searchable" class="relative flex items-center">
           <input
             type="text"
             v-bind="AS_TYPED"
@@ -32,7 +32,7 @@
         </div>
 
         <!-- 勾選狀態：有勾才出現，數字變動時禮貌報讀 -->
-        <div v-if="selectionEnabled && props.selectionSummary" class="flex items-center gap-2 text-xs" aria-live="polite">
+        <div v-if="selectionEnabled && props.selectionSummary" class="flex items-center gap-2 text-xs" :class="{ 'min-h-5': !hasControls() }" aria-live="polite">
           <template v-if="selectedKeySet.size > 0">
             <span class="font-medium text-content-secondary">{{ locale.selectedCount(selectedKeySet.size) }}</span>
             <button
@@ -42,6 +42,8 @@
             >{{ locale.clear }}</button>
             <slot name="selection-actions" :keys="[...selectedKeySet]" :rows="selectedRows" :clear="clearSelection"></slot>
           </template>
+          <!-- 這一排只有它的時候，還沒選也把位置留著：勾了第一筆，表格才不會往下跳 -->
+          <span v-else-if="!hasControls()" class="text-content-tertiary">{{ locale.selectedCount(0) }}</span>
         </div>
 
         <slot name="left-controls"></slot>
@@ -50,9 +52,9 @@
       <div class="ml-auto flex flex-wrap items-center justify-end gap-2.5">
         <!-- 分頁控制區 (top 或 both 時顯示) -->
         <!-- 虛擬捲動不分頁：只顯示總筆數 -->
-        <span v-if="props.virtual" class="text-xs text-content-secondary" aria-live="polite">{{ locale.pagination.total(totalItems) }}</span>
+        <span v-if="props.virtual && props.paginated" class="text-xs text-content-secondary" aria-live="polite">{{ locale.pagination.total(totalItems) }}</span>
         <ChptPagination
-          v-else-if="paginationPosition === 'top' || paginationPosition === 'both'"
+          v-else-if="paged && paginationPosition !== 'bottom'"
           variant="compact"
           :aria-label="topNavLabel"
           :current-page="currentPage"
@@ -193,7 +195,7 @@
                     v-controlled
                     :indeterminate="pageSelectionState === 'some'"
                     v-disabled="selectablePageKeys.length === 0"
-                    :aria-label="props.virtual ? t.common.selectAll : locale.selectPage"
+                    :aria-label="paged ? locale.selectPage : t.common.selectAll"
                     @change="togglePageSelection"
                   />
                 </label>
@@ -213,7 +215,7 @@
                 :style="[cell.column.style, fixedStyleOf(cell.column, true)]"
               >{{ cell.column.title }}</th>
 
-              <!-- 葉欄：可排序、可調整欄寬 -->
+              <!-- 葉欄：可排序、可調整欄寬。左右內距跟儲存格（<style> 的 td）一樣，靠左、靠右時標題才跟內容對得齊 -->
               <th
                 v-else
                 :aria-label="isFilterable(cell.column) ? cell.column.title : undefined"
@@ -223,7 +225,7 @@
                 :data-leaf="leafIndexMap.get(cell.column)"
                 :style="[cell.column.style, widthStyle(cell.column), fixedStyleOf(cell.column), headLift(cell.column)]"
                 :class="[
-                  'header-cell leaf-cell font-medium py-2 px-2 whitespace-nowrap',
+                  'header-cell leaf-cell font-medium py-2 px-1.5 whitespace-nowrap',
                   headerBgClass(cell.column),
                   getColumnSortInfo(cell.column.key) !== null ? 'text-accent' : headerTextClass(cell.column, props.headerTextColor),
                   {
@@ -536,14 +538,14 @@
     </div>
 
     <!-- 分頁控制區 (下方) -->
-    <div v-if="paginationPosition === 'bottom' || paginationPosition === 'both'" class="flex flex-wrap justify-between items-center gap-2 px-3 py-2 border-t border-stroke-light" :class="props.bottomControlBgColor">
+    <div v-if="hasBottomBar()" class="flex flex-wrap justify-between items-center gap-2 px-3 py-2 border-t border-stroke-light" :class="props.bottomControlBgColor">
       <div class="flex flex-wrap items-center gap-2.5">
         <slot name="bottom-left-controls"></slot>
       </div>
 
       <div class="ml-auto flex flex-wrap items-center justify-end gap-2.5">
         <ChptPagination
-          v-if="!props.virtual"
+          v-if="paged"
           variant="compact"
           :aria-label="bottomNavLabel"
           :current-page="currentPage"
@@ -727,6 +729,12 @@ const props = withDefaults(defineProps<{
   data?: DataRow[]
   // 表格列配置
   columns?: Column[]
+  /** 搜尋框；頁面自己有查詢條件、資料只有幾筆時關掉 */
+  searchable?: boolean
+  /** 分頁；關掉就一次列出全部，也不顯示總筆數。資料多時不要關（每一列都會畫出來），或改用 virtual */
+  paginated?: boolean
+  /** 點欄名排序；個別欄位另外用 column.sortable 決定 */
+  sortable?: boolean
   // 搜尋提示文字
   searchPlaceholder?: string
   // 無數據時顯示的文字
@@ -861,6 +869,9 @@ const props = withDefaults(defineProps<{
 }>(), {
   data: () => [],
   columns: () => [],
+  searchable: true,
+  paginated: true,
+  sortable: true,
   editTrigger: 'dblclick',
   // 文字預設取自 ChptConfigProvider 的 locale（預設繁中）
   searchPlaceholder: undefined,
@@ -959,6 +970,18 @@ useKeepFocus()
 
 // 獲取插槽信息
 const slots = useSlots()
+/** 上面那一排有沒有搜尋、分頁、按鈕這些。插槽有沒有給不會觸發 computed 重算，所以寫成函式，畫面更新時再看 */
+const hasControls = (): boolean =>
+  props.searchable || props.columnSettings || (paged.value && props.paginationPosition !== 'bottom') || (props.virtual && props.paginated) || !!slots['left-controls'] || !!slots['right-controls']
+/** 都關掉了就整排不畫 */
+const hasToolbar = (): boolean => hasControls() || (selectionEnabled.value && props.selectionSummary)
+const hasBottomBar = (): boolean =>
+  props.paginationPosition !== 'top' && (props.paginated || !!slots['bottom-left-controls'] || !!slots['bottom-right-controls'])
+/**
+ * 上下都沒有東西、只剩表格：表頭就在最上面，方角要跟著外框的圓角切掉。
+ * 用 overflow-clip，不用 hidden：hidden 會讓外框在高度有限的容器裡被壓扁，少掉下面幾列還捲不到。
+ */
+const onlyTable = (): boolean => !hasToolbar() && !hasBottomBar()
 const hasFooterSlot = computed(() => !!slots.footer)
 
 
@@ -1099,11 +1122,7 @@ const displayColumns = computed<Column[]>(() => {
     return leavesOf(visibleColumns.value)
   }
   if (props.data && props.data.length > 0) {
-    return Object.keys(props.data[0]).map(key => ({
-      key,
-      title: key,
-      sortable: true
-    }))
+    return Object.keys(props.data[0]).map(key => ({ key, title: key }))
   }
   return []
 })
@@ -1249,8 +1268,8 @@ onMounted(() => {
 
 // 檢查欄位是否可以點擊排序（有 key 的欄位都可以點擊）
 function isColumnClickable(column: Column): boolean {
-  // 如果明確設定為 false，或是群組欄，則不可點擊
-  if (column.sortable === false || isGroup(column)) {
+  // 如果明確設定為 false，或是群組欄，則不可點擊；欄位沒寫時看整張表的設定
+  if (!(column.sortable ?? props.sortable) || isGroup(column)) {
     return false
   }
   
@@ -1564,19 +1583,21 @@ const totalItems = computed(() =>
   props.remote ? (props.total ?? props.data.length) : sortedAndFilteredData.value.length
 )
 
+/** 有沒有在分頁。虛擬捲動、關掉分頁時「本頁」就是篩選、排序後的全部資料（全選、勾選狀態、合計都以此為準） */
+const paged = computed(() => props.paginated && !props.virtual)
+
 // 計算總頁數
 const totalPages = computed(() => {
   return Math.ceil(totalItems.value / pageSize.value) || 1
 })
 
 // 分頁後的數據
-const startIndex = computed(() => (props.virtual ? 0 : (currentPage.value - 1) * pageSize.value))
+const startIndex = computed(() => (paged.value ? (currentPage.value - 1) * pageSize.value : 0))
 const endIndex = computed(() => startIndex.value + pageSize.value)
 
 const paginatedData = computed(() => {
   if (props.remote) return props.data
-  // 虛擬捲動不分頁：「本頁」就是篩選、排序後的全部資料（全選、勾選狀態都以此為準）
-  if (props.virtual) return sortedAndFilteredData.value
+  if (!paged.value) return sortedAndFilteredData.value
   return sortedAndFilteredData.value.slice(startIndex.value, endIndex.value)
 })
 
@@ -1678,6 +1699,9 @@ watch(searchQuery, (newVal) => {
     emit('update:page', 1)
   }
 })
+
+// 搜尋框收起來之後，不能還照著看不到的關鍵字篩選
+watch(() => props.searchable, (on) => { if (!on) searchQuery.value = '' })
 
 const searchInput = ref<HTMLInputElement | null>(null)
 function clearSearch(): void {
@@ -1991,7 +2015,7 @@ watch(
     if (!sameContent({ ...cur, ...moved }, cur)) editing.value = { ...cur, ...moved }
     // 前面多了幾筆，被擠到下一頁：正在打字的話跟過去
     const page = Math.floor(at / pageSize.value) + 1
-    if (at < 0 || props.remote || props.virtual || page === currentPage.value || cellEl('[data-cell-editor]') !== document.activeElement) return
+    if (at < 0 || props.remote || !paged.value || page === currentPage.value || cellEl('[data-cell-editor]') !== document.activeElement) return
     currentPage.value = page
     emit('update:page', page)
   }
@@ -2266,7 +2290,7 @@ watch([displayColumns, () => props.selectable, expandEnabled], () => nextTick(me
 const hasSummary = computed(() => displayColumns.value.some((c) => c.summary))
 const summaryRows = computed<DataRow[]>(() => {
   if (props.remote) return props.data
-  return props.summaryScope === 'page' && !props.virtual ? paginatedData.value : sortedAndFilteredData.value
+  return props.summaryScope === 'page' ? paginatedData.value : sortedAndFilteredData.value
 })
 
 function toNumber(v: unknown): number | null {

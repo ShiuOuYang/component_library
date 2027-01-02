@@ -155,7 +155,7 @@
               v-for="(c, ci) in valueColumns"
               :key="ci"
               class="whitespace-nowrap border-b border-r border-stroke-light px-3 text-right tabular-nums last:border-r-0"
-              :class="[c.total ? 'font-medium' : '', row.leaf ? '' : 'bg-surface-secondary']"
+              :class="[c.total ? 'font-medium' : '', row.leaf ? '' : 'bg-surface-secondary text-content-primary']"
               :style="heatStyle(row, c)"
             >
               <!-- 有監聽 cell-click 時格子內容是按鈕（鍵盤可以按）；沒有時維持純文字，不多出 Tab 停駐點 -->

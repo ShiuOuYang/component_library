@@ -3,7 +3,7 @@
     <section
       v-for="col in props.columns"
       :key="col.id"
-      class="kanban-column flex shrink-0 flex-col rounded-lg border bg-surface-secondary"
+      class="kanban-column flex shrink-0 flex-col rounded-lg border bg-surface-secondary text-content-primary"
       :class="[
         isOver(col) ? 'border-[rgb(var(--t-danger-solid))]' : 'border-stroke-light',
         plan?.to === col.id && blocked ? 'is-blocked' : '',
@@ -107,7 +107,7 @@ export interface KanbanMoveEvent<T> {
   index: number
 }
 
-interface ChptKanbanProps<T> {
+export interface ChptKanbanProps<T> {
   modelValue: T[]
   columns: KanbanColumn[]
   /** 卡片唯一鍵的欄位 */

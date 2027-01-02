@@ -1,15 +1,14 @@
 /**
- * exportData — 把資料列匯出成 CSV / Excel 檔
+ * exportData — 把資料列匯出成 CSV 檔
  *
  * ChptExportMenu 用它寫檔，也可以單獨呼叫：
  * ```ts
  * const columns = [{ key: 'no', title: '工單' }, { key: 'qty', title: '數量' }, { key: 'due', title: '交期', value: (r) => fmt(r.due) }]
  * exportCsv(rows, columns, '工單.csv')
- * await exportXlsx(rows, columns, '工單.xlsx', { sheetName: '工單' })
  * ```
  * - 欄位順序與標題由 columns 決定；`value` 可自訂輸出（格式化日期、狀態代碼轉文字）
- * - CSV 加 UTF-8 BOM（Excel 開中文不亂碼），以 ' 開頭擋掉 =、+、@ 這類會被當成公式的字（CSV injection）
- * - Excel 用 xlsx-js-style，按下匯出時才動態載入；標題列粗體、欄寬依內容估算（中文字算兩格）
+ * - 加 UTF-8 BOM（Excel 開中文不亂碼），以 ' 開頭擋掉 =、+、@ 這類會被當成公式的字（CSV injection）
+ * - 匯出 Excel 檔在 exportXlsx.ts：那一份需要 xlsx-js-style，分開放，只用 CSV 的專案不必安裝
  */
 import { csvBlob, type CsvColumn } from '../charts/utils/chartExport'
 import { downloadBlob } from './download'
@@ -78,7 +77,8 @@ export function sheetNameFrom(text: string): string {
 /** 換成 Excel 收得下的工作表名稱；沒有一個字能用的是 Sheet1 */
 export const safeSheetName = (name: string): string => sheetNameFrom(name) || 'Sheet1'
 
-function withExt(filename: string, ext: string): string {
+/** 檔名補上副檔名（已經有的不重複加） @internal */
+export function withExt(filename: string, ext: string): string {
   return filename.toLowerCase().endsWith(`.${ext}`) ? filename : `${filename}.${ext}`
 }
 
@@ -106,27 +106,4 @@ export interface ExportFetchContext {
   signal: AbortSignal
   /** 回報進度：已載入筆數（與總筆數，知道的話） */
   onProgress: (loaded: number, total?: number) => void
-}
-
-export interface ExportXlsxOptions {
-  sheetName?: string
-}
-
-export async function exportXlsxBlob<T>(rows: readonly T[], columns: readonly ExportColumn<T>[], options: ExportXlsxOptions = {}): Promise<Blob> {
-  const XLSX = await import('xlsx-js-style')
-  const matrix = toExportMatrix(rows, columns)
-  const sheet = XLSX.utils.aoa_to_sheet(matrix)
-  sheet['!cols'] = estimateColumnWidths(matrix, columns).map((wch) => ({ wch }))
-  columns.forEach((_, i) => {
-    const cell = sheet[XLSX.utils.encode_cell({ r: 0, c: i })]
-    if (cell) cell.s = { font: { bold: true }, fill: { fgColor: { rgb: 'F1F5F9' } }, border: { bottom: { style: 'thin', color: { rgb: 'CBD5E1' } } } }
-  })
-  const book = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(book, sheet, safeSheetName(options.sheetName ?? 'Sheet1'))
-  const data = XLSX.write(book, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer
-  return new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
-}
-
-export async function exportXlsx<T>(rows: readonly T[], columns: readonly ExportColumn<T>[], filename: string, options: ExportXlsxOptions = {}): Promise<void> {
-  downloadBlob(await exportXlsxBlob(rows, columns, options), withExt(filename, 'xlsx'))
 }

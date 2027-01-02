@@ -38,7 +38,7 @@
         </span>
         <!-- 按鈕名稱：色碼（或「未設定」）；只顯示色塊時放在 sr-only -->
         <span :id="valueId" :class="props.showText ? 'font-mono uppercase' : 'sr-only'">{{ model || t.colorPicker.unset }}</span>
-        <ChptIcon :size="16" color="current" class="text-content-tertiary">expand_more</ChptIcon>
+        <ChptIcon :size="16" :color="props.disabled ? 'current' : 'content-tertiary'">expand_more</ChptIcon>
       </button>
 
       <template #content="{ close }">

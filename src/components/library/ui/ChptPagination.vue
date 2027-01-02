@@ -58,7 +58,7 @@
     <div class="flex items-center rounded border border-stroke-default overflow-hidden" :class="bgColor">
       <button type="button" :class="btnClass" class="border-r" @click="changePage(1)" v-disabled="pageNo === 1" :title="t.first" :aria-label="t.first"><span aria-hidden="true" class="text-xs">«</span></button>
       <button type="button" :class="btnClass" class="border-r" @click="changePage(pageNo - 1)" v-disabled="pageNo === 1" :title="t.prev" :aria-label="t.prev"><span aria-hidden="true" class="text-xs">‹</span></button>
-      <div class="flex items-center h-control-sm px-1 bg-surface-primary border-r border-stroke-default">
+      <div class="flex items-center h-control-sm px-1 bg-surface-primary text-content-primary border-r border-stroke-default">
         <input type="number" inputmode="numeric" v-value.lazy="pageNo" min="1" :max="totalPages" :aria-label="t.current" class="w-10 h-control-xs text-center border border-stroke-default rounded-sm text-xs px-1 bg-surface-primary focus:outline-none focus:border-stroke-focus focus:ring-1 focus:ring-stroke-focus" @change="handlePageInput" />
         <span class="mx-1 text-content-primary text-xs">/</span>
         <span class="text-xs text-content-primary">{{ totalPages || 0 }}</span>

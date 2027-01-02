@@ -1,6 +1,7 @@
 <template>
   <!-- select：單選下拉 -->
-  <div v-if="type === 'select'" class="flex items-center gap-2">
+  <!-- 字色寫在外層：下拉框的字會跟著它，selectClass 自己寫了字色時仍以 selectClass 為準 -->
+  <div v-if="type === 'select'" class="flex items-center gap-2 text-content-primary">
     <label v-if="label" :for="id" class="text-sm text-content-secondary whitespace-nowrap" :class="labelClass">{{ label }}</label>
     <select
       :id="id"
@@ -80,7 +81,7 @@
   </div>
 
   <!-- tag：帶搜尋的緊湊多選 -->
-  <div v-else role="group" :aria-labelledby="labelId" class="w-full bg-surface-primary rounded-lg border border-stroke-light shadow-sm">
+  <div v-else role="group" :aria-labelledby="labelId" class="w-full bg-surface-primary text-content-primary rounded-lg border border-stroke-light shadow-sm">
     <div class="px-2 py-1 border-b border-stroke-light">
       <div class="flex items-center justify-between">
         <h3 :id="labelId" class="text-xs font-medium text-content-primary" :class="labelClass">{{ label || t.filter.label }}</h3>
@@ -136,7 +137,7 @@
 
 <script setup lang="ts">
 import { ref, computed, nextTick, useId, watch } from 'vue'
-import { onClickOutside } from '@vueuse/core'
+import { onClickOutside } from '../shared/onClickOutside'
 import { vDisabled } from '../shared/disabled'
 import { vStayInView } from '../shared/stayInView'
 import { AS_TYPED, isShortcut, vLive } from '../shared/typing'

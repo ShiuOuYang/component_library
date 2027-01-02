@@ -13,7 +13,7 @@
     <section
       v-for="item in renderItems"
       :key="item.id"
-      class="chpt-grid-item flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-stroke-light bg-surface-primary shadow-sm"
+      class="chpt-grid-item flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-stroke-light bg-surface-primary text-content-primary shadow-sm"
       :class="[stacked ? 'relative' : 'absolute', drag?.id === item.id ? 'is-active z-20 shadow-xl' : '']"
       :style="itemStyle(item)"
       :data-grid-id="item.id"

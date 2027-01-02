@@ -8,9 +8,9 @@ import * as excel from '@/components/library/excel'
 /**
  * 正式入口（@/components/library）要涵蓋各子入口的元件
  *
- * ⚠️ 子入口加了元件、卻忘了在 library/index.ts 補一行時，什麼都不會壞：
- *    從子入口 import 照常可用，只有照文件寫 `import { X } from '@/components/library'`
- *    的使用端拿到 undefined（StatusScatterMap 就這樣漏了一陣子）。
+ * ⚠️ 正式入口漏了一行時，什麼都不會壞：從子入口 import 照常可用，只有照文件寫
+ *    `import { X } from '@/components/library'` 的使用端拿到 undefined。
+ *    以前要一個一個列，StatusScatterMap 就這樣漏了一陣子；現在是 export *，少一個檔案就整群不見。
  *
  * 舊的非 Chpt 元件移除之後，四個子入口匯出的東西正式入口都要有。
  */

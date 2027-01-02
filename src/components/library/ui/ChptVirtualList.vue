@@ -56,7 +56,7 @@ import { vUncoverFocus } from '../shared/uncoverFocus'
  * - ref 方法 scrollToIndex(i) 跳到某一列
  */
 
-interface ChptVirtualListProps {
+export interface ChptVirtualListProps<T> {
   items: T[]
   /** 每一列的高度（px） */
   itemHeight: number
@@ -75,7 +75,7 @@ interface ChptVirtualListProps {
 
 /** 元件內建文字（ChptConfigProvider 的 locale；預設繁中） */
 const t = useLocale()
-const props = withDefaults(defineProps<ChptVirtualListProps>(), {
+const props = withDefaults(defineProps<ChptVirtualListProps<T>>(), {
   height: '24rem',
   overscan: 6,
   keyField: undefined,

@@ -63,7 +63,7 @@
       :key="step.id"
       ref="article"
       tabindex="-1"
-      class="flex flex-col gap-3 rounded-lg border border-stroke-light bg-surface-primary p-3 outline-none sm:p-4"
+      class="flex flex-col gap-3 rounded-lg border border-stroke-light bg-surface-primary text-content-primary p-3 outline-none sm:p-4"
       style="touch-action: pan-y"
       :aria-labelledby="`${uid}-title`"
       @pointerdown="onSwipeStart"

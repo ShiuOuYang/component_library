@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { estimateColumnWidths, exportCsvBlob, exportXlsxBlob, safeSheetName, toExportMatrix, type ExportColumn } from '@/components/library/shared/exportData'
+import { estimateColumnWidths, exportCsvBlob, safeSheetName, toExportMatrix, type ExportColumn } from '@/components/library/shared/exportData'
 
 interface Row {
   no: string
@@ -67,26 +67,5 @@ describe('exportData', () => {
     expect(safeSheetName(`'Tom's data' `)).toBe(`Tom's data`)
     expect(safeSheetName(`' '`)).toBe('Sheet1')
     expect(safeSheetName(`${'x'.repeat(30)}'${'y'.repeat(9)}`)).toBe('x'.repeat(30))
-  })
-
-  it('Excel：讀回來內容、標題粗體、欄寬一致', async () => {
-    const blob = await exportXlsxBlob(rows, columns, { sheetName: '工單/清單' })
-    const XLSX = await import('xlsx-js-style')
-    const buf = await new Promise<ArrayBuffer>((resolve) => {
-      const fr = new FileReader()
-      fr.onload = () => resolve(fr.result as ArrayBuffer)
-      fr.readAsArrayBuffer(blob)
-    })
-    const book = XLSX.read(buf, { type: 'array' })
-    expect(book.SheetNames).toEqual(['工單 清單'])
-    const sheet = book.Sheets['工單 清單']
-    expect(XLSX.utils.sheet_to_json(sheet, { header: 1 })).toEqual([
-      ['工單', '數量', '狀態'],
-      ['WO-1', 480, '完工'],
-      ['=HYPERLINK("x")', 12, '生產中'],
-    ])
-    // 字串不會變成公式
-    expect(sheet.A3.f).toBeUndefined()
-    expect(sheet.B2.t).toBe('n')
   })
 })

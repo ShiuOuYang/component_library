@@ -23,7 +23,7 @@
           :role="toast.type === 'danger' ? 'alert' : 'status'"
           :aria-live="toast.type === 'danger' ? 'assertive' : 'polite'"
         >
-          <ChptIcon :size="18" :color="iconColor(toast.type)" aria-hidden="true">
+          <ChptIcon :size="18" :color="toast.type" aria-hidden="true">
             {{ iconName(toast.type) }}
           </ChptIcon>
 
@@ -87,16 +87,6 @@ function iconName(type: ChptToastItem['type']): string {
     info: 'info',
     warning: 'warning',
     danger: 'error',
-  }
-  return map[type]
-}
-
-function iconColor(type: ChptToastItem['type']): string {
-  const map: Record<string, string> = {
-    success: 'success-500',
-    info: 'info-500',
-    warning: 'warning-600',
-    danger: 'danger-500',
   }
   return map[type]
 }

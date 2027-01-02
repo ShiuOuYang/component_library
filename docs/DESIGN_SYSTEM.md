@@ -25,14 +25,16 @@ src/design/tokens.js        ← 唯一手動維護的檔案
 | `src/design/tokensPlugin.js` | 把 tokens 轉成 CSS 變數注入 `:root` |
 | `src/design/index.js` | 對外入口 + D3 色階輔助函式 |
 | `src/styles/index.css` | 樣式進入點（在 `main.js` 引入） |
-| `src/styles/base.css` | 全域 reset / 捲軸 / 連結 / focus / iPhone 的輸入框字級 |
-| `src/styles/components.css` | `.card` `.panel` 等全域 class（過渡期）、橫拿手機打字時的對話框 |
+| `src/styles/base.css` | 這個網站自己的 reset / 捲軸 / 連結 |
+| `src/styles/components.css` | `.card` `.panel` 等全域 class（過渡期） |
+| `src/styles/library.css` | 元件要用的全域樣式：焦點框、停用的樣子、浮層、iPhone 的輸入框字級、橫拿手機打字時的對話框、圖表（`charts.css`）。其他專案引用的是這一份 |
+| `src/styles/icons.css` | 圖示字型（字型檔在 `fonts/`） |
 | `tailwind.config.js` | Tailwind theme |
 | `postcss.config.js` | 需含 `postcss-import` |
 
 ## 組件目錄與匯入
 
-都在 `src/components/library/`，每一群有自己的 `index.ts`，正式入口是 `@/components/library`：
+都在 `src/components/library/`，每一群有自己的 `index.ts`，正式入口是 `@/components/library`（其他專案用 `@ui`，見 `README.md`「給其他專案用」）：
 
 ```
 src/components/library/
@@ -41,7 +43,9 @@ src/components/library/
   viewer/   領域檢視器（Gerber / PCB）
   excel/    Excel 編輯 / 匯出 / 匯入
   shared/   composable、指令、計算、型別、介面文字
-  index.ts  正式公開 API
+  core.ts   只需要 vue、d3 的（ui/、charts/、shared/ 對外的部分）
+  date-picker.ts、rich-text.ts、qrcode.ts、camera.ts  需要其他套件的元件
+  index.ts  正式公開 API（上面全部）
 ```
 
 - 一律由 `@/components/library` 匯入。舊的 `@/components/common` 與沒有 `Chpt` 開頭的元件已移除，對照表在 `README.md`「舊元件遷移對照表」。
@@ -259,11 +263,11 @@ selection.transition().duration(duration.chartUpdate)
 ```
 
 **輸入框的字級寫成 class。** iPhone 上點進字小於 16px 的輸入框，整頁會放大到字剛好 16px，左右超出畫面，打完也不縮回來。
-`base.css` 在 iPhone 上把輸入框放大到 16px，只認得到 `text-sm`、`text-xs` 與沒寫字級（跟著外面）的：
+`library.css` 在 iPhone 上把輸入框放大到 16px，只認得到 `text-sm`、`text-xs` 與沒寫字級（跟著外面）的：
 
 ```html
 <input class="text-sm …" />                      <!-- ✅ -->
-<input class="search-box" />                     <!-- ❌ .search-box { font-size: 13px } 比 base.css 優先 -->
+<input class="search-box" />                     <!-- ❌ .search-box { font-size: 13px } 比 library.css 優先 -->
 ```
 
 - 疊在輸入框上、要跟打的字對齊的那一層（遮罩的格式、提及的底色）加 `typed-text`，字級才會一起變。
@@ -551,7 +555,7 @@ const shown = useRowWindow({
 - 一直留在頁面上的訊息區給 `v-top-layer` 一個值（最新一則的 id），來了新的就再看一次；沒有訊息時給 `false`。
 - `useOverlayTarget()` 平常是 `'body'`。有元素全螢幕時是它裡面的一層（`[data-overlay-host]`，不佔位置，字級、對齊照 `<body>` 的）；打開之後才進出全螢幕的跟著搬，焦點、打到一半的字、捲動位置都留著。
 - 用 `document.body.append()` 加上去的（報讀區、複製用的隱藏欄位）也一樣，寫成 `(overlayHost() ?? document.body).append()`。下載用的 `<a>` 不用，看不到也按得下去。
-- 面板裡的文字不會跟著表格置中、不換行（`styles/base.css` 的 `[data-floating]`）；表格、工具列用 `:deep()` 改按鈕時，排除 `[data-floating]` 裡面的。
+- 面板裡的文字不會跟著表格置中、不換行（`styles/library.css` 的 `[data-floating]`）；表格、工具列用 `:deep()` 改按鈕時，排除 `[data-floating]` 裡面的。
 
 ## z-index 層級（已修正衝突）
 
@@ -614,7 +618,7 @@ CSS 變數名稱**全數保持不變**，既有元件的 scoped CSS 不需修改
 
 ### 元件怎麼寫
 
-**用主題化角色**，它們會自動翻轉，不需要寫 `dark:`：
+**用主題化角色**，它們會自動翻轉，不需要另外寫深色的樣式：
 
 ```html
 <span class="text-accent">連結</span>
@@ -630,7 +634,10 @@ CSS 變數名稱**全數保持不變**，既有元件的 scoped CSS 不需修改
 }
 ```
 
-需要比角色深一階、淺一階時，先看「角色對照」裡有沒有（`accent-strong`、`-subtle-hover`…）。沒有對應角色的才寫 `dark:`，例如次要品牌色 `text-secondary-600 dark:text-secondary-200`。
+需要比角色深一階、淺一階時，先看「角色對照」裡有沒有（`accent-strong`、`-subtle-hover`…）。沒有對應角色的才寫 `on-dark:`，例如次要品牌色 `text-secondary-600 on-dark:text-secondary-200`。
+元件裡不要用 Tailwind 的 `dark:`：它看的是專案自己的 `darkMode` 設定，別的專案沒設成 `class` 時會跟著電腦的深淺色走，跟畫面對不起來（`tests/design/preset.spec.ts` 會擋下來）。
+
+元件裡有自己底色的元素，同一個元素也要寫字色，沒有特別的就用 `text-content-primary`；條件式的底色，每一種都要有。少寫時字色跟著網頁：文件站的網頁剛好是同一個顏色，看不出來，放到深色底、白字的頁面就變成白底白字（`tests/design/surfaceText.spec.ts` 會擋下來）。
 
 自己寫的 `<input>`、`<textarea>`、`<select>` 要寫底色與框線顏色，不然底色是瀏覽器預設的灰、框線是亮白色，深色模式下跟旁邊的欄位不一樣。少寫底色會被 `tests/design/nativeFields.spec.ts` 擋下來：
 

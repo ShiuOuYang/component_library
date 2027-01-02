@@ -9,6 +9,7 @@
 - 語意色：`success`＝綠、`danger`＝紅、`warning`＝黃、`info`＝青
 - 中性：`neutral`（等同 Tailwind 內建 neutral）
 - 本倉庫同時是**組件庫＋展示文檔站**（`npm run dev` → `/docs`）
+- 其他前端專案用 Git submodule 引用這裡，各自決定用哪一版，見下方「給其他專案用」
 - 對外行為的變更（特別是破壞性變更）記在 [CHANGELOG.md](./CHANGELOG.md)；改到 props / events / 型別的 PR 要一併更新
 
 ---
@@ -36,6 +37,7 @@ npm run dev:clean  # 刪掉 node_modules/.vite 並以 --force 重新預打包依
 ```bash
 npm run typecheck        # vue-tsc，型別必須零錯誤
 npm run check:boundary   # 組件庫邊界檢查（見下方「組件庫邊界」）
+npm run check:entries    # 給其他專案用的入口，用到的套件跟 src/entries.json 寫的一樣
 npm run check:docs       # 文件站路由不得有佔位頁、斷掉的引用或孤兒文件頁
 npm run check:doc-api    # 文件 API 表（<ApiTable of="元件">）與元件實際的 props / events / 插槽 / 方法雙向一致
 npm run test             # Vitest 單元測試
@@ -73,6 +75,307 @@ import { ChptExcelEditor } from '@/components/library/excel'
 
 ---
 
+## 給其他專案用
+
+其他前端專案用 **Git submodule** 引用這裡，直接打包這裡的原始碼，不發佈成 npm 套件：
+
+- 每個專案記著自己用哪一版。這裡發了新版，別的專案不會跟著變，要不要升級各自決定
+- 元件只在這裡改、在這裡發版；專案裡的 `src/shared-ui` 只換版本，不改內容
+
+專案要有 Vue 3.5 以上、Vite、Tailwind CSS 3.4、d3 7。Vite 只試過 5；Tailwind 4 的設定方式不一樣，還不能用。
+
+### 引入
+
+**1. 加進專案。** 兩邊在同一台 GitLab 時用相對網址（同一個群組是 `../ui.git`，別的群組是 `../../群組/ui.git`），CI 才能用自己的權限去抓：
+
+```bash
+git submodule add ../ui.git src/shared-ui
+git -C src/shared-ui checkout v0.1.0
+```
+
+不要在 `src/shared-ui` 裡執行 `npm install`，套件只裝在專案裡。
+
+**2. 改專案的設定。**
+
+```js
+// vite.config.js（vitest.config.js 自己寫一份、沒有合併這一份時，那邊也要加）
+import ui from './src/shared-ui/vite.plugin.js'
+
+export default defineConfig({ plugins: [vue(), ui()] })
+```
+
+```js
+// tailwind.config.js（用 module.exports 的寫 require('./src/shared-ui/tailwind.preset.js').default）
+import ui from './src/shared-ui/tailwind.preset.js'
+
+export default {
+  presets: [ui],
+  content: ['./index.html', './src/**/*.{vue,js,ts,jsx,tsx}', ...ui.content],
+  // 專案有自己的 safelist 時才要寫：safelist: ['專案自己的', ...ui.safelist]
+}
+```
+
+```css
+/* 有 @tailwind 的那個樣式檔，放在最前面 */
+@import '@ui/styles/library.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+```
+
+```js
+// main.js：圖示字型。專案有深色模式的再加後面兩行
+import '@ui/styles/icons.css'
+import { initDarkMode } from '@ui'
+initDarkMode()
+```
+
+```vue
+<!-- App.vue：用到 useToast()、useConfirm()、視窗最小化時，各放一個 -->
+<ChptToast />
+<ChptConfirmHost />
+<ChptModalDock />
+```
+
+```jsonc
+// tsconfig.app.json（或 tsconfig.json）
+{
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"],
+      "@ui": ["./src/shared-ui/types/index.d.ts"],
+      "@ui/*": ["./src/shared-ui/types/*"]
+    }
+  },
+  "exclude": ["src/shared-ui"]
+}
+```
+
+```yaml
+# .gitlab-ci.yml
+variables:
+  GIT_SUBMODULE_STRATEGY: recursive
+```
+
+ESLint 加 `{ ignores: ['src/shared-ui/**'] }`，`.prettierignore` 加一行 `src/shared-ui`。
+
+**3. 檢查有沒有漏。** 少了什麼會寫出要加哪一行；CI 也可以跑，有錯會失敗：
+
+```bash
+node src/shared-ui/scripts/shared-ui.mjs check
+```
+
+**4. 提交** `.gitmodules`、`src/shared-ui` 和改過的設定。
+
+### 用元件
+
+```js
+import { ChptButton, ChptTable, SparklineChart, useToast } from '@ui'
+import { ChptExcelEditor } from '@ui/excel'
+```
+
+文件站的範例寫 `@/components/library`，在別的專案換成下表的入口。只有用到的元件會打包進去；套件也是，有用到那個入口才要裝：
+
+| 入口 | 內容 | 專案要裝的套件 |
+|---|---|---|
+| `@ui` | 通用 UI、製造現場的元件、圖表、共用函式 | `d3` |
+| `@ui/excel` | Excel 編輯器、匯入、匯出選單 | `xlsx`、`xlsx-js-style` |
+| `@ui/viewer` | Gerber、PCB 檢視器 | `@tracespace/parser`、`@tracespace/plotter`、`d3` |
+| `@ui/date-picker` | 日期選擇器、表單產生器 | `@vuepic/vue-datepicker` |
+| `@ui/rich-text` | 富文字編輯器 | `@tiptap/vue-3`、`@tiptap/starter-kit`、`@tiptap/extension-placeholder` |
+| `@ui/qrcode` | QR Code | `qrcode-generator` |
+| `@ui/camera` | 用相機掃條碼 | `jsqr` |
+
+版本範圍寫在 CHANGELOG 每一版的「需要的套件」。`vue-router` 有裝就會用（選單、分頁籤、麵包屑、指令面板換頁），沒裝時改用事件通知專案。
+
+用 TypeScript 時，表格、圖表這些收任意資料的元件，插槽與事件給的那一列沒有型別，轉成專案自己的：`@row-click="(row) => open(row as Order)"`。
+
+寫測試時，直接換掉要換的那一個函式：
+
+```js
+vi.spyOn(useToast(), 'success')
+vi.spyOn(useConfirm(), 'confirm').mockResolvedValue(true)
+```
+
+不要用 `vi.mock('@ui', …)` 換：有一個測試檔這樣寫，每個測試檔都會改成載入整個組件庫，各多等好幾秒。
+
+### 換掉專案原本的組件
+
+元件的 props、事件和範例在文件站查（在這個專案執行 `npm run dev`）。兩種換法：
+
+- **頁面直接改用共用的**：`<BaseButton danger>刪除</BaseButton>` 改成 `<ChptButton color="danger">刪除</ChptButton>`。權限、API 留在頁面，用 `:disabled`、`@click` 接
+- **留著原本的名稱和 props，只換裡面**：用到它的頁面都不用改，權限這類專案自己的規則也留在這一層
+
+```vue
+<!-- src/components/BaseTable.vue -->
+<template>
+  <ChptTable :columns="shared" :data="rows" :searchable="false" :paginated="false" :sortable="false">
+    <template #cell="{ item, column, value }">
+      <slot :name="column.key" :row="item">{{ value }}</slot>
+    </template>
+  </ChptTable>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { ChptTable } from '@ui'
+
+const props = defineProps<{ columns: { key: string; title: string }[]; rows: Record<string, unknown>[] }>()
+const shared = computed(() => props.columns.map((column) => ({ ...column, align: 'start' as const })))
+</script>
+```
+
+`ChptTable` 本來就有搜尋框、分頁、點標題排序，欄位置中；上面這樣寫就只列出資料、靠左。原本的檔案先留著，`git grep -l BaseTable -- src` 找不到用到它的頁面了再刪。
+
+### 升級、退版
+
+```bash
+node src/shared-ui/scripts/shared-ui.mjs            # 現在是哪一版、後來出了哪些版本、改了什麼
+node src/shared-ui/scripts/shared-ui.mjs v0.2.0     # 換到這一版；要退回舊版也是這樣寫
+```
+
+- 換之前會先比對：那一版要用的套件專案沒裝，就先不換，並列出要裝哪些
+- 換好之後跑專案自己的檢查、看過有用到的頁面，再 `git add src/shared-ui` 提交。在提交以前，別人和正式環境都不受影響
+- 可以在專案的 `package.json` 加 `"ui": "node src/shared-ui/scripts/shared-ui.mjs"`，之後寫 `npm run ui`、`npm run ui -- v0.2.0`
+
+### 每個人要設定一次的
+
+```bash
+git clone --recurse-submodules <專案網址>           # 第一次抓專案；已經抓下來、src/shared-ui 是空的：git submodule update --init
+git config submodule.recurse true                   # 之後 git pull、切換分支會自動換到專案記錄的那一版
+```
+
+沒有第二行的話，同事升級之後你 `git pull`，`src/shared-ui` 還是舊的；這時 `git add .` 再提交，會把版本改回去。
+
+### 發版
+
+在這個專案執行：
+
+```bash
+npm run release -- 0.2.0
+```
+
+會改版本號、把 CHANGELOG 的「未發布」改成這一版並列出需要的套件、產生給別的專案用的型別檔（`types/`）和 class 清單（`tailwind.classes.txt`），一分鐘左右。
+最後印出 commit、打 tag、push 的指令：先看過內容，再自己執行。**commit 和 tag 都推上去之後，別的專案才換得到。**
+
+| 改了什麼 | 1.0 以前 | 1.0 以後 |
+|---|---|---|
+| 要改程式才能升級：拿掉或改名、改預設值、入口多要一個套件（寫在 CHANGELOG「⚠️ 破壞性變更」） | 0.1.3 → 0.2.0 | 1.4.2 → 2.0.0 |
+| 新的元件、功能 | 0.1.3 → 0.1.4 | 1.4.2 → 1.5.0 |
+| 只有修正 | 0.1.3 → 0.1.4 | 1.4.2 → 1.4.3 |
+
+還沒發版的內容想先在某個專案試：在那個專案執行 `git -C src/shared-ui fetch` 和 `git -C src/shared-ui checkout origin/分支名稱`，不要提交。型別檔是上一版的，新加的 prop 會被型別檢查擋下，畫面照常。
+
+### GitLab 要設定的
+
+| 位置 | 設定 |
+|---|---|
+| 組件庫 → Settings → CI/CD → Job token permissions | 把用到它的專案（或整個群組）加進允許清單，那些專案的 CI 才抓得到 |
+| 組件庫 → Manage → Members | 會觸發那些 CI 的人，至少要有 Reporter |
+| 組件庫 → Settings → Repository → Protected tags | 加 `v*`，只有負責發版的人能打 |
+
+### 從 GitHub 放到 GitLab
+
+先在 GitLab 建一個空的專案。只帶 `main` 和 tag：別的分支也帶過去的話，每個專案抓組件庫都會跟著下載（`vendor/node-modules-win32` 就有 230 MB，`main` 的全部歷史是 22 MB）。
+
+```bash
+git clone --single-branch <GitHub 網址> ui
+cd ui
+git remote add gitlab <組件庫的 GitLab 網址>
+git push gitlab main --tags
+```
+
+之後每發一版，在同一個資料夾執行：
+
+```bash
+git pull
+git push gitlab main --tags
+```
+
+公司電腦連不到 GitHub 的話，用檔案帶：
+
+```bash
+git bundle create ui.bundle HEAD main --tags        # 在連得到 GitHub 的電腦打包，把 ui.bundle 帶進公司
+git clone ui.bundle ui                              # 公司電腦第一次：還原，再照上面加 gitlab、推過去
+git pull <路徑>/ui.bundle main --tags                # 之後每次：在還原的那份裡更新，再推到 GitLab
+```
+
+只在一邊改、推到另一邊：專案記的是 commit 編號，兩邊各改各的就會對不起來。
+
+### 對專案原本畫面的影響
+
+Tailwind 原有的 class 一個值都不變（`tests/design/preset.spec.ts` 檢查），不帶過去的還有字型、`darkMode`。會多出來的：
+
+- 鍵盤走到的地方有藍色焦點框（專案自己寫過 `outline` 的，照專案的）
+- iPhone 上輸入框的字至少 16px，點進去頁面才不會被放大
+- `<html>` 有 `.dark` 時，捲軸與原生控制項跟著變深色。元件也是看這個 class：沒有深色模式的專案一直是淺色，整個專案都是深色的直接寫 `<html class="dark">`
+- CSS 多 175 KB（壓縮後 27 KB）
+
+專案原本就有 `primary`、`success` 這些同名的顏色時，照專案的：專案的畫面不變，用到的元件會變成專案的顏色，`check` 會列出來。
+手機、平板上點過的按鈕會停在滑過的顏色；專案的 `tailwind.config.js` 加 `future: { hoverOnlyWhenSupported: true }` 就不會，但專案自己的 `hover:` 也會一起改，所以由專案決定。
+
+### 換成專案自己的主色
+
+按鈕、連結、選到的項目預設是藍色。要換的話，寫在 `@tailwind base` 後面，例如藍綠色：
+
+```css
+@layer base {
+  :root {
+    --t-accent: 15 118 110; /* 連結、選到的項目的字 */
+    --t-accent-strong: 17 94 89;
+    --t-accent-solid: 15 118 110; /* 主要按鈕的底色，上面是白字，要夠深 */
+    --t-accent-solid-hover: 17 94 89;
+    --t-accent-subtle: 240 253 250; /* 選到的項目的淡底色，和它的滑過、框線、字 */
+    --t-accent-subtle-hover: 204 251 241;
+    --t-accent-subtle-border: 153 246 228;
+    --t-accent-on-subtle: 17 94 89;
+    --t-stroke-focus: 13 148 136; /* 焦點框 */
+  }
+  .dark {
+    --t-accent: 45 212 191;
+    --t-accent-strong: 94 234 212;
+    --t-accent-solid: 15 118 110;
+    --t-accent-solid-hover: 17 94 89;
+    --t-accent-subtle: 19 78 74;
+    --t-accent-subtle-hover: 17 94 89;
+    --t-accent-subtle-border: 15 118 110;
+    --t-accent-on-subtle: 204 251 241;
+    --t-stroke-focus: 45 212 191;
+  }
+}
+```
+
+有深色模式的專案兩份都要寫：只寫 `:root` 的話，深色模式也用同一組，字會看不清楚。標籤的外框、左側換頁面板這幾個地方用的是 `primary` 色階，在 `tailwind.config.js` 的 `theme.extend.colors` 加 `primary: colors.teal`（`import colors from 'tailwindcss/colors'`）。
+圖表的顏色不跟著變：八個系列色是一起挑的，彼此分得開。
+
+### 讓 AI 用現成的元件
+
+放進專案的 `AGENTS.md`（或 `CLAUDE.md`）：
+
+```md
+## 共用元件
+
+- 元件、圖表從 `@ui` 引入；Excel、日期選擇器等另外的入口見 `src/shared-ui/README.md`「用元件」。
+- 做頁面前先在 `src/shared-ui/.agents/skills/component-library/references/component-inventory.md` 搜尋有沒有現成的，沒有才自己寫。
+- props、事件不要猜：在 `src/shared-ui/src/views/docs` 搜尋 `of="元件名"`，同一頁有範例；範例的 `@/components/library` 換成 `@ui`。
+- 不要改 `src/shared-ui/` 裡的檔案，也不要在裡面執行 npm install。元件要改的，先說明，由使用者到組件庫改。
+```
+
+### 出問題時
+
+| 看到什麼 | 怎麼做 |
+|---|---|
+| `src/shared-ui` 是空的，找不到 `vite.plugin.js` | `git submodule update --init` |
+| 元件沒有顏色、版面亂掉、圖示變成英文字 | `node src/shared-ui/scripts/shared-ui.mjs check`；改過設定要重啟開發伺服器 |
+| `useConfirm()` 按了沒反應、訊息不出現 | `App.vue` 放 `<ChptConfirmHost />`、`<ChptToast />` |
+| CI 抓 submodule 時 `403`、`could not read Username` | 上面「GitLab 要設定的」前兩項，並確認 `.gitmodules` 是相對網址 |
+| 打包時找不到某個套件 | 用到的入口需要它，見「用元件」的表 |
+| 切到還沒引用組件庫的舊分支，說 `unable to rmdir 'src/shared-ui'` | 沒有做「每個人要設定一次的」第二行。設定好、切回來就正常，這段時間不要 `git add .` |
+| 推到 GitLab 時說 `shallow update not allowed` | 那一份只抓了最近幾次提交，先 `git fetch --unshallow` |
+| `git status` 一直顯示 `src/shared-ui (new commits)` | 資料夾裡的版本跟專案記錄的不同：剛換版本就提交；不是你換的執行 `git submodule update` |
+
+---
+
 ## 目錄結構
 
 ```
@@ -85,11 +388,16 @@ src/components/library/          正式組件庫入口
   excel/index.ts     Excel 編輯/匯出/匯入
   shared/            跨群共用：語系（locale.ts）、設定（config.ts）、composables，
                      以及 UI 元件的純計算模組（揀料、途程、AQL、FMEA…）
-  index.ts           正式公開 API（canonical 元件 + composables）
+  core.ts            只需要 vue、d3 的：ui/、charts/ 全部，加上共用函式
+  date-picker.ts …   需要其他套件的元件，一種一個檔（rich-text、qrcode、camera）
+  index.ts           正式公開 API（上面全部；這個專案的頁面從這裡引入）
 
+src/index.ts、excel.ts、viewer.ts…  給其他專案用的入口（@ui、@ui/excel…），需要的套件列在 entries.json
+vite.plugin.js、tailwind.preset.js   給其他專案用的設定
+types/、tailwind.classes.txt         給其他專案用的型別檔、class 清單，發版時產生，不要直接改
 src/examples/        範例元件：從組件庫降級的業務流程畫面與其計算函式（utils/），複製到專案後修改
 src/design/          設計系統（tokens.js 唯一手動來源 → tokensPlugin / Tailwind）
-src/styles/          全域樣式（base / charts / components / index）
+src/styles/          全域樣式：library.css（元件要用的，其他專案也引入）、icons.css（圖示字型）、base、charts、components
 src/views/docs/      組件文檔站（/docs 子頁）
 AGENTS.md            給 AI 工具的專案規則
 .agents/skills/      給 AI 用的步驟、模板、元件清單（見「用 AI 開發」）；skill/ 是產生的副本
@@ -107,7 +415,7 @@ AGENTS.md            給 AI 工具的專案規則
 曾經指向「開發中」佔位頁的路由已全部移除 —— **元件真的做出來之後再加路由**（`npm run check:docs` 會擋下佔位頁復活）。
 
 新增元件時請一併補上：實作（`library/ui/` 或 `library/charts/`，計算邏輯放 `shared/` 或 `charts/utils/`）、
-兩個 `index.ts` 的匯出（群別的與 `library/index.ts`）、語系（`shared/locale.ts` 的型別與中英文）、文件頁或文件段落、`router/index.js` 的路由、
+匯出（`ui/index.ts` 或 `charts/index.ts`；需要別的套件的放到自己的入口檔）、語系（`shared/locale.ts` 的型別與中英文）、文件頁或文件段落、`router/index.js` 的路由、
 `DocLayout.vue` 的側欄項目、測試、`npm run inventory`（更新給 AI 查的清單），以及 CHANGELOG。
 
 ### 用 AI 開發
@@ -194,7 +502,7 @@ AGENTS.md            給 AI 工具的專案規則
 
 ### 焦點可見性
 
-元件不得只寫 `focus:outline-none` —— 那會蓋掉 `base.css` 的全域
+元件不得只寫 `focus:outline-none` —— 那會蓋掉 `library.css` 的全域
 `:focus-visible` 外框。必須同時提供 `focus-visible:ring-*` 之類的替代樣式。
 
 ### 焦點不會不見
@@ -276,7 +584,7 @@ AGENTS.md            給 AI 工具的專案規則
 
 - 打編號、代碼、搜尋字的 `<input>` 用 `v-bind="AS_TYPED"`（`ChptInput` 加 `code`）；自己處理 Enter 的寫上 `enterkeyhint`；可能是負的數字用 `useNumberKeyboard()`
 - 蓋滿畫面、裡面有輸入框的浮層加 `v-above-keyboard`，遮罩寫 `fixed`；自己算位置的用 `visibleArea()`，不用 `window.innerHeight`（`shared/visibleArea.ts`）
-- 輸入框的字級寫成 class（`text-sm`、`text-xs`，或不寫），不寫在 `<style>` 裡：iPhone 上小於 16px 的輸入框一點進去，整頁會被放大，`base.css` 只放大得到寫成 class 的
+- 輸入框的字級寫成 class（`text-sm`、`text-xs`，或不寫），不寫在 `<style>` 裡：iPhone 上小於 16px 的輸入框一點進去，整頁會被放大，`library.css` 只放大得到寫成 class 的
 - 傳送到別處的浮層（`Teleport`）、按了會換成別的按鈕的，加 `v-tap-guard`（呼叫 `useKeepFocus()` 的元件已經有了），連點兩下時第二下才不會按到剛換上來的
 
 `tests/shared/keyboardRules.spec.ts`、`tests/shared/tapRules.spec.ts` 會檢查。
@@ -321,8 +629,8 @@ Vitest + @vue/test-utils + jsdom。測試檔在 `tests/`：
 | `tests/ui/` | UI 元件 |
 | `tests/charts/` | 圖表元件與 `charts/utils/` 的計算函式 |
 | `tests/excel/`、`tests/viewer/` | Excel（含公式引擎）與檢視器 |
-| `tests/design/` | 設計令牌、tokensPlugin 產出的 CSS 變數、元件用的 class |
-| `tests/build/` | 公開 API 的匯出清單與型別、無副作用匯入、樣式來源 |
+| `tests/design/` | 設計令牌、tokensPlugin 產出的 CSS 變數、元件用的 class、給其他專案用的 Tailwind 設定 |
+| `tests/build/` | 公開 API 的匯出清單與型別、無副作用匯入、樣式來源；給其他專案用的入口、Vite 外掛、換版本與發版的指令 |
 | `tests/skill/` | 給 AI 用的模板與說明（`AGENTS.md`、`.agents/skills/`） |
 | `tests/examples/` | 範例元件（`src/examples`） |
 | `tests/api/` | app 端的 API 設定（不屬於組件庫） |
@@ -365,29 +673,18 @@ Vitest + @vue/test-utils + jsdom。測試檔在 `tests/`：
 
 ## 組件庫邊界
 
-`src/components/library/` 必須能**整包複製到另一個專案**而不需要修改。
+別的專案直接打包 `src/components/library/` 的原始碼，不會修改它。
 因此它只允許相依：
 
-- npm 套件（`vue` / `d3` / `@vueuse/core` / `xlsx` …）
+- npm 套件（`vue` / `d3`；`xlsx`、`@tiptap/vue-3` 這類只有某幾個元件在用的，元件要放在自己的入口，見「給其他專案用」）
 - library 內部，**只能用相對路徑**（`'../shared/config'`）
 
-**不得**出現任何 `@/` 別名，包括 `@/components/library/…` 自己：組件庫要打包給其他 repo 安裝，
-在使用端的專案裡 `@` 指向的是對方的 `src`，別名會整批解析失敗。
+**不得**出現任何 `@/` 別名，包括 `@/components/library/…` 自己：在使用端的專案裡 `@` 指向的是對方的 `src`，別名會整批解析失敗。
 `@/composables`、`@/stores`、`@/api`、`@/utils`、`@/router`、`@/views` 更不行，那會把組件庫綁死在這個應用上。
 `npm run check:boundary` 會擋下違規，CI 也會跑。
 
-### 使用端要提供什麼
-
-| 項目 | 必要性 | 說明 |
-|---|---|---|
-| `vue` ^3.5 | 必要 | peer dependency |
-| `vue-router` ^4 | **選用** | 只有 `ChptTabNavigation` / `ChptPageSwitcher` 會用；沒有時它們退回受控模式 |
-| Material Symbols CSS | 必要（用到 `ChptIcon` 時） | `import 'material-symbols/outlined.css'` |
-| `<ChptToast />` | 用到 `useToast()` 時 | 需在應用根部掛一次 |
-| `<ChptModalDock />` | 用到 modal 最小化時 | 需在應用根部掛一次 |
-| `initDarkMode()` | 建議 | 在進入點呼叫一次，套用使用者上次選擇的主題 |
-| `src/styles/index.css` | 必要 | 全域樣式：焦點框、停用的樣子、iPhone 上點輸入框頁面不放大、橫拿手機時的對話框 |
-| Tailwind 設定 | 必要 | `content` 要掃到組件庫的路徑；沿用本專案 `tailwind.config.js` 的主題色、`tokensPlugin`、`future: { hoverOnlyWhenSupported: true }`（手指點過的按鈕才不會卡在滑過的顏色）與 **`safelist: dynamicClassSafelist`**。`ChptIcon` 的 `color`、`ChptDivider` 的 `color`、`ChptCheckbox` 的 `bgColor` 這類 prop 傳的是色名，class 在元件裡才組出來，沒有 safelist 時沒被其他地方寫過的色名會靜靜沒有樣式 |
+深色也一樣，元件看 `<html>` 上有沒有 `.dark`，不用 Tailwind 的 `dark:`（它跟著各專案的 `darkMode` 設定）。
+使用端要準備的東西見「給其他專案用」的「引入」。
 
 ### 需要應用邏輯的元件
 
@@ -478,7 +775,7 @@ const { isDark, mode, setMode, toggle } = useDarkMode()
 - 應用進入點需呼叫一次 `initDarkMode()`（`src/main.js` 已接）
 - `index.html` 有一段前置腳本在首次繪製前套用主題，避免畫面閃爍
 - 元件用會自動翻轉的主題角色（`bg-surface-primary`、`text-accent`；CSS 裡是 `rgb(var(--t-surface-primary))`），
-  沒有對應角色的顏色才寫 `dark:`
+  沒有對應角色的顏色才寫 `on-dark:`（元件裡不用 Tailwind 的 `dark:`，它跟著各專案的 `darkMode` 設定）
 
 細節見 [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md#深色模式dark-mode)。
 

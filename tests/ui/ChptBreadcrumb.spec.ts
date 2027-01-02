@@ -23,4 +23,17 @@ describe('ChptBreadcrumb', () => {
     const en = mount({ render: () => h(ChptConfigProvider, { locale: enUS }, () => h(ChptBreadcrumb, { items })) }, { global: { plugins: [router] } })
     expect(en.find('nav').attributes('aria-label')).toBe('Breadcrumb')
   })
+
+  it('沒有 vue-router：網址是一般的連結；路由物件沒有地方可以去，是按鈕，發出 select', async () => {
+    const byName = { label: '工單', to: { name: 'orders' } }
+    const w = mount(ChptBreadcrumb, { props: { items: [{ label: '首頁', to: '/' }, byName, { label: 'WO-1' }] } })
+    const link = w.find('a')
+    expect(link.attributes('href')).toBe('/')
+    expect(link.text()).toBe('首頁')
+    expect(w.html()).not.toContain('router-link')
+    const button = w.find('button')
+    expect(button.text()).toBe('工單')
+    await button.trigger('click')
+    expect(w.emitted('select')).toEqual([[byName]])
+  })
 })

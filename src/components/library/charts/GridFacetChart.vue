@@ -733,24 +733,24 @@ defineExpose({
 })
 </script>
 
-<style lang="scss" scoped>
+<style scoped>
+@import './facetShared.css';
+
 /*
- * 分面圖共用樣式（共用圖例、預設 tooltip、重設縮放按鈕），由 Sass 內嵌到這個 scoped 區塊。
+ * 上面那一行：分面圖共用樣式（共用圖例、預設 tooltip、重設縮放按鈕），打包時內嵌進來，一樣是 scoped。
  * 🔧 原本用 <style scoped src="./facetShared.scss"> 引入：@vitejs/plugin-vue 處理共用的 src 樣式時，
  *    若 .scss 的請求先於 .vue 抵達（開發伺服器重啟、Windows 路徑大小寫不一致…），會退回只有
  *    styles[0] 的暫時描述，而這個區塊是第 2 個 → "Cannot read properties of undefined (reading 'scoped')"
+ *    之後改用 Sass 的 @use，但引用組件庫的專案要另外安裝 sass 才打包得過，所以是一般的 CSS。
  */
-@use './facetShared';
-
 .grid-facet-chart {
   position: relative;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
   background-color: rgb(var(--t-surface-secondary));
-  
-  &.auto-resize {
-    width: 100%;
-    height: 100%;
-  }
+}
+.grid-facet-chart.auto-resize {
+  width: 100%;
+  height: 100%;
 }
 
 .title-bar {
@@ -764,43 +764,38 @@ defineExpose({
   justify-content: space-between;
   gap: 12px;
   padding: 0 12px;
-
-  .title-text {
-    // 標題靠左，圖例與控制項靠右
-    margin-right: auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 1rem;
-    font-weight: 700;
-    color: rgb(var(--t-content-primary));
-  }
-
-  .shared-legend {
-    justify-content: flex-end;
-  }
+}
+.title-bar .title-text {
+  /* 標題靠左，圖例與控制項靠右 */
+  margin-right: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 700;
+  color: rgb(var(--t-content-primary));
+}
+.title-bar .shared-legend {
+  justify-content: flex-end;
 }
 
 /* 捲動的框蓋滿整張圖；放得下時不捲也不裁切，跟沒有這一層一樣 */
 .gf-scroller {
   position: absolute;
   inset: 0;
-
-  &.is-scrolling {
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-
-  &:focus-visible {
-    outline: 2px solid rgb(var(--t-stroke-focus));
-    outline-offset: 2px;
-  }
-
-  // 捲過去之後，列標題右邊畫一道陰影：格子是從底下滑過去的
-  &[data-more-start] .row-rail {
-    box-shadow: 8px 0 8px -8px rgb(var(--t-content-primary) / 0.35);
-  }
+}
+.gf-scroller.is-scrolling {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.gf-scroller:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 2px;
+}
+/* 捲過去之後，列標題右邊畫一道陰影：格子是從底下滑過去的 */
+.gf-scroller[data-more-start] .row-rail {
+  box-shadow: 8px 0 8px -8px rgb(var(--t-content-primary) / 0.35);
 }
 
 .row-rail {
@@ -837,15 +832,15 @@ defineExpose({
 .row-header {
   background-color: rgb(var(--t-surface-secondary));
   z-index: 10;
-  
-  .header-text {
-    font-size: 0.875rem;
-    color: rgb(var(--t-content-primary));
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    padding: 0 8px;
-  }
+}
+.col-header .header-text,
+.row-header .header-text {
+  font-size: 0.875rem;
+  color: rgb(var(--t-content-primary));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 8px;
 }
 
 /* 列表頭是窄欄（預設 80px）：允許換行，最多三行 */
@@ -860,56 +855,48 @@ defineExpose({
 
 .grid-cell {
   background-color: rgb(var(--t-surface-primary));
-
-  // 🔧 指到的格子用內框標示：原本的陰影要墊高 z-index 才看得到，格子裡的提示框就會被固定的列標題蓋住
-  @media (hover: hover) and (pointer: fine) {
-    &:hover::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      box-shadow: inset 0 0 0 1px rgb(var(--t-stroke-medium));
-      pointer-events: none;
-    }
+  /* 🔧 指到的格子用內框標示：原本的陰影要墊高 z-index 才看得到，格子裡的提示框就會被固定的列標題蓋住 */
+}
+@media (hover: hover) and (pointer: fine) {
+  .grid-cell:hover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 1px rgb(var(--t-stroke-medium));
+    pointer-events: none;
   }
-
-  // 🔧 焦點框畫在格子裡面：畫在外面會被隔壁的格子蓋掉，只剩一個角（圖比格子多出框線的寬度，再往內一點）
-  :deep(.dual-axis-chart:focus-visible) {
-    outline-offset: -4px;
-  }
-
-  // 只在外圍顯示座標軸標籤
-  &:not(.grid-col-first) :deep(.y-axis-left text) {
-    display: none;
-  }
-  
-  &:not(.grid-col-last) :deep(.y-axis-right text) {
-    display: none;
-  }
-  
-  &:not(.grid-row-last) :deep(.x-axis text) {
-    display: none;
-  }
-  
-  // 保留座標軸線條和刻度
-  :deep(.x-axis),
-  :deep(.y-axis-left),
-  :deep(.y-axis-right) {
-    path.domain {
-      stroke: rgb(var(--t-stroke-medium));
-      stroke-width: 1;
-    }
-    
-    line {
-      stroke: rgb(var(--t-stroke-default));
-      stroke-width: 1;
-    }
-  }
-  
-  // 網格線
-  :deep(.grid-layer line) {
-    stroke: rgb(var(--t-stroke-light));
-    stroke-opacity: 0.5;
-  }
+}
+/* 🔧 焦點框畫在格子裡面：畫在外面會被隔壁的格子蓋掉，只剩一個角（圖比格子多出框線的寬度，再往內一點） */
+.grid-cell :deep(.dual-axis-chart:focus-visible) {
+  outline-offset: -4px;
+}
+/* 只在外圍顯示座標軸標籤 */
+.grid-cell:not(.grid-col-first) :deep(.y-axis-left text) {
+  display: none;
+}
+.grid-cell:not(.grid-col-last) :deep(.y-axis-right text) {
+  display: none;
+}
+.grid-cell:not(.grid-row-last) :deep(.x-axis text) {
+  display: none;
+}
+/* 保留座標軸線條和刻度 */
+.grid-cell :deep(.x-axis) path.domain,
+.grid-cell :deep(.y-axis-left) path.domain,
+.grid-cell :deep(.y-axis-right) path.domain {
+  stroke: rgb(var(--t-stroke-medium));
+  stroke-width: 1;
+}
+.grid-cell :deep(.x-axis) line,
+.grid-cell :deep(.y-axis-left) line,
+.grid-cell :deep(.y-axis-right) line {
+  stroke: rgb(var(--t-stroke-default));
+  stroke-width: 1;
+}
+/* 網格線 */
+.grid-cell :deep(.grid-layer line) {
+  stroke: rgb(var(--t-stroke-light));
+  stroke-opacity: 0.5;
 }
 
 .cell-tools {
@@ -941,18 +928,16 @@ defineExpose({
   border-radius: 4px;
   background-color: rgb(var(--t-surface-primary) / 0.85);
   color: rgb(var(--t-content-secondary));
-
-  @media (hover: hover) and (pointer: fine) {
-    &:hover {
-      color: rgb(var(--t-content-primary));
-      background-color: rgb(var(--t-surface-tertiary));
-    }
+}
+@media (hover: hover) and (pointer: fine) {
+  .cell-expand:hover {
+    color: rgb(var(--t-content-primary));
+    background-color: rgb(var(--t-surface-tertiary));
   }
-
-  &:focus-visible {
-    outline: 2px solid rgb(var(--t-stroke-focus));
-    outline-offset: 1px;
-  }
+}
+.cell-expand:focus-visible {
+  outline: 2px solid rgb(var(--t-stroke-focus));
+  outline-offset: 1px;
 }
 
 .gf-link {
@@ -966,7 +951,6 @@ defineExpose({
     text-decoration: underline;
   }
 }
-
 .gf-link:focus-visible {
   outline: 2px solid rgb(var(--t-stroke-focus));
   outline-offset: 1px;

@@ -86,7 +86,7 @@ const ALLOWED_FILES = new Set([
   'src/components/library/ui/ChptBadge.vue',
   // 終端機風格，兩個主題都刻意維持深色
   'src/components/library/ui/ChptCodeBlock.vue',
-  // 深色模式切換鈕本身，自帶 dark: 樣式
+  // 深色模式切換鈕本身：太陽、月亮有自己的顏色
   'src/components/library/ui/ChptDarkModeToggle.vue',
   // 深色 canvas 上的疊層 UI
   'src/components/library/viewer/GerberViewer.vue',
@@ -140,14 +140,14 @@ const D3_LITERAL = /\.(?:attr|style)\(\s*'(?:fill|stroke|color|background-color)
 const EXEMPT_CLASS = /^(?:text-(?:white|black))$/
 
 /**
- * 帶 dark: 前綴的 class 本身就是「只在深色模式生效」的寫法，是正確的，
+ * 帶 dark:、on-dark: 前綴的 class 本身就是「只在深色模式生效」的寫法，是正確的，
  * 不能因為裡面含 neutral-800 就被擋下來。
  *
  * ⚠️ 這是第一版檢查器誤判的地方：它把 ChptDarkModeToggle 與
  *    ChptTabNavigation 既有的 dark:bg-neutral-800/80 當成違規，
  *    而那正是這兩個元件唯一做對的部分。
  */
-const THEME_SCOPED_PREFIX = /(?:^|:)dark:/
+const THEME_SCOPED_PREFIX = /(?:^|:)(?:on-)?dark:/
 
 async function collectVueFiles(dir) {
   const out = []

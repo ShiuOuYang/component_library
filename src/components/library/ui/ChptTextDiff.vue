@@ -1,5 +1,5 @@
 <template>
-  <div ref="rootEl" class="rounded-lg border border-stroke-light bg-surface-primary" role="region" :aria-label="props.label ?? t.label" data-text-diff>
+  <div ref="rootEl" class="rounded-lg border border-stroke-light bg-surface-primary text-content-primary" role="region" :aria-label="props.label ?? t.label" data-text-diff>
     <div v-if="props.toolbar" class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-stroke-light px-3 py-2">
       <p class="flex items-center gap-2 text-xs text-content-secondary sr-only-parent" data-text-diff-stats>
         <span class="font-medium text-success-on-subtle" aria-hidden="true">+{{ stats.added + stats.changed }}</span>

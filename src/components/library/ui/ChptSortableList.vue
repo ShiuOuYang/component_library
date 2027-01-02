@@ -21,7 +21,7 @@
         :style="{ marginLeft: `${row.depth * props.indent}px` }"
       >
         <div
-          class="flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm"
+          class="flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm text-content-primary"
           :class="[
             dragId === row.item.id || draggingSubtree.has(row.item.id) ? 'opacity-40' : '',
             grabbedId === row.item.id ? 'border-accent bg-accent-subtle shadow-md' : 'border-stroke-default bg-surface-primary',

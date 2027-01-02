@@ -1,6 +1,6 @@
 <template>
   <div
-    class="relative flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-stroke-light bg-surface-secondary px-2 py-1.5"
+    class="relative flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-stroke-light bg-surface-secondary text-content-primary px-2 py-1.5"
     role="search"
     :aria-label="t.title"
     data-excel-find

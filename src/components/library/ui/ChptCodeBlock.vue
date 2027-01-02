@@ -15,13 +15,10 @@
     <!-- 可選的提示信息區塊 -->
     <div
       v-if="$slots.tip || props.tip"
-      :class="[
-        'mt-4 p-3 rounded border',
-        tipTypeClass
-      ]"
+      :class="['mt-4 p-3 rounded border', tipTypeClass, tipTextClass]"
     >
       <slot name="tip">
-        <p :class="['text-xs', tipTextClass]">
+        <p class="text-xs">
           <strong>{{ props.tipTitle ?? t.codeBlock.tipTitle }}{{ t.codeBlock.colon }}</strong><br />
           <!-- tip 是開發者寫的說明，允許 <code>、<a> 這類標記；不要放使用者輸入的內容 -->
           <!-- eslint-disable-next-line vue/no-v-html -->

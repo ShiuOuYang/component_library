@@ -13,7 +13,7 @@
         <li v-if="gap" v-bind="gap"></li>
         <li
           v-else
-          class="min-w-0 rounded-lg border border-stroke-light bg-surface-primary"
+          class="min-w-0 rounded-lg border border-stroke-light bg-surface-primary text-content-primary"
           :class="props.layout === 'grid' ? 'flex flex-col overflow-hidden' : 'flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2'"
           data-file-item
           :data-kind="entry.kind"

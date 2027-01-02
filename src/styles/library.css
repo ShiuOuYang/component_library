@@ -1,0 +1,146 @@
+/**
+ * 元件要用的全域樣式：少了它，元件的焦點框、浮層、圖表會不對
+ *
+ * 其他專案引用組件庫時，放在有 @tailwind 的那個 CSS 檔最前面（要在同一個檔案，@layer 才有作用）：
+ *   @import '@ui/styles/library.css';
+ *   @tailwind base; …
+ * 文件站由 index.css 引入，用的是同一份。
+ *
+ * - 網頁本身的樣子（字型、連結、捲軸、選取的底色）不放這裡，放 base.css：這一份會影響別人的整個專案
+ * - 顏色只能用 --t-*：其他專案只拿得到這一組（src/design/tokensPlugin.js 的 libraryPlugin）
+ */
+@import './charts.css';
+
+@layer base {
+  /**
+   * 鍵盤走到哪裡看得出來；自己畫焦點框的元件會蓋過這裡。
+   * 用 :where：專案自己寫了 input { outline: none } 這類的，照專案的。
+   * Firefox 要另外寫一條：Tailwind 的 preflight 有 :-moz-focusring，特指度一樣才蓋得過
+   */
+  :where(:focus-visible) {
+    outline: 2px solid rgb(var(--t-stroke-focus));
+    outline-offset: 2px;
+  }
+
+  :-moz-focusring {
+    outline: 2px solid rgb(var(--t-stroke-focus));
+    outline-offset: 2px;
+  }
+
+  /**
+   * 停用了、但焦點還在上面的控制項（v-disabled）沒有真的加上 disabled，瀏覽器自己畫的那些
+   * （游標、變淡的下拉選單、灰色的勾選框）在這裡補上，焦點離開前後看起來才一樣
+   */
+  [aria-disabled='true'] {
+    cursor: default;
+  }
+
+  /* 按鈕變淡時焦點框也跟著變淡：改用文字的顏色，才看得出焦點在哪裡 */
+  [aria-disabled='true']:focus-visible {
+    --t-stroke-focus: var(--t-content-primary);
+  }
+
+  :where(select)[aria-disabled='true'] {
+    opacity: 0.7;
+  }
+
+  :where(input[type='checkbox'], input[type='radio'], input[type='range'])[aria-disabled='true'] {
+    opacity: 0.4;
+    filter: grayscale(1);
+  }
+
+  /**
+   * 瀏覽器畫在最上層的浮層（shared/topLayer.ts）：popover 自帶的置中、留白、底色、捲軸都不要，照元件自己的 class。
+   * :where 的特指度是 0，任何一個 class 都蓋得過
+   */
+  :where([data-top-layer]) {
+    inset: auto;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    color: inherit;
+    background: none;
+  }
+
+  /* 有元素全螢幕時，對話框、訊息放在它裡面的這一層（shared/overlayTarget.ts）：看板是白字時不要跟著變白 */
+  :where([data-overlay-host]) {
+    color: rgb(var(--t-content-primary));
+  }
+
+  /* 跟著按鈕浮出的面板（v-stay-in-view）放在表格裡時，不要跟著那一格置中、不換行 */
+  :where([data-floating]) {
+    text-align: start;
+    white-space: normal;
+  }
+
+  /**
+   * 畫面放不下、面板縮矮時：內容最外層標了 data-fill 的，縮的是裡面那張自己捲的清單，標題與按鈕留在原地。
+   * 沒標的由面板自己捲，裡面又有清單時會變成兩層捲軸
+   */
+  :where([data-floating]:has(> [data-fill])) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  :where([data-fill]) {
+    min-height: 0;
+  }
+
+  /**
+   * iPhone：點進字小於 16px 的輸入框，整頁會被放大、左右晃，打完也不縮回來（iPad、Android、電腦不會）。
+   * 只在 iPhone 把要打字的地方放大到 16px，本來就比較大的不動。
+   *
+   * - -webkit-touch-callout 只有 iOS 的瀏覽器有；iPhone 直拿最寬、橫拿最高都是 440px
+   * - 下拉選單、日期、時間、檔案不會打開鍵盤，不會被放大，維持原樣
+   * - 提示文字（placeholder）多大都不影響，維持原樣才放得下
+   * - .typed-text：疊在輸入框上、要跟打的字對齊的（提及的底色、遮罩的格式）
+   */
+  @supports (-webkit-touch-callout: none) {
+    @media (max-width: 480px), (max-height: 480px) {
+      /* 沒寫字級的：跟著外面，至少 16px */
+      :is(input, textarea):where(:not([type='date'], [type='time'], [type='datetime-local'], [type='month'], [type='week'], [type='file'])),
+      :where([contenteditable='true']) {
+        font-size: max(16px, 100%);
+      }
+
+      :is(input, textarea, .typed-text):is(.text-xs, .text-sm):where(:not([type='date'], [type='time'], [type='datetime-local'], [type='month'], [type='week'], [type='file'])) {
+        font-size: 16px;
+      }
+
+      :is(textarea, .typed-text).text-xs {
+        line-height: 1.25rem;
+      }
+
+      :is(input, textarea).text-sm::placeholder {
+        font-size: 14px;
+      }
+
+      :is(input, textarea).text-xs::placeholder {
+        font-size: 12px;
+      }
+
+      .chpt-date-picker {
+        --control-font-size-xs: 16px;
+        --control-font-size-sm: 16px;
+      }
+    }
+  }
+}
+
+/*
+ * 橫拿手機打字時，螢幕鍵盤上面只剩一小條（v-above-keyboard 標的）：扣掉對話框的標題與按鈕，內容一格都看不到。
+ * 改成標題、按鈕跟內容一起捲
+ */
+.inset-0[data-cramped] {
+  padding: 0.25rem;
+}
+.inset-0[data-cramped] > [role='dialog']:not(.chpt-command-palette) {
+  overflow-y: auto;
+}
+.inset-0[data-cramped] > [role='dialog']:not(.chpt-command-palette) > * {
+  flex: none;
+  max-height: none;
+  overflow: visible;
+}

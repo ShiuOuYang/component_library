@@ -8,7 +8,7 @@
       v-top-layer="isOver && !props.contained"
       data-drop-overlay
     >
-      <div class="flex h-full w-full items-center justify-center bg-surface-primary/80 p-4 backdrop-blur-sm">
+      <div class="flex h-full w-full items-center justify-center bg-surface-primary/80 text-content-primary p-4 backdrop-blur-sm">
         <div
           class="flex max-w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-accent bg-surface-primary px-8 py-6 text-center shadow-lg"
           :class="props.contained ? '' : 'sm:px-16 sm:py-12'"

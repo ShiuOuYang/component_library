@@ -24,7 +24,7 @@
           invalid
             ? 'border-danger focus:border-danger focus:ring-danger'
             : 'border-stroke-default focus:border-stroke-focus focus:ring-stroke-focus',
-          props.disabled ? 'cursor-not-allowed bg-surface-tertiary text-content-disabled' : 'bg-surface-primary',
+          props.disabled ? 'cursor-not-allowed bg-surface-tertiary text-content-disabled' : 'bg-surface-primary text-content-primary',
         ]"
         @click="toggle"
         @keydown="onTriggerKeydown"
@@ -34,8 +34,8 @@
         </span>
         <ChptIcon
           :size="16"
-          color="current"
-          class="shrink-0 text-content-tertiary transition-transform"
+          :color="props.disabled ? 'current' : 'content-tertiary'"
+          class="shrink-0 transition-transform"
           :class="[isOpen ? 'rotate-180' : '', showClear ? 'invisible' : '']"
         >expand_more</ChptIcon>
       </button>
@@ -112,8 +112,8 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowReactive, useId, useTemplateRef, watch } from 'vue'
-import { onClickOutside } from '@vueuse/core'
 import ChptIcon from './ChptIcon.vue'
+import { onClickOutside } from '../shared/onClickOutside'
 import { vDisabled } from '../shared/disabled'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize } from '../shared/types/ui.types'

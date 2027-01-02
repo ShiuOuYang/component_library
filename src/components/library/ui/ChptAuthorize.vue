@@ -15,7 +15,7 @@
           :aria-labelledby="titleId"
           :aria-describedby="current.action ? actionId : undefined"
           tabindex="-1"
-          class="relative flex max-h-full w-full max-w-md flex-col gap-4 overflow-y-auto rounded-xl bg-surface-primary p-5 shadow-2xl focus:outline-none"
+          class="relative flex max-h-full w-full max-w-md flex-col gap-4 overflow-y-auto rounded-xl bg-surface-primary text-content-primary p-5 shadow-2xl focus:outline-none"
           novalidate
           @submit.prevent="submit('manual')"
         >

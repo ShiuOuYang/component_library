@@ -1,7 +1,7 @@
 <template>
   <div ref="rootEl" class="mention-input relative text-sm">
     <div
-      class="relative rounded-md border bg-surface-primary focus-within:ring-2 focus-within:ring-stroke-focus"
+      class="relative rounded-md border bg-surface-primary text-content-primary focus-within:ring-2 focus-within:ring-stroke-focus"
       :class="[props.disabled ? 'opacity-60' : '', overLimit ? 'border-danger' : 'border-stroke-default']"
     >
       <!-- 標記層：和輸入框同樣排版，只畫出提及的底色 -->

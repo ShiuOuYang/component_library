@@ -12,7 +12,7 @@
     >
       <div
         v-if="shown"
-        class="absolute inset-0 z-10 flex items-center justify-center rounded-[inherit] bg-surface-primary/80"
+        class="absolute inset-0 z-10 flex items-center justify-center rounded-[inherit] bg-surface-primary/80 text-content-primary"
         data-loading-overlay
       >
         <slot name="indicator">

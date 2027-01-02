@@ -171,7 +171,7 @@ const elapsed = computed(() => Math.max(0, Math.floor((now.value - startedAt.val
 type StepState = 'done' | 'current' | 'todo'
 const stateOf = (i: number): StepState => (i < done.value.length ? 'done' : i === done.value.length ? 'current' : 'todo')
 const STEP: Record<StepState, { btn: string; badge: string }> = {
-  done: { btn: 'border-success bg-success-subtle', badge: 'bg-surface-primary' },
+  done: { btn: 'border-success bg-success-subtle', badge: 'bg-surface-primary text-content-primary' },
   current: { btn: 'border-accent bg-surface-primary shadow-sm', badge: 'bg-accent-solid text-content-on-solid' },
   todo: { btn: 'border-stroke-light bg-surface-primary', badge: 'bg-surface-tertiary text-content-secondary' },
 }

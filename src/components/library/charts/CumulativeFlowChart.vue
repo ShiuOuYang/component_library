@@ -106,7 +106,7 @@
     </div>
 
     <!-- 區間摘要：拖曳（或 Shift + ←→）選取一段期間 -->
-    <div v-if="rangeSummary" class="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary px-3 py-1.5 text-xs pointer-coarse:gap-y-2" data-range-summary>
+    <div v-if="rangeSummary" class="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-md border border-stroke-light bg-surface-secondary text-content-primary px-3 py-1.5 text-xs pointer-coarse:gap-y-2" data-range-summary>
       <span class="font-semibold text-content-primary" data-range-dates>{{ t.rangeTitle(rangeSummary.from, rangeSummary.to, fmt(rangeSummary.days)) }}</span>
       <span class="text-content-secondary">{{ t.arrived }} <strong class="tabular-nums text-content-primary" data-range-arrived>{{ qty(rangeSummary.arrived) }}</strong></span>
       <span class="text-content-secondary">{{ t.completed }} <strong class="tabular-nums text-content-primary" data-range-completed>{{ qty(rangeSummary.completed) }}</strong></span>

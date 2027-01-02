@@ -1,7 +1,7 @@
 <template>
   <div
     ref="root"
-    class="flex flex-col bg-surface-secondary"
+    class="flex flex-col bg-surface-secondary text-content-primary"
     :class="props.contained ? 'relative h-full min-h-0 overflow-hidden' : 'min-h-dvh'"
     :data-mobile="isMobile || undefined"
     data-app-shell

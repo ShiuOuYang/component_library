@@ -1,7 +1,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import '@/styles/index.css'
-import 'material-symbols/outlined.css'
+import '@/styles/icons.css'
 import { initDarkMode } from '@/components/library/shared/useDarkMode'
 import App from './App.vue'
 import router from './router'

@@ -1,0 +1,31 @@
+/**
+ * 圖示字型 Material Symbols Outlined（ChptIcon 用；Apache-2.0，授權全文在 fonts/LICENSE）
+ *
+ * 其他專案：在進入點 import '@ui/styles/icons.css'。字型檔就在這裡，不必另外安裝 material-symbols。
+ * 內容跟 npm 套件的 outlined.css 一樣；套件升級時，把字型檔複製過來（tests/build/icons.spec.js 會檢查）：
+ *   cp node_modules/material-symbols/material-symbols-outlined.woff2 src/styles/fonts/
+ */
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url('./fonts/material-symbols-outlined.woff2') format('woff2');
+}
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'liga';
+}

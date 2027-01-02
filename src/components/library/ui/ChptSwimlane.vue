@@ -54,7 +54,7 @@
     >
       {{ t.swimlane.empty }}
     </p>
-    <div v-else class="overflow-x-auto rounded-lg border border-stroke-light bg-surface-primary">
+    <div v-else class="overflow-x-auto rounded-lg border border-stroke-light bg-surface-primary text-content-primary">
       <!-- 匯出用：w-max 讓這層是整張圖的寬度（外層捲動也不會被裁掉） -->
       <div ref="exportRef" class="w-max bg-surface-primary">
         <svg

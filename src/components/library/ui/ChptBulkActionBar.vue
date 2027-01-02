@@ -13,7 +13,7 @@
       v-bind="$attrs"
       role="group"
       :aria-label="props.label || t.label"
-      class="flex min-w-0 items-center gap-2 rounded-xl border border-stroke-light bg-surface-primary px-2 py-1.5 shadow-lg"
+      class="flex min-w-0 items-center gap-2 rounded-xl border border-stroke-light bg-surface-primary text-content-primary px-2 py-1.5 shadow-lg"
       :class="STRATEGY[props.strategy]"
       data-bulk-action-bar
       @focusin="onFocusIn"

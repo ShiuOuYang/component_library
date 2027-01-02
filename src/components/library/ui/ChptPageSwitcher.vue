@@ -88,7 +88,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onBeforeUnmount, useId, useTemplateRef, type VNode } from 'vue'
-import { onClickOutside } from '@vueuse/core'
+import { onClickOutside } from '../shared/onClickOutside'
 import { isTouch } from '../shared/touchDrag'
 import { useOptionalRouter } from '../shared/useOptionalRouter'
 import { useLocale } from '../shared/config'

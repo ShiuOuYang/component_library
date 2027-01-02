@@ -50,7 +50,7 @@
       </div>
       <ol class="flex flex-col rounded-lg border border-stroke-light bg-surface-primary" data-spill-steps>
         <li v-for="(k, i) in plan.steps" :key="k" class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-stroke-light px-3 py-2 text-sm last:border-b-0" :data-spill-step="k" :data-state="stateOf(k)">
-          <ChptIcon :size="20" :color="stateOf(k) === 'done' ? 'success' : stateOf(k) === 'next' ? 'primary' : 'content-tertiary'">{{ stateOf(k) === 'done' ? 'check_circle' : 'radio_button_unchecked' }}</ChptIcon>
+          <ChptIcon :size="20" :color="stateOf(k) === 'done' ? 'success' : stateOf(k) === 'next' ? 'accent' : 'content-tertiary'">{{ stateOf(k) === 'done' ? 'check_circle' : 'radio_button_unchecked' }}</ChptIcon>
           <span class="w-5 shrink-0 text-xs tabular-nums text-content-tertiary">{{ i + 1 }}</span>
           <span class="min-w-0 flex-1 break-words" :class="stateOf(k) === 'todo' ? 'text-content-tertiary' : 'text-content-primary'">{{ t.steps[k] }}</span>
           <span v-if="doneAt(k) !== undefined" class="tabular-nums text-xs text-content-secondary">{{ t.doneAt(hm(doneAt(k) as number)) }}</span>

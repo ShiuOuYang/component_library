@@ -1,0 +1,15 @@
+// 給其他專案用的型別檔（types/），發版時由 scripts/release-files.mjs 產生。
+// 別的專案的檢查規則不一定跟這裡一樣（例如 noUncheckedIndexedAccess），直接檢查原始碼會報一堆改不了的錯；
+// 讀 .d.ts 的話 skipLibCheck 會略過，沒安裝的套件（只用主入口時的 @tiptap/…）也不會報錯。
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "types",
+    "rootDir": "src"
+  },
+  "include": ["src/*.ts"],
+  "references": []
+}

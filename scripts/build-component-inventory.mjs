@@ -16,9 +16,9 @@
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
+import { LIB, LIBRARY_INDEX, exportsOf, publicComponents } from './library-graph.mjs'
 import { SKILL_ROOT, SKILL_FLAT, flatten } from './skill-templates.mjs'
 
-const LIB = 'src/components/library'
 const EXAMPLES = 'src/examples'
 const problems = []
 const read = (file) => readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
@@ -51,36 +51,45 @@ const comments = (source) =>
     .map((m) => ({ text: paragraph(m[1]), of: m[2] ?? '', head: m.index === 0 && /^\n(?:\n|import )/.test(source.slice(m[0].indexOf('*/') + 2)) }))
     .filter((c) => c.text && !c.text.startsWith('@'))
 
-function componentRow(name, file) {
+/** 哪個檔案的哪個名稱 → 給其他專案用的入口（src/entries.json）；不在那一段預設的入口裡時，後面標出來 */
+const entryOf = new Map(
+  Object.keys(JSON.parse(read('src/entries.json'))).flatMap((entry) => [...exportsOf(`src/${entry}.ts`).values()].map((t) => [`${t.file}#${t.name}`, entry]))
+)
+const otherEntry = (file, names, usual = 'index') => {
+  const found = [...new Set(names.map((name) => entryOf.get(`${file}#${name}`)).filter((entry) => entry && entry !== usual))]
+  return found.length ? `〔${found.join('、')}〕` : ''
+}
+const entryNote = (entry) => (entry ? `給其他專案用的入口：\`${entry}\`。` : '')
+
+function componentRow(name, file, entry) {
   const found = comments(read(file)).find((c) => c.text.startsWith(name) && !/^\w/.test(c.text.slice(name.length)))
   const purpose = found && sentence(found.text, name)
   if (!purpose) problems.push(`${file}：開頭的註解要有一行「${name} - 用途」`)
-  return `- \`${name}\`：${purpose}`
+  return `- \`${name}\`${otherEntry(file, ['default'], entry)}：${purpose}`
 }
-function section({ title, dir, note = '', names }) {
-  return [`## ${title}（\`${dir}/\`，${names.length} 個）`, note, names.map(([name, file]) => componentRow(name, file)).join('\n')].filter(Boolean).join('\n\n')
+function section({ title, dir, entry, note = entryNote(entry), names }) {
+  return [`## ${title}（\`${dir}/\`，${names.length} 個）`, note, names.map(([name, file]) => componentRow(name, file, entry)).join('\n')].filter(Boolean).join('\n\n')
 }
 
 // === 元件 ===
 const GROUPS = [
   { dir: 'ui', title: '通用 UI 與製造現場' },
   { dir: 'charts', title: '圖表' },
-  { dir: 'excel', title: 'Excel' },
-  { dir: 'viewer', title: '檢視器' },
+  { dir: 'excel', title: 'Excel', entry: 'excel' },
+  { dir: 'viewer', title: '檢視器', entry: 'viewer' },
 ]
 const vueFiles = GROUPS.flatMap(({ dir }) => readdirSync(join(LIB, dir)).filter((f) => f.endsWith('.vue')).map((f) => join(LIB, dir, f)))
 const used = new Set(vueFiles.flatMap((file) => [...read(file).matchAll(/from '[^']*?(\w+)\.vue'/g)].map((m) => m[1])))
 /** 匯出的元件。沒匯出、有別的元件在用的是內部零件，不列；都沒有的是忘了匯出 */
-function exportsOf(dir) {
-  const found = [...read(join(LIB, dir, 'index.ts')).matchAll(/export\s*\{\s*default as (\w+)\s*\}\s*from\s*'\.\/(\w+)\.vue'/g)]
-  const files = new Set(found.map((m) => m[2]))
+function componentsIn(dir) {
+  const found = publicComponents(dir)
+  const files = new Set(found.map(([, file]) => basename(file)))
   for (const file of readdirSync(join(LIB, dir)).filter((f) => f.endsWith('.vue'))) {
-    const name = basename(file, '.vue')
-    if (!files.has(name) && !used.has(name)) problems.push(`${LIB}/${dir}/${file}：沒有在 ${dir}/index.ts 匯出，也沒有別的元件用到`)
+    if (!files.has(file) && !used.has(basename(file, '.vue'))) problems.push(`${LIB}/${dir}/${file}：沒有在 ${dir}/index.ts 匯出（要另外裝套件的在旁邊的 date-picker.ts、camera.ts…），也沒有別的元件用到`)
   }
-  return found.map(([, name, file]) => [name, join(LIB, dir, `${file}.vue`)]).sort((a, b) => byName(a[0], b[0]))
+  return found
 }
-const groups = GROUPS.map((g) => ({ title: g.title, dir: g.dir, names: exportsOf(g.dir) }))
+const groups = GROUPS.map((g) => ({ ...g, names: componentsIn(g.dir) }))
 const total = groups.reduce((sum, g) => sum + g.names.length, 0)
 const examples = readdirSync(EXAMPLES)
   .filter((f) => f.endsWith('.vue'))
@@ -96,6 +105,7 @@ const componentInventory = `# 元件清單
 - 用關鍵字搜尋，不用整份讀完。
 - props、事件、插槽、方法：在 \`src/views/docs\` 搜尋 \`of="元件名"\`，是文件頁的 API 表（跟元件自動對過），同一頁也有範例。
 - 不是元件的（composable、計算函式）在 \`references/shared-inventory.md\`。
+- 別的專案引用組件庫時從 \`@ui\` 引入；段落開頭寫了入口、或名稱後面標了 \`〔date-picker〕\` 這類字的，要從 \`@ui/date-picker\` 引入並安裝它的套件（README「給其他專案用」）。
 
 ${groups.map(section).join('\n\n')}
 
@@ -108,14 +118,14 @@ const FOLDERS = [
   { dir: 'charts/composables', title: '圖表的互動與版面' },
   { dir: 'charts/utils', title: '圖表的計算' },
   { dir: 'charts', title: '圖表的配色' },
-  { dir: 'excel', title: 'Excel' },
-  { dir: 'viewer/shared', title: '檢視器' },
+  { dir: 'excel', title: 'Excel', entry: 'excel' },
+  { dir: 'viewer/shared', title: '檢視器', entry: 'viewer' },
 ]
 const LOCALES = new Set(['locale.ts'])
-/** 對外公開的名稱：library/index.ts 列出來的 */
-const publicNames = new Set([...read(join(LIB, 'index.ts')).matchAll(/export \{([^}]*)\}/g)].flatMap(([, list]) => list.split(',').map((n) => n.trim().split(/\s+as\s+/).pop())))
+/** 對外公開的函式：哪個檔案的哪個名稱（不同檔案有同名的，只有其中一個是公開的）→ 對外叫什麼 */
+const published = new Map([...exportsOf(LIBRARY_INDEX)].map(([name, t]) => [`${t.file}#${t.name}`, name]))
 
-function fileRow(dir, file) {
+function fileRow(dir, file, entry) {
   const source = read(join(LIB, dir, file))
   const name = basename(file, '.ts')
   const names = [...source.matchAll(/^export (?:async )?(?:function\*?|const|class) (\w+)/gm)].map((m) => m[1])
@@ -125,15 +135,15 @@ function fileRow(dir, file) {
   const about = all.find((c) => isAbout(c.text, name)) ?? all.find((c) => c.head) ?? all.find((c) => c.of === name) ?? all[0]
   const purpose = sentence(about?.text ?? '', name)
   if (!purpose) problems.push(`${LIB}/${dir}/${file}：開頭要有一行註解寫它做什麼`)
-  const list = (only) => names.filter(only).map((n) => `\`${n}\``).join('、')
-  const open = list((n) => publicNames.has(n))
-  const inner = list((n) => !publicNames.has(n))
-  return `- \`${file}\`：${purpose}。${[open, inner && `內部用：${inner}`].filter(Boolean).join('；')}`
+  const outside = (n) => published.get(`${LIB}/${dir}/${file}#${n}`)
+  const open = names.filter(outside).map((n) => (outside(n) === n ? `\`${n}\`` : `\`${outside(n)}\`（檔案裡叫 \`${n}\`）`)).join('、')
+  const inner = names.filter((n) => !outside(n)).map((n) => `\`${n}\``).join('、')
+  return `- \`${file}\`${otherEntry(`${LIB}/${dir}/${file}`, names, entry)}：${purpose}。${[open, inner && `內部用：${inner}`].filter(Boolean).join('；')}`
 }
-const folders = FOLDERS.map(({ dir, title }) => {
+const folders = FOLDERS.map(({ dir, title, entry }) => {
   const files = readdirSync(join(LIB, dir)).filter((f) => f.endsWith('.ts') && f !== 'index.ts' && !LOCALES.has(f))
-  const rows = files.sort(byName).map((f) => fileRow(dir, f)).filter(Boolean)
-  return `## ${title}（\`${dir}/\`，${rows.length} 個檔案）\n\n${rows.join('\n')}`
+  const rows = files.sort(byName).map((f) => fileRow(dir, f, entry)).filter(Boolean)
+  return [`## ${title}（\`${dir}/\`，${rows.length} 個檔案）`, entryNote(entry), rows.join('\n')].filter(Boolean).join('\n\n')
 })
 const sharedInventory = `# 共用函式清單
 
@@ -143,6 +153,7 @@ const sharedInventory = `# 共用函式清單
 
 - 元件庫裡面用相對路徑引用；頁面從 \`@/components/library\` 引入。
 - 標「內部用」的沒有對外匯出，只有元件庫裡面可以用。
+- 別的專案引用組件庫時從 \`@ui\` 引入；段落開頭寫了入口、或名稱後面標了 \`〔camera〕\` 這類字的，要從 \`@ui/camera\` 引入並安裝它的套件。
 - 子資料夾（\`charts/composables/dualAxis/\`、\`charts/composables/faceChart/\`、\`excel/editor/\`、\`excel/formula/\`、\`ui/fixedTable/\`、\`ui/masterDetail/\`、\`ui/muster/\`、\`ui/timeline/\`、\`viewer/gerber/\`、\`viewer/pcb/\`）是單一元件拆開的一部分，不在這裡。
 
 ${folders.join('\n\n')}

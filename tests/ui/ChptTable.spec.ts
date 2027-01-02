@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
@@ -169,6 +170,134 @@ describe('ChptTable：伺服器端模式', () => {
     const [keys, selected] = w.emitted('selection-change')!.at(-1) as [number[], Row[]]
     expect(keys).toEqual([1, 6])
     expect(selected.map((r) => r.name)).toEqual(['WO-001', 'WO-006'])
+  })
+})
+
+describe('ChptTable：標題跟下面的內容對齊', () => {
+  it('左右內距一樣寬：靠左、靠右時不會差一截', () => {
+    const w = mountTable({ columns: [{ key: 'name', title: '工單', align: 'start' }, { key: 'qty', title: '數量', align: 'end' }] })
+    const heads = w.findAll('th.leaf-cell')
+    expect(heads).toHaveLength(2)
+    // px-1.5 是 0.375rem，跟 <style> 裡儲存格的一樣
+    for (const head of heads) expect(head.classes().filter((c) => /^p[xlr]-/.test(c))).toEqual(['px-1.5'])
+    expect(readFileSync('src/components/library/ui/ChptTable.vue', 'utf8')).toMatch(/^:deep\(td\) \{\n {2}padding: 0\.375rem;/m)
+  })
+})
+
+describe('ChptTable：關掉搜尋、分頁、排序', () => {
+  const search = (w: VueWrapper) => w.find('input[enterkeyhint="search"]')
+  const plain = { searchable: false, paginated: false }
+
+  it('都關掉就只剩表格：全部列出來，上下都沒有別的東西', () => {
+    for (const paginationPosition of ['top', 'bottom', 'both']) {
+      const w = mountTable({ ...plain, paginationPosition })
+      expect(bodyRows(w)).toHaveLength(12)
+      expect(search(w).exists()).toBe(false)
+      expect(w.find('nav').exists()).toBe(false)
+      expect(w.element.children).toHaveLength(1)
+      // 表頭在最上面，方角不能凸出外框的圓角
+      expect(w.classes()).toContain('overflow-clip')
+      w.unmount()
+    }
+  })
+
+  it('只關一個：另一個照常', async () => {
+    const w = mountTable({ searchable: false })
+    expect(search(w).exists()).toBe(false)
+    expect(w.find('nav').exists()).toBe(true)
+    expect(bodyRows(w)).toHaveLength(5)
+    expect(w.classes()).not.toContain('overflow-clip')
+    await w.setProps({ searchable: true, paginated: false } as never)
+    expect(w.find('nav').exists()).toBe(false)
+    expect(bodyRows(w)).toHaveLength(12)
+    await search(w).setValue('WO-01')
+    expect(bodyRows(w)).toHaveLength(3)
+  })
+
+  it('有放插槽、欄位設定時，那一排還在', () => {
+    for (const [props, slots, text] of [
+      [{}, { 'left-controls': '<i>左</i>' }, '左'],
+      [{}, { 'right-controls': '<i>右</i>' }, '右'],
+      [{ paginationPosition: 'bottom' }, { 'bottom-left-controls': '<i>下</i>' }, '下'],
+      [{ columnSettings: true }, {}, '欄位'],
+    ] as [Record<string, unknown>, Record<string, string>, string][]) {
+      const w = mountTable({ ...plain, ...props }, slots)
+      expect(w.element.children).toHaveLength(2)
+      expect(w.text()).toContain(text)
+      expect(w.find('nav').exists()).toBe(false)
+      expect(w.classes()).not.toContain('overflow-clip')
+      w.unmount()
+    }
+  })
+
+  it('勾選：全選就是全部；「已選」那一排還沒選也留著位置，表格不會往下跳', async () => {
+    const w = mountTable({ ...plain, selectable: true })
+    const line = () => w.findAll('[aria-live="polite"]').find((el) => el.text().includes('已選'))!
+    expect(line().text()).toBe('已選 0 筆')
+    expect(line().classes()).toContain('min-h-5') // 跟選了之後有「清除選取」時一樣高
+    expect(headerCheck(w).attributes('aria-label')).toBe('全選')
+    await headerCheck(w).setValue(true)
+    expect(w.emitted('update:selectedKeys')!.at(-1)).toEqual([rows.map((r) => r.id)])
+    expect(line().text()).toContain('已選 12 筆')
+    await w.setProps({ selectionSummary: false } as never)
+    expect(w.element.children).toHaveLength(1)
+    // 有別的東西的時候不用佔位置
+    await w.setProps({ selectionSummary: true, searchable: true, selectedKeys: [] } as never)
+    expect(w.text()).not.toContain('已選')
+    await w.setProps({ selectedKeys: [1] } as never)
+    expect(line().text()).toContain('已選 1 筆')
+    expect(line().classes()).not.toContain('min-h-5')
+  })
+
+  it('打字篩選到一半把搜尋框收起來：回到全部的資料', async () => {
+    const w = mountTable()
+    await search(w).setValue('WO-003')
+    expect(bodyRows(w)).toHaveLength(1)
+    await w.setProps({ searchable: false } as never)
+    expect(bodyRows(w)).toHaveLength(5)
+    expect(w.emitted('search')!.at(-1)).toEqual([''])
+  })
+
+  it('在第 3 頁時關掉分頁：從第一列開始全部列出來；合計範圍寫「本頁」也是全部', async () => {
+    const w = mountTable({ summaryScope: 'page', columns: [columns[0], { ...columns[1], summary: 'count' }] })
+    await w.find('nav button[aria-label="下一頁"]').trigger('click')
+    await w.find('nav button[aria-label="下一頁"]').trigger('click')
+    expect(bodyRows(w).map((r) => r.text())).toHaveLength(2)
+    expect(w.find('tfoot').text()).toContain('2')
+    await w.setProps({ paginated: false } as never)
+    expect(bodyRows(w)).toHaveLength(12)
+    expect(bodyRows(w)[0].text()).toContain('WO-001')
+    expect(w.find('tfoot').text()).toContain('12')
+  })
+
+  it('虛擬捲動：關掉分頁就不顯示總筆數', async () => {
+    const w = mountTable({ virtual: true, searchable: false })
+    expect(w.text()).toContain('共 12 筆')
+    await w.setProps({ paginated: false } as never)
+    expect(w.text()).not.toContain('共 12 筆')
+    expect(w.element.children).toHaveLength(1)
+    await w.setProps({ searchable: true } as never)
+    expect(w.text()).not.toContain('共 12 筆')
+  })
+
+  it('伺服器端模式：給幾筆就列幾筆', () => {
+    const w = mountTable({ ...plain, remote: true, total: 300 })
+    expect(bodyRows(w)).toHaveLength(12)
+    expect(w.text()).not.toContain('300')
+  })
+
+  it('sortable=false：每一欄都不能排，個別欄位可以另外打開；沒給 columns 時也一樣', async () => {
+    const sorts = (w: VueWrapper) => w.findAll('thead th').map((th) => th.attributes('aria-sort'))
+    const w = mountTable({ sortable: false, columns: [columns[0], { ...columns[1], sortable: true }] })
+    expect(sorts(w)).toEqual([undefined, 'none'])
+    await w.findAll('thead th')[0].trigger('click')
+    expect(w.emitted('sort')).toBeUndefined()
+    await w.findAll('thead th')[1].trigger('click')
+    expect(w.emitted('sort')).toHaveLength(1)
+    await w.setProps({ columns: [] } as never)
+    expect(sorts(w)).toEqual([undefined, undefined, undefined])
+    await w.setProps({ sortable: true, columns } as never)
+    expect(sorts(w)).toEqual(['none', 'ascending'])
   })
 })
 

@@ -41,7 +41,7 @@
       <svg v-else-if="sorted.length" :width="svgWidth" :height="svgHeight" class="block" role="group" :aria-label="`${props.title || t.title}. ${t.hint}`" @keydown="onKey">
         <!-- 分級底色與門檻（深色模式的 subtle 色比較濃，底色再淡一點才不會蓋過資料點）-->
         <g aria-hidden="true">
-          <rect v-for="z in zones" :key="z.level" class="opacity-50 dark:opacity-30" :x="z.x" :y="M.t" :width="z.w" :height="plotH" :style="{ fill: role(LEVEL_ZONE[z.level]) }" />
+          <rect v-for="z in zones" :key="z.level" class="opacity-50 on-dark:opacity-30" :x="z.x" :y="M.t" :width="z.w" :height="plotH" :style="{ fill: role(LEVEL_ZONE[z.level]) }" />
           <template v-for="tk in ticks" :key="tk">
             <line :x1="sx(tk)" :x2="sx(tk)" :y1="M.t" :y2="M.t + plotH" :style="{ stroke: chartTheme.grid }" />
             <text :x="sx(tk)" :y="M.t + plotH + 14" text-anchor="middle" font-size="10" :style="{ fill: chartTheme.textMuted }">{{ fmt(tk) }}</text>

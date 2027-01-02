@@ -190,7 +190,7 @@
 
         <p class="text-sm text-content-secondary mt-4">
           <strong>注意：</strong><code>count</code> 為 0 且未設 <code>showZero</code> 時不顯示；純圓點請設
-          <code>is-dot</code>。透過 <code>position</code> 可把徽章移到四個角落。
+          <code>is-dot</code>。透過 <code>position</code> 可把徽章移到四個角落，<code>offset</code> 往外移；不放內容時，徽章跟旁邊的文字排在一起。
         </p>
       </DocLazy>
     </section>
@@ -1516,8 +1516,8 @@ const badgeProps = [
   { name: 'max', type: 'number', def: '99', desc: '上限，超過顯示 max+' },
   { name: 'showZero', type: 'boolean', def: 'false', desc: 'count=0 時仍顯示' },
   { name: 'status', type: "'primary'|'success'|'warning'|'danger'|'info'|'dark'", def: "'danger'", desc: '狀態色' },
-  { name: 'position', type: "'top-right'|'top-left'|'bottom-right'|'bottom-left'", def: "'top-right'", desc: '角落位置' },
-  { name: 'offset', type: 'number', def: '0', desc: '向外偏移量(px)' },
+  { name: 'position', type: "'top-right'|'top-left'|'bottom-right'|'bottom-left'", def: "'top-right'", desc: '疊在內容的哪個角落' },
+  { name: 'offset', type: 'number', def: '0', desc: '往外移多少（px）' },
   { name: 'color', type: 'string', def: "''", desc: '自訂背景 class（優先於 status）' },
 ]
 const badgeSlots = [{ name: 'default', params: '—', desc: '被包覆的內容（按鈕／圖示／頭像）' }]
@@ -1593,7 +1593,7 @@ const emptyProps = [
   { name: 'title', type: 'string', def: "'暫無資料'", desc: '標題' },
   { name: 'description', type: 'string', def: "''", desc: '說明文字' },
   { name: 'iconSize', type: 'number|string', def: '48', desc: '圖示尺寸(px)' },
-  { name: 'iconColor', type: 'string', def: "'neutral-300'", desc: '圖示顏色 class' },
+  { name: 'iconColor', type: 'string', def: "'content-disabled'", desc: '圖示顏色：主題色名（如 accent、danger）' },
   { name: 'fullWidth', type: 'boolean', def: 'false', desc: '是否全寬' },
 ]
 const emptySlots = [

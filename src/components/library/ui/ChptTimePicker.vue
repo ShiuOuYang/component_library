@@ -115,8 +115,8 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
-import { onClickOutside } from '@vueuse/core'
 import ChptIcon from './ChptIcon.vue'
+import { onClickOutside } from '../shared/onClickOutside'
 import { vDisabled } from '../shared/disabled'
 import { isImeKey, isShortcut, vValue } from '../shared/typing'
 import { useFormField } from '../shared/formContext'

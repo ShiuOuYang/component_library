@@ -1,6 +1,6 @@
 <template>
   <div
-    class="chpt-kpi-card relative flex w-full min-w-0 flex-col gap-2 rounded-xl border border-stroke-light bg-surface-primary text-left"
+    class="chpt-kpi-card relative flex w-full min-w-0 flex-col gap-2 rounded-xl border border-stroke-light bg-surface-primary text-content-primary text-left"
     :class="[props.size === 'sm' ? 'p-3' : 'p-4', { 'is-clickable transition-shadow hover:shadow-md': props.clickable }]"
   >
     <!--

@@ -45,7 +45,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, useTemplateRef, watch } from 'vue'
-import { onClickOutside } from '@vueuse/core'
+import { onClickOutside } from '../shared/onClickOutside'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isImeKey } from '../shared/typing'
 import { isTouch } from '../shared/touchDrag'

@@ -166,7 +166,7 @@
         <span class="sr-only" aria-live="polite" data-pin-announce>{{ pinAnnounce }}</span>
       </template>
     </div>
-    <div v-if="model && pinRows.length" class="rounded-md border border-stroke-light bg-surface-secondary px-3 py-2 text-xs" data-pin-panel>
+    <div v-if="model && pinRows.length" class="rounded-md border border-stroke-light bg-surface-secondary text-content-primary px-3 py-2 text-xs" data-pin-panel>
       <div class="mb-1 flex items-center gap-2">
         <span class="font-semibold text-content-primary">{{ t.pinsTitle }}</span>
         <button type="button" class="ct-link ml-auto touch-target" data-export-ignore data-clear-pins @click="clearPins">{{ t.clearPins }}</button>

@@ -96,7 +96,7 @@ const colorClass = computed(() => {
   }
   const outlineMap: Record<string, string> = {
     primary: 'bg-transparent text-accent border border-primary-400',
-    secondary: 'bg-transparent text-secondary-600 dark:text-secondary-200 border border-secondary-300',
+    secondary: 'bg-transparent text-secondary-600 on-dark:text-secondary-200 border border-secondary-300',
     success: 'bg-transparent text-success border border-success-400',
     warning: 'bg-transparent text-warning border border-warning-400',
     danger: 'bg-transparent text-danger border border-danger',

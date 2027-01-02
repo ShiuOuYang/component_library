@@ -22,6 +22,7 @@
     "lint:fix": "eslint . --fix",
     "typecheck": "vue-tsc --noEmit && vue-tsc --noEmit -p tsconfig.skill.json",
     "check:boundary": "node scripts/check-library-boundary.mjs",
+    "check:entries": "node scripts/check-entries.mjs",
     "check:docs": "node scripts/check-docs-routes.mjs",
     "check:doc-api": "node scripts/check-doc-api.mjs",
     "check:buttons": "node scripts/check-button-type.mjs",
@@ -32,8 +33,9 @@
     "inventory": "node scripts/build-component-inventory.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "verify": "npm run typecheck && npm run check:boundary && npm run check:docs && npm run check:doc-api && npm run check:buttons && npm run check:contrast && npm run check:theme && npm run check:i18n && npm run check:inventory && npm run lint && npm run test:coverage && npm run build",
-    "a11y:scan": "node scripts/a11y-scan.mjs"
+    "verify": "npm run typecheck && npm run check:boundary && npm run check:entries && npm run check:docs && npm run check:doc-api && npm run check:buttons && npm run check:contrast && npm run check:theme && npm run check:i18n && npm run check:inventory && npm run lint && npm run test:coverage && npm run build",
+    "a11y:scan": "node scripts/a11y-scan.mjs",
+    "release": "node scripts/release.mjs"
   },
   "peerDependencies": {
     "vue": "^3.5.0",
@@ -51,7 +53,6 @@
     "@tracespace/parser": "5.0.0-alpha.0",
     "@tracespace/plotter": "^5.0.0-alpha.0",
     "@vuepic/vue-datepicker": "^11.0.2",
-    "@vueuse/core": "^13.6.0",
     "axios": "^1.10.0",
     "d3": "^7.9.0",
     "jsqr": "^1.4.0",

@@ -5,15 +5,15 @@ import { join, relative } from 'node:path'
 /**
  * 組件庫的 SFC 不用 <style src="…">
  *
- * ⚠️ 多個元件共用同一個外部樣式檔時（例如 FacetedChart / GridFacetChart 共用 facetShared.scss），
+ * ⚠️ 多個元件共用同一個外部樣式檔時（例如 FacetedChart / GridFacetChart 共用 facetShared.css），
  *    @vitejs/plugin-vue 會把外部檔案當成「屬於某個元件的第 N 個 style 區塊」來處理，
- *    並靠快取找回該元件的描述。快取找不到時（開發伺服器重啟後 .scss 的請求先抵達、
+ *    並靠快取找回該元件的描述。快取找不到時（開發伺服器重啟後樣式檔的請求先抵達、
  *    Windows 上 E: / e: 路徑大小寫不一致…）會退回只有 styles[0] 的暫時描述；
  *    共用區塊若不是第 1 個 style，就會在開發時噴出
  *      [plugin:vite:vue] Cannot read properties of undefined (reading 'scoped')
  *    build 與測試都不會出現這個錯誤，所以需要這個測試盯著。
  *
- * 共用樣式請在元件自己的 <style scoped> 開頭用 Sass 內嵌：@use './facetShared';
+ * 共用樣式請在元件自己的 <style scoped> 開頭內嵌：@import './facetShared.css';（打包時會放進來，一樣是 scoped）
  */
 
 const LIBRARY = 'src/components/library'

@@ -32,7 +32,7 @@
         aria-modal="true"
         :aria-labelledby="titleId"
         :aria-describedby="step.description ? descId : undefined"
-        class="fixed z-modal w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-stroke-light bg-surface-primary p-4 shadow-xl focus:outline-none"
+        class="fixed z-modal w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-stroke-light bg-surface-primary text-content-primary p-4 shadow-xl focus:outline-none"
         :style="panelStyle"
         tabindex="-1"
         @keydown="onKeydown"

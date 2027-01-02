@@ -2,24 +2,24 @@
   <div class="relative inline-block">
     <!-- 標籤頁導航 -->
     <div
-      class="flex items-center p-1.5 bg-surface-tertiary/80 dark:bg-neutral-800/80 backdrop-blur-sm rounded-xl border border-stroke-light/50 dark:border-neutral-700/50 shadow-inner"
+      class="flex items-center p-1.5 bg-surface-tertiary/80 backdrop-blur-sm rounded-xl border border-stroke-light/50 on-dark:border-stroke-default/50 shadow-inner"
       role="tablist"
     >
       <component
-        :is="linkTag"
+        :is="link.tag"
         v-for="tab in props.tabs"
         :key="tab.path"
-        v-bind="linkProps(tab.path)"
+        v-bind="link.to(tab.path)"
         role="tab"
         :aria-selected="isActive(tab.path)"
         class="relative px-6 py-2 font-medium rounded-lg transition-all duration-300 ease-out group min-w-[100px] text-center"
         :class="[
           props.fontSize,
           isActive(tab.path)
-            ? 'bg-surface-primary dark:bg-neutral-900 text-content-primary dark:text-neutral-100 shadow-[0_2px_10px_-2px_rgba(0,0,0,0.1)] ring-1 ring-black/5 dark:ring-surface-primary/10 transform scale-[1.02]'
-            : 'text-content-tertiary hover:text-content-primary dark:hover:text-neutral-200 hover:bg-surface-primary/40 dark:hover:bg-neutral-900/40'
+            ? 'bg-surface-primary text-content-primary shadow-[0_2px_10px_-2px_rgba(0,0,0,0.1)] ring-1 ring-black/5 on-dark:ring-surface-primary/10 transform scale-[1.02]'
+            : 'text-content-tertiary hover:text-content-primary hover:bg-surface-primary/40'
         ]"
-        @click="handleSelect(tab)"
+        @click="handleSelect(tab, $event)"
       >
         <span class="relative z-10">{{ tab.label }}</span>
       </component>
@@ -28,9 +28,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { getCurrentInstance } from 'vue'
 import { useOptionalRouter } from '../shared/useOptionalRouter'
+import { useRouterLink } from '../shared/useRouterLink'
 
 /**
  * ChptTabNavigation（CHPT 主題）- 頁籤導航
@@ -80,24 +80,18 @@ const emit = defineEmits<{
 }>()
 
 const { hasRouter, currentPath } = useOptionalRouter()
-
-/**
- * 有 router 時用 RouterLink，否則退回一般 <a>。
- * 直接 import 元件而非 resolveComponent('RouterLink')：後者只能在 setup / render
- * 期間呼叫，放進 computed 會讓 Vue 在每次求值時發出警告。
- */
-const linkTag = computed(() => (hasRouter.value ? RouterLink : 'a'))
-
-function linkProps(path: string): Record<string, unknown> {
-  return hasRouter.value ? { to: path } : { href: path }
-}
+const link = useRouterLink()
+const instance = getCurrentInstance()
 
 /** 判斷頁籤是否為當前項：activePath 優先，其次才看路由 */
 function isActive(path: string): boolean {
   return props.activePath !== undefined ? props.activePath === path : currentPath.value === path
 }
 
-function handleSelect(tab: TabNavigationItem): void {
+function handleSelect(tab: TabNavigationItem, event: MouseEvent): void {
+  // 🔧 沒有 router、選哪一個由外面決定時，頁籤是一般的連結：不擋下來的話，瀏覽器會整頁換到那個網址
+  const newTab = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
+  if (!hasRouter.value && props.activePath !== undefined && instance?.vnode.props?.onSelect && !newTab) event.preventDefault()
   emit('select', tab)
 }
 </script>

@@ -73,7 +73,6 @@ export default defineConfig({
          */
         manualChunks(id) {
           if (/node_modules\/(vue|@vue|vue-router|pinia)\//.test(id)) return "vue-vendor";
-          if (id.includes("node_modules/@vueuse/")) return "ui-vendor";
           if (/node_modules\/(d3|d3-[a-z-]+|delaunator|robust-predicates|internmap)\//.test(id)) return "d3-vendor";
           return undefined;
         },

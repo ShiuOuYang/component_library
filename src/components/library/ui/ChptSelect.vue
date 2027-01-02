@@ -22,7 +22,7 @@
         invalid
           ? 'border-danger focus:border-danger focus:ring-danger'
           : 'border-stroke-default focus:border-stroke-focus focus:ring-stroke-focus',
-        props.disabled ? 'bg-surface-tertiary cursor-not-allowed text-content-disabled' : 'bg-surface-primary',
+        props.disabled ? 'bg-surface-tertiary cursor-not-allowed text-content-disabled' : 'bg-surface-primary text-content-primary',
       ]"
     >
       <option v-if="props.placeholder" value="" disabled>
@@ -116,7 +116,7 @@
         >
           <ChptIcon :size="16" color="current">close</ChptIcon>
         </button>
-        <ChptIcon :size="18" color="current" class="pointer-events-none text-content-tertiary" aria-hidden="true">
+        <ChptIcon :size="18" :color="props.disabled ? 'current' : 'content-tertiary'" class="pointer-events-none" aria-hidden="true">
           {{ open ? 'expand_less' : 'expand_more' }}
         </ChptIcon>
       </div>

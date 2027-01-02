@@ -25,6 +25,8 @@ export default defineConfigWithVueTs(
       'dist/**',
       'coverage/**',
       'node_modules/**',
+      // 發版時產生的型別檔
+      'types/**',
       // 設計系統的舊副本，待確認後移除；不納入檢查以免噪音
       'style/**',
       // 學習用途的獨立 HTML / 練習檔，不屬於組件庫
@@ -130,12 +132,27 @@ export default defineConfigWithVueTs(
     name: 'app/node-files',
     files: [
       '*.config.js',
+      // 給其他專案用的 Vite 外掛、Tailwind 設定
+      '*.plugin.js',
+      '*.preset.js',
       'scripts/**/*.{js,mjs}',
       'src/design/**/*.js',
       'eslint.config.js',
     ],
     languageOptions: {
       globals: { ...globals.node },
+    },
+  },
+
+  {
+    name: 'app/commonjs',
+    files: ['**/*.cjs'],
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: { ...globals.node },
+    },
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
     },
   },
 

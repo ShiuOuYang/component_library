@@ -16,7 +16,7 @@
 
     <!-- Pareto 圖表 -->
     <div v-else class="relative">
-      <div ref="chartContainer" class="w-full overflow-hidden rounded border border-stroke-light bg-surface-primary" :style="{ height: `${plotHeight}px` }">
+      <div ref="chartContainer" class="w-full overflow-hidden rounded border border-stroke-light bg-surface-primary text-content-primary" :style="{ height: `${plotHeight}px` }">
         <svg
           ref="svgEl"
           class="pc-svg"
@@ -123,7 +123,7 @@
       <div
         v-if="tooltipData && (enableTooltip || $slots.tooltip)"
         v-tip
-        class="pointer-events-none absolute z-10 min-w-36 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
+        class="pointer-events-none absolute z-10 min-w-36 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary text-content-primary px-2.5 py-1.5 text-xs shadow-lg"
         :style="tooltipStyle"
         data-export-ignore
       >
@@ -139,7 +139,7 @@
     </div>
 
     <!-- 統計資訊 -->
-    <div v-if="showStatistics && paretoData.length > 0" class="statistics mt-4 bg-surface-secondary rounded-lg p-4">
+    <div v-if="showStatistics && paretoData.length > 0" class="statistics mt-4 bg-surface-secondary text-content-primary rounded-lg p-4">
       <h4 class="text-sm font-medium text-content-primary mb-2">{{ text.statistics }}</h4>
       <!-- 照容器寬度換行（不看視窗寬度）：放在窄的卡片裡時，欄位才不會擠成好幾行 -->
       <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm">

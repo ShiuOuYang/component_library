@@ -176,7 +176,7 @@
       <div
         v-if="tooltipVisible && tooltipData"
         v-tip
-        class="pointer-events-none absolute z-10 min-w-36 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
+        class="pointer-events-none absolute z-10 min-w-36 whitespace-nowrap rounded-md border border-stroke-light bg-surface-primary text-content-primary px-2.5 py-1.5 text-xs shadow-lg"
         :style="tooltipStyle"
         data-export-ignore
       >

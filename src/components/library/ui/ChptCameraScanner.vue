@@ -62,17 +62,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import ChptButton from './ChptButton.vue'
-import {
-  beep,
-  cameraAvailability,
-  classifyCameraError,
-  createDeduper,
-  createDetector,
-  type CameraErrorKind,
-  type CodeDetector,
-  type DetectedCode,
-  type ScanFormat,
-} from '../shared/cameraScan'
+import { beep, cameraAvailability, classifyCameraError, createDeduper, type CameraErrorKind } from '../shared/cameraScan'
+import { createDetector, type CodeDetector, type DetectedCode, type ScanFormat } from '../shared/codeDetector'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { useOwnValue } from '../shared/useOwnValue'

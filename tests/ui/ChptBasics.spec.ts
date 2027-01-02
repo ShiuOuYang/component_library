@@ -4,14 +4,22 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import ChptAlert from '@/components/library/ui/ChptAlert.vue'
 import ChptAvatar from '@/components/library/ui/ChptAvatar.vue'
 import ChptCard from '@/components/library/ui/ChptCard.vue'
+import ChptCascader from '@/components/library/ui/ChptCascader.vue'
 import ChptCheckbox from '@/components/library/ui/ChptCheckbox.vue'
 import ChptCollapse from '@/components/library/ui/ChptCollapse.vue'
+import ChptColorPicker from '@/components/library/ui/ChptColorPicker.vue'
 import ChptDivider from '@/components/library/ui/ChptDivider.vue'
+import ChptEmpty from '@/components/library/ui/ChptEmpty.vue'
+import ChptIcon from '@/components/library/ui/ChptIcon.vue'
+import ChptSelect from '@/components/library/ui/ChptSelect.vue'
 import ChptSkeleton from '@/components/library/ui/ChptSkeleton.vue'
 import ChptSteps from '@/components/library/ui/ChptSteps.vue'
 import ChptTag from '@/components/library/ui/ChptTag.vue'
 import ChptTextarea from '@/components/library/ui/ChptTextarea.vue'
+import ChptToast from '@/components/library/ui/ChptToast.vue'
 import ChptTooltip from '@/components/library/ui/ChptTooltip.vue'
+import ChptTreeSelect from '@/components/library/ui/ChptTreeSelect.vue'
+import { useToast } from '@/components/library/shared/useToast'
 
 /**
  * 基礎元件的行為測試。這 11 個元件原本完全沒有測試（覆蓋率 0%），
@@ -29,6 +37,63 @@ function track<T extends VueWrapper>(w: T): T {
   wrapper = w
   return w
 }
+
+/** 圖示上的字色 class */
+const colorsOf = (icon: { classes: () => string[] }) => icon.classes().filter((name) => /^(?:hover:)?text-/.test(name))
+
+// ---------------------------------------------------------------------------
+describe('ChptIcon', () => {
+  it('color、hoverColor 是主題色名；預設灰色', () => {
+    const colors = (props: Record<string, unknown>) => colorsOf(mount(ChptIcon, { props, slots: { default: 'search' } }))
+    expect(colors({})).toEqual(['text-content-tertiary'])
+    expect(colors({ color: 'danger', hoverColor: 'accent' })).toEqual(['text-danger', 'hover:text-accent'])
+    expect(colors({ color: '' })).toEqual([])
+  })
+
+  /** 回歸：以前加上 text-current，產生的順序在 text-content-* 後面，該是灰色的圖示變成跟文字一樣黑 */
+  it('current：不蓋掉自己寫在 class 裡的字色', () => {
+    const icon = mount(ChptIcon, { props: { color: 'current' }, attrs: { class: 'text-content-tertiary' }, slots: { default: 'search' } })
+    expect(colorsOf(icon)).toEqual(['text-content-tertiary'])
+  })
+
+  it('下拉欄位的箭頭是灰色；停用時跟著字一起變淡', () => {
+    for (const [name, component, props] of [
+      ['ChptSelect', ChptSelect, { options: [], filterable: true }],
+      ['ChptTreeSelect', ChptTreeSelect, { data: [] }],
+      ['ChptCascader', ChptCascader, { options: [] }],
+      ['ChptColorPicker', ChptColorPicker, {}],
+    ] as const) {
+      const arrow = (disabled: boolean) => {
+        const icons = mount(component as never, { props: { ...props, disabled } }).findAll('.material-symbols-outlined')
+        return colorsOf(icons.find((icon) => icon.text() === 'expand_more')!)
+      }
+      expect(arrow(false), name).toEqual(['text-content-tertiary'])
+      expect(arrow(true), name).toEqual([])
+    }
+  })
+})
+
+// ---------------------------------------------------------------------------
+describe('圖示的預設顏色在每個專案都有', () => {
+  it('ChptEmpty 用停用色，可以換', () => {
+    const icon = (props = {}) => colorsOf(mount(ChptEmpty, { props }).find('.material-symbols-outlined'))
+    expect(icon()).toEqual(['text-content-disabled'])
+    expect(icon({ iconColor: 'accent' })).toEqual(['text-accent'])
+  })
+
+  it('ChptToast 四種訊息各自的顏色', async () => {
+    const toast = useToast()
+    track(mount(ChptToast, { attachTo: document.body }))
+    toast.success('成功')
+    toast.error('失敗')
+    toast.warning('注意')
+    toast.info('提示')
+    await nextTick()
+    const icons = [...document.querySelectorAll('[role="status"], [role="alert"]')].map((message) => [...message.querySelector('.material-symbols-outlined')!.classList].filter((name) => name.startsWith('text-')))
+    expect(icons).toEqual([['text-success'], ['text-danger'], ['text-warning'], ['text-info']])
+    toast.toasts.splice(0)
+  })
+})
 
 // ---------------------------------------------------------------------------
 describe('ChptAlert', () => {
@@ -79,8 +144,8 @@ describe('ChptAlert', () => {
     const [icon, closeIcon] = w.findAll('.material-symbols-outlined')
     expect(icon.classes()).toContain('text-warning-on-subtle')
     expect(icon.classes()).not.toContain('text-content-tertiary')
-    // 關閉圖示跟著提示條的文字色，不再是灰色 + opacity-60
-    expect(closeIcon.classes()).toContain('text-current')
+    // 關閉圖示跟著提示條的文字色（自己沒有字色），不再是灰色 + opacity-60
+    expect(colorsOf(closeIcon)).toEqual([])
     expect(w.find('button').classes()).not.toContain('opacity-60')
   })
 })

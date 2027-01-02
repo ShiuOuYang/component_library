@@ -8,7 +8,7 @@
  * - 跟著按鈕的面板用 `v-stay-in-view`，會被切掉時才進來
  * - 放在 `<body>` 最外層的（對話框、訊息、提示）加 `v-top-layer`，已經有東西在最上層時跟著進來
  *
- * 樣式見 styles/base.css 的 `[data-top-layer]`；舊瀏覽器沒有 `showPopover` 時照原來的 `z-index`。
+ * 樣式見 styles/library.css 的 `[data-top-layer]`；舊瀏覽器沒有 `showPopover` 時照原來的 `z-index`。
  */
 import type { Directive } from 'vue'
 import { getFullscreenElement } from './useFullscreen'

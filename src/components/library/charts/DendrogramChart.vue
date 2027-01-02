@@ -135,7 +135,7 @@
         <div
           v-if="tooltipVisible && tooltipData && props.enableTooltip"
           v-tip
-          class="pointer-events-none absolute z-10 max-w-64 rounded-md border border-stroke-light bg-surface-primary px-2.5 py-1.5 text-xs shadow-lg"
+          class="pointer-events-none absolute z-10 max-w-64 rounded-md border border-stroke-light bg-surface-primary text-content-primary px-2.5 py-1.5 text-xs shadow-lg"
           role="tooltip"
           :style="tooltipStyle"
           data-tooltip

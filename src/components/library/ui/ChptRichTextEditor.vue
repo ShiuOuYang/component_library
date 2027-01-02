@@ -1,7 +1,7 @@
 <template>
   <div class="chpt-rich-text-field">
     <div
-      class="chpt-rich-text flex flex-col overflow-hidden rounded-md border bg-surface-primary"
+      class="chpt-rich-text flex flex-col overflow-hidden rounded-md border bg-surface-primary text-content-primary"
       :class="[
         invalid || overLimit
           ? 'border-danger'

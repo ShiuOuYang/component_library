@@ -167,7 +167,7 @@
       </div>
 
       <!-- 屬性面板 -->
-      <aside v-if="props.showPanel" class="flex flex-col gap-3 rounded-md border border-stroke-light bg-surface-primary p-3 text-xs" data-panel>
+      <aside v-if="props.showPanel" class="flex flex-col gap-3 rounded-md border border-stroke-light bg-surface-primary text-content-primary p-3 text-xs" data-panel>
         <!-- key：打到一半選了別的元素，不把打的字帶過去 -->
         <div v-if="single && editable" :key="single.id" class="contents">
           <div class="flex items-center justify-between">

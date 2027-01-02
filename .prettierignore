@@ -1,5 +1,7 @@
 dist
 coverage
+# 發版時產生
+types
 node_modules
 package-lock.json
 public

@@ -364,7 +364,7 @@
           <li><strong>按 Enter 要做事的</strong>：寫上 <code>enterkeyhint</code>（<code>search</code>、<code>send</code>、<code>done</code>、<code>enter</code>）。沒寫時，後面還有別的輸入框的話，Android 的鍵盤把 Enter 換成「下一個」，按了只跳到下一格，收不到 <code>keydown</code>。<code>@keydown</code> 直接寫在 <code>ChptInput</code> 上的會自己加；寫在外層的 <code>div</code> 上時，用 <code>:input-attrs="{ enterkeyhint: 'done' }"</code></li>
           <li><strong>可能是負的數字</strong>：iPhone 的數字鍵盤沒有負號。自己寫的用 <code>useNumberKeyboard()</code>；<code>ChptInputNumber</code> 的 <code>min</code> 是負的就會換成打得出負號的鍵盤，沒有設 <code>min</code> 的加 <code>signed</code></li>
           <li><strong>自己寫的對話框</strong>：鍵盤打開時，<code>position: fixed</code> 不會跟著變矮，下半截的「確定」在鍵盤後面。最外層加 <code>v-above-keyboard</code>，組件庫的對話框、選單、提示已經有了</li>
-          <li><strong>字級</strong>：iPhone 上點進字小於 16px 的輸入框，整頁會被放大。全域樣式（<code>src/styles/base.css</code>）在 iPhone 上放大到 16px；字級請寫成 class（<code>text-sm</code>、<code>text-xs</code>，或不寫跟著外面），寫在 <code>&lt;style&gt;</code> 或 <code>style</code> 裡的它管不到</li>
+          <li><strong>字級</strong>：iPhone 上點進字小於 16px 的輸入框，整頁會被放大。全域樣式（<code>src/styles/library.css</code>）在 iPhone 上放大到 16px；字級請寫成 class（<code>text-sm</code>、<code>text-xs</code>，或不寫跟著外面），寫在 <code>&lt;style&gt;</code> 或 <code>style</code> 裡的它管不到</li>
         </ul>
         <p class="text-sm text-content-secondary mb-4">
           <strong>引入：</strong><code class="bg-surface-tertiary px-1 py-0.5 rounded">import { AS_TYPED, useNumberKeyboard, vAboveKeyboard } from '@/components/library'</code>
@@ -971,13 +971,13 @@ const pageSwitcherProps = [
 const tabNavigationProps = [
   { name: 'tabs', type: '{ path, label }[]', def: '[]', desc: '頁籤清單' },
   { name: 'fontSize', type: 'string', def: "'text-sm'", desc: '字級 class' },
-  { name: 'activePath', type: 'string', def: '—', desc: '目前選中的路徑；有給時是受控模式，不再讀取目前路由' },
+  { name: 'activePath', type: 'string', def: '—', desc: '目前選中的路徑；有給時不再讀取目前路由。沒有 vue-router 時搭配 @select 使用：點了只發出 select，瀏覽器不換頁' },
   { name: '@select', type: 'event (tab)', def: '—', desc: '選了某個頁籤' },
 ]
 const iconProps = [
   { name: '#default', type: 'slot', def: '—', desc: 'Material Symbols 的圖示名稱，例如 <ChptIcon>search</ChptIcon>' },
   { name: 'size', type: 'number | string', def: '24', desc: '尺寸（px 數字或字級字串）' },
-  { name: 'color / hoverColor', type: 'string', def: "'content-tertiary' / ''", desc: '主題色名（組成 text-{color} / hover:text-{color}），例如 content-secondary、accent、danger、current；主題色名一定有產生，帶數字的色階（primary-300）不保證' },
+  { name: 'color / hoverColor', type: 'string', def: "'content-tertiary' / ''", desc: '主題色名（組成 text-{color} / hover:text-{color}），例如 content-secondary、accent、danger；current 跟著旁邊的文字，或自己寫在 class 裡的字色。主題色名一定有產生，帶數字的色階（primary-300）不保證' },
   { name: 'fill / weight / grade', type: 'number | string', def: '0 / 200 / 0', desc: 'Material Symbols 的可變字型軸：填滿 0～1、字重 100～700、字級 -25～200' },
   { name: 'opacity', type: 'string', def: "'1'", desc: '透明度（0～1）' },
 ]

@@ -1,0 +1,3 @@
+# 發版時產生的檔案：看差異時收起來，不算進語言統計
+types/** linguist-generated gitlab-generated -diff
+tailwind.classes.txt linguist-generated gitlab-generated -diff

@@ -48,7 +48,7 @@ interface ChptEmptyProps {
   description?: string
   /** 圖示尺寸（px） */
   iconSize?: number | string
-  /** 圖示顏色 class */
+  /** 圖示顏色：主題色名（如 content-disabled、accent、danger） */
   iconColor?: string
   /** 是否全寬 */
   fullWidth?: boolean
@@ -60,7 +60,7 @@ const props = withDefaults(defineProps<ChptEmptyProps>(), {
   title: undefined,
   description: '',
   iconSize: 48,
-  iconColor: 'neutral-300',
+  iconColor: 'content-disabled',
   fullWidth: false,
 })
 

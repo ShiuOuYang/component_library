@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import ChptConfirmHost from '@/components/library/ui/ChptConfirmHost.vue'
@@ -32,6 +32,14 @@ const settle = async () => {
 }
 
 describe('useConfirm + ChptConfirmHost', () => {
+  it('測試可以直接換掉其中一個：每次拿到的是同一個物件', async () => {
+    const spy = vi.spyOn(useConfirm(), 'confirm').mockResolvedValue(true)
+    const { confirm, queue } = useConfirm()
+    expect(await confirm({ title: '放行？' })).toBe(true)
+    expect(queue).toHaveLength(0)
+    spy.mockRestore()
+  })
+
   it('confirm：alertdialog 以標題命名、以說明描述；按確定 resolve(true)', async () => {
     mountHost()
     const { confirm } = useConfirm()

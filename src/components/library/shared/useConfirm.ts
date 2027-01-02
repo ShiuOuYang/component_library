@@ -97,13 +97,16 @@ export function settleConfirm(id: number, ok: boolean): void {
   req.resolve(ok)
 }
 
+const dialogs = {
+  /** 使用者按確定 → true；取消、Escape、點遮罩 → false */
+  confirm: (options: ConfirmOptions) => enqueue('confirm', options),
+  /** 只有一顆按鈕；關閉後 resolve(true) */
+  alert: (options: Omit<ConfirmOptions, 'requireText' | 'cancelText' | 'focus'>) => enqueue('alert', options),
+  /** 給 ChptConfirmHost 讀取 */
+  queue,
+}
+
+/** 每次拿到的都是同一個物件，測試可以直接換掉其中一個：vi.spyOn(useConfirm(), 'confirm').mockResolvedValue(true) */
 export function useConfirm() {
-  return {
-    /** 使用者按確定 → true；取消、Escape、點遮罩 → false */
-    confirm: (options: ConfirmOptions) => enqueue('confirm', options),
-    /** 只有一顆按鈕；關閉後 resolve(true) */
-    alert: (options: Omit<ConfirmOptions, 'requireText' | 'cancelText' | 'focus'>) => enqueue('alert', options),
-    /** 給 ChptConfirmHost 讀取 */
-    queue,
-  }
+  return dialogs
 }

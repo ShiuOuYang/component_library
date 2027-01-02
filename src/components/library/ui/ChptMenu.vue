@@ -24,9 +24,9 @@
 
 <script setup lang="ts">
 import { computed, provide, ref, useId, useTemplateRef, watch } from 'vue'
-import { onClickOutside } from '@vueuse/core'
 import ChptMenuNode from './ChptMenuNode.vue'
 import { MENU_KEY, type MenuItem, type MenuKey } from './chptMenuContext'
+import { onClickOutside } from '../shared/onClickOutside'
 import { useOptionalRouter } from '../shared/useOptionalRouter'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'

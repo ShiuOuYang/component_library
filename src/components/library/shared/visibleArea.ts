@@ -24,7 +24,7 @@ interface VisibleArea {
 
 /** 少了這麼多才是鍵盤（px）：網址列收合、放大時的誤差都沒有這麼大 */
 const KEYBOARD = 40
-/** 只剩這麼高時（橫拿手機），標題、按鈕跟內容一起捲，見 styles/components.css */
+/** 只剩這麼高時（橫拿手機），標題、按鈕跟內容一起捲，見 styles/library.css */
 const CRAMPED = 260
 /** 捲到看得到的地方時，離邊緣多遠 */
 const GAP = 8

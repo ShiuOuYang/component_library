@@ -63,7 +63,7 @@
         <mxCell id="o1" value="否 → 新建組件" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontSize=13;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="100" y="810" width="420" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="imA" value="&lt;b&gt;A. 新增共用組件&lt;/b&gt;&lt;br&gt;&lt;br&gt;1. 複製 assets/ 的模板（元件或圖表），不要憑記憶寫&lt;br&gt;2. 放到 src/components/library/ui/ 或 charts/&lt;br&gt;　 判斷與計算寫成純函式，放 shared/ 或 charts/utils/&lt;br&gt;3. 顏色用主題角色，切換深色模式才會跟著換&lt;br&gt;4. 文字：shared/locale.ts 與 locales/enUS.ts&lt;br&gt;5. &lt;b&gt;匯出兩處&lt;/b&gt;：群別的 index.ts、library/index.ts&lt;br&gt;6. 測試與樣本：ownValueSamples／liveSamples／&lt;br&gt;　 charts/samples.ts&lt;br&gt;7. 文檔頁（見 D 步驟）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DC2626;align=left;spacingLeft=12;verticalAlign=top;spacingTop=8;fontSize=11;" vertex="1" parent="1">
+        <mxCell id="imA" value="&lt;b&gt;A. 新增共用組件&lt;/b&gt;&lt;br&gt;&lt;br&gt;1. 複製 assets/ 的模板（元件或圖表），不要憑記憶寫&lt;br&gt;2. 放到 src/components/library/ui/ 或 charts/&lt;br&gt;　 判斷與計算寫成純函式，放 shared/ 或 charts/utils/&lt;br&gt;3. 顏色用主題角色，切換深色模式才會跟著換&lt;br&gt;4. 文字：shared/locale.ts 與 locales/enUS.ts&lt;br&gt;5. &lt;b&gt;匯出&lt;/b&gt;：ui/index.ts 或 charts/index.ts&lt;br&gt;6. 測試與樣本：ownValueSamples／liveSamples／&lt;br&gt;　 charts/samples.ts&lt;br&gt;7. 文檔頁（見 D 步驟）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DC2626;align=left;spacingLeft=12;verticalAlign=top;spacingTop=8;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="100" y="875" width="420" height="260" as="geometry" />
         </mxCell>
 
@@ -108,7 +108,7 @@
         <mxCell id="v2" value="&lt;b&gt;6-2 自動檢查&lt;/b&gt;&lt;br&gt;npm run verify&lt;br&gt;（型別、規則、測試、覆蓋率、建置）&lt;br&gt;只跑一個檔：npx vitest run 檔案" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0891B2;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="470" y="1505" width="330" height="110" as="geometry" />
         </mxCell>
-        <mxCell id="v3" value="&lt;b&gt;6-3 自檢清單&lt;/b&gt;&lt;br&gt;□ 兩個 index.ts 都有匯出&lt;br&gt;□ 路由＋側邊欄＋清單&lt;br&gt;□ 元件自己的測試、CHANGELOG&lt;br&gt;□ 沒跑過的檢查不寫「已通過」" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0891B2;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+        <mxCell id="v3" value="&lt;b&gt;6-3 自檢清單&lt;/b&gt;&lt;br&gt;□ 有匯出，沒有多用到 npm 套件&lt;br&gt;□ 路由＋側邊欄＋清單&lt;br&gt;□ 元件自己的測試、CHANGELOG&lt;br&gt;□ 沒跑過的檢查不寫「已通過」" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0891B2;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="840" y="1505" width="330" height="110" as="geometry" />
         </mxCell>
         <mxCell id="v4" value="&lt;b&gt;6-4 交付&lt;/b&gt;&lt;br&gt;commit → PR&lt;br&gt;GitHub Actions 跑同一套檢查&lt;br&gt;（npm ci → 檢查 → 測試 → build）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#0369A1;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
@@ -219,7 +219,7 @@
         </mxCell>
 
         <!-- 地雷備註 -->
-        <mxCell id="warn" value="&lt;b&gt;⚠ 常見地雷（Agent 最容易踩）&lt;/b&gt;&lt;br&gt;• 憑記憶寫：bg-blue-500、:disabled、只寫 focus:outline-none 都不符合規範 → 從模板開始，檢查會擋下來&lt;br&gt;• 動態拼接 Tailwind class（bg-${color}-500）不會有樣式 → 用完整類名對照表，顏色用主題角色&lt;br&gt;• 只匯出到群別的 index.ts → library/index.ts 也要，使用端才拿得到&lt;br&gt;• 沒先搜尋清單就重做一個已經有的元件或函式&lt;br&gt;• 為了通過檢查而刪測試、降門檻、放寬規則 → 停下來說明，不要硬過" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#EF4444;align=left;spacingLeft=14;verticalAlign=middle;fontSize=11;fontColor=#7F1D1D;" vertex="1" parent="1">
+        <mxCell id="warn" value="&lt;b&gt;⚠ 常見地雷（Agent 最容易踩）&lt;/b&gt;&lt;br&gt;• 憑記憶寫：bg-blue-500、:disabled、只寫 focus:outline-none 都不符合規範 → 從模板開始，檢查會擋下來&lt;br&gt;• 動態拼接 Tailwind class（bg-${color}-500）不會有樣式 → 用完整類名對照表，顏色用主題角色&lt;br&gt;• 主入口的元件用了 vue、d3 以外的套件 → 放到自己的入口檔，不然每個引用的專案都要多裝&lt;br&gt;• 沒先搜尋清單就重做一個已經有的元件或函式&lt;br&gt;• 為了通過檢查而刪測試、降門檻、放寬規則 → 停下來說明，不要硬過" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#EF4444;align=left;spacingLeft=14;verticalAlign=middle;fontSize=11;fontColor=#7F1D1D;" vertex="1" parent="1">
           <mxGeometry x="40" y="1670" width="1520" height="130" as="geometry" />
         </mxCell>
 

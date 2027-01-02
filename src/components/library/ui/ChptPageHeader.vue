@@ -3,7 +3,7 @@
   <header
     ref="rootEl"
     v-uncover-focus
-    class="border-b border-stroke-light bg-surface-primary transition-[padding,box-shadow] motion-reduce:transition-none"
+    class="border-b border-stroke-light bg-surface-primary text-content-primary transition-[padding,box-shadow] motion-reduce:transition-none"
     :class="[
       props.sticky ? 'sticky -top-px z-20' : '',
       compact ? 'py-2 shadow-sm' : 'py-4',

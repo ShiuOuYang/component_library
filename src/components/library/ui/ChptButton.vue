@@ -156,7 +156,7 @@ const colorClass = computed(() => {
     },
     secondary: {
       solid: 'bg-secondary-500 border-secondary-500 text-white hover:bg-secondary-600 active:bg-secondary-700',
-      outline: 'bg-surface-primary/80 text-secondary-600 dark:text-secondary-200 border border-secondary-500 dark:border-secondary-300 hover:bg-secondary-500 hover:text-white',
+      outline: 'bg-surface-primary/80 text-secondary-600 on-dark:text-secondary-200 border border-secondary-500 on-dark:border-secondary-300 hover:bg-secondary-500 hover:text-white',
     },
     success: {
       solid: 'bg-success-solid border-success text-white hover:bg-success-solid active:bg-success-700',
@@ -178,7 +178,7 @@ const colorClass = computed(() => {
 
 /** 最終按鈕 class 組合 */
 const buttonClasses = computed(() => [
-  // focus-visible:* 這組是必要的：focus:outline-none 會蓋掉 base.css 的全域
+  // focus-visible:* 這組是必要的：focus:outline-none 會蓋掉 library.css 的全域
   // :focus-visible 外框，沒有替代樣式的話鍵盤使用者完全看不到焦點位置。
   'flex items-center transition-all duration-300 relative',
   'focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-stroke-focus',

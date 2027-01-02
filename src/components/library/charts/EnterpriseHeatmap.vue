@@ -97,7 +97,7 @@
       <div
         v-if="hasSelection"
         data-heatmap-selection
-        class="flex min-w-0 items-center gap-2 rounded-md border border-stroke-light bg-surface-primary/90 px-2 py-1 text-xs shadow-sm backdrop-blur"
+        class="flex min-w-0 items-center gap-2 rounded-md border border-stroke-light bg-surface-primary/90 text-content-primary px-2 py-1 text-xs shadow-sm backdrop-blur"
       >
         <span class="shrink-0 font-medium text-content-primary" data-selection-count>{{ i18n.heatmap.selectedCount(selectedLocal.length) }}</span>
         <span class="truncate tabular-nums text-content-secondary" :title="cornerBox.stats === statsText ? undefined : statsText" data-selection-stats>{{ cornerBox.stats }}</span>

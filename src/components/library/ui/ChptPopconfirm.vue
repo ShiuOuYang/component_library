@@ -50,8 +50,8 @@
 
 <script setup lang="ts">
 import { nextTick, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
-import { onClickOutside } from '@vueuse/core'
 import ChptButton from './ChptButton.vue'
+import { onClickOutside } from '../shared/onClickOutside'
 import { vTapGuard } from '../shared/tapGuard'
 import { useOverlay } from '../shared/useOverlay'
 import { useLocale } from '../shared/config'

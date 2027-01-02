@@ -59,7 +59,7 @@
 
       <h3 class="text-base font-semibold text-content-primary mt-5 mb-2">1. 不要只寫 focus:outline-none</h3>
       <p class="text-sm text-content-secondary mb-3">
-        它會蓋掉 <code class="bg-surface-tertiary px-1 py-0.5 rounded">base.css</code> 的全域
+        它會蓋掉 <code class="bg-surface-tertiary px-1 py-0.5 rounded">library.css</code> 的全域
         <code class="bg-surface-tertiary px-1 py-0.5 rounded">:focus-visible</code> 外框，
         鍵盤使用者就完全看不到焦點在哪。必須同時提供替代樣式。
       </p>
@@ -559,7 +559,7 @@
       <h2 class="text-2xl font-bold text-content-primary mb-2">組件庫邊界</h2>
       <p class="text-sm text-content-secondary mb-4">
         <code class="bg-surface-tertiary px-1 py-0.5 rounded">src/components/library/</code>
-        必須能整包複製（或打包成套件）給另一個專案用而不需修改，所以內部<strong>不得出現任何 <code>@/</code> 別名</strong>：
+        其他專案直接打包這裡的原始碼，不會修改它，所以內部<strong>不得出現任何 <code>@/</code> 別名</strong>：
         在使用端的專案裡 <code>@</code> 指向的是對方的 <code>src</code>，別名會整批解析失敗。
         <code class="bg-surface-tertiary px-1 py-0.5 rounded">npm run check:boundary</code> 會擋下違規，CI 也會跑。
         （應用程式端 —— 文件站、views、tests —— 照樣用 <code>@/components/library</code> 匯入，不受影響。）
@@ -951,7 +951,7 @@ const numberCode = `<ControlChart :data="thickness" :value-format="(v) => v.toFi
 <BoxPlotChart :data="rates" :value-format="(v) => (v * 100).toFixed(1) + '%'" />`
 
 const boundaryRows = [
-  { name: '✅ npm 套件', type: 'vue / d3 / @vueuse/core / xlsx …', desc: '可以' },
+  { name: '✅ npm 套件', type: 'vue / d3；xlsx、@tiptap/vue-3 …', desc: '可以。vue、d3 以外的，用到它的元件要放在自己的入口（date-picker.ts、camera.ts…），npm run check:entries 會檢查' },
   { name: '✅ library 內部', type: "相對路徑（'../shared/config'）", desc: '只能用相對路徑' },
   { name: '❌ library 內部用別名', type: '@/components/library/…', desc: '不可以；改用相對路徑（check:boundary 會提示）' },
   { name: '❌ 設計令牌', type: '@/design', desc: "不可以；用 Tailwind token class、CSS 變數（rgb(var(--t-*))），圖表用 charts/chartTheme 的 chartPalette / chartTheme" },

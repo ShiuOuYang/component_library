@@ -164,7 +164,7 @@ const labelId = `${uid}-label`
 const listId = `${uid}-keys`
 
 const inputClass =
-  'h-control-sm w-full min-w-0 rounded-md border px-2 text-sm shadow-sm sm:px-3 transition-colors focus:outline-none focus:ring-1 bg-surface-primary disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:bg-surface-tertiary aria-disabled:bg-surface-tertiary disabled:text-content-disabled aria-disabled:text-content-disabled'
+  'h-control-sm w-full min-w-0 rounded-md border px-2 text-sm shadow-sm sm:px-3 transition-colors focus:outline-none focus:ring-1 bg-surface-primary text-content-primary disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:bg-surface-tertiary aria-disabled:bg-surface-tertiary disabled:text-content-disabled aria-disabled:text-content-disabled'
 const validClass = 'border-stroke-default focus:border-stroke-focus focus:ring-stroke-focus'
 const invalidClass = 'border-danger focus:border-danger focus:ring-danger'
 

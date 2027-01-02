@@ -234,11 +234,41 @@ function touchTarget(width, height) {
   }
 }
 
-export default plugin(function ({ addBase, addComponents, addVariant, matchComponents }) {
+/** 淺色、深色兩組變數 */
+const BASE = {
+  ':root': {
+    ...buildCssVariables(),
+    // 主題化角色的通道值，供 tailwind.config 的 content / surface / stroke /
+    // accent / 語意色使用（見 hexToChannels 的說明）
+    ...buildThemedChannelVariables('light'),
+    'color-scheme': 'light',
+  },
+
+  // darkMode: 'class' —— 由 useDarkMode() 在 <html> 上掛 .dark
+  '.dark': {
+    ...buildDarkCssVariables(),
+    ...buildThemedChannelVariables('dark'),
+  },
+}
+
+/**
+ * 元件用到的變數：主題角色 --t-*、控制項大小 --control-*。
+ * 其他的（--color-*、--shadow-*、--spacing-*…）只有文件站自己的頁面在用，不給別的專案，免得跟人家的撞名
+ */
+const LIBRARY_BASE = Object.fromEntries(
+  Object.entries(BASE).map(([selector, vars]) => [
+    selector,
+    Object.fromEntries(Object.entries(vars).filter(([name]) => /^--(t|control)-/.test(name) || name === 'color-scheme')),
+  ])
+)
+
+const withVariables = (base) => plugin(function ({ addBase, addComponents, addVariant, matchComponents }) {
   // 手指裝置才要的樣子：pointer-coarse:h-control-sm（跟 Tailwind 4 內建的同名）
   addVariant('pointer-coarse', '@media (pointer: coarse)')
   // hover: 沒有作用的裝置（tailwind.config 的 hoverOnlyWhenSupported 剛好相反）：滑過才出現的，這裡要一直看得到
   addVariant('no-hover', '@media not all and (hover: hover) and (pointer: fine)')
+  // 深色時：元件用這個，不用 dark:。dark: 看的是專案自己的 darkMode 設定，別的專案沒設成 class 時會跟著電腦的深淺色走，跟畫面對不起來
+  addVariant('on-dark', '&:is(.dark *)')
 
   /*
    * touch-target / -sm / -md / -lg：兩個方向至少 24 / 32 / 40 / 48px。
@@ -287,20 +317,11 @@ export default plugin(function ({ addBase, addComponents, addVariant, matchCompo
     ':focus-visible ~ .focus-cover': { display: 'block' },
   })
 
-  addBase({
-    ':root': {
-      ...buildCssVariables(),
-      // 主題化角色的通道值，供 tailwind.config 的 content / surface / stroke /
-      // accent / 語意色使用（見 hexToChannels 的說明）
-      ...buildThemedChannelVariables('light'),
-      'color-scheme': 'light',
-    },
-
-    // darkMode: 'class' —— 由 useDarkMode() 在 <html> 上掛 .dark
-    '.dark': {
-      ...buildDarkCssVariables(),
-      ...buildThemedChannelVariables('dark'),
-    },
-  })
+  addBase(base)
 })
+
+/** 這個專案用的：全部的變數 */
+export default withVariables(BASE)
+/** 給其他專案用的（tailwind.preset.js）：只有元件要的變數 */
+export const libraryPlugin = withVariables(LIBRARY_BASE)
 

@@ -119,7 +119,7 @@
       </div>
 
       <!-- 改善模擬面板 -->
-      <div v-if="activeLoss && sim" class="oee-sim flex flex-col gap-2 rounded-lg border border-stroke-light bg-surface-secondary px-3 py-2 text-xs" data-sim-panel>
+      <div v-if="activeLoss && sim" class="oee-sim flex flex-col gap-2 rounded-lg border border-stroke-light bg-surface-secondary text-content-primary px-3 py-2 text-xs" data-sim-panel>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="font-semibold text-content-primary" data-sim-title>{{ t.simTitle(t.losses[activeLoss], num(sim.base.losses[activeLoss]), unitText) }}</span>
           <button type="button" class="oee-link touch-target" data-export-ignore data-sim-close @click="activeLoss = null">{{ t.simClose }}</button>

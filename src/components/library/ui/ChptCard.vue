@@ -1,7 +1,7 @@
 <template>
   <div
     :id="clickable() && !props.title ? contentId : undefined"
-    class="rounded-xl border border-stroke-light bg-surface-primary shadow-sm sr-only-parent"
+    class="rounded-xl border border-stroke-light bg-surface-primary text-content-primary shadow-sm sr-only-parent"
     :class="[
       props.fullWidth ? 'w-full' : '',
       paddingClass,

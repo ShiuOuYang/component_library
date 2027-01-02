@@ -75,12 +75,11 @@ import ChptIcon from './ChptIcon.vue'
 import ChptProgress from './ChptProgress.vue'
 import { vDisabled } from '../shared/disabled'
 import { useLocale } from '../shared/config'
-import { exportCsv, exportXlsx, type ExportColumn, type ExportFetchContext, type ExportFormatOption, type ExportScope } from '../shared/exportData'
+import { exportCsv, type ExportColumn, type ExportFetchContext, type ExportFormatOption, type ExportScope } from '../shared/exportData'
+import { exportXlsx } from '../shared/exportXlsx'
 import { useKeepFocus } from '../shared/useKeepFocus'
 
-defineOptions({ name: 'ChptExportMenu' })
-
-interface ChptExportMenuProps<T> {
+export interface ChptExportMenuProps<T> {
   /** 欄位：順序、標題、自訂輸出值 */
   columns: ExportColumn<T>[]
   /** 目前頁的資料 */
@@ -107,6 +106,8 @@ interface ChptExportMenuProps<T> {
   placement?: 'bottom-start' | 'bottom-end'
   disabled?: boolean
 }
+
+defineOptions({ name: 'ChptExportMenu' })
 
 const props = withDefaults(defineProps<ChptExportMenuProps<T>>(), {
   rows: () => [],
