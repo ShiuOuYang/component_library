@@ -27,7 +27,7 @@
         <span>{{ i18n.common.selectAll }}</span>
       </label>
       <!-- ↑ ↓ 在選項之間移動；Tab 只停一次，選項上百個時才走得出去 -->
-      <ul ref="list" class="max-h-60 min-h-0 overflow-y-auto" role="list" @keydown="onListKey">
+      <ul ref="list" class="max-h-60 min-h-0 overflow-y-auto" role="list" v-bind="range.bind" @keydown="onListKey">
         <template v-for="{ key, gap, row: choice, index } in shown.items" :key="key">
           <li v-if="gap" v-bind="gap"></li>
           <li
@@ -119,6 +119,7 @@ import { vDisabled } from '../../shared/disabled'
 import { localeNumber } from '../../shared/intl'
 import { AS_TYPED, isImeKey, isInnerKey, isShortcut, plainNumber, useNumberKeyboard, vLive } from '../../shared/typing'
 import { useKeepFocus } from '../../shared/useKeepFocus'
+import { useRangeCheck } from '../../shared/useRangeCheck'
 import { useRowWindow } from '../../shared/useRowWindow'
 import { dateKey } from '../../charts/utils/calendarHeatmap'
 import { isFiltering, nameOf, type ColumnFilter, type FilterChoice, type FilterRange, type FilterSource } from './columnFilters'
@@ -182,9 +183,13 @@ function pick(next: readonly FilterChoice[]): void {
   all.value = next.length === choices.value.length
   emit('change', all.value || !next.length ? undefined : next.map((choice) => choice.value))
 }
+/** 按住 Shift 勾：從上一次勾的到這一項一起改，只算找到的 */
+const range = useRangeCheck<string>(() => found.value.map((choice) => choice.name))
 function toggle(choice: FilterChoice): void {
-  const on = everything.value || picked.value.has(choice.name)
-  pick(choices.value.filter(({ name }) => (name === choice.name ? !on : everything.value || picked.value.has(name))))
+  const isOn = (name: string): boolean => everything.value || picked.value.has(name)
+  const { keys, on } = range.pick(choice.name, isOn)
+  const changed = new Set(keys)
+  pick(choices.value.filter(({ name }) => (changed.has(name) ? on : isOn(name))))
 }
 const pickAll = (): void => pick(everything.value ? [] : choices.value)
 function pickFound(): void {

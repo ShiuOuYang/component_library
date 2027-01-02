@@ -5,6 +5,7 @@
     :aria-label="props.ariaLabel || undefined"
     :aria-multiselectable="props.checkable ? 'true' : undefined"
     class="flex flex-col text-sm"
+    v-bind="range.bind"
     @keydown="onKeydown"
   >
     <template v-for="{ key, gap, row, index: i } in shown.items" :key="key">
@@ -33,7 +34,7 @@
             : 'cursor-pointer text-content-primary hover:bg-surface-tertiary',
       ]"
       :style="{ paddingLeft: `${(row.level - 1) * props.indent + 4}px` }"
-      @click="onRowClick(row.node, i)"
+      @click="onRowClick(row.node, i, $event)"
       @focus="activeIndex = i"
     >
       <!-- 展開箭頭（葉節點留同寬空位，文字才會對齊） -->
@@ -59,7 +60,7 @@
         class="inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded border transition-colors"
         :class="checkboxClass(row.node)"
         aria-hidden="true"
-        @click.stop="toggleCheck(row.node)"
+        @click.stop="toggleCheck(row.node, $event)"
       >
         <ChptIcon v-if="checkState(row.node) === 'checked'" :size="14" :weight="600" color="current">check</ChptIcon>
         <span v-else-if="checkState(row.node) === 'mixed'" class="h-0.5 w-2 rounded bg-current"></span>
@@ -107,6 +108,7 @@ import { useLocale } from '../shared/config'
 import { useActiveItem } from '../shared/useActiveItem'
 import { useKeepFocus } from '../shared/useKeepFocus'
 import { isInnerKey, isShortcut } from '../shared/typing'
+import { useRangeCheck } from '../shared/useRangeCheck'
 import { useOwnValue } from '../shared/useOwnValue'
 import { useRowWindow } from '../shared/useRowWindow'
 
@@ -123,6 +125,7 @@ import { useRowWindow } from '../shared/useRowWindow'
  *   - 打字跳到該字開頭的節點
  *
  * 勾選規則：勾父節點 = 勾所有未停用的子孫；子節點部分勾選時父節點是「部分」（aria-checked="mixed"）。
+ * 按住 Shift 勾：從上一次勾的到這一列一起改。中間展開著的父節點照底下勾了哪些算，不會連範圍外的子節點也勾起來。
  * v-model:checked 回傳所有「完整勾選」的節點 key（含父節點），與 Element Plus 的 getCheckedKeys 相同。
  *
  * 懶載入（load）：沒有 children、也沒標 isLeaf 的節點視為「還沒載入」，第一次展開時呼叫 load(node) 取得子節點。
@@ -434,10 +437,13 @@ function checkboxClass(n: TreeNode): string {
   return 'border-accent-solid bg-accent-solid text-white'
 }
 
-/** 勾選 / 取消：影響自己與所有未停用的子孫，再重算祖先 */
-function toggleCheck(node: TreeNode): void {
+const range = useRangeCheck<Key>(() => rows.value.filter((row) => !row.node.disabled).map((row) => row.node.key))
+
+/** 勾選 / 取消：影響自己與所有未停用的子孫，再重算祖先；按著 Shift 時從上一次勾的到這一列一起改 */
+function toggleCheck(node: TreeNode, { shiftKey }: { shiftKey: boolean }): void {
   if (node.disabled) return
-  const turnOn = checkState(node) !== 'checked'
+  const span = range.pick(node.key, (key) => stateCache.value.get(key) === 'checked', shiftKey)
+  const turnOn = span.on
   const next = new Set(checkedSet.value)
   const apply = (n: TreeNode) => {
     if (n.disabled) return
@@ -445,15 +451,22 @@ function toggleCheck(node: TreeNode): void {
     else next.delete(n.key)
     kids(n).forEach(apply)
   }
-  apply(node)
+  // 子節點也在範圍裡的父節點不整個勾：範圍可能只到它的第二個子節點
+  const inSpan = new Set(span.keys)
+  const changed = span.keys.flatMap((key) => {
+    const n = index.value.byKey.get(key)
+    return n && (key === node.key || !kids(n).some((child) => inSpan.has(child.key))) ? [n] : []
+  })
+  changed.forEach(apply)
 
   // 祖先：所有未停用子節點都勾了才算勾，否則移除
-  let p = index.value.parent.get(node.key) ?? null
-  while (p) {
-    const enabled = kids(p).filter((c) => !c.disabled)
-    if (enabled.length && enabled.every((c) => next.has(c.key))) next.add(p.key)
-    else next.delete(p.key)
-    p = index.value.parent.get(p.key) ?? null
+  for (let p of new Set(changed.map((n) => index.value.parent.get(n.key) ?? null))) {
+    while (p) {
+      const enabled = kids(p).filter((c) => !c.disabled)
+      if (enabled.length && enabled.every((c) => next.has(c.key))) next.add(p.key)
+      else next.delete(p.key)
+      p = index.value.parent.get(p.key) ?? null
+    }
   }
 
   const keys = [...next]
@@ -596,10 +609,10 @@ function select(node: TreeNode): void {
   emit('select', node)
 }
 
-function onRowClick(node: TreeNode, i: number): void {
+function onRowClick(node: TreeNode, i: number, event: MouseEvent): void {
   activeIndex.value = i
   if (node.disabled) return
-  if (props.checkable) toggleCheck(node)
+  if (props.checkable) toggleCheck(node, event)
   else select(node)
 }
 
@@ -649,7 +662,7 @@ function onKeydown(event: KeyboardEvent): void {
     case ' ':
       event.preventDefault()
       if (node.disabled) return
-      if (props.checkable) toggleCheck(node)
+      if (props.checkable) toggleCheck(node, event)
       else select(node)
       return
     case '*': {

@@ -66,7 +66,7 @@
               v-tap-guard="false"
               data-remove-tag
               @mousedown.prevent.stop
-              @click.stop="toggle(v)"
+              @click.stop="unpick(v)"
             >
               <ChptIcon :size="14" color="current">close</ChptIcon>
             </button>
@@ -168,7 +168,7 @@
                   : 'cursor-pointer text-content-primary hover:bg-surface-tertiary',
             ]"
             :data-option="String(item.row.value)"
-            @click="choose(item.index)"
+            @click="choose(item.index, $event)"
             @mousemove="!item.row.disabled && (activeIndex = item.index)"
           >
             <ChptIcon v-if="props.multiple" :size="16" color="current" aria-hidden="true">
@@ -208,6 +208,7 @@ import { resolveSize, useConfig, useLocale } from '../shared/config'
 import { useFormField } from '../shared/formContext'
 import type { ComponentSize, Recordable, SelectOption } from '../shared/types/ui.types'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRangeCheck } from '../shared/useRangeCheck'
 import { vStayInView } from '../shared/stayInView'
 import { useOwnValue } from '../shared/useOwnValue'
 import { vControlled } from '../shared/controlled'
@@ -221,7 +222,7 @@ import { useRowWindow, type WindowItem } from '../shared/useRowWindow'
  * 兩種模式，依用到的功能自動切換：
  * - 原生模式（預設）：<select>，手機上是系統選單
  * - 自訂模式：用到 multiple / filterable / clearable / remote 任一個時，改成 WAI-ARIA combobox + listbox
- *   - 多選：選取的值顯示成標籤，超過 maxTagCount 個收合成「+N」；Backspace 刪最後一個
+ *   - 多選：選取的值顯示成標籤，超過 maxTagCount 個收合成「+N」；Backspace 刪最後一個；按住 Shift 選一整段
  *   - 搜尋：filterable 依顯示文字過濾（不分大小寫）；remote 時不在本地過濾，改發 search 事件（防抖）由使用端換 options
  *   - 分組：選項物件有 group 欄位（或 groupKey 指定的欄位）時，依出現順序分組並顯示組名
  *   - 鍵盤：↓ / ↑ 移動（略過停用的選項）、Home / End、Enter 選取、Escape 關閉、Tab 離開
@@ -673,37 +674,35 @@ function commit(next: SelectModelValue) {
   emit('change', next)
 }
 
-function toggle(v: SelectValue) {
-  if (props.disabled) return
-  const label = labelOf(v)
-  if (props.multiple) {
-    if (isSelected(v)) {
-      commit(selectedValues.value.filter((x) => keyOf(x) !== keyOf(v)))
-      liveMessage.value = t.value.deselected(label)
-    } else {
-      if (props.maxCount > 0 && selectedValues.value.length >= props.maxCount) {
-        liveMessage.value = t.value.maxReached(props.maxCount)
-        return
-      }
-      commit([...selectedValues.value, v])
-      liveMessage.value = t.value.selected(label)
-    }
-  } else {
-    commit(v)
-    liveMessage.value = t.value.selected(label)
-  }
+/** 多選：這幾個都選起來（最多到 maxCount），或都取消 */
+function pick(values: readonly SelectValue[], on: boolean) {
+  const wanted = values.filter((v) => isSelected(v) !== on)
+  const room = on && props.maxCount > 0 ? Math.max(0, props.maxCount - selectedValues.value.length) : wanted.length
+  const changed = wanted.slice(0, room)
+  const keys = new Set(changed.map(keyOf))
+  if (changed.length) commit(on ? [...selectedValues.value, ...changed] : selectedValues.value.filter((v) => !keys.has(keyOf(v))))
+  if (wanted.length > room) liveMessage.value = t.value.maxReached(props.maxCount)
+  else if (changed.length === 1) liveMessage.value = on ? t.value.selected(labelOf(changed[0])) : t.value.deselected(labelOf(changed[0]))
+  else if (changed.length) liveMessage.value = on ? t.value.selectedMany(changed.length) : t.value.deselectedMany(changed.length)
 }
+const unpick = (v: SelectValue) => pick([v], false)
 
-function choose(index: number) {
+/** 按住 Shift 選：從上一次選的到這一個一起改，只算搜尋後看得到、沒停用的 */
+const range = useRangeCheck<SelectValue>(() => rows.value.filter((r) => !r.disabled).map((r) => r.value))
+
+function choose(index: number, { shiftKey }: { shiftKey: boolean }) {
   const row = rows.value[index]
-  if (!row || row.disabled) return
-  toggle(row.value)
+  if (!row || row.disabled || props.disabled) return
   if (props.multiple) {
+    const { keys, on } = range.pick(row.value, isSelected, shiftKey)
+    pick(keys, on)
     activeIndex.value = index
     // 搜尋後選了一個就清掉搜尋字，方便接著找下一個
     query.value = ''
     inputRef.value?.focus()
   } else {
+    commit(row.value)
+    liveMessage.value = t.value.selected(row.label)
     setOpen(false)
   }
 }
@@ -782,7 +781,7 @@ function onKeydown(e: KeyboardEvent) {
     case 'Enter':
       e.preventDefault()
       if (!open.value) return setOpen(true)
-      if (activeIndex.value >= 0) choose(activeIndex.value)
+      if (activeIndex.value >= 0) choose(activeIndex.value, e)
       return
     case ' ':
       // 正在打字跳選項（例如「Line 2」）時空白是比對字串的一部分
@@ -794,7 +793,7 @@ function onKeydown(e: KeyboardEvent) {
       if (searchable.value && open.value) return
       e.preventDefault()
       if (!open.value) return setOpen(true)
-      if (activeIndex.value >= 0) choose(activeIndex.value)
+      if (activeIndex.value >= 0) choose(activeIndex.value, e)
       return
     case 'Escape':
       if (open.value) {
@@ -807,7 +806,7 @@ function onKeydown(e: KeyboardEvent) {
       return
     case 'Backspace':
       if (props.multiple && !query.value && hasValue.value) {
-        toggle(selectedValues.value[selectedValues.value.length - 1])
+        unpick(selectedValues.value[selectedValues.value.length - 1])
       }
       return
     default:

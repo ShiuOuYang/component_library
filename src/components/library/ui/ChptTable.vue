@@ -1,5 +1,9 @@
 <template>
-  <div class="w-full font-sans mb-5 flex flex-col text-content-primary" :class="[props.containerBgColor, props.containerRounded, props.containerShadow, props.fontSize, { 'overflow-clip': onlyTable() }]">
+  <div
+    class="w-full font-sans flex flex-col text-content-primary"
+    :class="[props.containerBgColor, props.containerRounded, props.containerShadow, props.fontSize, sizing?.share ? ['min-h-0', { 'print:!max-h-none': !props.virtual }] : 'mb-5', { 'overflow-clip': onlyTable() }]"
+    :style="sizing?.share ? { [sizing.rule]: sizing.value } : undefined"
+  >
     <!-- 搜尋和分頁控制區 -->
     <!-- flex-wrap：窄螢幕（手機、平板直式）時工具列換行，不會把分頁與欄位設定推到表格外面 -->
     <div v-if="hasToolbar()" class="flex flex-wrap justify-between items-center gap-2 px-3 py-2 border-b border-stroke-light" :class="props.controlBgColor">
@@ -35,6 +39,14 @@
         <div v-if="selectionEnabled && props.selectionSummary" class="flex items-center gap-2 text-xs" :class="{ 'min-h-5': !hasControls() }" aria-live="polite">
           <template v-if="selectedKeySet.size > 0">
             <span class="font-medium text-content-secondary">{{ locale.selectedCount(selectedKeySet.size) }}</span>
+            <!-- 這一頁都勾了，別頁還有：不用一頁一頁翻 -->
+            <button
+              v-if="canSelectAll"
+              type="button"
+              class="rounded px-1.5 py-0.5 text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
+              data-select-all
+              @click="selectAll"
+            >{{ t.bulkActionBar.selectAll(everyKey.length) }}</button>
             <button
               type="button"
               class="rounded px-1.5 py-0.5 text-accent hover:bg-accent-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus touch-target-sm"
@@ -80,7 +92,7 @@
             </button>
           </template>
           <template #content>
-            <ul class="max-h-64 overflow-y-auto text-sm" role="list" data-fill>
+            <ul class="max-h-64 overflow-y-auto text-sm" role="list" data-fill v-bind="columnRange.bind">
               <li v-for="leaf in settingLeaves" :key="leaf.id">
                 <label class="flex cursor-pointer items-center gap-2 rounded px-1 py-1 hover:bg-surface-secondary pointer-coarse:py-2">
                   <input
@@ -120,8 +132,8 @@
       <ChptActiveFilters size="sm" :items="chips" :return-focus="filterHome" @remove="setFilter($event.key, undefined)" @clear="clearFilters" />
     </div>
 
-    <!-- 表格內容：外層放載入遮罩，內層是捲動容器（虛擬捲動時固定高度、可上下捲） -->
-    <div class="relative w-full mb-0 border-t border-b border-stroke-light">
+    <!-- 表格內容：外層放載入遮罩，內層是捲動容器（虛擬捲動、給了 maxHeight 時可上下捲） -->
+    <div class="relative w-full mb-0 border-t border-b border-stroke-light" :class="sizing?.share ? ['flex min-h-0 flex-col', { 'flex-1': sizing.rule === 'height' }] : undefined">
     <!-- 本地搜尋、篩選馬上看得到結果：停下來後報讀符合筆數（遠端模式由父層決定何時查詢，不報讀） -->
     <span class="sr-only" aria-live="polite" data-table-live>{{ searchAnnouncement }}</span>
     <!--
@@ -132,8 +144,13 @@
       ref="scroller"
       v-uncover-focus
       class="relative w-full overflow-x-auto focus:outline-none"
-      :class="{ 'overflow-y-auto [overflow-anchor:none]': props.virtual }"
-      :style="props.virtual ? { height: props.height } : held ? { minHeight: `${held.height}px` } : undefined"
+      :class="{
+        'overflow-y-auto': sizing,
+        '[overflow-anchor:none]': props.virtual,
+        'flex-1': sizing?.share && sizing.rule === 'height',
+        'print:!max-h-none print:!overflow-visible': sizing && !props.virtual,
+      }"
+      :style="boxStyle"
       :tabindex="scrollable ? 0 : undefined"
       :role="scrollable ? 'group' : undefined"
       :aria-label="scrollable ? tableLabel : undefined"
@@ -166,7 +183,7 @@
           沒有 children 的葉欄往下延伸到最後一層（rowspan）。排序、欄寬都只在葉欄上。
           sticky 掛在 <thead>：多列表頭時每一列不必各自算 top
         -->
-        <thead ref="thead" class="sticky top-0 z-10">
+        <thead ref="thead" class="sticky top-0 z-10" :class="{ 'is-sticky-head': sizing }">
           <tr v-for="(row, level) in headerRows" :key="level" :aria-rowindex="ariaRowCount ? level + 1 : undefined">
             <template v-if="level === 0">
               <th
@@ -304,7 +321,7 @@
             ></th>
           </tr>
         </thead>
-        <tbody>
+        <tbody v-bind="rangeCheck.bind">
           <tr v-if="paginatedData.length === 0">
             <td :colspan="totalColumnCount" class="py-5 text-center text-content-tertiary italic bg-surface-secondary">{{ props.loading ? '' : noMatch ? t.table.noMatch : (props.noDataText ?? locale.noData) }}</td>
           </tr>
@@ -493,7 +510,7 @@
           </template>
         </tbody>
         <!-- 表格底部 -->
-        <tfoot v-if="hasFooterSlot || hasSummary" :class="{ 'is-sticky-foot': props.virtual }">
+        <tfoot v-if="hasFooterSlot || hasSummary" :class="{ 'is-sticky-foot': sizing }">
           <!-- 合計列：預設對篩選後的全部資料計算（summaryScope='page' 時只算這一頁） -->
           <tr v-if="hasSummary && paginatedData.length" class="summary-row">
             <td v-if="expandEnabled" class="lead-col" :class="{ 'is-fixed': hasFixedStart }" :style="leadFixedStyle(0)"></td>
@@ -580,6 +597,7 @@ import { AS_TYPED, isImeKey, isShortcut, vLive, vValue } from '../shared/typing'
 import { useConfig, useLocale } from '../shared/config'
 import { readStoredJSON, writeStoredJSON } from '../shared/safeStorage'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRangeCheck } from '../shared/useRangeCheck'
 import { copyOf, nearest, rowMark, sameContent, uniqueKeys } from '../shared/sameRow'
 import { useRowAnchor } from '../shared/useRowAnchor'
 import { useRowKeys } from '../shared/useRowKeys'
@@ -807,13 +825,19 @@ const props = withDefaults(defineProps<{
   /** 每列額外的 class（例如依狀態上色） */
   rowClass?: string | ((row: DataRow, index: number) => string | Record<string, boolean> | undefined)
 
+  /**
+   * 表格（含表頭）最高到哪裡，超過就在裡面上下捲，表頭與合計列留著；資料少時跟著變矮。
+   * 數字是 px，也可以給 '60vh' 這類 CSS 值；百分比算整個元件（含工具列、分頁），'100%' 就是最高填滿外層（外層要有固定高度）
+   */
+  maxHeight?: number | string
+
   // ===== 虛擬捲動 =====
   /**
    * 虛擬捲動：不分頁，表身固定高度可上下捲，只畫看得到的列（上萬筆也順）。
    * 每一列固定 rowHeight 高 —— 這是能直接算出捲動位置的前提；展開的明細列高度會自動量測
    */
   virtual?: boolean
-  /** virtual 時表格（含表頭）的高度（CSS 值） */
+  /** virtual 時表格（含表頭）的高度（CSS 值）；百分比算整個元件，'100%' 是填滿外層。資料少時要跟著變矮，改給 maxHeight */
   height?: string
   /** virtual 時每一列的高度（px）。儲存格內容比這個高時會撐高列、捲動位置會偏移，請配合內容設定 */
   rowHeight?: number
@@ -907,6 +931,7 @@ const props = withDefaults(defineProps<{
   loadingText: undefined,
   resizable: false,
   rowClass: undefined,
+  maxHeight: undefined,
   virtual: false,
   height: '28rem',
   rowHeight: 32,
@@ -1092,10 +1117,14 @@ function setHidden(keys: string[]): void {
   emit('update:hiddenColumns', [...keys])
 }
 
+const columnRange = useRangeCheck<string>(() => settingLeaves.value.map((leaf) => leaf.id))
 function toggleColumnVisible(id: string): void {
-  if (hiddenSet.value.has(id)) setHidden(innerHidden.value.filter((k) => k !== id))
+  const { keys, on } = columnRange.pick(id, (key) => !hiddenSet.value.has(key))
+  if (on) return setHidden(innerHidden.value.filter((key) => !keys.includes(key)))
+  const next = new Set([...innerHidden.value, ...keys])
   // 至少留一欄（全部隱藏的表格沒有意義，也拿不回欄位設定以外的東西）
-  else if (hiddenSet.value.size < settingLeaves.value.length - 1) setHidden([...innerHidden.value, id])
+  if (settingLeaves.value.every((leaf) => next.has(leaf.id))) next.delete(id)
+  if (next.size !== hiddenSet.value.size) setHidden([...next])
 }
 
 function resetColumnSettings(): void {
@@ -1806,6 +1835,16 @@ function commitSelection(keys: RowKey[]): void {
   emit('selection-change', [...keys], selectedRows.value)
 }
 
+/** 一起勾起來或取消；本來就是那樣的不動，都沒變就不送事件 */
+function checkRows(keys: readonly RowKey[], on: boolean): void {
+  const changed = new Set(keys.filter((k) => selectedKeySet.value.has(k) !== on))
+  if (!changed.size) return
+  commitSelection(on ? [...innerSelected.value, ...changed] : innerSelected.value.filter((k) => !changed.has(k)))
+}
+
+/** 按住 Shift 勾：從上一次勾的到這一列一起改 */
+const rangeCheck = useRangeCheck<RowKey>(() => selectablePageKeys.value)
+
 function toggleRow(row: DataRow, index: number): void {
   if (!canSelectRow(row)) return
   const key = keyOf(row, index)
@@ -1813,11 +1852,8 @@ function toggleRow(row: DataRow, index: number): void {
     commitSelection(selectedKeySet.value.has(key) ? [] : [key])
     return
   }
-  commitSelection(
-    selectedKeySet.value.has(key)
-      ? innerSelected.value.filter((k) => k !== key)
-      : [...innerSelected.value, key]
-  )
+  const { keys, on } = rangeCheck.pick(key, (k) => selectedKeySet.value.has(k))
+  checkRows(keys, on)
 }
 
 /** 本頁可勾的列鍵 */
@@ -1837,14 +1873,26 @@ const pageSelectionState = computed<'all' | 'some' | 'none'>(() => {
 
 /** 全選本頁；已全選時取消本頁（其他頁的勾選保留） */
 function togglePageSelection(): void {
-  const pageKeys = new Set(selectablePageKeys.value)
-  if (pageSelectionState.value === 'all') {
-    commitSelection(innerSelected.value.filter((k) => !pageKeys.has(k)))
-  } else {
-    const next = [...innerSelected.value]
-    pageKeys.forEach((k) => { if (!selectedKeySet.value.has(k)) next.push(k) })
-    commitSelection(next)
-  }
+  checkRows(selectablePageKeys.value, pageSelectionState.value !== 'all')
+}
+
+/** 符合搜尋、篩選而且可以勾的全部：別頁的、樹狀收合起來的都算；伺服器端模式手上只有這一頁 */
+const everyKey = computed<RowKey[]>(() => {
+  if (props.remote) return selectablePageKeys.value
+  if (!props.tree) return sortedAndFilteredData.value.flatMap((row, i) => (canSelectRow(row) ? [keyOf(row, i)] : []))
+  const kept = treeMatches.value?.kept
+  const keysIn = (rows: DataRow[]): RowKey[] =>
+    rows.flatMap((row) => {
+      if (kept && !kept.has(row)) return []
+      const key = canSelectRow(row) ? ownKeyOf(row) : undefined
+      return [...(key === undefined ? [] : [key]), ...keysIn(childrenOf(row))]
+    })
+  return keysIn(sortedAndFilteredData.value)
+})
+/** 這一頁都勾了，還有沒勾到的 */
+const canSelectAll = computed(() => pageSelectionState.value === 'all' && everyKey.value.some((k) => !selectedKeySet.value.has(k)))
+function selectAll(): void {
+  if (selectionEnabled.value && !singleSelect.value) checkRows(everyKey.value, true)
 }
 
 function clearSelection(): void {
@@ -2339,6 +2387,22 @@ const summaryLabelIndex = computed(() => displayColumns.value.findIndex((c) => !
 // 虛擬捲動
 // ===================================================================
 const scroller = ref<HTMLElement | null>(null)
+/**
+ * 表格（含表頭）的高度：maxHeight 是最多到那裡，資料少時跟著變矮；virtual 沒給 maxHeight 時固定是 height；都沒有是 null。
+ * 百分比（share）設在整個元件上：工具列、分頁照原本的高度，中間的表格縮到放得下
+ */
+const sizing = computed(() => {
+  const max = typeof props.maxHeight === 'number' ? `${props.maxHeight}px` : props.maxHeight
+  if (!max && !props.virtual) return null
+  const value = max || props.height
+  return { rule: max ? ('maxHeight' as const) : ('height' as const), value, share: value.includes('%') }
+})
+const boxStyle = computed(() => {
+  const size = sizing.value
+  // 外層沒有固定高度時，百分比等於沒有限制：virtual 會把每一列都畫出來，最多讓它一個畫面高
+  const own = !size ? {} : !size.share ? { [size.rule]: size.value } : props.virtual ? { maxHeight: '100dvh' } : {}
+  return held.value && size?.rule !== 'height' ? { ...own, minHeight: `${held.value.height}px` } : own
+})
 // 🔧 勾了第一列，上方的「已選 1 筆」在窄版面會換到新的一行，整張表往下推，接著要勾的那一列就點錯
 useSteadyPlace(() => scroller.value, () => selectedKeySet.value.size)
 
@@ -2504,9 +2568,9 @@ function scrollToKey(key: RowKey): boolean {
   return true
 }
 
-// 搜尋、篩選、排序後從頭看（同分頁模式回第 1 頁）
-watch([searchQuery, sortColumns, innerFilters], () => {
-  if (props.virtual && scroller.value) {
+// 搜尋、篩選、排序、換頁後從頭看
+watch([searchQuery, sortColumns, innerFilters, currentPage, pageSize], () => {
+  if (sizing.value && scroller.value) {
     scroller.value.scrollTop = 0
     scrollTop.value = 0
   }
@@ -2571,6 +2635,8 @@ onBeforeUnmount(() => {
 // defineExpose - 暴露組件方法和狀態
 defineExpose({
   clearSelection,
+  /** 勾選符合搜尋、篩選的全部（跨頁）；remote 時只有這一頁 */
+  selectAll,
   /** virtual 時捲到第 index 列（篩選、排序後的順序） */
   scrollToIndex,
   /** virtual 時捲到某個列鍵；找不到回傳 false */
@@ -2716,6 +2782,25 @@ watch(displayColumns, (newColumns) => {
 /* 欄與欄之間的分隔線（最左邊那格不畫） */
 .header-cell.has-divider {
   border-left: 1px solid rgb(var(--t-stroke-light));
+}
+
+/*
+ * 固定住的格子：border-collapse 的線是整張表在畫，不跟著格子走，原本畫線的那 1px 會空出來，
+ * 捲過去的字就從縫裡露出來。改畫在格子裡面（列印時沒有固定，照原本的）
+ */
+@media screen {
+  .header-cell.has-divider.is-fixed {
+    border-left: 0;
+    box-shadow: inset 1px 0 0 rgb(var(--t-stroke-light));
+  }
+  .is-sticky-head .header-cell {
+    border-bottom: 0;
+    box-shadow: inset 0 -1px 0 rgb(var(--t-stroke-light));
+  }
+  .is-sticky-head .header-cell.has-divider {
+    border-left: 0;
+    box-shadow: inset 1px 0 0 rgb(var(--t-stroke-light)), inset 0 -1px 0 rgb(var(--t-stroke-light));
+  }
 }
 
 .leaf-cell.is-sortable {
@@ -3140,6 +3225,13 @@ tfoot :deep(.is-fixed) {
   box-shadow: inset -8px 0 8px -8px rgb(0 0 0 / 0.18);
 }
 
+/* <td> 會把超出去的切掉，陰影畫在外面就看不到了：留 10px 給它（不支援的瀏覽器照舊切掉，只是沒有陰影） */
+td.is-fixed-start-last,
+td.is-fixed-end-first {
+  overflow: clip;
+  overflow-clip-margin: 10px;
+}
+
 /* ===== 合計列 ===== */
 :deep(tfoot tr.summary-row > td),
 :deep(tfoot tr.summary-row > th) {
@@ -3155,11 +3247,24 @@ tfoot :deep(.is-fixed) {
   background-image: linear-gradient(var(--tone), var(--tone));
 }
 
-/* 虛擬捲動：合計列固定在底部，捲到哪裡都看得到 */
+/* 在表格裡上下捲時（virtual、maxHeight）：合計列固定在底部，捲到哪裡都看得到 */
 tfoot.is-sticky-foot {
   position: sticky;
   bottom: 0;
   z-index: 3;
+  background-color: rgb(var(--t-surface-secondary));
+}
+
+/* 上緣的線同上：固定住之後要畫在格子裡才看得到 */
+@media screen {
+  .is-sticky-foot :deep(tr:first-child > *) {
+    border-top: 0;
+    box-shadow: inset 0 1px 0 rgb(var(--t-stroke-default));
+  }
+  .is-sticky-foot :deep(tr.summary-row > *) {
+    border-top: 0;
+    box-shadow: inset 0 2px 0 rgb(var(--t-stroke-default));
+  }
 }
 
 /* ===== 樹狀資料 ===== */

@@ -110,6 +110,8 @@ export interface ChptLocale {
     noMatch: string
     selected: (label: string) => string
     deselected: (label: string) => string
+    selectedMany: (n: number) => string
+    deselectedMany: (n: number) => string
     cleared: string
     results: (n: number) => string
     maxReached: (n: number) => string
@@ -7494,6 +7496,8 @@ export const zhTW: ChptLocale = {
     noMatch: '沒有符合的選項',
     selected: (label) => `已選取 ${label}`,
     deselected: (label) => `已取消 ${label}`,
+    selectedMany: (n) => `已選取 ${n} 個選項`,
+    deselectedMany: (n) => `已取消 ${n} 個選項`,
     cleared: '已清除選取',
     results: (n) => `${n} 個選項`,
     maxReached: (n) => `最多只能選 ${n} 個`,

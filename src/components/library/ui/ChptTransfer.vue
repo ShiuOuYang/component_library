@@ -43,7 +43,7 @@
         </div>
       </div>
 
-      <ul :ref="(el) => (lists[side.key] = el as HTMLElement | null)" class="overflow-auto py-1" :style="{ height: props.listHeight }" :aria-labelledby="`${uid}-${side.key}-title`">
+      <ul :ref="(el) => (lists[side.key] = el as HTMLElement | null)" class="overflow-auto py-1" :style="{ height: props.listHeight }" :aria-labelledby="`${uid}-${side.key}-title`" v-bind="ranges[side.key].bind">
         <template v-for="{ key, gap, row: item, index } in shown[side.key].items" :key="key">
         <li v-if="gap" v-bind="gap"></li>
         <li
@@ -123,6 +123,7 @@ import { vDisabled } from '../shared/disabled'
 import { AS_TYPED, vLive } from '../shared/typing'
 import { useLocale } from '../shared/config'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRangeCheck } from '../shared/useRangeCheck'
 import { useOwnValue } from '../shared/useOwnValue'
 import { useRowWindow } from '../shared/useRowWindow'
 import { vControlled } from '../shared/controlled'
@@ -136,7 +137,7 @@ import { vControlled } from '../shared/controlled'
  * 做法刻意用原生 checkbox + 按鈕：勾選、全選、搜尋、移動都是一般表單操作，
  * 鍵盤與螢幕閱讀器不需要學新的互動方式。移動後以 live region 報讀「已移動 3 項」。
  *
- * - 全選只作用在「目前看得到（搜尋後）且未停用」的項目
+ * - 全選、按住 Shift 勾一整段，只作用在「目前看得到（搜尋後）且未停用」的項目
  * - targetOrder="push"：新移過去的排在右邊最後面；預設照資料原本的順序
  */
 
@@ -273,9 +274,16 @@ watch(
   { deep: true }
 )
 
+/** 按住 Shift 勾：從上一次勾的到這一項一起改，只算搜尋後看得到、沒停用的 */
+const rangeOf = (key: Side) => useRangeCheck<Key>(() => sides.value.find((side) => side.key === key)!.selectable.map((item) => item.key))
+const ranges = { source: rangeOf('source'), target: rangeOf('target') }
+
 function toggleOne(side: Side, key: Key): void {
-  if (checked[side].has(key)) checked[side].delete(key)
-  else checked[side].add(key)
+  const { keys, on } = ranges[side].pick(key, (k) => checked[side].has(k))
+  for (const k of keys) {
+    if (on) checked[side].add(k)
+    else checked[side].delete(k)
+  }
 }
 
 function toggleAll(side: Side): void {

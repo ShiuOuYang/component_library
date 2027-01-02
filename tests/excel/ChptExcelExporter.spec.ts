@@ -431,6 +431,28 @@ describe('ChptExcelExporter', () => {
       wrapper.unmount()
     })
 
+    it('取消了再勾回來的欄位，寬度還是對到自己那一欄', async () => {
+      const wrapper = await mountExporter({
+        columns: [
+          { key: 'a', title: 'A' },
+          { key: 'long', title: 'A_Very_Long_Title' },
+          { key: 'part_number', title: 'P' },
+        ],
+        data: [{ a: 1, long: 2, part_number: 3 }],
+        showOptions: true,
+      })
+      await wrapper.find('button').trigger('click')
+      await settle()
+      await setChecked(modalCheckbox('a'), false)
+      await setChecked(modalCheckbox('a'), true)
+      await fire(modalButton('確認匯出'), 'click')
+
+      const { rows, sheet } = await readExported()
+      expect(Object.keys(rows[0])).toEqual(['A', 'A_Very_Long_Title', 'P'])
+      expect((sheet['!cols'] as { wch: number }[]).map((col) => col.wch)).toEqual([10, 'A_Very_Long_Title'.length + 2, 15])
+      wrapper.unmount()
+    })
+
     it('欄寬不會低於 10', async () => {
       const wrapper = await mountExporter({
         columns: [{ key: 'zz', title: 'A' }],

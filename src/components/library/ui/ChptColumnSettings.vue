@@ -56,6 +56,7 @@ import {
 } from '../shared/columnSettings'
 import type { SortItem } from '../shared/sortableList'
 import { useKeepFocus } from '../shared/useKeepFocus'
+import { useRangeCheck } from '../shared/useRangeCheck'
 
 defineOptions({ name: 'ChptColumnSettings' })
 
@@ -175,14 +176,16 @@ const isDefault = computed(() => sameColumnSettings(state.value, normalizeColumn
 /** 面板上的順序就是表格上的順序（固定在左的在前、右的在後） */
 const displayKeys = computed(() => orderedColumnKeys(state.value).filter((k) => byKey.value.has(k)))
 
+/** 按住 Shift 勾：從上一次勾的到這一欄一起改；鎖定的不動，也一樣至少留 minVisible 欄 */
+const range = useRangeCheck<string>(() => displayKeys.value.filter((key) => !byKey.value.get(key)?.locked))
 function toggleVisible(key: string): void {
   const col = byKey.value.get(key)
   if (!col || col.locked) return
-  if (hiddenSet.value.has(key)) {
-    commit({ ...state.value, hidden: state.value.hidden.filter((k) => k !== key) })
-  } else if (visibleCount.value > props.minVisible) {
-    commit({ ...state.value, hidden: [...state.value.hidden, key] })
-  }
+  const { keys, on } = range.pick(key, (k) => !hiddenSet.value.has(k))
+  const changed = keys.filter((k) => hiddenSet.value.has(k) === on).slice(0, on ? undefined : Math.max(0, visibleCount.value - props.minVisible))
+  if (!changed.length) return
+  const { hidden } = state.value
+  commit({ ...state.value, hidden: on ? hidden.filter((k) => !changed.includes(k)) : [...hidden, ...changed] })
 }
 
 function togglePin(key: string, side: ColumnPin): void {
@@ -256,7 +259,7 @@ const Panel = defineComponent({
   name: 'ChptColumnSettingsPanel',
   setup() {
     return () =>
-      h('div', { ref: panelEl, class: 'flex flex-col text-sm sr-only-parent', 'data-fill': '', 'data-column-settings-panel': '' }, [
+      h('div', { ref: panelEl, class: 'flex flex-col text-sm sr-only-parent', 'data-fill': '', 'data-column-settings-panel': '', ...range.bind }, [
         h('div', { class: 'mb-2 flex items-center justify-between gap-2' }, [
           h('span', { class: 'text-xs text-content-secondary', 'data-column-settings-summary': '' }, t.value.shown(visibleCount.value, props.columns.length)),
           withDirectives(

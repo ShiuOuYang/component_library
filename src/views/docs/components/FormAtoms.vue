@@ -110,7 +110,7 @@
             <p class="text-content-secondary text-sm mb-4">
               <strong>使用時機：</strong>從固定清單裡選值；options 可為字串/數字陣列或 { label, value, disabled, group?, description? } 物件陣列。
               只用基本功能時是原生 &lt;select&gt;（手機上是系統選單）；用到 <code>multiple</code>、<code>filterable</code>、<code>clearable</code>、<code>remote</code>
-              任一個時，自動改成可搜尋、可多選的下拉清單（鍵盤：↓ / ↑ / Home / End 移動、Enter 選取、Escape 關閉、多選時 Backspace 刪最後一個；不能搜尋時直接打字跳到開頭相符的選項）。選單會跟著目前項目捲動，欄位在視窗底部時往上開。
+              任一個時，自動改成可搜尋、可多選的下拉清單（鍵盤：↓ / ↑ / Home / End 移動、Enter 選取、Escape 關閉、多選時 Backspace 刪最後一個、按住 Shift 選從上一次選的到這一個；不能搜尋時直接打字跳到開頭相符的選項）。選單會跟著目前項目捲動，欄位在視窗底部時往上開。
             </p>
             <div class="bg-gradient-to-br from-surface-secondary to-surface-tertiary rounded-lg p-4 border border-stroke-light mb-4">
               <ChptSelect v-model="form.site" label="廠區" :options="siteOptions" placeholder="請選擇廠區" full-width />
@@ -609,7 +609,7 @@
             <ApiTable of="ChptCheckbox" title="Props" :rows="checkboxProps" />
             <ApiTable of="ChptCheckbox" title="Events" :rows="checkboxEvents" />
             <p class="text-sm text-content-secondary mt-4"><strong>注意：</strong>停用但已勾選的項目仍顯示勾勾（只變淡）；
-              原生 input 視覺上隱藏，Tab 到時焦點框畫在方框上。全選只會動到沒有停用的選項，部分勾選時是半選（螢幕閱讀器會唸「部分勾選」）。
+              原生 input 視覺上隱藏，Tab 到時焦點框畫在方框上。全選只會動到沒有停用的選項，部分勾選時是半選（螢幕閱讀器會唸「部分勾選」）；按住 Shift 勾，從上一次勾的到這一個一起改，一樣不會超過 <code>max</code>。
               顏色預設跟著主題，建議不要再傳 <code>bgColor</code>：原本的預設值 <code>primary-500</code> 並沒有對應的樣式，勾選時方框是透明的。</p>
           </DocLazy>
         </section>
@@ -632,7 +632,7 @@
             <ApiTable of="-" title="CheckCardOption" :rows="checkCardOptionRows" />
             <ApiTable of="ChptCheckCard" title="Events" :rows="checkCardEvents" />
             <p class="text-sm text-content-secondary mt-4"><strong>無障礙：</strong>每張卡片裡是真正的 radio（單選）或 checkbox（多選），
-              所以單選用方向鍵切換、多選用 Tab + 空白鍵，表單送出與螢幕閱讀器行為都是瀏覽器原生的。名稱是卡片標題，
+              所以單選用方向鍵切換、多選用 Tab + 空白鍵（按住 Shift 從上一次勾的到這一張一起勾），表單送出與螢幕閱讀器行為都是瀏覽器原生的。名稱是卡片標題，
               標籤（例如「推薦」）與說明以 <code>aria-describedby</code> 補充；外層是 <code>fieldset</code> + <code>legend</code>，
               放在 ChptFormItem 裡、沒給 <code>label</code> 時改以 FormItem 的標籤命名。<code>max</code> 選滿時其他卡片暫時停用，
               「最多選 N 項，已選 M 項」連到群組說明。焦點框畫在整張卡片外圍。</p>

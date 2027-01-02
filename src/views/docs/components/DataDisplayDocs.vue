@@ -248,7 +248,7 @@
         <ApiTable of="ChptTree" title="Slots / 方法" :rows="treeSlots" />
         <p class="text-sm text-content-secondary mt-4">
           <strong>注意：</strong>鍵盤照 WAI-ARIA tree：整棵樹一個 Tab 停駐點，↑↓ 移動、→ 展開／進入子節點、← 收合／回到父節點、
-          Home／End、Enter 選取、Space 勾選、* 展開同層、打字跳轉。停用節點不會被勾父節點時一起勾選；
+          Home／End、Enter 選取、Space 勾選、Shift + Space（或按住 Shift 點）從上一次勾的到這一列一起勾、* 展開同層、打字跳轉。停用節點不會被勾父節點時一起勾選；
           <code>checked</code> 只含「完整勾選」的節點，部分勾選的父節點用 <code>getHalfCheckedKeys()</code> 取得。
         </p>
         <p class="text-sm text-content-secondary mt-2">
