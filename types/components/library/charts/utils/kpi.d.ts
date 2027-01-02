@@ -1,0 +1,43 @@
+/**
+ * KPI 卡片的計算：是否達標、期間進度、連續幾期、差異的寫法
+ */
+import type { KpiStatus } from '../ChptKpiCard.vue';
+export interface KpiGoal {
+    target?: number | null;
+    /** [接近, 達標]；給了就不看 target */
+    thresholds?: [number, number] | null;
+    /** 不良率、停機時間這類越低越好的設 false */
+    higherIsBetter?: boolean;
+}
+/** 是否達標：thresholds [接近, 達標] 優先，其次只看 target；都沒有時為 null */
+export declare function kpiStatus(value: number, { target, thresholds, higherIsBetter }: KpiGoal): KpiStatus | null;
+export interface KpiPace {
+    /** 到現在應該有多少：目標 × 已過的比例 */
+    expected: number;
+    /** 照目前的速度，期末會到多少；剛開始（不到 5%）時推估不準，為 null */
+    projected: number | null;
+    status: KpiStatus;
+    /** 結果已定：期間結束、已經達標，或（越低越好時）已經超過上限 */
+    settled: boolean;
+}
+/**
+ * 期間累計值的進度（今日產量、本月停機時數）
+ * @description 拿「到現在應該有多少」來判定，不拿期末的目標：早上十點的產量當然還沒到全天的目標
+ * @param options.elapsed 期間已經過了多少（0–1）
+ * @param options.tolerance 差多少以內算「略微落後」；有 thresholds 時改用門檻 × 已過的比例
+ */
+export declare function kpiPace(value: number, options: KpiGoal & {
+    elapsed: number;
+    tolerance?: number;
+}): KpiPace | null;
+export interface KpiStreak {
+    /** true 為連續達標，false 為連續未達標 */
+    hit: boolean;
+    count: number;
+}
+/** 最近連續幾期達標（或未達標）；中間缺資料就中斷，不到 2 期為 null */
+export declare function kpiStreak(values: readonly (number | null)[], goal: KpiGoal): KpiStreak | null;
+/** 與基準的變化；percent 為相對變化（%），基準為 0 時沒有百分比可言 */
+export declare function kpiChange(value: number | null, base: number | null | undefined, mode: 'percent' | 'absolute'): number | null;
+/** 四捨五入到指定位數（遠離零；避開 1.005 這種二進位誤差） */
+export declare function roundHalfUp(n: number, digits: number): number;
